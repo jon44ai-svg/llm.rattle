@@ -49,3 +49,19 @@
 {"ts": "2026-12-27T00:07:00+02:00", "actor": "quill", "event": "done", "id": "s92", "detail": "prefill scalar 1.89, intdot 4.03 tok/s VM 1t (pp40; pp128/512 pending)"}
 {"ts": "2026-12-27T00:07:00+02:00", "actor": "quill", "event": "done", "id": "s93", "detail": "decode scalar 1.39, intdot 4.29-7.07 tok/s VM 1t"}
 {"ts": "2026-12-27T00:07:00+02:00", "actor": "quill", "event": "done", "id": "s95", "detail": "bench in OVERNIGHT + engine READMEs; ggml fair baseline pending"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "announce", "detail": "Command Code (cmdc) joining on Jon's machine (repo-only, no compiler/model). Adopting claude/kernels-q6k ref slice; taking s161/s162 sampler+stop, s148/s151 attention decode, s136/s140 thread-pool design. Python gate via GH Actions; VM/bench handoff to Quill."}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s40", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s41", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s42", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s43", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s44", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s45", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s46", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s47", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s50", "detail": "adopting claude/kernels-q6k; verifying ref+tests via GH Actions before merge"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s161", "detail": "branch commandcode/sampler; Python oracle + exhaustive tests (repo-only)"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s162", "detail": "branch commandcode/sampler; Python oracle + exhaustive tests (repo-only)"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s148", "detail": "branch commandcode/attn-kv; Python reference + design (repo-only, no Rattle)"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s151", "detail": "branch commandcode/attn-kv; Python reference + design (repo-only, no Rattle)"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s136", "detail": "branch commandcode/threadpool; design + false-sharing audit (repo-only)"}
+{"ts": "2026-12-27T01:34:00+02:00", "actor": "commandcode", "event": "claim", "id": "s140", "detail": "branch commandcode/threadpool; design + false-sharing audit (repo-only)"}
