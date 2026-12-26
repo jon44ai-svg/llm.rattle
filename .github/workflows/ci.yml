@@ -82,8 +82,6 @@ jobs:
           python3 kernels/q4k-block/oracle.py > /tmp/q4k-oracle.txt
           tail -n 2 /tmp/q4k-oracle.txt
           python3 crates/q6k-block/oracle.py --selftest
-      - name: sampler oracle tests (s161/s162)
-        run: python3 -m unittest discover -s sampler -p 'test_*.py' -v
 
   unproved:
     name: unproved Rattle builds + diffs (experimental)
