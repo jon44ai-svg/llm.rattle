@@ -1,0 +1,75 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌%◌, ◌≤◌
+from Rattle.q4k_asm.crate.given use
+    bench-given, maddubs_dot-given, make_data-given, run_dot-given, scalar_dot-given
+from Rattle.q4k_asm.specs use AllQ8, AllU4, dot
+from native.List use length, take
+from std.Path use ◌≡◌
+
+-- Reference-body loop: `acc` is the exact dot of the first `i`
+-- elements. The i32 overflow goal is discharged in proofs/Lib.antt
+-- from this plus the contract: |dot of a prefix| <= 1905 * i and
+-- i < length <= 1048576, so |acc + term| <= 1905 * 1048576 < 2^31.
+-- No bound component is needed in the invariant itself, which also
+-- keeps the init goal exactly the one the default tactic already
+-- closed (acc = 0 = dot of two empty takes).
+abbrev pub maddubs_dot {𝓁} : maddubs_dot-given {𝓁, _}
+maddubs_dot = record {
+  loop-i = λ now.
+      (now.acc ≡ dot (take now.i now.args.u.now) (take now.i now.args.q.now))
+      × now.i ≤ length now.args.u.now;
+  loop-i-measure = λ now. length now.args.u - now.i;
+}
+
+-- The scalar oracle has the same contract and body shape, so it
+-- carries the same invariant (no measure: it is not `#[total]`).
+abbrev pub scalar_dot {𝓁} : scalar_dot-given {𝓁, _}
+scalar_dot = record {
+  loop-i = λ now.
+      (now.acc ≡ dot (take now.i now.args.u.now) (take now.i now.args.q.now))
+      × now.i ≤ length now.args.u.now;
+}
+
+-- Both vectors stay `elements` long and in range throughout: the
+-- writes are `next % 16` (<= 15) and `next % 255 - 127`
+-- ([-127, 127]), and the initial zeros are in range too. That is
+-- exactly make_data's ensures, plus i <= elements for the bounds
+-- goals on the two writes.
+abbrev pub make_data {𝓁} : make_data-given {𝓁, _}
+make_data = record {
+  loop-i = λ now.
+      (length now.u ≡ now.elements)
+      × (length now.q ≡ now.elements)
+      × now.i ≤ now.elements
+      × AllU4 now.u
+      × AllQ8 now.q;
+}
+
+-- Chunk offsets stay in bounds and on a 32-element boundary:
+-- `end` is off + 1048576 (a multiple of 32) or the length (a
+-- multiple of 32 by run_dot's requires), so each chunk length
+-- end - off is a multiple of 32 and at most 1048576, as
+-- maddubs_dot/scalar_dot require.
+abbrev pub run_dot {𝓁} : run_dot-given {𝓁, _}
+run_dot = record {
+  loop-off = λ now.
+      (now.off ≤ length now.args.u.now)
+      × now.off % 32 ≡ 0;
+}
+
+-- The bench data does not change across rounds; carry make_data's
+-- ensures and bench's requires so each run_dot call in the loop
+-- can meet its requires from the invariant alone.
+abbrev pub bench {𝓁} : bench-given {𝓁, _}
+bench = record {
+  loop-round = λ now.
+      (length now.u ≡ now.elements)
+      × (length now.q ≡ now.elements)
+      × AllU4 now.u
+      × AllQ8 now.q
+      × now.elements % 32 ≡ 0;
+}

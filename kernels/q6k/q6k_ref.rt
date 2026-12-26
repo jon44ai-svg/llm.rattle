@@ -1,0 +1,227 @@
+#![dialect(Rust)]
+
+// Q6_K exact integer reference (isolated slice, 2026-12-26; see DESIGN.md).
+//
+// Unproved-checkable in the Tier-0 pattern: this directory has no `specs`
+// crate, so no requires/ensures are written here -- the exact future
+// contract for `maddubs_dot_u6` (AllU6, length % 32 == 0, length <=
+// 262144, ensures result == specs.dot) is in DESIGN.md section 3, and
+// the bounds are runtime-asserted in the checks below instead.
+// Integer-only output: float casts are proof goals the default tactic
+// cannot discharge (q4k-asm bench lesson); d/d_q8 float application is
+// outside the integer kernel.
+
+fn next_u64(seed: &mut u64) -> u64 {
+    *seed = seed
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    *seed ^ (*seed >> 33)
+}
+
+/// Exact integer dot `sum u[i] * q[i]` for unpacked 6-bit `u` (0..=63)
+/// against Q8_K `q` (-127..=127). Reference body mirrors `maddubs_dot`
+/// in q4k-asm; a proved build would run the same AVX2 body with the
+/// bound 15 replaced by 63. Saturation: |vpmaddubsw pair| <=
+/// 2*63*127 = 16002 << 32767. Exact in i32 for length <= 262144
+/// (|dot| <= 63*127*262144 = 2097414144 < 2^31).
+fn maddubs_dot_u6(u: &[u8], q: &[i8]) -> i32 {
+    assert!(u.len() == q.len());
+    let mut acc: i32 = 0;
+    let mut i = 0;
+    while i < u.len() {
+        acc += (u[i] as i32) * (q[i] as i32);
+        i += 1;
+    }
+    acc
+}
+
+fn sum_q(q: &[i8]) -> i32 {
+    let mut acc: i32 = 0;
+    let mut i = 0;
+    while i < q.len() {
+        acc += q[i] as i32;
+        i += 1;
+    }
+    acc
+}
+
+/// Centered dot `sum (u[i]-32) * q[i]` via the bsums identity
+/// `dot(u,q) - 32*sum(q)` -- the form Stage B asm would compute.
+fn centered_dot(u: &[u8], q: &[i8]) -> i32 {
+    maddubs_dot_u6(u, q) - 32 * sum_q(q)
+}
+
+/// Direct centered loop; independent oracle for `centered_dot`.
+fn centered_dot_direct(u: &[u8], q: &[i8]) -> i32 {
+    assert!(u.len() == q.len());
+    let mut acc: i32 = 0;
+    let mut i = 0;
+    while i < u.len() {
+        acc += (u[i] as i32 - 32) * (q[i] as i32);
+        i += 1;
+    }
+    acc
+}
+
+/// Unpacked 6-bit value at position `i` (0..256) of a 210-byte block.
+/// Layout: ql[0..128], qh[128..192], scales[192..208] i8, d f16 at 208.
+fn q6_at(block: &[u8], i: usize) -> u8 {
+    let half = i / 128;
+    let within = i % 128;
+    let lane = within % 32;
+    let quadrant = within / 32;
+    let ql = if quadrant % 2 == 0 {
+        block[64 * half + lane]
+    } else {
+        block[64 * half + 32 + lane]
+    };
+    let low = if quadrant < 2 { ql & 0x0f } else { ql >> 4 };
+    let high = (block[128 + 32 * half + lane] >> (2 * quadrant)) & 3;
+    low | (high << 4)
+}
+
+fn unpack_block(block: &[u8]) -> Vec<u8> {
+    assert!(block.len() == 210);
+    let mut u = vec![0u8; 256];
+    let mut i = 0;
+    while i < 256 {
+        u[i] = q6_at(block, i);
+        i += 1;
+    }
+    u
+}
+
+/// Block integer T, per element: sum over 16 subblocks of
+/// scales[j] * sum_{lane} (u[16j+lane]-32) * q[16j+lane].
+/// |T| <= 16 * 128 * 32*127*16 = 133169152, exact in i32.
+/// vec_dot = d_q8 * f16_to_f32(d) * T is float, outside this kernel.
+fn block_t_direct(block: &[u8], q: &[i8]) -> i32 {
+    assert!(block.len() == 210);
+    assert!(q.len() == 256);
+    let mut t: i32 = 0;
+    let mut j = 0;
+    while j < 16 {
+        let scale = block[192 + j] as i8 as i32;
+        let mut dot: i32 = 0;
+        let mut lane = 0;
+        while lane < 16 {
+            let i = 16 * j + lane;
+            dot += (q6_at(block, i) as i32 - 32) * (q[i] as i32);
+            lane += 1;
+        }
+        t += scale * dot;
+        j += 1;
+    }
+    t
+}
+
+/// Block T via Stage A dots + bsums correction (DESIGN.md section 3):
+/// T = sum_j scales[j] * (D_j - 32*bsums[j]). Must equal
+/// `block_t_direct` exactly; that equality is the Stage B identity.
+fn block_t_via_u6(block: &[u8], q: &[i8]) -> i32 {
+    assert!(q.len() == 256);
+    let u = unpack_block(block);
+    let mut t: i32 = 0;
+    let mut j = 0;
+    while j < 16 {
+        let scale = block[192 + j] as i8 as i32;
+        let d_j = maddubs_dot_u6(&u[16 * j..16 * j + 16], &q[16 * j..16 * j + 16]);
+        let bsum = sum_q(&q[16 * j..16 * j + 16]);
+        t += scale * (d_j - 32 * bsum);
+        j += 1;
+    }
+    t
+}
+
+/// Deterministic data: u[i] in 0..=63 (`% 64`), q[i] in -127..=127
+/// (`% 255 - 127`), mirroring q4k-asm `make_data`.
+fn make_data_u6(elements: usize, seed: &mut u64) -> (Vec<u8>, Vec<i8>) {
+    let mut u = vec![0u8; elements];
+    let mut q = vec![0i8; elements];
+    let mut i = 0;
+    while i < elements {
+        u[i] = (next_u64(seed) % 64) as u8;
+        q[i] = ((next_u64(seed) % 255) as i32 - 127) as i8;
+        i += 1;
+    }
+    (u, q)
+}
+
+fn check_correctness() {
+    // Known vectors, including saturation-boundary values.
+    let u63 = [63u8; 32];
+    let qneg = [-127i8; 32];
+    assert!(maddubs_dot_u6(&u63, &qneg) == -256032); // 32*63*-127
+    assert!(centered_dot(&u63, &qneg) == 32 * 31 * -127);
+    let u32 = [32u8; 64];
+    let qpos = [127i8; 64];
+    assert!(centered_dot(&u32, &qpos) == 0); // u == 32 centers to zero
+    assert!(maddubs_dot_u6(&u32, &qpos) == 64 * 32 * 127);
+    let empty_u: [u8; 0] = [];
+    let empty_q: [i8; 0] = [];
+    assert!(maddubs_dot_u6(&empty_u, &empty_q) == 0);
+
+    // Boundary blocks: all-0xFF => u=63 everywhere; all-0x00 => u=0.
+    // Scales byte 0x01 => scale 1 (0xFF block would give scale -1).
+    let mut block_hi = [0xffu8; 210];
+    let mut j = 0;
+    while j < 16 {
+        block_hi[192 + j] = 1;
+        j += 1;
+    }
+    let block_lo = {
+        let mut b = [0u8; 210];
+        let mut k = 0;
+        while k < 16 {
+            b[192 + k] = 1;
+            k += 1;
+        }
+        b
+    };
+    let q127 = [127i8; 256];
+    assert!(block_t_direct(&block_hi, &q127) == 1007872); // 256*31*127
+    assert!(block_t_via_u6(&block_hi, &q127) == 1007872);
+    assert!(block_t_direct(&block_lo, &q127) == -1040384); // 256*-32*127
+    assert!(block_t_via_u6(&block_lo, &q127) == -1040384);
+
+    // Randomized Stage A vs centered identity, up to the length bound.
+    let mut seed = 0x1234_5678_9abc_def0u64;
+    for elements in [32usize, 64, 1024, 8224, 262144] {
+        let (u, q) = make_data_u6(elements, &mut seed);
+        let mut i = 0;
+        while i < elements {
+            assert!(u[i] <= 63);
+            assert!(q[i] >= -127);
+            i += 1;
+        }
+        let dot = maddubs_dot_u6(&u, &q);
+        assert!(centered_dot(&u, &q) == centered_dot_direct(&u, &q));
+        println!("check elements={} dot={}", elements, dot);
+    }
+
+    // Randomized blocks: direct T vs Stage A + bsums identity.
+    let mut b = 0;
+    while b < 257 {
+        let mut block = [0u8; 210];
+        let mut i = 0;
+        while i < 210 {
+            block[i] = (next_u64(&mut seed) % 256) as u8;
+            i += 1;
+        }
+        let (_, q) = make_data_u6(256, &mut seed);
+        let u = unpack_block(&block);
+        let mut i = 0;
+        while i < 256 {
+            assert!(u[i] <= 63);
+            i += 1;
+        }
+        assert!(block_t_direct(&block, &q) == block_t_via_u6(&block, &q));
+        b += 1;
+    }
+    println!("check blocks=257 t_identity ok");
+    println!("correctness ok");
+}
+
+fn main() {
+    check_correctness();
+}

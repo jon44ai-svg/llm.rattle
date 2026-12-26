@@ -1,0 +1,13 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_binary")
+
+# Stage A llm.rattle kernel bench: verified `asm fn` maddubs dot.
+# Build proved with `bazel build //examples/q4k-asm` so the asm fn runs
+# machine code; an unproved build runs the Rattle reference body instead.
+rattle_binary(
+    name = "q4k_asm",
+    deps = ["//library/std"],
+    o3 = True,
+)

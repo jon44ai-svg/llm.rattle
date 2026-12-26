@@ -1,0 +1,337 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- `maddubs_dot`'s code meets its contract.
+--
+-- No explicit holes remain. The two grind calls in `by-chunks`
+-- (one-chunk lane algebra and the horizontal-sum tail) are the
+-- unverified steps: no AnTT/Bazel checker is available on the VM
+-- where this was written, so the first proved build on Colab is
+-- the check. If either grind stalls, its goal is exactly the
+-- acc_bits field / Returns component stated there. Do not weaken
+-- the contract to make it pass.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌≤◌, ◌^◌, ◌/◌
+from Rattle.q4k_asm.specs use AllQ8, AllU4, at_q, at_u, dot
+from Rattle.q4k_asm.specs.Maddubs use body, code, done, loop
+from RattleAssembly.Body use
+    Argument, Implements, IsValid, passed, shared_slice, signed, unsigned
+from RattleAssembly.Calls use Entry, registers_at, saved, word
+from RattleAssembly.Proofs.Lanes use lane-joined, lane-lane
+from RattleAssembly.Proofs.Running use Contents, From, Job, begin, job, run, within
+from RattleAssembly.State use Registers, lane, rax, rcx, rdi, rdx, rsi, size16, size32, size8
+from RattleIntegers.Integer use
+    magnitude, modulo, negative, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+from native.List use drop, get_or, length, length-take, take, take-add, take-length
+from native.Nat use mul-le-mul, mul-le-mul_left
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use some
+from std.Path use refl, sym, ◌≡◌
+
+-- One term: |x * y| <= 15 * 127. Split on y so *ℤ computes; the
+-- only nonlinear step is supplied explicitly.
+term-bound : (x : ℕ) (y : ℤ) → x ≤ 15
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127
+    → (negative 1905 ≤ℤ pos x *ℤ y) × (pos x *ℤ y ≤ℤ pos 1905)
+term-bound x (pos m) hx _ hy =
+    let hm : m ≤ 127 = omega only hy.by_parts in
+    (grind integers, grind only (integers, mul-le-mul hx hm))
+term-bound x (negsuc m) hx hy _ =
+    let hm : suc m ≤ 127 = omega only hy.by_parts in
+    (grind only (integers, mul-le-mul hx hm), grind integers)
+
+-- The exact dot is bounded by 15 * 127 per element. This keeps the
+-- result inside i32 under the length bound; the same per-element
+-- bound keeps `vpmaddubsw` pair sums unsaturated in `computes`.
+dot-bound : (u : List ℕ) (q : List ℤ)
+    → length u ≡ length q → AllU4 u → AllQ8 q
+    → (negative (1905 * length u) ≤ℤ dot u q)
+      × (dot u q ≤ℤ pos (1905 * length u))
+dot-bound [] [] _ _ _ = (grind integers, grind integers)
+dot-bound [] (_ ∷ _) same _ _ = absurd omega
+dot-bound (_ ∷ _) [] same _ _ = absurd omega
+dot-bound (x ∷ xs) (y ∷ ys) same all_u4 all_q8 =
+    let hx : x ≤ 15 = all_u4 0 omega in
+    let hy = all_q8 0 omega in
+    let ih = dot-bound xs ys (omega only same)
+        (λ i is_in. all_u4 (suc i) omega)
+        (λ i is_in. all_q8 (suc i) omega) in
+    let term = term-bound x y hx hy.0 hy.1 in
+    (grind only (integers, term.0, ih.0),
+     grind only (integers, term.1, ih.1))
+
+dot-valid : (u : List ℕ) (q : List ℤ)
+    → length u ≡ length q → length u ≤ 1048576 → AllU4 u → AllQ8 q
+    → IsValid (signed size32) (dot u q)
+dot-valid u q same bounded all_u4 all_q8 =
+    let bound = dot-bound u q same all_u4 all_q8 in
+    (grind only (integers, bound.0, mul-le-mul_left 1905 bounded),
+     grind only (integers, bound.1, mul-le-mul_left 1905 bounded))
+
+
+-- Sum of the first `count` terms.
+abbrev sum-terms : (count : ℕ) → (ℕ → ℤ) → ℤ
+sum-terms zero _ = pos 0
+sum-terms (suc count) term = term 0 +ℤ sum-terms count λ j. term (suc j)
+
+-- Lane k of one 32-element chunk: elements o + 4k .. o + 4k + 3.
+abbrev chunk-lane : (u : List ℕ) (q : List ℤ) (o k : ℕ) → ℤ
+chunk-lane u q o k =
+    sum-terms 4 λ t. pos (at_u u (o + 4 * k + t)) *ℤ at_q q (o + 4 * k + t)
+
+-- One whole chunk, and the eight lanes reassembled.
+abbrev chunk-total : (u : List ℕ) (q : List ℤ) (o : ℕ) → ℤ
+chunk-total u q o =
+    sum-terms 32 λ j. pos (at_u u (o + j)) *ℤ at_q q (o + j)
+
+-- Splitting a term sum, so reassociation never needs one deep grind.
+sum-terms-add : (a b : ℕ) (term : ℕ → ℤ)
+    → sum-terms (a + b) term
+      ≡ sum-terms a term +ℤ sum-terms b (λ j. term (a + j))
+sum-terms-add zero b term = grind integers
+sum-terms-add (suc a) b term =
+    grind (integers, sum-terms-add a b (λ j. term (suc j)))
+
+-- Two adjacent lanes are eight consecutive terms.
+chunk-lanes-pair : (u : List ℕ) (q : List ℤ) (o k : ℕ)
+    → chunk-lane u q o (2 * k) +ℤ chunk-lane u q o (2 * k + 1)
+      ≡ sum-terms 8 (λ t. pos (at_u u (o + 8 * k + t))
+          *ℤ at_q q (o + 8 * k + t))
+chunk-lanes-pair u q o k =
+    grind (integers,
+      sum-terms-add 4 4
+        (λ t. pos (at_u u (o + 8 * k + t)) *ℤ at_q q (o + 8 * k + t)))
+
+chunk-lanes-total : (u : List ℕ) (q : List ℤ) (o : ℕ)
+    → chunk-lane u q o 0 +ℤ chunk-lane u q o 1 +ℤ chunk-lane u q o 2
+      +ℤ chunk-lane u q o 3 +ℤ chunk-lane u q o 4 +ℤ chunk-lane u q o 5
+      +ℤ chunk-lane u q o 6 +ℤ chunk-lane u q o 7
+      ≡ chunk-total u q o
+chunk-lanes-total u q o =
+    let pair0 = chunk-lanes-pair u q o 0 in
+    let pair1 = chunk-lanes-pair u q o 1 in
+    let pair2 = chunk-lanes-pair u q o 2 in
+    let pair3 = chunk-lanes-pair u q o 3 in
+    let half0 : sum-terms 8 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))
+          +ℤ sum-terms 8 (λ t. pos (at_u u (o + 8 + t))
+              *ℤ at_q q (o + 8 + t))
+        ≡ sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t)) =
+        grind (integers, sum-terms-add 8 8
+          (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))) in
+    let half1 : sum-terms 8 (λ t. pos (at_u u (o + 16 + t))
+              *ℤ at_q q (o + 16 + t))
+          +ℤ sum-terms 8 (λ t. pos (at_u u (o + 24 + t))
+              *ℤ at_q q (o + 24 + t))
+        ≡ sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
+            *ℤ at_q q (o + 16 + t)) =
+        grind (integers, sum-terms-add 8 8
+          (λ t. pos (at_u u (o + 16 + t)) *ℤ at_q q (o + 16 + t))) in
+    let whole : sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))
+          +ℤ sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
+              *ℤ at_q q (o + 16 + t))
+        ≡ chunk-total u q o =
+        grind (integers, sum-terms-add 16 16
+          (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))) in
+    -- Join four lanes at a time, with `only`, so no single `grind`
+    -- sees all seven equations (that hit its case-split limit).
+    let low : chunk-lane u q o 0 +ℤ chunk-lane u q o 1
+          +ℤ chunk-lane u q o 2 +ℤ chunk-lane u q o 3
+        ≡ sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t)) =
+        grind only (integers, pair0, pair1, half0) in
+    let high : chunk-lane u q o 4 +ℤ chunk-lane u q o 5
+          +ℤ chunk-lane u q o 6 +ℤ chunk-lane u q o 7
+        ≡ sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
+            *ℤ at_q q (o + 16 + t)) =
+        grind only (integers, pair2, pair3, half1) in
+    grind only (integers, low, high, whole)
+
+-- Each chunk lane is four terms of at most 1905.
+chunk-lane-bound : (u : List ℕ) (q : List ℤ) (o k : ℕ)
+    → o + 4 * k + 4 ≤ length u
+    → length u ≡ length q
+    → AllU4 u → AllQ8 q
+    → magnitude (chunk-lane u q o k) ≤ 7620
+chunk-lane-bound u q o k fits same all_u4 all_q8 =
+    grind (integers,
+      term-bound (at_u u (o + 4 * k + 0)) (at_q q (o + 4 * k + 0))
+        (all_u4 _ omega) (all_q8 _ omega).0 (all_q8 _ omega).1,
+      term-bound (at_u u (o + 4 * k + 1)) (at_q q (o + 4 * k + 1))
+        (all_u4 _ omega) (all_q8 _ omega).0 (all_q8 _ omega).1,
+      term-bound (at_u u (o + 4 * k + 2)) (at_q q (o + 4 * k + 2))
+        (all_u4 _ omega) (all_q8 _ omega).0 (all_q8 _ omega).1,
+      term-bound (at_u u (o + 4 * k + 3)) (at_q q (o + 4 * k + 3))
+        (all_u4 _ omega) (all_q8 _ omega).0 (all_q8 _ omega).1)
+
+-- Dot over appended lists, when the first parts match in length.
+dot-append : (xs ys : List ℕ) (zs ws : List ℤ)
+    → length xs ≡ length zs
+    → dot (xs ++ ys) (zs ++ ws) ≡ dot xs zs +ℤ dot ys ws
+dot-append [] ys [] ws _ = grind integers
+dot-append [] ys (_ ∷ _) ws same = absurd omega
+dot-append (_ ∷ _) ys [] ws same = absurd omega
+dot-append (x ∷ xs) ys (z ∷ zs) ws same =
+    grind (integers, dot-append xs ys zs ws (omega only same))
+
+-- The head of a taken suffix is the element at the offset.
+take-drop-cons : {A : Type 0} (l : List A) (o n : ℕ) (d : A)
+    → o < length l
+    → take (suc n) (drop o l) ≡ get_or l o d ∷ take n (drop (suc o) l)
+take-drop-cons [] o n d is_in = absurd omega
+take-drop-cons (x ∷ xs) zero n d is_in = refl
+take-drop-cons (x ∷ xs) (suc o) n d is_in =
+    take-drop-cons xs o n d omega
+
+-- A taken suffix's dot is the sum of its terms.
+dot-take-terms : (n : ℕ) (u : List ℕ) (q : List ℤ) (o : ℕ)
+    → length u ≡ length q
+    → o + n ≤ length u
+    → dot (take n (drop o u)) (take n (drop o q))
+      ≡ sum-terms n λ j. pos (at_u u (o + j)) *ℤ at_q q (o + j)
+dot-take-terms zero u q o same fits = refl
+dot-take-terms (suc n) u q o same fits =
+    rw (take-drop-cons u o n 0 omega,
+        take-drop-cons q o n (pos 0) omega)
+      (grind (integers, dot-take-terms n u q (suc o) same omega))
+
+-- Extending the taken prefix by one chunk adds the chunk total.
+dot-take-chunk : (u : List ℕ) (q : List ℤ) (i : ℕ)
+    → length u ≡ length q
+    → i + 32 ≤ length u
+    → dot (take (i + 32) u) (take (i + 32) q)
+      ≡ dot (take i u) (take i q) +ℤ chunk-total u q i
+dot-take-chunk u q i same fits =
+    rw (take-add i 32 u, take-add i 32 q)
+      (grind (integers,
+        dot-append (take i u) (take 32 (drop i u))
+          (take i q) (take 32 (drop i q))
+            (grind only (same, length-take i u, length-take i q)),
+        dot-take-terms 32 u q i same fits))
+
+mod _ (u : List ℕ) (q : List ℤ) where
+  abbrev pub arguments : List Argument
+  arguments = [ shared_slice (unsigned size8) u, shared_slice (signed size8) q ]
+
+  -- It holds at the head of the loop. `acc k` is the exact signed
+  -- value of accumulator lane k; its bits are in ymm0.
+  record Progress (entry : Entry) (i : ℕ) (s : Registers) (c : Contents) : Type 0 where
+    kept : saved s ≡ saved (registers_at entry)
+    registers :
+        (s.general rdi ≡ entry.general rdi)
+        × (s.general rdx ≡ entry.general rdx)
+        × (s.general rsi ≡ length u)
+        × (s.general rax ≡ i)
+        × i ≤ length u
+    ones : (k : ℕ) → k < 16 → lane size16 k (s.vector 3) ≡ 1
+    has_u : (j : ℕ) → c 0 j ≡ get_or u j 0
+    has_q : (j : ℕ) → c 1 j ≡ modulo (get_or q j (pos 0)) 256
+    acc : ℕ → ℤ
+    acc_bits : (k : ℕ) → k < 8
+        → lane size32 k (s.vector 0) ≡ modulo (acc k) (2 ^ 32)
+    acc_bound : (k : ℕ) → k < 8 → magnitude (acc k) ≤ 7620 * (i / 32)
+    acc_sum :
+        acc 0 +ℤ acc 1 +ℤ acc 2 +ℤ acc 3 +ℤ acc 4 +ℤ acc 5 +ℤ acc 6
+        +ℤ acc 7
+        ≡ dot (take i u) (take i q)
+
+  mod _ (entry : Entry)
+      (bounds : (length u ≡ length q)
+        × length u % 32 ≡ 0
+        × length u ≤ 1048576
+        × AllU4 u
+        × AllQ8 q
+        × entry.general rdi + length u < 2 ^ 64
+        × entry.general rdx + length q < 2 ^ 64) where
+    abbrev this : Job
+    this = job code (passed arguments tt)
+        (some (word size32 (modulo (dot u q) (2 ^ 32)))) entry
+
+    by-chunks : (left i : ℕ) (s : Registers) (c : Contents)
+        → i + 32 * left ≡ length u
+        → Progress entry i s c
+        → From this loop s c
+    by-chunks zero i s c count now =
+        let registers = now.registers in
+        run
+          -- The taken branch is `From this done …`, the `Finishes`
+          -- record, not the exit tuple: the inner `run` executes
+          -- the horizontal-sum block after `done` down to `ret`,
+          -- where the tuple is `IsExit` (kept, result, leaves).
+          (λ is_done. run (now.kept,
+              grind (integers, lane-joined, lane-lane,
+                now.acc_bits 0 omega, now.acc_bits 1 omega,
+                now.acc_bits 2 omega, now.acc_bits 3 omega,
+                now.acc_bits 4 omega, now.acc_bits 5 omega,
+                now.acc_bits 6 omega, now.acc_bits 7 omega,
+                now.acc_sum, take-length u, take-length q, count),
+              tt),
+            λ has_more. absurd (grind_qf only (registers, count, has_more)))
+    by-chunks (suc left) i s c count now =
+        let registers = now.registers in
+        run
+          (λ is_done. absurd (grind_qf only (registers, count, is_done)),
+            λ has_more.
+              within 0 i omega (
+                within 1 i omega (
+                  by-chunks left (i + 32) _ _ omega (record {
+                    kept = now.kept;
+                    registers = omega;
+                    ones = λ k is_in. grind_qf only (now.ones k is_in);
+                    has_u = now.has_u;
+                    has_q = now.has_q;
+                    acc = λ k. now.acc k +ℤ chunk-lane u q i k;
+                    acc_bits = λ k is_in. grind (integers,
+                      lane-joined, lane-lane,
+                      now.acc_bits k is_in,
+                      now.ones (2 * k) omega, now.ones (2 * k + 1) omega,
+                      now.has_u (i + 4 * k), now.has_u (i + 4 * k + 1),
+                      now.has_u (i + 4 * k + 2), now.has_u (i + 4 * k + 3),
+                      now.has_q (i + 4 * k), now.has_q (i + 4 * k + 1),
+                      now.has_q (i + 4 * k + 2), now.has_q (i + 4 * k + 3),
+                      bounds.1.1.1.0 (i + 4 * k) omega,
+                      bounds.1.1.1.0 (i + 4 * k + 1) omega,
+                      bounds.1.1.1.0 (i + 4 * k + 2) omega,
+                      bounds.1.1.1.0 (i + 4 * k + 3) omega,
+                      bounds.1.1.1.1.0 (i + 4 * k) omega,
+                      bounds.1.1.1.1.0 (i + 4 * k + 1) omega,
+                      bounds.1.1.1.1.0 (i + 4 * k + 2) omega,
+                      bounds.1.1.1.1.0 (i + 4 * k + 3) omega);
+                    acc_bound = λ k is_in. grind (integers,
+                      now.acc_bound k is_in,
+                      chunk-lane-bound u q i k omega bounds.0
+                        bounds.1.1.1.0 bounds.1.1.1.1.0);
+                    acc_sum = grind (integers, now.acc_sum,
+                      chunk-lanes-total u q i,
+                      dot-take-chunk u q i bounds.0 omega);
+                  }))))
+
+  pub implements :
+      (length u ≡ length q)
+      → length u % 32 ≡ 0
+      → length u ≤ 1048576
+      → AllU4 u
+      → AllQ8 q
+      → Implements body arguments (some (signed size32))
+          λ result left. result ≡ dot u q
+  implements same_length multiple bounded all_u4 all_q8 = record {
+    result = dot u q;
+    left = tt;
+    is_valid = (dot-valid u q same_length bounded all_u4 all_q8, tt);
+    is_allowed = refl;
+    is_only = λ _ _ _ allowed. (allowed, refl);
+    computes = begin omega λ entry known.
+        let passes = known.passes in
+        by-chunks entry (same_length, multiple, bounded, all_u4, all_q8,
+            omega, omega)
+          (length u / 32) 0 _ _ omega (record {
+            kept = refl;
+            registers = omega;
+            ones = λ k is_in. simp lane-joined omega;
+            has_u = λ j. refl;
+            has_q = λ j. refl;
+            acc = λ _. pos 0;
+            acc_bits = λ k is_in. simp lane-joined omega;
+            acc_bound = λ k is_in. omega;
+            acc_sum = refl;
+          });
+  }

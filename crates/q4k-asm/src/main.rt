@@ -1,0 +1,205 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Stage A llm.rattle kernel: one verified AVX2 `vpmaddubsw` dot product.
+//!
+//! `u` holds already-unpacked Q4 values (0..=15), `q` holds Q8_K
+//! activations (-127..=127). This is ggml's inner loop shape minus nibble
+//! unpack and scale handling. A proved build runs the machine code in
+//! `specs/Maddubs.antt`; an unproved build runs the reference body below,
+//! so bench numbers only mean anything from a proved (verdict) build.
+
+#![targets("x86_64-linux")]
+
+use std::time::Instant;
+
+/// Exact integer dot `sum u[i] * q[i]`.
+///
+/// The bounds are load-bearing: `vpmaddubsw` saturates its i16 pair sums,
+/// and |pair| <= 2 * 15 * 127 = 3810 << 32767 only under `AllU4`/`AllQ8`.
+/// The length bound keeps the exact dot inside i32:
+/// |dot| <= 15 * 127 * 1048576 = 1997537280 < 2^31.
+#[total]
+asm fn maddubs_dot(u: &[u8], q: &[i8]) -> i32
+    requires {
+        (length u.now ≡ length q.now)
+        × (length u.now % 32 ≡ 0)
+        × (length u.now ≤ 1048576)
+        × specs.AllU4 u.now
+        × specs.AllQ8 q.now
+    }
+    ensures { result ≡ specs.dot u.now q.now }
+    for "x86-64-v3" { specs.maddubs_body }
+{
+    let mut acc: i32 = 0;
+    let mut i = 0;
+    while i < u.len() {
+        acc += (u[i] as i32) * (q[i] as i32);
+        i += 1;
+    }
+    acc
+}
+
+/// Scalar oracle with the same chunking as the bench loop.
+///
+/// Same contract as `maddubs_dot`, so the two are interchangeable at
+/// every call site and `check_correctness` compares equal promises:
+/// the bounds keep the exact dot inside i32 (see `maddubs_dot`).
+#[unconfined]
+fn scalar_dot(u: &[u8], q: &[i8]) -> i32
+    requires {
+        (length u.now ≡ length q.now)
+        × (length u.now % 32 ≡ 0)
+        × (length u.now ≤ 1048576)
+        × specs.AllU4 u.now
+        × specs.AllQ8 q.now
+    }
+    ensures { result ≡ specs.dot u.now q.now }
+{
+    let mut acc: i32 = 0;
+    let mut i = 0;
+    while i < u.len() {
+        acc += (u[i] as i32) * (q[i] as i32);
+        i += 1;
+    }
+    acc
+}
+
+#[unconfined]
+fn next_u64(seed: &mut u64) -> u64 {
+    *seed = seed
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    *seed ^ (*seed >> 33)
+}
+
+/// Deterministic test data: `u[i]` in 0..=15 (`% 16`), `q[i]` in
+/// -127..=127 (`% 255 - 127`), both exactly `elements` long. The
+/// ensures is everything `run_dot`'s requires needs except the
+/// length being a multiple of 32, which is the caller's to arrange.
+#[unconfined]
+fn make_data(elements: usize, seed: &mut u64) -> (Vec<u8>, Vec<i8>)
+    ensures {
+        (length result.0 ≡ elements)
+        × (length result.1 ≡ elements)
+        × specs.AllU4 result.0
+        × specs.AllQ8 result.1
+    }
+{
+    let mut u = vec![0u8; elements];
+    let mut q = vec![0i8; elements];
+    let mut i = 0;
+    while i < elements {
+        u[i] = (next_u64(seed) % 16) as u8;
+        q[i] = ((next_u64(seed) % 255) as i32 - 127) as i8;
+        i += 1;
+    }
+    (u, q)
+}
+
+const CHUNK: usize = 1048576;
+
+/// Dot over the whole slices, in `CHUNK`-sized pieces (each piece
+/// meets `maddubs_dot`'s length bound; `CHUNK` is a multiple of 32,
+/// so every piece of a multiple-of-32 input is too). No ensures:
+/// the i64 accumulator wraps, so for unbounded lengths the result
+/// is not promised to be the exact dot.
+#[unconfined]
+fn run_dot(variant: &str, u: &[u8], q: &[i8]) -> i64
+    requires {
+        (length u.now ≡ length q.now)
+        × (length u.now % 32 ≡ 0)
+        × specs.AllU4 u.now
+        × specs.AllQ8 q.now
+    }
+{
+    let mut acc: i64 = 0;
+    let mut off = 0;
+    while off < u.len() {
+        let end = if off + CHUNK < u.len() { off + CHUNK } else { u.len() };
+        let part = if variant == "asm" {
+            maddubs_dot(&u[off..end], &q[off..end])
+        } else {
+            scalar_dot(&u[off..end], &q[off..end])
+        };
+        acc = acc.wrapping_add(part as i64);
+        off = end;
+    }
+    acc
+}
+
+#[unconfined]
+fn check_correctness() {
+    // Known vectors, including saturation-boundary values.
+    let u15 = [15u8; 32];
+    let qneg = [-127i8; 32];
+    assert!(maddubs_dot(&u15, &qneg) == -60960);
+    assert!(scalar_dot(&u15, &qneg) == -60960);
+    let u0 = [0u8; 64];
+    let qpos = [127i8; 64];
+    assert!(maddubs_dot(&u0, &qpos) == 0);
+    let empty_u: [u8; 0] = [];
+    let empty_q: [i8; 0] = [];
+    assert!(maddubs_dot(&empty_u, &empty_q) == 0);
+
+    let mut seed = 0x1234_5678_9abc_def0u64;
+    for elements in [32usize, 64, 1024, 8224, 1048576] {
+        let (u, q) = make_data(elements, &mut seed);
+        let asm = run_dot("asm", &u, &q);
+        let scalar = run_dot("scalar", &u, &q);
+        assert!(asm == scalar);
+        println!("check elements={} dot={}", elements, asm);
+    }
+    println!("correctness ok");
+}
+
+/// Best of `repeats` timed rounds after one warmup round. Prints
+/// integers only: float casts/divisions are proof goals the default
+/// tactic cannot discharge, so rates are computed externally from
+/// `best_ns` (Stage A streams 2 bytes per element, one u byte and
+/// one q byte, unlike Q4_K's 144 bytes per 256 elements, so
+/// GB/s = 2 * elements / best_ns and Gelem/s = elements / best_ns,
+/// since bytes/ns is GB/s). `best_ns` stays `u128::MAX` when
+/// `repeats` is 0 (warmup only, nothing timed).
+#[unconfined]
+fn bench(variant: &str, elements: usize, repeats: usize)
+    requires { elements % 32 ≡ 0 }
+{
+    let mut seed = 0x0fed_cba9_8765_4321u64;
+    let (u, q) = make_data(elements, &mut seed);
+    let mut best_ns = u128::MAX;
+    let mut checksum = 0i64;
+    // saturating: `repeats + 1` is an overflow goal at usize::MAX.
+    for round in 0..repeats.saturating_add(1) {
+        let start = Instant::now();
+        let acc = run_dot(variant, &u, &q);
+        let took = start.elapsed().as_nanos();
+        checksum = acc;
+        if round > 0 && took < best_ns {
+            best_ns = took;
+        }
+    }
+    println!(
+        "maddubs {} elements={} best_ns={} checksum={}",
+        variant, elements, best_ns, checksum
+    );
+}
+
+#[unconfined]
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() < 2 || args[1] == "check" {
+        check_correctness();
+        return;
+    }
+    // bench asm|scalar [elements] [repeats]
+    let variant = args.get(2).map(|s| s.as_str()).unwrap_or("asm");
+    let elements: usize = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(16777216);
+    // Round down to a multiple of 32: `bench`/`run_dot` require it
+    // (the asm kernel steps 32 at a time with no scalar tail). The
+    // default 16777216 already is one, so default runs are unchanged.
+    let elements = elements - elements % 32;
+    let repeats: usize = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(5);
+    check_correctness();
+    bench(variant, elements, repeats);
+}

@@ -1,0 +1,140 @@
+# llm.rattle overnight fix loop — 2026-12-26/27
+
+Deadline 07:00 IST 2026-12-27 or model answering basic questions.
+Honest scope: Tier-0 q4k-asm proved kernel is immediate gate. Full Qwen
+inference in Rattle (tokenizer, weights, transformer) is far larger;
+push as far as possible, no fake results, no weakened contracts/axioms/holes.
+Benchmarks: kernel asm vs scalar GB/s now; if model inference runs,
+prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
+
+## 22:45 IST round 0
+- Restore done earlier, warm cache. q4k build FAILED 8 proof errors,
+  BAZEL_EXIT:1 CHECK/BENCH 127. Log q4k-asm-log-2026-12-26.txt.
+- Errors: grind case-split limit (Maddubs.antt:136), asm flags record
+  shape (Maddubs.antt:245), goals in maddubs_dot, scalar_dot, make_data,
+  run_dot, check_correctness, bench (float casts).
+- Spawned 3 parallel fixers: main.rt harness contracts/float removal;
+  Maddubs.antt grind+record; Invariants/Lib reference-body goals.
+- Colab access ONLY via tunnel.py exec-state (*.prod.r.colab.dev).
+  Proxy/Vault token ~1h from ~22:31 IST — auth death is a hard blocker.
+
+## 22:47 IST fan-out
+- Maddubs.antt fixer done: chunk-lanes-total split into low/high grind only;
+  by-chunks zero case tuple -> `run (tuple)` (Finishes record constructor).
+- main.rt fixer done: harness contracts added, bench f64 removed (integer
+  best_ns), unproved local check passes, check vectors identical.
+- Invariants/Lib fixer still running.
+- Spawned 5 more: Q6_K, GGUF loader, tokenizer, transformer wiring,
+  QA/bench harness — isolated dirs under llm-rattle-tier0/, no Colab.
+
+## 22:48 IST QA/bench harness (isolated qa-bench/, no Colab, no crate edits)
+- `qa-bench/qa_questions.json`: Jon's 5 questions (capital of France,
+  POTUS, JS vs TS, date dd-mm-yyyy, sqrt of i) + expected-answer checks.
+  POTUS + date flagged `needs_current_fact`, expected values null —
+  inject/verify current facts at runtime, record value+source; classify
+  stale-knowledge/no-clock failures separately from inference failures.
+- `qa-bench/bench.py`: parses `maddubs {variant} elements=N best_ns=N
+  checksum=N` -> Gelem/s (=elements/best_ns) + GB/s (2 B/elem), asm vs
+  scalar table, speedup, checksum-match verdict, --json/--self-test.
+  Caveat baked into output: 2 B/elem streamed != Q4_K 0.5625 B/elem;
+  compare Gelem/s vs ggml (~20.4 Gelem/s VM equiv), not GB/s vs GB/s.
+- `qa-bench/model_bench_template.md`: per-run prefill/decode tok/s
+  record (prompt/hardware/model/quant/threads/sampling/QA result) +
+  baselines: phone Qwen3-0.6B Q4_K_M pp512 116.17/tg128 24.54 (realme
+  Dimensity 7050 CPU t4); PC Ryzen 5 3450U Q4 decode ~44.79 (model
+  unspecified in memory extract — flagged, fill from wave3 docs);
+  Colab CPU 2 cores = tonight TBD row, not rankable vs phone/PC.
+- Tested on synthetic lines only (fixture labelled synthetic): self-test
+  scalar 16.000 Gelem/s/32 GB/s vs asm 32.000/64, 2.00x, checksum match;
+  mismatch + malformed-line + JSON paths verified. No real bench/QA
+  results yet — waiting on proved kernel / model inference.
+
+## 22:49 IST tokenizer design (isolated tokenizer/)
+- DESIGN.md: Qwen3 byte-BPE from GGUF tokenizer.ggml.* (model=gpt2,
+  pre=qwen2); decode-only minimal slice first (id->bytes blob+offsets,
+  ~2-3MB, 150-250 LOC, streaming UTF-8 holdback, stop on im_end/
+  endoftext); encode = specials-off user text + qwen2 pre-tokenizer
+  hand scanner (single digits, Unicode L/N tables = main fidelity
+  risk) + lowest-rank merges over sorted pair table (2.4MB, no
+  HashMap assumed); hardcoded ChatML + empty-think prefill for basic
+  QA, no Jinja, no BOS.
+- toy_bpe.py + test_toy_bpe.py: synthetic-merge reference, 8/8 tests
+  pass. Tests caught 2 real bugs: '_' dropped by pre-tokenizer
+  classes; unreachable merge chain under rank order.
+- Blockers: no Qwen3 GGUF on VM (exact vocab/special ids/<think>
+  status/template unverified — design asserts at load); Rattle
+  proved-subset Vec/sort/IO unknown; Unicode table source/version;
+  loader hand-off shape for tokens/merges slices.
+
+## 22:49 IST transformer wiring design
+- Delivered `transformer/DESIGN.md` (443 lines, isolated dir; q4k-asm
+  untouched, no Colab). Exact per-layer math incl. QK-norm-before-RoPE,
+  NeoX rotate-half, GQA j/2 mapping, SwiGLU order, tied embedding.
+- Shapes from memory, flagged unverified, totals check out (0.596B /
+  1.720B): 0.6B H1024/L28/nq16/nkv8/D128/I3072, 1.7B H2048/I6144,
+  V151936 both; KV cache identical both models, 112 KiB/token f16.
+  Design rule: dims from GGUF Config, per-tensor Q4_K/Q6_K dispatch
+  (Q4_K_M recipe varies), no hard-coded shapes.
+- Kernel inventory: 15 kernels; only q4k/q6k block-dot warrant asm fn
+  (integer-exact S/M/T, f32 finish in Rattle); rmsnorm/rope/softmax/
+  silu/attn/quantize plain Rattle, bounds+totality contracts +
+  reference vectors, no float exact-equality specs.
+- Precision: f32 activations, Q8_K activation quant shared QKV /
+  gate+up, f32 KV ctx<=1024 slice 1. Decode bandwidth-bound; portable
+  Simd 2.578 GB/s => ~6 tok/s 0.6B, asm gate decides speed story.
+- Smallest slice S0 synthetic 1-layer vs Python -> S1 real GGUF
+  1-token logits top-5 -> S2 greedy 64 tok hard-coded prompt ids
+  (answers basic questions) -> S3 asm/tiling speed -> S4 tokenizer.
+  Est. S0-S2 ~1.4-2.2k LOC, 10-18h focused; stage-B asm proof +4-12h.
+- Blockers: config vs actual GGUF header; Rattle std surface
+  (exp/sqrt/f16/file IO/threads) needs spike programs; f32 Simd
+  codegen unmeasured; proof-rebuild crate granularity; reference
+  oracle (Python dequant preferred S0/S1, llama.cpp greedy S2).
+
+## 22:52 IST Q6_K kernel slice (isolated `q6k/`)
+- `q6k/DESIGN.md`: exact Q6_K math (210 B block, unpack table, T =
+  sum_j scales[j]*C_j, float outside), Stage A `maddubs_dot_u6`
+  contract mirroring `maddubs_dot` (AllU6 ≤63, len %32==0, len ≤262144
+  — Q4's 1048576 overflows i32 at u≤63), saturation bounds (pair
+  ≤16002 << 32767; |T| ≤133169152), Stage B plan (unpack + maddubs +
+  scale-word maddwd + bsums correction, acc reset per block), bench
+  plan vs ggml 13.71–13.85 GB/s. Proof delta confined to bound lemmas;
+  same asm body. No q4k-asm edits, no Colab.
+- `q6k/q6k_ref.rt`: standalone exact reference (u6 dot, centered/bsums
+  identity, unpack, block T direct vs via-u6). No fake contracts (no
+  specs crate in isolated dir; future contract in DESIGN §3).
+  Unproved build+run on VM: correctness ok (known vectors incl.
+  all-0xFF T=1007872, sizes to 262144, 257 random blocks T identity).
+  This checks no proof — reference only.
+- Blockers: q6k-asm crate creation gated on Q4_K proved build green;
+  Stage B unpack needs vpand/vpor/vpsll in RattleAssembly.Notation
+  (none found in library/q4k-asm grep — verify); bsums assumed from
+  Q8_K layout.
+
+## 22:49 IST GGUF loader design (isolated gguf/)
+- Deliverables in gguf/: DESIGN.md, gguf_ref.py, test_gguf_ref.py.
+  q4k-asm untouched, no Colab, no model download.
+- Stdlib facts (grep, openrattle-01736db1): File::open/metadata().len,
+  io::Read/read_exact, os::unix::fs::FileExt::read_at/read_exact_at
+  (pread64), env::args, from_le_bytes, checked_*, slice.get,
+  Vec::try_reserve, mapped::Mapped anonymous page arena.
+  NO file mmap anywhere in library/std — decision: prefix-read header
+  (grow ×2) + read tensor data into page-aligned Mapped arena
+  (32-aligned blocks for kernel; Vec<u8> alignment not guaranteed).
+- Parser design: pure total fn over &[u8]+file_len, bounds-checked
+  cursor, counts capped vs remaining bytes pre-allocation, u64
+  checked size math, KV span index + lazy decode (tokenizer arrays
+  ~300k strings), tensor spans validated in-file/aligned/disjoint.
+  IO shell partial, parser total; Qwen3 validation separate layer.
+- gguf_ref.py tested on synthetic Qwen3-shaped Q4_K_M file built in
+  /tmp (4,789,472 B, 19 KV, 6 tensors Q6_K/Q4_K/F32): ALL TESTS PASS
+  incl. rejection of bad magic/v1/absurd counts/truncation.
+- Blockers: no std file-mmap (upstream-sized), Vec<T,Mapped> dialect
+  support unverified, proved build Colab-only, real-file diff needs
+  a real Qwen3 GGUF (not authorised tonight).
+
+## 22:50 IST round 1 launched
+- All 3 proof fixers done. Invariants for scalar/make_data/run_dot/bench,
+  Lib.antt 297 lines with dot-prefix-bound, needs entries grind only.
+- QA/bench, tokenizer, transformer, Q6_K tracks done (designs + refs).
+- Generated fresh cell (tar sha 0a89d33b4c83), launched on warm runtime.

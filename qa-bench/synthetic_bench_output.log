@@ -1,0 +1,4 @@
+q4k-asm bench starting (synthetic fixture, not a real run)
+maddubs scalar elements=16777216 best_ns=1048576 checksum=-284922
+maddubs asm elements=16777216 best_ns=524288 checksum=-284922
+bench done
