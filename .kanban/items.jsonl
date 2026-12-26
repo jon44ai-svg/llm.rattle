@@ -102,3 +102,4 @@
 {"id": "s102", "n": 102, "title": "Final report 07:00 IST", "group": "Infra / cleanup", "status": "todo", "owner": "unassigned", "branch": null, "note": null, "updated": "2026-12-26T22:52:00+02:00"}
 {"id": "s103", "n": 103, "title": "Memory/topic file update with verdict", "group": "Infra / cleanup", "status": "todo", "owner": "unassigned", "branch": null, "note": null, "updated": "2026-12-26T22:52:00+02:00"}
 {"id": "s104", "n": 104, "title": "Projects Space refresh on state change", "group": "Infra / cleanup", "status": "todo", "owner": "unassigned", "branch": null, "note": null, "updated": "2026-12-26T22:52:00+02:00"}
+{"id": "s31", "n": 31, "title": "Q6_K scalar reference exact", "group": "Kernels (Todo)", "status": "doing", "owner": "claude", "branch": "claude/kernels-q6k", "note": "claimed; starting from kernels/q6k/q6k_ref.rt + DESIGN.md", "updated": "2026-12-26T23:04:43+02:00"}

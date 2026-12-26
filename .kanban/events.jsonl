@@ -1,1 +1,2 @@
 {"ts": "2026-12-26T22:52:00+02:00", "actor": "quill", "event": "seed", "detail": "104 subtasks seeded from MVP report"}
+{"ts": "2026-12-26T23:04:43+02:00", "actor": "claude", "event": "claim", "id": "s31", "detail": "claimed on branch claude/kernels-q6k"}
