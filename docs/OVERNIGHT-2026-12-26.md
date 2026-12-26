@@ -500,3 +500,10 @@ Repo main f4347f6.
   (Q3 gen128 25.50), repack 0.94s, RSS 878MB (orig+repacked).
   vs [VM t1] ggml prebuilt pp128 27.5 tg128 7.3; source-native
   pp61 tg16. Interleaved same-window rerun still needed (steal).
+- [VM t1] fair interleaved quiet window: ggml pp128 105-122
+  tg128 35-40; llm.rattle pp128 33.7-34.9 decode 21.2-21.7.
+  Ratio ~32% prefill, ~57% decode. Earlier low ggml numbers were
+  steal. North-star gap remains prefill matmat + decode kernel.
+- engine-v2: text prompt Q1 Paris in-engine tokenizer+sampler;
+  repack-only RSS 515MB but prefill-from-repack slower;
+  orig-drop steady RSS ~494MB after prefill.
