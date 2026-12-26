@@ -15,3 +15,12 @@
 {"ts": "2026-12-26T23:11:51+02:00", "actor": "claude", "event": "done", "id": "s39", "detail": "REF ONLY (Python, tested; Rattle kernel not built here). kernels/ref/matvec.py, run python3 -I kernels/ref/test_matvec.py: Q6_K full-matrix matvec 1024x1024 and 1024x3072, row_tile 1/2/4 bitwise identical, err <= 7.0e-9 vs f64 dequant oracle; integer T exact vs q6k_ref."}
 {"ts": "2026-12-26T23:11:51+02:00", "actor": "claude", "event": "done", "id": "s48", "detail": "REF ONLY (Python, tested; Rattle kernel not built here). kernels/ref/matvec.py, run python3 -I kernels/ref/test_matvec.py: embed_row for Q6_K/Q4_K/F32/F16 token_embd, no sqrt(H) scale; Q6_K and Q4_K rows bitwise equal to gguf-py dequant."}
 {"ts": "2026-12-26T23:11:51+02:00", "actor": "claude", "event": "done", "id": "s49", "detail": "REF ONLY (Python, tested; Rattle kernel not built here). kernels/ref/matvec.py, run python3 -I kernels/ref/test_matvec.py: lm_head_tensor picks output.weight if present (untied) else token_embd.weight (tied), KeyError if neither; checked on synthetic tied/untied GGUFs written with gguf-py and parsed by loader/gguf/gguf_ref.py, logits matvec vs oracle."}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s40", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s41", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s42", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s43", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s44", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s45", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s46", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s47", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
+{"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s50", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
