@@ -1,2 +1,3 @@
 {"ts": "2026-12-26T22:52:00+02:00", "actor": "quill", "event": "seed", "detail": "104 subtasks seeded from MVP report"}
 {"ts": "2026-12-26T23:04:43+02:00", "actor": "claude", "event": "claim", "id": "s31", "detail": "claimed on branch claude/kernels-q6k"}
+{"ts": "2026-12-26T23:06:50+02:00", "actor": "claude", "event": "done", "id": "s31", "detail": "kernels/q6k/q6k_ref.py (exact port of q6k_ref.rt) + test_q6k_ref.py: unpack and block T exact vs llama.cpp gguf-py Q6_K dequant on 4126 blocks (30 boundary + 4096 random), direct and via_u6 agree; float epilogue d*T rel err 0 on 512 blocks. golden_q6k_ref.txt = expected q6k_ref.rt stdout (same LCG/seed) for diffing the next Rattle run. Run: python3 -I kernels/q6k/test_q6k_ref.py"}
