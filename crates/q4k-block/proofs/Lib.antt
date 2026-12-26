@@ -1,0 +1,410 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use Some, ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+mod Maddubs
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, same_or_not, take_next
+from Rattle.core.specs.Sequences.Slice use between
+from Rattle.q4k_block.specs use
+    AllQ8, AllU4, BsumsOf, Within, at_q, at_u, dot, m_sum, min_of, nibble_at,
+    nibbles_from, qsum_from, s_sum, scale_of
+from RattleIntegers.Integer use
+    neg_ℤ, negative, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+from native.List use
+    elements, get_elem?, get_elem?-eq-get_or, get_or, get_or-set-ne,
+    get_or-set_same, length, length-drop, length-replicate, length-set,
+    length-take, length-take_of_le, lengths, replicate, set, take,
+    take-length
+from native.Nat use mul-le-mul, mul-le-mul_left
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use inl, inr
+from std.Path use refl, ◌≡◌
+
+use Rattle.q4k_block.crate.assembly as assembly
+use Rattle.q4k_block.crate.needs as needs
+
+-- The bound lemmas below duplicate proofs/Maddubs.antt's
+-- term-bound/dot-bound: those are not `pub`, so this module cannot
+-- see them, and the reference-body overflow goals need the same
+-- |dot| <= 1905 * length reasoning.
+
+-- One term: |x * y| <= 15 * 127. Split on y so *ℤ computes; the
+-- only nonlinear step is supplied explicitly.
+term-bound : (x : ℕ) (y : ℤ) → x ≤ 15
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127
+    → (negative 1905 ≤ℤ pos x *ℤ y) × (pos x *ℤ y ≤ℤ pos 1905)
+term-bound x (pos m) hx _ hy =
+    let hm : m ≤ 127 = omega only hy.by_parts in
+    (grind integers, grind only (integers, mul-le-mul hx hm))
+term-bound x (negsuc m) hx hy _ =
+    let hm : suc m ≤ 127 = omega only hy.by_parts in
+    (grind only (integers, mul-le-mul hx hm), grind integers)
+
+-- The exact dot is bounded by 15 * 127 per element.
+dot-bound : (u : List ℕ) (q : List ℤ)
+    → length u ≡ length q → AllU4 u → AllQ8 q
+    → (negative (1905 * length u) ≤ℤ dot u q)
+      × (dot u q ≤ℤ pos (1905 * length u))
+dot-bound [] [] _ _ _ = (grind integers, grind integers)
+dot-bound [] (_ ∷ _) same _ _ = absurd omega
+dot-bound (_ ∷ _) [] same _ _ = absurd omega
+dot-bound (x ∷ xs) (y ∷ ys) same all_u4 all_q8 =
+    let hx : x ≤ 15 = all_u4 0 omega in
+    let hy = all_q8 0 omega in
+    let ih = dot-bound xs ys (omega only same)
+        (λ i is_in. all_u4 (suc i) omega)
+        (λ i is_in. all_q8 (suc i) omega) in
+    let term = term-bound x y hx hy.0 hy.1 in
+    (grind only (integers, term.0, ih.0),
+     grind only (integers, term.1, ih.1))
+
+-- Restricting to a taken prefix keeps the element bounds: element
+-- j of take i u is element j of u.
+all-u4-take : (u : List ℕ) (i : ℕ) → AllU4 u → AllU4 (take i u)
+all-u4-take u i all j is_in =
+    grind (elements, length-take i u,
+      all j (grind only (is_in, length-take i u)))
+
+all-q8-take : (q : List ℤ) (i : ℕ) → AllQ8 q → AllQ8 (take i q)
+all-q8-take q i all j is_in =
+    grind (elements, length-take i q,
+      (all j (grind only (is_in, length-take i q))).0,
+      (all j (grind only (is_in, length-take i q))).1)
+
+-- The dot of a taken prefix, bounded by the prefix length. This
+-- is the accumulator bound in the reference-body loop.
+dot-prefix-bound : (u : List ℕ) (q : List ℤ) (i : ℕ)
+    → length u ≡ length q → i ≤ length u → AllU4 u → AllQ8 q
+    → (negative (1905 * i) ≤ℤ dot (take i u) (take i q))
+      × (dot (take i u) (take i q) ≤ℤ pos (1905 * i))
+dot-prefix-bound u q i same fits all_u4 all_q8 =
+    let bound = dot-bound (take i u) (take i q)
+        (grind only (same, length-take i u, length-take i q))
+        (all-u4-take u i all_u4) (all-q8-take q i all_q8) in
+    (grind only (bound.0, length-take_of_le i u fits),
+     grind only (bound.1, length-take_of_le i u fits))
+
+-- Dot over appended lists, when the first parts match in length.
+dot-append : (xs ys : List ℕ) (zs ws : List ℤ)
+    → length xs ≡ length zs
+    → dot (xs ++ ys) (zs ++ ws) ≡ dot xs zs +ℤ dot ys ws
+dot-append [] ys [] ws _ = grind integers
+dot-append [] ys (_ ∷ _) ws same = absurd omega
+dot-append (_ ∷ _) ys [] ws same = absurd omega
+dot-append (x ∷ xs) ys (z ∷ zs) ws same =
+    grind (integers, dot-append xs ys zs ws (omega only same))
+
+-- Extending the taken prefix by one element adds that term. This
+-- is the preserved step of the reference-body loop invariant.
+dot-take-next : (u : List ℕ) (q : List ℤ) (i : ℕ) {x : ℕ} {y : ℤ}
+    → length u ≡ length q
+    → get_elem? u i ≡ Some x
+    → get_elem? q i ≡ Some y
+    → dot (take (i + 1) u) (take (i + 1) q)
+      ≡ dot (take i u) (take i q) +ℤ pos x *ℤ y
+dot-take-next u q i {x = x} {y = y} same found_u found_q =
+    rw (take_next u i found_u, take_next q i found_q)
+      (grind (integers,
+        dot-append (take i u) [ x ] (take i q) [ y ]
+          (grind only (same, length-take i u, length-take i q))))
+
+-- The element the loop reads is in range, by the contract's
+-- AllU4/AllQ8 at that index (at_u/at_q are get_or, and in range
+-- get_elem? is some (get_or ..)).
+elem-u4 : (u : List ℕ) (i x : ℕ)
+    → get_elem? u i ≡ Some x → AllU4 u → x ≤ 15
+elem-u4 u i x found all =
+    let below : i < length u = at_bound u i found in
+    grind only (found, get_elem?-eq-get_or u 0 below, all i below)
+
+elem-q8 : (q : List ℤ) (i : ℕ) (y : ℤ)
+    → get_elem? q i ≡ Some y → AllQ8 q
+    → (negative 127 ≤ℤ y) × (y ≤ℤ pos 127)
+elem-q8 q i y found all =
+    let below : i < length q = at_bound q i found in
+    grind only (found, get_elem?-eq-get_or q (pos 0) below,
+      (all i below).0, (all i below).1)
+
+-- Element bounds survive the harness's constructions: replicate
+-- (make_data's initial vectors and check_correctness's concrete
+-- vectors), set (make_data's writes), and between (run_dot's
+-- chunks). These go in the default tactic's rule set below.
+pub all-u4-replicate : (n x : ℕ) → x ≤ 15 → AllU4 (replicate n x)
+all-u4-replicate n x hx j is_in =
+    grind (elements, length-replicate n x, hx)
+
+pub all-q8-replicate : (n : ℕ) (y : ℤ)
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127 → AllQ8 (replicate n y)
+all-q8-replicate n y lo hi j is_in =
+    grind (integers, elements, length-replicate n y, lo, hi)
+
+pub all-u4-set : (u : List ℕ) (i v : ℕ)
+    → AllU4 u → v ≤ 15 → AllU4 (set u i v)
+all-u4-set u i v all hv j is_in =
+    elim (same_or_not i j)
+      [ inl e ↦ grind only (e,
+          get_or-set_same u i v 0
+            (omega only (e, is_in, length-set u i v)), hv)
+      | inr ne ↦ grind only (get_or-set-ne u i j v 0 ne,
+          all j (omega only (is_in, length-set u i v))) ]
+
+pub all-q8-set : (q : List ℤ) (i : ℕ) (v : ℤ)
+    → AllQ8 q → negative 127 ≤ℤ v → v ≤ℤ pos 127 → AllQ8 (set q i v)
+all-q8-set q i v all lo hi j is_in =
+    elim (same_or_not i j)
+      [ inl e ↦ grind only (integers, e,
+          get_or-set_same q i v (pos 0)
+            (omega only (e, is_in, length-set q i v)), lo, hi)
+      | inr ne ↦ grind only (integers, get_or-set-ne q i j v (pos 0) ne,
+          (all j (omega only (is_in, length-set q i v))).0,
+          (all j (omega only (is_in, length-set q i v))).1) ]
+
+pub all-u4-between : (u : List ℕ) (off end : ℕ)
+    → end ≤ length u → AllU4 u → AllU4 (between u off end)
+all-u4-between u off end fits all j is_in =
+    grind (elements, lengths,
+      all (off + j)
+        (grind only (is_in, length-drop off (take end u),
+          length-take end u, fits)))
+
+pub all-q8-between : (q : List ℤ) (off end : ℕ)
+    → end ≤ length q → AllQ8 q → AllQ8 (between q off end)
+all-q8-between q off end fits all j is_in =
+    grind (integers, elements, lengths,
+      (all (off + j)
+        (grind only (is_in, length-drop off (take end q),
+          length-take end q, fits))).0,
+      (all (off + j)
+        (grind only (is_in, length-drop off (take end q),
+          length-take end q, fits))).1)
+
+pub between-length : {A : Type 0} (list : List A) (off end : ℕ)
+    → off ≤ end → end ≤ length list
+    → length (between list off end) ≡ end - off
+between-length list off end ordered fits =
+    grind only (length-drop off (take end list), length-take end list,
+      ordered, fits)
+
+
+-- ---- Stage B lemmas ----
+--
+-- Bounds are tight (DESIGN section 5): one subblock term
+-- |scale_j * D_j| <= 63 * 32 * 15 * 127 = 3840480, so
+-- |s_sum .. n| <= 3840480 * n and |S| <= 30723840 at n = 8;
+-- |min_j * B_j| <= 63 * 32 * 127 = 256032, |M| <= 2048256.
+
+-- The trailing % 64 / % 16 in the spec formulas makes these
+-- definitional range facts.
+pub scale-of-le : (block : List ℕ) (j : ℕ) → scale_of block j ≤ 63
+scale-of-le block j = omega
+
+pub min-of-le : (block : List ℕ) (j : ℕ) → min_of block j ≤ 63
+min-of-le block j = omega
+
+pub nibble-at-le : (block : List ℕ) (i : ℕ) → nibble_at block i ≤ 15
+nibble-at-le block i = omega
+
+pub within-add : (x y : ℤ) (a b : ℕ)
+    → Within x a → Within y b → Within (x +ℤ y) (a + b)
+within-add x y a b hx hy =
+    (grind only (integers, hx.0, hy.0), grind only (integers, hx.1, hy.1))
+
+-- Scaling a bounded integer by a bounded natural. Split on x so
+-- *ℤ computes; the nonlinear step is mul-le-mul, supplied explicitly.
+pub within-mul-pos : (m bound a : ℕ) (x : ℤ)
+    → m ≤ bound → Within x a → Within (pos m *ℤ x) (bound * a)
+within-mul-pos m bound a (pos p) hm hx =
+    let hp : p ≤ a = omega only hx.1.by_parts in
+    (grind integers, grind only (integers, mul-le-mul hm hp))
+within-mul-pos m bound a (negsuc p) hm hx =
+    let hp : suc p ≤ a = grind only hx.0.by_parts in
+    (grind only (integers, mul-le-mul hm hp), grind integers)
+
+pub nibbles-from-length : (block : List ℕ) (i n : ℕ)
+    → length (nibbles_from block i n) ≡ n
+nibbles-from-length block i zero = refl
+nibbles-from-length block i (suc n) =
+    grind only (nibbles-from-length block (i + 1) n)
+
+at-nibbles-from : (block : List ℕ) (i n k : ℕ)
+    → k < n → at_u (nibbles_from block i n) k ≡ nibble_at block (i + k)
+at-nibbles-from block i zero k below = absurd omega
+at-nibbles-from block i (suc n) zero _ = grind
+at-nibbles-from block i (suc n) (suc k) below =
+    grind only (at-nibbles-from block (i + 1) n k (omega only below))
+
+pub nibbles-from-all-u4 : (block : List ℕ) (i n : ℕ)
+    → AllU4 (nibbles_from block i n)
+nibbles-from-all-u4 block i n k is_in =
+    grind only (at-nibbles-from block i n k
+        (grind only (is_in, nibbles-from-length block i n)),
+      nibble-at-le block (i + k))
+
+-- Pointwise nibbles plus length determine the list: this turns
+-- unpack_subblock's loop invariant into its ensures at exit.
+pub nibbles-from-ext : (u : List ℕ) (block : List ℕ) (i n : ℕ)
+    → length u ≡ n
+    → ((k : ℕ) → k < n → at_u u k ≡ nibble_at block (i + k))
+    → u ≡ nibbles_from block i n
+nibbles-from-ext [] block i zero _ _ = refl
+nibbles-from-ext [] block i (suc n) same _ = absurd omega
+nibbles-from-ext (_ ∷ _) block i zero same _ = absurd omega
+nibbles-from-ext (x ∷ xs) block i (suc n) same pointwise =
+    let hx : x ≡ nibble_at block i = grind only (pointwise 0 omega) in
+    let ih = nibbles-from-ext xs block (i + 1) n (omega only same)
+        (λ k below. grind only (pointwise (suc k) (omega only below))) in
+    grind only (hx, ih)
+
+pub qsum-from-bound : (q : List ℤ) (i n : ℕ)
+    → AllQ8 q → i + n ≤ length q → Within (qsum_from q i n) (127 * n)
+qsum-from-bound q i zero _ _ = (grind integers, grind integers)
+qsum-from-bound q i (suc n) all fits =
+    let head = all i (omega only fits) in
+    let ih = qsum-from-bound q (i + 1) n all (omega only fits) in
+    grind only (integers, head.0, head.1, ih.0, ih.1)
+
+-- The bsums bridge: two 16-wide sums are the 32-wide sum.
+pub qsum-from-split : (q : List ℤ) (i a b : ℕ)
+    → qsum_from q i (a + b)
+      ≡ qsum_from q i a +ℤ qsum_from q (i + a) b
+qsum-from-split q i zero b = grind integers
+qsum-from-split q i (suc a) b =
+    grind (integers, qsum-from-split q (i + 1) a b)
+
+pub bsums-bound : (q bsums : List ℤ) (k : ℕ)
+    → BsumsOf q bsums → AllQ8 q → length q ≡ 256 → k < 16
+    → Within (at_q bsums k) 2032
+bsums-bound q bsums k of_q all same below =
+    grind only (of_q.1 k below,
+      (qsum-from-bound q (16 * k) 16 all (omega only (same, below))).0,
+      (qsum-from-bound q (16 * k) 16 all (omega only (same, below))).1)
+
+pub s-sum-bound : (block : List ℕ) (q : List ℤ) (n : ℕ)
+    → length q ≡ 256 → AllQ8 q → n ≤ 8
+    → Within (s_sum block q n) (3840480 * n)
+s-sum-bound block q zero _ _ _ = (grind integers, grind integers)
+s-sum-bound block q (suc n) same all fits =
+    let ih = s-sum-bound block q n same all (omega only fits) in
+    let dot_bound = dot-bound (nibbles_from block (32 * n) 32)
+        (between q (32 * n) (32 * n + 32))
+        (grind only (nibbles-from-length block (32 * n) 32,
+          between-length q (32 * n) (32 * n + 32) omega
+            (omega only (same, fits))))
+        (nibbles-from-all-u4 block (32 * n) 32)
+        (all-q8-between q (32 * n) (32 * n + 32)
+          (omega only (same, fits)) all) in
+    let term = within-mul-pos (scale_of block n) 63 60960
+        (dot (nibbles_from block (32 * n) 32)
+          (between q (32 * n) (32 * n + 32)))
+        (scale-of-le block n)
+        (grind only (dot_bound.0, dot_bound.1,
+          nibbles-from-length block (32 * n) 32)) in
+    grind only (integers,
+      (within-add (s_sum block q n)
+        (pos (scale_of block n)
+          *ℤ dot (nibbles_from block (32 * n) 32)
+               (between q (32 * n) (32 * n + 32)))
+        (3840480 * n) 3840480 ih term).0,
+      (within-add (s_sum block q n)
+        (pos (scale_of block n)
+          *ℤ dot (nibbles_from block (32 * n) 32)
+               (between q (32 * n) (32 * n + 32)))
+        (3840480 * n) 3840480 ih term).1)
+
+pub m-sum-bound : (block : List ℕ) (q : List ℤ) (n : ℕ)
+    → length q ≡ 256 → AllQ8 q → n ≤ 8
+    → Within (m_sum block q n) (256032 * n)
+m-sum-bound block q zero _ _ _ = (grind integers, grind integers)
+m-sum-bound block q (suc n) same all fits =
+    let ih = m-sum-bound block q n same all (omega only fits) in
+    let term = within-mul-pos (min_of block n) 63 4064
+        (qsum_from q (32 * n) 32) (min-of-le block n)
+        (qsum-from-bound q (32 * n) 32 all (omega only (same, fits))) in
+    grind only (integers,
+      (within-add (m_sum block q n)
+        (pos (min_of block n) *ℤ qsum_from q (32 * n) 32)
+        (256032 * n) 256032 ih term).0,
+      (within-add (m_sum block q n)
+        (pos (min_of block n) *ℤ qsum_from q (32 * n) 32)
+        (256032 * n) 256032 ih term).1)
+
+pub ruleset default_tactic = (auto, all-u4-replicate, all-q8-replicate,
+  all-u4-set, all-q8-set, all-u4-between, all-q8-between, between-length,
+  elements, lengths, scale-of-le, min-of-le, nibble-at-le, within-add,
+  within-mul-pos, nibbles-from-length, nibbles-from-all-u4,
+  nibbles-from-ext, qsum-from-bound, qsum-from-split, bsums-bound,
+  s-sum-bound, m-sum-bound)
+
+-- Glue: the contract's requires conjunction feeds the Implements proof.
+pub maddubs_dot-asm-by_hand {𝓁} : assembly.maddubs_dot {𝓁}
+maddubs_dot-asm-by_hand _ u q valid required =
+    Maddubs.implements u.now q.now
+      required.0 required.1 required.2 required.3 required.4
+
+-- Reference-body goals for maddubs_dot (as in q4k-asm):
+-- overflow from |prefix dot| <= 1905 * i, |term| <= 1905 and
+-- i + 1 <= length <= 1048576 (1905 * 1048576 = 1997537280 < 2^31);
+-- preserved from dot-take-next; returns from i = length at exit.
+
+pub maddubs_dot-overflow_add-acc {𝓁}
+    : needs.maddubs_dot-overflow_add-acc-goal {𝓁}
+maddubs_dot-overflow_add-acc known =
+    let prefix = dot-prefix-bound known.args.u.now known.args.q.now
+        known.loop-i.i known.requires.0 known.loop-i.invariant.1
+        known.requires.3 known.requires.4 in
+    let term = term-bound known.element-u.value known.element-q.value
+        (elem-u4 known.args.u.now known.loop-i.i known.element-u.value
+          known.element-u.is known.requires.3)
+        (elem-q8 known.args.q.now known.loop-i.i known.element-q.value
+          known.element-q.is known.requires.4).0
+        (elem-q8 known.args.q.now known.loop-i.i known.element-q.value
+          known.element-q.is known.requires.4).1 in
+    let fits : known.loop-i.i + 1 ≤ 1048576 =
+        omega only (known.loop-i-test.is, known.len.ensures.value,
+          known.requires.2) in
+    grind only (integers, prefix.0, prefix.1, term.0, term.1,
+      known.loop-i.invariant.0, mul-le-mul_left 1905 fits)
+
+pub maddubs_dot-loop-i-preserved {𝓁}
+    : needs.maddubs_dot-loop-i-preserved-goal {𝓁}
+maddubs_dot-loop-i-preserved known =
+    (grind only (integers,
+       dot-take-next known.args.u.now known.args.q.now known.loop-i.i
+         known.requires.0 known.element-u.is known.element-q.is,
+       known.loop-i.invariant.0, known.acc.is, known.i.is),
+     omega only (known.i.is, known.loop-i-test.is,
+       known.len.ensures.value))
+
+pub maddubs_dot-returns {𝓁} : needs.maddubs_dot-returns-goal {𝓁}
+maddubs_dot-returns known =
+    grind only (integers, known.loop-i.invariant.0, known.loop-i.invariant.1,
+      known.loop-i-test.is, known.len.ensures.value, known.requires.0,
+      take-length known.args.u.now, take-length known.args.q.now)
+
+-- check_correctness's concrete vectors: lengths by length-replicate,
+-- element bounds by the replicate lemmas. (The empty-vector call
+-- was already closed by the default tactic in the 2026-12-26 log.)
+pub check_correctness-assert!maddubs_dot-requires {𝓁}
+    : needs.check_correctness-assert!maddubs_dot-requires-goal {𝓁}
+check_correctness-assert!maddubs_dot-requires known =
+    (grind only (length-replicate {A = ℕ} 32 15,
+       length-replicate 32 (neg_ℤ (pos 127))),
+     grind only (length-replicate {A = ℕ} 32 15),
+     grind only (length-replicate {A = ℕ} 32 15),
+     all-u4-replicate 32 15 omega,
+     all-q8-replicate 32 (neg_ℤ (pos 127))
+       (grind integers) (grind integers))
+
+pub check_correctness-assert!maddubs_dot-2-requires {𝓁}
+    : needs.check_correctness-assert!maddubs_dot-2-requires-goal {𝓁}
+check_correctness-assert!maddubs_dot-2-requires known =
+    (grind only (length-replicate {A = ℕ} 64 0, length-replicate 64 (pos 127)),
+     grind only (length-replicate {A = ℕ} 64 0),
+     grind only (length-replicate {A = ℕ} 64 0),
+     all-u4-replicate 64 0 omega,
+     all-q8-replicate 64 (pos 127) (grind integers) (grind integers))

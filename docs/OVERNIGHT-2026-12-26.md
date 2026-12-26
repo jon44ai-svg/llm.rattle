@@ -265,3 +265,105 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
   (not authorised); proved build/contracts queue behind q4k-asm/Colab.
   Next slice: DESIGN step 3 prefix-read + Mapped arena, then typed KV
   getters + validate_qwen3.
+
+## 23:20 IST tokenizer decode-only slice in Rattle (isolated tokenizer-rattle/)
+- `tokenizer-rattle/tokenizer_decode.rt` (~620 lines incl. IO shell):
+  DESIGN §3 minimal slice + §5 decode rules. `build_decoder(buf,
+  symbols: &[Span], token_type: &[i32])` (GGUF-loader-shaped hand-off,
+  §10; no String/HashMap) -> `Decoder { blob, off: Vec<u32> vocab+1,
+  kind }`; control/user-defined/unused -> empty slice, byte `<0xXX>`
+  -> 1 byte, normal/unknown byte-unicode decoded via generated
+  324-entry uni2byte table (range rule, not literals); unmapped
+  codepoint / bad token_type / malformed byte token / count mismatch
+  / blob>u32 are Err, no panics. `decode_id` O(1) Option slice,
+  `is_skipped` for control-class. No encode/merges/pre-tokenizer
+  (§4 later), no contracts (unproved only, no proof claimed).
+- `StreamingDecoder`: ≤3-byte UTF-8 holdback after every push,
+  invalid bytes -> one U+FFFD per maximal subpart + resync (Python
+  codecs incremental errors="replace" semantics, incl. E0/ED/F0/F4
+  second-byte ranges rejecting overlong/surrogate/>U+10FFFF),
+  flush truncated tail -> one U+FFFD; skipped/out-of-vocab ids emit
+  nothing, return false (caller checks stop ids first).
+- `tokenizer-rattle/build.sh`: gguf-rattle unproved pattern (-O3,
+  threads 2, direct source-root crates); build ~2.3s VM, first-try
+  green. Thin shell main: vocab file `<token_type>\t<symbol>`/line +
+  ids file -> canonical summary (per-token kind/off/len/hex, per-step
+  stream emit/pending, flush, total).
+- `tokenizer-rattle/check_diff.py`: ALL DIFF CHECKS PASS. Synthetic
+  vocab from tokenizer/toy_bpe.py (256 byte + merges + 3 control)
+  + user-defined/unused/unknown/byte tokens + invalid/incomplete-
+  UTF-8 normal tokens = 282 tokens; 73 streamed ids (merged, every
+  skipped kind, héllo/🌍/שלום split 1 byte/token, invalid sequences,
+  OOR ids, trailing incomplete) -> 358 lines exact vs Python
+  reference, whose streaming total is pinned to codecs incremental
+  decoder. Plus empty vocab, 12 rejection cases (exit 1), 200 seeded
+  random id sequences fuzzed vs stdlib with holdback ≤3 checked.
+  toy_bpe 8 tests still pass. No Colab, q4k-asm untouched.
+- Blockers/next: real Qwen3 GGUF still absent — vocab/blob sizes,
+  special ids, `<think>` status unverified; wiring needs loader typed
+  KV getters for tokenizer.ggml.tokens/token_type. Next tokenizer
+  slice is encode (§4: qwen2 pre-tokenizer scanner + rank merges,
+  Unicode category tables decision).
+
+## 23:20 IST GGUF typed getters + validate_qwen3 (isolated gguf-rattle/)
+- `gguf_parse.rt` extended 593 -> 1379 lines (DESIGN §5/§6 step 4, no
+  Colab, unproved build ~2s): typed KV getters over the span index —
+  `get_u32`/`opt_u32`, `get_f32`, `get_str`/`opt_str`, `opt_bool`,
+  `array_len`/`opt_array_info` (elem+len from 12-byte header, arrays
+  never materialised), `array_str(i)` (walks length prefixes).
+  Strict types, no coercion (UINT64/INT32 context, FLOAT64 eps are
+  errors); spans re-checked on decode; `ConfigError`
+  MissingKey/WrongType/Invalid, separate from format `GgufError`.
+- `extract_qwen3_config` (KV only): architecture=="qwen3", required
+  qwen3.* u32s >0, GQA head_count % head_count_kv == 0, key_length
+  even, eps in (0,1) / rope in (0,1e30) (range check also rejects
+  NaN/inf), tokenizer-if-present shape (model gpt2, pre qwen2, tokens
+  ARRAY STRING non-empty, token_type INT32|UINT32 length == tokens,
+  merges ARRAY STRING non-empty, bos/eos u32, add_bos bool).
+  head_count*key_length == embedding explicitly NOT required.
+- `validate_qwen3` (config + tensors): token_embd (H,vocab),
+  output_norm F32, output.weight optional (absent = tied, present =
+  exact (H,vocab)), complete 11-tensor set per layer 0..block_count
+  with exact ggml dims (attn_q (H,nq*D), k/v (H,nkv*D), q/k_norm (D),
+  attn_output (nq*D,H), gate/up (H,I), down (I,H)), norms F32-only,
+  matvec types {F32,F16,Q8_0,Q4_K,Q6_K} (Q5_K/Q4_0 rejected), any
+  unexpected tensor rejected (extra layer/bias/rope_freqs), layers
+  checked in order so hostile block_count fails at first absent layer.
+  Tokenizer vs vocab: tokens_len <= vocab (padding allowed), bos/eos
+  < vocab and their token strings non-empty via array_str.
+  Tokenizer block absent still validates (weights-only); present-but-
+  inconsistent does not.
+- CLI: default summary unchanged; `--qwen3-config` prints canonical
+  config line (floats as bits), `--qwen3` also validates + prints
+  `qwen3 valid vocab= tied_embeddings= tensors=`. Errors exit 1
+  `error: qwen3: ...`, usage exit 2.
+- `check_qwen3.py` (new): parser synthetic extracts exact
+  (40960/1024/2/3072/16/8/128, eps/rope bits, bos/eos, tokens=4) and
+  validation correctly rejects it `missing tensor
+  blk.0.attn_v.weight` (it is a partial Qwen3). Complete toy pass
+  case H256 L2 I512 nq8 nkv2 D64 vocab64 (nq*D=512 != H) tied +
+  untied + token_type UINT32 + weights-only + padded-vocab variants;
+  57 config/tensor traps mutated one-at-a-time, all
+  rejected with the expected message. ALL QWEN3 CHECKS PASS.
+- `check_diff.py` still ALL DIFF CHECKS PASS (default output
+  byte-identical). No proof claimed; real-file validation still needs
+  a real Qwen3 GGUF (token_type INT32-vs-UINT32, pre key, extra-tensor
+  strictness are the assumptions a real header would confirm/refute).
+  Next: DESIGN step 3 prefix-read + Mapped arena.
+
+## 23:22-23:30 IST — q4k-block Colab proved rounds + fan-out
+- q4k-block crate (8x maddubs_dot len-32, exact S/M, bsums proved not
+  trusted) unproved check ok, oracle checksum -5480483.
+- Colab round 1: 1 error (mid-file `from` in specs/Lib) — fixed imports.
+- Round 2: 4 errors (numeral patterns in specs) — zero patterns.
+- Round 3: 2 errors (loop-b i32 vs Nat invariant -> b:usize; grind only ()).
+- Round 4: 8 errors (numeral patterns in proofs/Lib; omega only ->
+  grind only) — theorem check now runs ~100s before failing, deeper.
+- Round 5 launched 23:27 IST, awaiting result.
+- Fan-out 5 subagents: tokenizer encode, q6k-block crate, transformer
+  S1 multi-layer+KV+greedy synthetic, GGUF arena/file-IO probe, QA scorer.
+- Synced to repo: gguf-rattle typed getters+validate_qwen3,
+  tokenizer/decode, crates/q4k-block.
+- Bench so far: q4k-asm proved, asm 11.06 GB/s vs scalar 9.86 GB/s
+  (16.7M elem, Colab 2 cores). No model inference yet — no GGUF on VM,
+  download not yet authorized.

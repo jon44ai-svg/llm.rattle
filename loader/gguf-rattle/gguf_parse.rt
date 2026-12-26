@@ -9,6 +9,17 @@
 // The only IO is the thin shell in main(): read whole file, parse, print.
 // Prefix-read + arena load is DESIGN step 3, not this slice.
 //
+// DESIGN section 5/6 step 4 (2026-12-26, later): typed KV getters over
+// the span index (strict type, no coercion; spans re-checked on decode)
+// plus extract_qwen3_config (KV only) and validate_qwen3 (config +
+// complete per-layer tensor sets, dims, supported types, tied-embedding
+// rule, no unexpected tensors). Default output is unchanged (diff vs
+// Python); --qwen3-config prints the extracted config, --qwen3 also
+// validates tensors. The parser synthetic file is only a partial Qwen3
+// (block_count=2, most layer tensors absent), so it extracts but must
+// fail validation -- check_qwen3.py builds a complete toy for the pass
+// case plus mutated-config traps.
+//
 // Unproved build (checks no proof), Tier-0/q6k pattern: ./build.sh
 // Summary format is canonical (floats as bits, since Rattle f32 Display
 // != Python repr) so check_diff.py can diff it exactly against the
@@ -26,9 +37,19 @@ const MAX_ALIGNMENT: u64 = 4096;
 const MAX_DIMS: u32 = 4;
 
 // gguf_metadata_value_type ids.
+const META_UINT32: u32 = 4;
+const META_INT32: u32 = 5;
+const META_FLOAT32: u32 = 6;
 const META_BOOL: u32 = 7;
 const META_STRING: u32 = 8;
 const META_ARRAY: u32 = 9;
+
+// ggml type ids the Qwen3 layer accepts (DESIGN section 5).
+const GGML_F32: u32 = 0;
+const GGML_F16: u32 = 1;
+const GGML_Q8_0: u32 = 8;
+const GGML_Q4_K: u32 = 12;
+const GGML_Q6_K: u32 = 14;
 
 #[derive(Clone, Copy)]
 struct Span {
@@ -473,6 +494,728 @@ fn parse_header(bytes: &[u8], file_len: u64) -> Result<Header, GgufError> {
     })
 }
 
+// ---- Typed KV getters (DESIGN section 4: decode on demand) ----
+//
+// Strict: get_u32 accepts only UINT32, get_f32 only FLOAT32, etc. No
+// coercion from INT32/UINT64/FLOAT64 -- a converter that changes a
+// key's type is a loud error here, not a silent reinterpretation.
+// Spans were bounds-checked by parse_header; getters re-check span
+// shape anyway so they stay total on any Header value.
+
+enum ConfigError {
+    MissingKey(&'static str),
+    WrongType {
+        key: &'static str,
+        expected: &'static str,
+        got: u32,
+    },
+    Invalid(String),
+}
+
+fn describe_config(err: &ConfigError) -> String {
+    match err {
+        ConfigError::MissingKey(key) => format!("missing metadata key {}", key),
+        ConfigError::WrongType { key, expected, got } => format!(
+            "metadata key {} is {}, expected {}",
+            key,
+            meta_type_name(*got),
+            expected
+        ),
+        ConfigError::Invalid(what) => what.clone(),
+    }
+}
+
+fn invalid_config(what: String) -> ConfigError {
+    ConfigError::Invalid(what)
+}
+
+fn find_kv<'a>(bytes: &[u8], header: &'a Header, key: &str) -> Option<&'a KvIndex> {
+    let mut i = 0;
+    while i < header.kv.len() {
+        if span_bytes(bytes, header.kv[i].key) == key.as_bytes() {
+            return Some(&header.kv[i]);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn require_kv<'a>(
+    bytes: &[u8],
+    header: &'a Header,
+    key: &'static str,
+) -> Result<&'a KvIndex, ConfigError> {
+    find_kv(bytes, header, key).ok_or(ConfigError::MissingKey(key))
+}
+
+fn wrong_type(key: &'static str, expected: &'static str, kv: &KvIndex) -> ConfigError {
+    ConfigError::WrongType {
+        key,
+        expected,
+        got: kv.type_id,
+    }
+}
+
+/// Decode a UINT32 value; span must be exactly the 4 encoded bytes.
+fn decode_u32(bytes: &[u8], key: &'static str, kv: &KvIndex) -> Result<u32, ConfigError> {
+    if kv.type_id != META_UINT32 {
+        return Err(wrong_type(key, "UINT32", kv));
+    }
+    let b = span_bytes(bytes, kv.value);
+    if b.len() != 4 {
+        return Err(invalid_config(format!(
+            "metadata key {} has malformed UINT32 span",
+            key
+        )));
+    }
+    Ok(read_u32_at(b, 0))
+}
+
+fn get_u32(bytes: &[u8], header: &Header, key: &'static str) -> Result<u32, ConfigError> {
+    decode_u32(bytes, key, require_kv(bytes, header, key)?)
+}
+
+/// Optional UINT32: absent is None, present-but-wrong-type is Err.
+fn opt_u32(
+    bytes: &[u8],
+    header: &Header,
+    key: &'static str,
+) -> Result<Option<u32>, ConfigError> {
+    match find_kv(bytes, header, key) {
+        None => Ok(None),
+        Some(kv) => Ok(Some(decode_u32(bytes, key, kv)?)),
+    }
+}
+
+fn get_f32(bytes: &[u8], header: &Header, key: &'static str) -> Result<f32, ConfigError> {
+    let kv = require_kv(bytes, header, key)?;
+    if kv.type_id != META_FLOAT32 {
+        return Err(wrong_type(key, "FLOAT32", kv));
+    }
+    let b = span_bytes(bytes, kv.value);
+    if b.len() != 4 {
+        return Err(invalid_config(format!(
+            "metadata key {} has malformed FLOAT32 span",
+            key
+        )));
+    }
+    Ok(f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+}
+
+fn decode_str<'a>(
+    bytes: &'a [u8],
+    key: &'static str,
+    kv: &KvIndex,
+) -> Result<&'a str, ConfigError> {
+    if kv.type_id != META_STRING {
+        return Err(wrong_type(key, "STRING", kv));
+    }
+    let b = span_bytes(bytes, kv.value);
+    if b.len() < 8 || read_u64_at(b, 0) != (b.len() - 8) as u64 {
+        return Err(invalid_config(format!(
+            "metadata key {} has malformed STRING span",
+            key
+        )));
+    }
+    match std::str::from_utf8(&b[8..]) {
+        Ok(s) => Ok(s),
+        Err(_) => Err(invalid_config(format!(
+            "metadata key {} is not valid UTF-8",
+            key
+        ))),
+    }
+}
+
+fn get_str<'a>(
+    bytes: &'a [u8],
+    header: &Header,
+    key: &'static str,
+) -> Result<&'a str, ConfigError> {
+    decode_str(bytes, key, require_kv(bytes, header, key)?)
+}
+
+fn opt_str<'a>(
+    bytes: &'a [u8],
+    header: &Header,
+    key: &'static str,
+) -> Result<Option<&'a str>, ConfigError> {
+    match find_kv(bytes, header, key) {
+        None => Ok(None),
+        Some(kv) => Ok(Some(decode_str(bytes, key, kv)?)),
+    }
+}
+
+fn opt_bool(
+    bytes: &[u8],
+    header: &Header,
+    key: &'static str,
+) -> Result<Option<bool>, ConfigError> {
+    match find_kv(bytes, header, key) {
+        None => Ok(None),
+        Some(kv) => {
+            if kv.type_id != META_BOOL {
+                return Err(wrong_type(key, "BOOL", kv));
+            }
+            let b = span_bytes(bytes, kv.value);
+            if b.len() != 1 || b[0] > 1 {
+                return Err(invalid_config(format!(
+                    "metadata key {} has malformed BOOL span",
+                    key
+                )));
+            }
+            Ok(Some(b[0] != 0))
+        }
+    }
+}
+
+/// (elem_type, length) of an ARRAY value. Elements were walked for
+/// bounds/UTF-8 at parse time; this re-checks only the 12-byte header,
+/// so tokenizer arrays are never materialised to learn their length.
+fn decode_array_info(
+    bytes: &[u8],
+    key: &'static str,
+    kv: &KvIndex,
+) -> Result<(u32, u64), ConfigError> {
+    if kv.type_id != META_ARRAY {
+        return Err(wrong_type(key, "ARRAY", kv));
+    }
+    let b = span_bytes(bytes, kv.value);
+    if b.len() < 12 {
+        return Err(invalid_config(format!(
+            "metadata key {} has malformed ARRAY span",
+            key
+        )));
+    }
+    let elem = read_u32_at(b, 0);
+    if elem == META_ARRAY || elem > 12 {
+        return Err(invalid_config(format!(
+            "metadata key {} has bad array elem type id {}",
+            key, elem
+        )));
+    }
+    Ok((elem, read_u64_at(b, 4)))
+}
+
+fn array_len(bytes: &[u8], header: &Header, key: &'static str) -> Result<u64, ConfigError> {
+    let kv = require_kv(bytes, header, key)?;
+    Ok(decode_array_info(bytes, key, kv)?.1)
+}
+
+fn opt_array_info(
+    bytes: &[u8],
+    header: &Header,
+    key: &'static str,
+) -> Result<Option<(u32, u64)>, ConfigError> {
+    match find_kv(bytes, header, key) {
+        None => Ok(None),
+        Some(kv) => Ok(Some(decode_array_info(bytes, key, kv)?)),
+    }
+}
+
+/// One string element of an ARRAY-of-STRING, by walking length prefixes
+/// from the span start (O(index); the tokenizer builds its own index
+/// later -- this is for spot checks like the BOS/EOS token strings).
+fn array_str<'a>(
+    bytes: &'a [u8],
+    header: &Header,
+    key: &'static str,
+    index: u64,
+) -> Result<&'a str, ConfigError> {
+    let kv = require_kv(bytes, header, key)?;
+    let (elem, count) = decode_array_info(bytes, key, kv)?;
+    if elem != META_STRING {
+        return Err(invalid_config(format!(
+            "metadata key {} is ARRAY of {}, expected ARRAY of STRING",
+            key,
+            meta_type_name(elem)
+        )));
+    }
+    if index >= count {
+        return Err(invalid_config(format!(
+            "metadata key {} index {} out of range (length {})",
+            key, index, count
+        )));
+    }
+    let b = span_bytes(bytes, kv.value);
+    let mut pos = 12usize;
+    let mut i = 0u64;
+    while i <= index {
+        if pos > b.len() || b.len() - pos < 8 {
+            return Err(invalid_config(format!(
+                "metadata key {} has malformed ARRAY span",
+                key
+            )));
+        }
+        let n = read_u64_at(b, pos);
+        if n > (b.len() - pos - 8) as u64 {
+            return Err(invalid_config(format!(
+                "metadata key {} has malformed ARRAY span",
+                key
+            )));
+        }
+        let start = pos + 8;
+        let end = start + n as usize;
+        if i == index {
+            return match std::str::from_utf8(&b[start..end]) {
+                Ok(s) => Ok(s),
+                Err(_) => Err(invalid_config(format!(
+                    "metadata key {} element {} is not valid UTF-8",
+                    key, index
+                ))),
+            };
+        }
+        pos = end;
+        i += 1;
+    }
+    Err(invalid_config(format!(
+        "metadata key {} index {} out of range (length {})",
+        key, index, count
+    )))
+}
+
+// ---- Qwen3 config extraction + validation (DESIGN section 5) ----
+
+/// KV-side Qwen3 config. Tensor-derived facts (vocab, tied embeddings)
+/// live in Qwen3Config, filled by validate_qwen3.
+struct KvConfig {
+    context_length: u32,
+    embedding_length: u32,
+    block_count: u32,
+    feed_forward_length: u32,
+    head_count: u32,
+    head_count_kv: u32,
+    key_length: u32, // head_dim; head_count*key_length need not == embedding
+    rms_eps: f32,
+    rope_freq_base: f32,
+    bos_token_id: Option<u32>,
+    eos_token_id: Option<u32>,
+    add_bos_token: Option<bool>,
+    tokens_len: Option<u64>,
+}
+
+struct Qwen3Config {
+    kv: KvConfig,
+    vocab: u64, // token_embd.weight dims[1]
+    tied_embeddings: bool,
+}
+
+fn req_positive_u32(
+    bytes: &[u8],
+    header: &Header,
+    key: &'static str,
+) -> Result<u32, ConfigError> {
+    let v = get_u32(bytes, header, key)?;
+    if v == 0 {
+        return Err(invalid_config(format!("{} must be > 0", key)));
+    }
+    Ok(v)
+}
+
+/// Extract and sanity-check the qwen3.* / tokenizer.* metadata.
+/// No tensor checks: the parser synthetic file passes this and must
+/// still fail validate_qwen3 (its layer tensor sets are incomplete).
+fn extract_qwen3_config(bytes: &[u8], header: &Header) -> Result<KvConfig, ConfigError> {
+    let arch = get_str(bytes, header, "general.architecture")?;
+    if arch != "qwen3" {
+        return Err(invalid_config(format!(
+            "general.architecture is \"{}\", expected \"qwen3\"",
+            arch
+        )));
+    }
+    // Type-checked if present; value is a quantizer recipe tag, and
+    // per-tensor types (validated below) are the real dispatch key.
+    opt_u32(bytes, header, "general.file_type")?;
+
+    let context_length = req_positive_u32(bytes, header, "qwen3.context_length")?;
+    let embedding_length = req_positive_u32(bytes, header, "qwen3.embedding_length")?;
+    let block_count = req_positive_u32(bytes, header, "qwen3.block_count")?;
+    let feed_forward_length =
+        req_positive_u32(bytes, header, "qwen3.feed_forward_length")?;
+    let head_count = req_positive_u32(bytes, header, "qwen3.attention.head_count")?;
+    let head_count_kv =
+        req_positive_u32(bytes, header, "qwen3.attention.head_count_kv")?;
+    let key_length = req_positive_u32(bytes, header, "qwen3.attention.key_length")?;
+    if head_count_kv > head_count || head_count % head_count_kv != 0 {
+        return Err(invalid_config(format!(
+            "head_count {} is not a multiple of head_count_kv {} (GQA)",
+            head_count, head_count_kv
+        )));
+    }
+    if key_length % 2 != 0 {
+        return Err(invalid_config(format!(
+            "qwen3.attention.key_length {} is odd (RoPE pairs need even head_dim)",
+            key_length
+        )));
+    }
+
+    // Range checks double as NaN/inf rejection (comparisons are false
+    // for NaN; +inf fails the upper bound).
+    let rms_eps = get_f32(bytes, header, "qwen3.attention.layer_norm_rms_epsilon")?;
+    if !(rms_eps > 0.0 && rms_eps < 1.0) {
+        return Err(invalid_config(format!(
+            "qwen3.attention.layer_norm_rms_epsilon f32bits={:08x} not in (0, 1)",
+            rms_eps.to_bits()
+        )));
+    }
+    let rope_freq_base = get_f32(bytes, header, "qwen3.rope.freq_base")?;
+    if !(rope_freq_base > 0.0 && rope_freq_base < 1.0e30) {
+        return Err(invalid_config(format!(
+            "qwen3.rope.freq_base f32bits={:08x} not in (0, 1e30)",
+            rope_freq_base.to_bits()
+        )));
+    }
+
+    // Tokenizer block: optional at this layer (weights-only files
+    // validate), but anything present must be the Qwen3 shape.
+    if let Some(model) = opt_str(bytes, header, "tokenizer.ggml.model")? {
+        if model != "gpt2" {
+            return Err(invalid_config(format!(
+                "tokenizer.ggml.model is \"{}\", expected \"gpt2\"",
+                model
+            )));
+        }
+    }
+    if let Some(pre) = opt_str(bytes, header, "tokenizer.ggml.pre")? {
+        if pre != "qwen2" {
+            return Err(invalid_config(format!(
+                "tokenizer.ggml.pre is \"{}\", expected \"qwen2\"",
+                pre
+            )));
+        }
+    }
+    let mut tokens_len: Option<u64> = None;
+    if let Some((elem, len)) = opt_array_info(bytes, header, "tokenizer.ggml.tokens")? {
+        if elem != META_STRING {
+            return Err(invalid_config(format!(
+                "tokenizer.ggml.tokens is ARRAY of {}, expected ARRAY of STRING",
+                meta_type_name(elem)
+            )));
+        }
+        if len == 0 {
+            return Err(invalid_config(
+                "tokenizer.ggml.tokens is empty".to_string(),
+            ));
+        }
+        tokens_len = Some(len);
+    }
+    if let Some((elem, len)) = opt_array_info(bytes, header, "tokenizer.ggml.token_type")? {
+        // llama.cpp writes INT32; the synthetic writes UINT32. Either
+        // is the same id space; anything else is a converter change.
+        if elem != META_INT32 && elem != META_UINT32 {
+            return Err(invalid_config(format!(
+                "tokenizer.ggml.token_type is ARRAY of {}, expected ARRAY of INT32/UINT32",
+                meta_type_name(elem)
+            )));
+        }
+        match tokens_len {
+            None => {
+                return Err(invalid_config(
+                    "tokenizer.ggml.token_type present without tokenizer.ggml.tokens"
+                        .to_string(),
+                ));
+            }
+            Some(n) => {
+                if len != n {
+                    return Err(invalid_config(format!(
+                        "tokenizer.ggml.token_type length {} != tokens length {}",
+                        len, n
+                    )));
+                }
+            }
+        }
+    }
+    if let Some((elem, len)) = opt_array_info(bytes, header, "tokenizer.ggml.merges")? {
+        if elem != META_STRING {
+            return Err(invalid_config(format!(
+                "tokenizer.ggml.merges is ARRAY of {}, expected ARRAY of STRING",
+                meta_type_name(elem)
+            )));
+        }
+        if len == 0 {
+            return Err(invalid_config(
+                "tokenizer.ggml.merges is empty".to_string(),
+            ));
+        }
+    }
+
+    Ok(KvConfig {
+        context_length,
+        embedding_length,
+        block_count,
+        feed_forward_length,
+        head_count,
+        head_count_kv,
+        key_length,
+        rms_eps,
+        rope_freq_base,
+        bos_token_id: opt_u32(bytes, header, "tokenizer.ggml.bos_token_id")?,
+        eos_token_id: opt_u32(bytes, header, "tokenizer.ggml.eos_token_id")?,
+        add_bos_token: opt_bool(bytes, header, "tokenizer.ggml.add_bos_token")?,
+        tokens_len,
+    })
+}
+
+fn find_tensor<'a>(bytes: &[u8], header: &'a Header, name: &str) -> Option<&'a TensorInfo> {
+    let mut i = 0;
+    while i < header.tensors.len() {
+        if span_bytes(bytes, header.tensors[i].name) == name.as_bytes() {
+            return Some(&header.tensors[i]);
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Matvec weight types the engine will dispatch on. Anything else
+/// (Q5_K, Q4_0, I8, ...) is rejected here rather than at first matvec.
+fn is_supported_matvec(type_id: u32) -> bool {
+    type_id == GGML_F32
+        || type_id == GGML_F16
+        || type_id == GGML_Q8_0
+        || type_id == GGML_Q4_K
+        || type_id == GGML_Q6_K
+}
+
+/// Require tensor `name` with exact ggml dims (ne[] innermost first;
+/// dims1 ignored when n_dims == 1). Norms must be F32 exactly; matvec
+/// weights must be a supported type. Returns the tensor.
+fn expect_tensor<'a>(
+    bytes: &[u8],
+    header: &'a Header,
+    name: &str,
+    dims0: u64,
+    dims1: u64,
+    n_dims: usize,
+    is_norm: bool,
+) -> Result<&'a TensorInfo, ConfigError> {
+    let tensor = match find_tensor(bytes, header, name) {
+        Some(t) => t,
+        None => {
+            return Err(invalid_config(format!("missing tensor {}", name)));
+        }
+    };
+    let dims_ok = tensor.n_dims == n_dims
+        && tensor.dims[0] == dims0
+        && (n_dims == 1 || tensor.dims[1] == dims1);
+    if !dims_ok {
+        return Err(invalid_config(format!(
+            "tensor {} has n_dims={} dims=({},{}) expected n_dims={} dims=({},{})",
+            name, tensor.n_dims, tensor.dims[0], tensor.dims[1], n_dims, dims0, dims1
+        )));
+    }
+    if is_norm && tensor.type_id != GGML_F32 {
+        return Err(invalid_config(format!(
+            "tensor {} is {}, expected F32 norm",
+            name,
+            ggml_type(tensor.type_id).map(|(n, _, _)| n).unwrap_or("UNKNOWN")
+        )));
+    }
+    if !is_norm && !is_supported_matvec(tensor.type_id) {
+        return Err(invalid_config(format!(
+            "tensor {} is {}, unsupported matvec type (want F32/F16/Q8_0/Q4_K/Q6_K)",
+            name,
+            ggml_type(tensor.type_id).map(|(n, _, _)| n).unwrap_or("UNKNOWN")
+        )));
+    }
+    Ok(tensor)
+}
+
+fn expect_layer_tensor(
+    bytes: &[u8],
+    header: &Header,
+    expected: &mut Vec<String>,
+    layer: u32,
+    role: &'static str,
+    dims0: u64,
+    dims1: u64,
+    n_dims: usize,
+    is_norm: bool,
+) -> Result<(), ConfigError> {
+    let name = format!("blk.{}.{}.weight", layer, role);
+    expect_tensor(bytes, header, &name, dims0, dims1, n_dims, is_norm)?;
+    expected.push(name);
+    Ok(())
+}
+
+/// Full Qwen3 validation: config extraction plus complete tensor sets.
+/// Layers are checked in order 0..block_count, so a hostile huge
+/// block_count fails at the first absent layer, not after 2^32 loops.
+/// Any tensor outside the expected set (extra layer, bias, rope_freqs)
+/// is rejected: Qwen3 has none of those, and silently ignoring one
+/// would mask a wrong-model file.
+fn validate_qwen3(bytes: &[u8], header: &Header) -> Result<Qwen3Config, ConfigError> {
+    let kv = extract_qwen3_config(bytes, header)?;
+    let h = kv.embedding_length as u64;
+    let ffn = kv.feed_forward_length as u64;
+    let d = kv.key_length as u64;
+    let q_out = kv.head_count as u64 * d;
+    let kv_out = kv.head_count_kv as u64 * d;
+
+    let mut expected: Vec<String> = Vec::new();
+
+    let embd = match find_tensor(bytes, header, "token_embd.weight") {
+        Some(t) => t,
+        None => {
+            return Err(invalid_config(
+                "missing tensor token_embd.weight".to_string(),
+            ));
+        }
+    };
+    if embd.n_dims != 2 || embd.dims[0] != h {
+        return Err(invalid_config(format!(
+            "tensor token_embd.weight has n_dims={} dims=({},{}) expected n_dims=2 dims=({},vocab)",
+            embd.n_dims, embd.dims[0], embd.dims[1], h
+        )));
+    }
+    if !is_supported_matvec(embd.type_id) {
+        return Err(invalid_config(format!(
+            "tensor token_embd.weight is {}, unsupported matvec type (want F32/F16/Q8_0/Q4_K/Q6_K)",
+            ggml_type(embd.type_id).map(|(n, _, _)| n).unwrap_or("UNKNOWN")
+        )));
+    }
+    let vocab = embd.dims[1];
+    expected.push("token_embd.weight".to_string());
+
+    expect_tensor(bytes, header, "output_norm.weight", h, 0, 1, true)?;
+    expected.push("output_norm.weight".to_string());
+
+    // Absent output.weight = tied embeddings (0.6B/1.7B), not corrupt.
+    let mut tied_embeddings = true;
+    if find_tensor(bytes, header, "output.weight").is_some() {
+        expect_tensor(bytes, header, "output.weight", h, vocab, 2, false)?;
+        tied_embeddings = false;
+    }
+    expected.push("output.weight".to_string());
+
+    let mut layer = 0u32;
+    while layer < kv.block_count {
+        expect_layer_tensor(bytes, header, &mut expected, layer, "attn_norm", h, 0, 1, true)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "attn_q", h, q_out, 2, false)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "attn_k", h, kv_out, 2, false)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "attn_v", h, kv_out, 2, false)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "attn_q_norm", d, 0, 1, true)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "attn_k_norm", d, 0, 1, true)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "attn_output", q_out, h, 2, false)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "ffn_norm", h, 0, 1, true)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "ffn_gate", h, ffn, 2, false)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "ffn_up", h, ffn, 2, false)?;
+        expect_layer_tensor(bytes, header, &mut expected, layer, "ffn_down", ffn, h, 2, false)?;
+        layer += 1;
+    }
+
+    let mut t = 0;
+    while t < header.tensors.len() {
+        let name = span_bytes(bytes, header.tensors[t].name);
+        let mut found = false;
+        let mut e = 0;
+        while e < expected.len() {
+            if expected[e].as_bytes() == name {
+                found = true;
+            }
+            e += 1;
+        }
+        if !found {
+            return Err(invalid_config(format!(
+                "unexpected tensor {}",
+                span_str(bytes, header.tensors[t].name)
+            )));
+        }
+        t += 1;
+    }
+
+    // Tokenizer vs embedding consistency. tokens_len may be below
+    // vocab (padded embedding rows) but never above it.
+    if let Some(n) = kv.tokens_len {
+        if n > vocab {
+            return Err(invalid_config(format!(
+                "tokenizer.ggml.tokens length {} exceeds vocab {}",
+                n, vocab
+            )));
+        }
+    }
+    if let Some(bos) = kv.bos_token_id {
+        if bos as u64 >= vocab {
+            return Err(invalid_config(format!(
+                "tokenizer.ggml.bos_token_id {} >= vocab {}",
+                bos, vocab
+            )));
+        }
+        if kv.tokens_len.is_some() {
+            let s = array_str(bytes, header, "tokenizer.ggml.tokens", bos as u64)?;
+            if s.is_empty() {
+                return Err(invalid_config(format!(
+                    "tokenizer.ggml.tokens[{}] (bos) is empty",
+                    bos
+                )));
+            }
+        }
+    }
+    if let Some(eos) = kv.eos_token_id {
+        if eos as u64 >= vocab {
+            return Err(invalid_config(format!(
+                "tokenizer.ggml.eos_token_id {} >= vocab {}",
+                eos, vocab
+            )));
+        }
+        if kv.tokens_len.is_some() {
+            let s = array_str(bytes, header, "tokenizer.ggml.tokens", eos as u64)?;
+            if s.is_empty() {
+                return Err(invalid_config(format!(
+                    "tokenizer.ggml.tokens[{}] (eos) is empty",
+                    eos
+                )));
+            }
+        }
+    }
+
+    Ok(Qwen3Config {
+        kv,
+        vocab,
+        tied_embeddings,
+    })
+}
+
+fn fmt_opt_u32(v: Option<u32>) -> String {
+    match v {
+        Some(n) => format!("{}", n),
+        None => "none".to_string(),
+    }
+}
+
+fn fmt_opt_u64(v: Option<u64>) -> String {
+    match v {
+        Some(n) => format!("{}", n),
+        None => "none".to_string(),
+    }
+}
+
+fn fmt_opt_bool(v: Option<bool>) -> String {
+    match v {
+        Some(b) => format!("{}", b),
+        None => "none".to_string(),
+    }
+}
+
+/// Canonical one-line config (floats as bits, like the summary).
+fn print_qwen3_config(kv: &KvConfig) {
+    println!(
+        "qwen3 context_length={} embedding_length={} block_count={} feed_forward_length={} head_count={} head_count_kv={} key_length={} rms_eps_bits={:08x} rope_freq_base_bits={:08x} bos={} eos={} add_bos={} tokens={}",
+        kv.context_length,
+        kv.embedding_length,
+        kv.block_count,
+        kv.feed_forward_length,
+        kv.head_count,
+        kv.head_count_kv,
+        kv.key_length,
+        kv.rms_eps.to_bits(),
+        kv.rope_freq_base.to_bits(),
+        fmt_opt_u32(kv.bos_token_id),
+        fmt_opt_u32(kv.eos_token_id),
+        fmt_opt_bool(kv.add_bos_token),
+        fmt_opt_u64(kv.tokens_len)
+    );
+}
+
 // ---- Summary printing (lazy decode from spans) ----
 
 fn read_u16_at(b: &[u8], at: usize) -> u16 {
@@ -573,21 +1316,64 @@ fn main() {
     let path = match std::env::args().nth(1) {
         Some(p) => p,
         None => {
-            eprintln!("usage: gguf_parse <file.gguf>");
+            eprintln!("usage: gguf_parse <file.gguf> [--qwen3|--qwen3-config]");
             std::process::exit(2);
         }
     };
+    // Default (no flag) is the canonical summary check_diff.py diffs.
+    let mut mode = 0; // 0 summary, 1 qwen3-config, 2 qwen3 validate
+    if let Some(flag) = std::env::args().nth(2) {
+        if flag == "--qwen3-config" {
+            mode = 1;
+        } else if flag == "--qwen3" {
+            mode = 2;
+        } else {
+            eprintln!("usage: gguf_parse <file.gguf> [--qwen3|--qwen3-config]");
+            std::process::exit(2);
+        }
+    }
+    if std::env::args().nth(3).is_some() {
+        eprintln!("usage: gguf_parse <file.gguf> [--qwen3|--qwen3-config]");
+        std::process::exit(2);
+    }
     let mut data: Vec<u8> = Vec::new();
     let read = File::open(&path).and_then(|mut f| f.read_to_end(&mut data));
     if let Err(e) = read {
         eprintln!("error: cannot read {}: {}", path, e);
         std::process::exit(1);
     }
-    match parse_header(&data, data.len() as u64) {
-        Ok(header) => print_summary(&data, &header),
+    let header = match parse_header(&data, data.len() as u64) {
+        Ok(header) => header,
         Err(err) => {
             eprintln!("error: {}", describe(&err));
             std::process::exit(1);
+        }
+    };
+    if mode == 0 {
+        print_summary(&data, &header);
+    } else if mode == 1 {
+        match extract_qwen3_config(&data, &header) {
+            Ok(kv) => print_qwen3_config(&kv),
+            Err(err) => {
+                eprintln!("error: qwen3: {}", describe_config(&err));
+                std::process::exit(1);
+            }
+        }
+    } else {
+        match validate_qwen3(&data, &header) {
+            Ok(cfg) => {
+                print_qwen3_config(&cfg.kv);
+                println!(
+                    "qwen3 valid vocab={} tied_embeddings={} tensors={}",
+                    cfg.vocab,
+                    cfg.tied_embeddings,
+                    header.tensors.len()
+                );
+            }
+            Err(err) => {
+                eprintln!("error: qwen3: {}", describe_config(&err));
+                std::process::exit(1);
+            }
         }
     }
 }
