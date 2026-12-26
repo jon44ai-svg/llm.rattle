@@ -4,10 +4,11 @@
 pub mod Maddubs
 pub from Maddubs use body as maddubs_body
 
-from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
+from Prim.Native.Nat use ℕ, suc, zero, ◌<◌, ◌≤◌, ◌%◌, ◌*◌, ◌+◌, ◌/◌
 from RattleIntegers.Integer use negative, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
-from native.List use get_or, length
-from std.List use List, [], ◌∷◌
+from native.List use get_or, length, replicate
+from std.List use List, [], ◌∷◌, ◌++◌
+from std.Path use ◌≡◌
 
 abbrev pub at_u : List ℕ → (index : ℕ) → ℕ
 at_u all i = get_or all i 0
@@ -75,10 +76,6 @@ AllQ8 q =
 -- (checked exhaustively against the Python oracle in oracle.py).
 -- The trailing % 64 / % 256 makes the range facts definitional.
 
-from Prim.Native.Nat use suc, ◌%◌, ◌*◌, ◌+◌, ◌/◌
-from native.List use replicate
-from std.List use ◌++◌
-from std.Path use ◌≡◌
 
 -- |x| <= n, for ensures bounds.
 abbrev pub Within : ℤ → ℕ → Type 0
@@ -112,11 +109,11 @@ u6_at block i =
 -- The n unpacked values starting at position i (n = 16, i = 16*j
 -- for one subblock), and the n activations starting at position i.
 abbrev pub u6s_from : List ℕ → ℕ → ℕ → List ℕ
-u6s_from _ _ 0 = []
+u6s_from _ _ zero = []
 u6s_from block i (suc n) = u6_at block i ∷ u6s_from block (i + 1) n
 
 abbrev pub qs_from : List ℤ → ℕ → ℕ → List ℤ
-qs_from _ _ 0 = []
+qs_from _ _ zero = []
 qs_from q i (suc n) = at_q q i ∷ qs_from q (i + 1) n
 
 -- Subblock j's inputs zero-padded to the length 32 the asm dot
@@ -129,7 +126,7 @@ padded_qs q j = qs_from q (16 * j) 16 ++ replicate 16 (pos 0)
 
 -- Sum of the n activations starting at position i.
 abbrev pub qsum_from : List ℤ → ℕ → ℕ → ℤ
-qsum_from _ _ 0 = pos 0
+qsum_from _ _ zero = pos 0
 qsum_from q i (suc n) = at_q q i +ℤ qsum_from q (i + 1) n
 
 -- Q8_K bsums really are the 16-wide activation sums. Load-bearing:
@@ -142,14 +139,14 @@ BsumsOf q bsums =
 -- S and M summed over the first n subblocks (n = 16 for a block);
 -- recursion on n so loop invariants step one subblock at a time.
 abbrev pub s_sum : List ℕ → List ℤ → ℕ → ℤ
-s_sum _ _ 0 = pos 0
+s_sum _ _ zero = pos 0
 s_sum block q (suc n) =
     s_sum block q n
     +ℤ scale_of block n
        *ℤ dot (u6s_from block (16 * n) 16) (qs_from q (16 * n) 16)
 
 abbrev pub m_sum : List ℕ → List ℤ → ℕ → ℤ
-m_sum _ _ 0 = pos 0
+m_sum _ _ zero = pos 0
 m_sum block q (suc n) =
     m_sum block q n
     +ℤ scale_of block n *ℤ qsum_from q (16 * n) 16

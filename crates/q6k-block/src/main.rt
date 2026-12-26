@@ -361,7 +361,7 @@ fn check_correctness() {
     // `oracle.py --check`.
     let mut seed = 0x1234_5678_9abc_def0u64;
     let mut checksum: i64 = 0;
-    let mut b = 0;
+    let mut b = 0usize;
     while b < 257 {
         let (block, q) = make_block_q(&mut seed);
         let (s, m) = block_sm(&block, &q, &bsums_of(&q));

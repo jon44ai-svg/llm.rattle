@@ -455,3 +455,31 @@ Repo main f4347f6.
   in <think> at 256 tok — need gen 512.
 - Engine-intdot Q1: prefill 4.03 decode 4.29 tok/s (vs scalar
   1.89/1.39); variant runs decode 5.75-7.07 tok/s (contention varies).
+- QA thinking gen512: Q3 PASS (TS superset, type checking; decode
+  6.83 tok/s), Q5 PASS (1/sqrt2 + i/sqrt2; 6.56 tok/s).
+  ALL 5 QA PASS with fit prompting: Q1 empty-think, Q2/Q4 date in
+  system, Q3/Q5 thinking. Empty-think alone: 1/5 (0.6B limits).
+- q6k-block Colab round1: mid-file from error; imports hoisted +
+  numeral patterns fixed preemptively, round2 launched 00:12.
+
+## 00:19-00:21 IST — ggml baseline + machine labels
+- Jon: use prebuilt llama.cpp, label EVERY bench [VM]/[Colab 2-core]
+  + threads, never cross-compare machines.
+- Prebuilt b13368 (7b923e60a) tarball sha256
+  20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83
+  verified vs release digest, ~/workspace/tools/llama.cpp-prebuilt/.
+- [VM] ggml prebuilt b13368 t1: pp128 27.50±10.86, tg128 7.30±0.56.
+- [VM] ggml source-native 2d190d496 t1 (earlier, for reference only):
+  pp128 61.19±12.13, tg128 16.17±1.23. Huge variance = VM steal/
+  contention; interleaved reruns needed for fair ratio.
+- [VM] llm.rattle intdot t1: prefill-as-decode ~12 tok/s, decode
+  6.83 tok/s (Q3 thinking512). [Colab 2-core] q4k-asm kernel:
+  asm 11.06 GB/s scalar 9.86 GB/s (not comparable to VM numbers).
+- [VM] ggml source t4: pp128 19.52±1.09 tg128 8.07±10.42 (steal).
+- [VM] engine-threaded Q1: t1 decode 5.54, t2 5.96/3.94, t4
+  3.88/2.65 tok/s — threading no gain under VM quota, as predicted.
+- q6k-block round4 [Colab 2-core]: goals scale_at/u_at/pad_q/
+  qsum16/block_sm. Proof fixer spawned (q4k pattern).
+- [VM t1] perf-prefill tlane4 Q4_K 21.5-24 Gelem/s, tlane Q6_K
+  20 Gelem/s, T=32 saturates; extrapolated pp128 ~52 tok/s matmat
+  (vs [VM t1] ggml prebuilt pp128 27.5, source-native 61.2).

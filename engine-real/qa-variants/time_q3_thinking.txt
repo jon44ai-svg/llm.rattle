@@ -1,1 +1,1 @@
-/home/hatch/workspace/llm-rattle-tier0/engine-real/qa-variants/run_all.sh: line 9: /usr/bin/time: No such file or directory
+exit=0 wall_s=376.41
