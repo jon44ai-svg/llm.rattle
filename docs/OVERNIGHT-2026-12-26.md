@@ -493,3 +493,10 @@ Repo main f4347f6.
   decode 10.5 tok/s, Q1 prefill 24-26 decode 9.3-11.2.
   vs [VM t1] ggml prebuilt pp128 27.5 tg128 7.3 (ahead this
   window), source-native pp61 tg16 (ahead of us). Steal caveat.
+- [VM t1] perf-repack: Q4 r64-nib stream 11.6-11.8 GB/s orig
+  (102% ggml AVX2 vec_dot denom), Q6 r32-i8 14.9-16.3 (108-118%),
+  bit-identical, +17% size, load ~0.9s. Engine-repack spawned.
+- [VM t1] engine-repack: pp128 35.7, decode 24-25.5 tok/s
+  (Q3 gen128 25.50), repack 0.94s, RSS 878MB (orig+repacked).
+  vs [VM t1] ggml prebuilt pp128 27.5 tg128 7.3; source-native
+  pp61 tg16. Interleaved same-window rerun still needed (steal).
