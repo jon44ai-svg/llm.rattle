@@ -513,3 +513,12 @@ Repo main f4347f6.
   checksum -13529861, correctness ok, DONE 22:37:29Z.
   All three kernels proved: q4k-asm, q4k-block, q6k-block.
 - Persistence test due after 02:00 IST.
+- Repo main 61640f4 (CI workflow). GH Actions workflow_dispatch
+  triggered 01:26 IST [GH Actions] python+unproved+proved.
+- matvec-proved rounds: 1err -> 3err -> 1err.
+- [VM t1] engine-v4 n4: pp128 38.3 orig-drop / 32.2 repack
+  (RSS 489MB), decode 22. [GH Actions] python green, unproved/
+  proved build steps failed (debugging). matvec rounds to 5.
+- [Colab 2-core] matvec-proved PROVED round6: BAZEL_EXIT:0
+  row_checksum -2168985 correctness ok. Q4 row S/M exact.
+- Kanban reconciled: todo84 doing9 done86 blocked1.

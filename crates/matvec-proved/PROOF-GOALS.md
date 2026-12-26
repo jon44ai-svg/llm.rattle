@@ -79,3 +79,53 @@ as it did there; new surface is:
    those definitions, before goal discharge. qsum-from-between's
    head step (at_q of between via elements/lengths under the fit
    hypothesis) is the main risk.
+
+Round 2 (proved build, 3 errors; log tail preserved only the last,
+check_correctness loop-gj-preserved): the read q[gj] carries only
+the i8 range [-128, 127], so AllQ8 of rqs after the write needs
+the elem-q8 bridge from make_block_q's AllQ8 ensures. Fix in
+proofs/Lib.antt, no contract/invariant change: elem-q8 (now pub)
+joins the default rule set, plus qsum-row-bridge /
+row-slice-bound (row_bsums_of's div/mod slice window) and
+row-bsums-set-step / row-sm-set-step (pointwise invariant steps
+over the set writes). Awaiting proved rebuild to confirm the
+other two errors were row_bsums_of / row_sm as inferred.
+
+Round 3 (proved build, 1 error): qsum-row-bridge's grind hit its
+case-split depth limit unfolding the 16-wide qsum; fixed by
+rewriting with qsum-from-between + the div/mod index equation.
+
+Round 4 (proved build, 2 errors; log tail only): the visible,
+last error is epilogue_f32's cast-acc / not_nan_* goals. Those
+are false as stated for plain f32 (S_b as f32 rounds for
+|S_b| > 2^24; unbounded scales can overflow to infinities whose
+difference is NaN), so no proof exists without changing the
+code or strengthening requires. Fix: epilogue arithmetic on
+MaybeNan<f32> with the rounding FloatCast from i32 (same IEEE
+ops/bits for non-NaN results; requires/ensures unchanged, integer
+contracts untouched). Errors print in source order and epilogue
+is last, so check_correctness now proves and the other error is
+row_bsums_of or row_sm (truncated tail does not say which).
+Both row functions now get per-function tactics
+(row_bsums_of-default_tactic / row_sm-default_tactic: default set
+plus direct-form slice length/AllQ8/end/write lemmas whose
+premises stand in the goals' contexts), so grind no longer has
+to chain between-length + row-slice-bound + all-q8-between or
+instantiate div/mod facts itself. Awaiting proved rebuild; if a
+row goal remains, its full goal text is needed (capture the
+whole log, not the tail).
+
+Round 5 (proved build, 1 error; log tail): the epilogue fix and
+row_bsums_of now prove; the sole remaining goal is row_sm
+loop-b-preserved. The row_sm tactic still had to chain the two
+nested deref_mut write chains (out[2b] = s, out[2b + 1] = m)
+into the quantified pointwise invariant and instantiate
+row-sm-set-step itself. Fix in proofs/Lib.antt, no contract /
+invariant / rule-set change: a by-hand row_sm-loop-b-preserved
+entry split per invariant component (length via the
+before/end-value/after equation chain plus length-set twice;
+b + 1 ≤ n from the loop test; pointwise via an explicit
+row-sm-set-step instance whose s/m premises are block_sm's
+ensures identified with row_S/row_M through the slice index
+ensures, Within premises from block_sm's ensures bounds).
+Awaiting proved rebuild to confirm; not yet verified.

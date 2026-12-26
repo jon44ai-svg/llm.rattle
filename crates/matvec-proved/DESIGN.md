@@ -61,7 +61,13 @@ out = acc
 Every operation is IEEE-754 binary32, round-to-nearest-even after
 each op, **no FMA contraction, no reassociation, no extended
 precision**. `epilogue_f32` in `src/main.rt` is this spec executable
-(unconfined, unproved) and `oracle.py` implements it op-by-op; the
+(unconfined, unproved), on `MaybeNan<f32>` with the rounding
+`FloatCast` from i32 — plain `f32` operators/casts in Rattle carry
+proof goals (result not NaN; integer exactly representable) that
+are false here in general, while `MaybeNan` ops are the same
+IEEE-754 binary32 operations with no precondition, so the bits
+match whenever the result is not a NaN (only a NaN's payload is
+unspecified). `oracle.py` implements it op-by-op; the
 harness prints its bit pattern on the extreme row and the oracle
 checks it exactly (`epilogue_bits=1269708627`).
 

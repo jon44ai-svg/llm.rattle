@@ -23,6 +23,9 @@
 
 #![targets("x86_64-linux")]
 
+use core::num::MaybeNan;
+use core::num::casts::FloatCast;
+
 /// Exact integer dot `sum u[i] * q[i]` (Stage A, copied from q4k-asm).
 ///
 /// The bounds are load-bearing: `vpmaddubsw` saturates its i16 pair sums,
@@ -263,19 +266,42 @@ fn row_sm(blocks: &[u8], qs: &[i8], bsums: &[i16], n: usize) -> Vec<i32>
 /// reassociation. Unconfined and unproved by design -- the proved
 /// boundary is the (S_b, M_b) pairs; this exists in the harness so
 /// the spec is executable and oracle-checked bit for bit.
+///
+/// The arithmetic is on `MaybeNan<f32>`, not plain `f32`: a plain
+/// float operator carries a proof goal that its result is not a
+/// NaN, and a plain `as f32` cast carries a goal that the integer
+/// is exactly representable. Both are false here in general
+/// (|S_b| up to 30723840 > 2^24, so `S_b as f32` rounds; finite
+/// scales can still overflow to infinities whose difference is a
+/// NaN), which is exactly the round-4 epilogue goals
+/// (cast-acc / not_nan_*). `MaybeNan` operators and the rounding
+/// `FloatCast` from i32 have no precondition and are the same
+/// IEEE-754 binary32 operations, so the bits are unchanged
+/// whenever the result is not a NaN (a NaN's payload is the only
+/// thing `MaybeNan` leaves unspecified).
 #[unconfined]
-fn epilogue_f32(sm: &[i32], d: &[f32], dmin: &[f32], d8: &[f32]) -> f32
+fn epilogue_f32(
+    sm: &[i32],
+    d: &[f32],
+    dmin: &[f32],
+    d8: &[f32],
+) -> MaybeNan<f32>
     requires {
         (length sm.now ≡ 2 * length d.now)
         × (length dmin.now ≡ length d.now)
         × (length d8.now ≡ length d.now)
     }
 {
-    let mut acc: f32 = 0.0;
+    let mut acc: MaybeNan<f32> = 0.0;
     let mut pb = 0;
     while pb < d.len() {
-        acc += d8[pb]
-            * (d[pb] * (sm[2 * pb] as f32) - dmin[pb] * (sm[2 * pb + 1] as f32));
+        acc += MaybeNan::<f32>::new(d8[pb])
+            * (MaybeNan::<f32>::new(d[pb])
+                * <i32 as FloatCast<MaybeNan<f32>>>::cast(sm[2 * pb])
+                - MaybeNan::<f32>::new(dmin[pb])
+                    * <i32 as FloatCast<MaybeNan<f32>>>::cast(
+                        sm[2 * pb + 1],
+                    ));
         pb += 1;
     }
     acc

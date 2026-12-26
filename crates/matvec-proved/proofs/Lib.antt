@@ -11,7 +11,8 @@ from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, same_or_not, take_ne
 from Rattle.core.specs.Sequences.Slice use between
 from Rattle.matvec_proved.specs use
     AllQ8, AllU4, BsumsOf, RowBsumsOf, Within, at_q, at_u, dot, m_sum,
-    min_of, nibble_at, nibbles_from, qsum_from, s_sum, scale_of
+    min_of, nibble_at, nibbles_from, qsum_from, row_M, row_S, s_sum,
+    scale_of
 from RattleIntegers.Integer use
     neg_ℤ, negative, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
 from RattleIntegers.Proofs.Integer use integers
@@ -20,7 +21,7 @@ from native.List use
     get_or-set_same, length, length-drop, length-replicate, length-set,
     length-take, length-take_of_le, lengths, replicate, set, take,
     take-length
-from native.Nat use mul-le-mul, mul-le-mul_left
+from native.Nat use div-add-mod, mod-lt, mul-le-mul, mul-le-mul_left
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
@@ -116,13 +117,13 @@ dot-take-next u q i {x = x} {y = y} same found_u found_q =
 -- The element the loop reads is in range, by the contract's
 -- AllU4/AllQ8 at that index (at_u/at_q are get_or, and in range
 -- get_elem? is some (get_or ..)).
-elem-u4 : (u : List ℕ) (i x : ℕ)
+pub elem-u4 : (u : List ℕ) (i x : ℕ)
     → get_elem? u i ≡ Some x → AllU4 u → x ≤ 15
 elem-u4 u i x found all =
     let below : i < length u = at_bound u i found in
     grind only (found, get_elem?-eq-get_or u 0 below, all i below)
 
-elem-q8 : (q : List ℤ) (i : ℕ) (y : ℤ)
+pub elem-q8 : (q : List ℤ) (i : ℕ) (y : ℤ)
     → get_elem? q i ≡ Some y → AllQ8 q
     → (negative 127 ≤ℤ y) × (y ≤ℤ pos 127)
 elem-q8 q i y found all =
@@ -366,12 +367,251 @@ row-bsums-slice qs bsums n b of_row below same =
          (omega only hj),
        hj))
 
+-- ---- Round-2 lemmas ----
+--
+-- The proved round-2 log left three functions open (row_bsums_of,
+-- row_sm, check_correctness; the visible goal is
+-- check_correctness loop-gj-preserved). Each lemma below supplies
+-- the one fact the default tactic could not reach, in its rule
+-- set, so the tactic keeps the full goal context:
+--
+-- * elem-q8: a read element's [-127, 127] bounds from AllQ8 of
+--   the list read. The loop-gj write stores q[gj] into rqs, and
+--   the read's own range fact is only i8 ([-128, 127]), so
+--   all-q8-set cannot fire without this bridge (get_elem? to
+--   at_q, which `elements` deliberately excludes).
+-- * qsum-row-bridge / row-slice-bound: row_bsums_of's slice
+--   window is flat window k (256 * (k / 16) + 16 * (k % 16)
+--   = 16 * k), and the slice fits the row when k < 16 * n.
+-- * row-bsums-set-step / row-sm-set-step: the pointwise loop
+--   invariants step over one / two set writes, splitting the
+--   written index from the earlier ones.
+
+pub qsum-row-bridge : (qs : List ℤ) (k : ℕ)
+    → qsum_from (between qs (256 * (k / 16)) (256 * (k / 16) + 256))
+        (16 * (k % 16)) 16
+      ≡ qsum_from qs (16 * k) 16
+qsum-row-bridge qs k =
+    let r_lt : k % 16 < 16 = mod-lt k {m = 16} omega in
+    -- Rewrite, do not grind: qsum_from is an abbrev, so grind
+    -- unfolds the 16-wide sum and stops at its case-split depth
+    -- limit (round-3 log). The slice lemma moves the window to
+    -- 256 * (k / 16) + 16 * (k % 16), and that index is 16 * k
+    -- by div-add-mod (16 * (k / 16) + k % 16 = k), by omega.
+    let index : 256 * (k / 16) + 16 * (k % 16) ≡ 16 * k =
+        omega only (div-add-mod k 16) in
+    rw (qsum-from-between qs (256 * (k / 16))
+        (256 * (k / 16) + 256) (16 * (k % 16)) 16
+        (omega only r_lt),
+      index)
+
+pub row-slice-bound : (k n : ℕ) → k < 16 * n
+    → 256 * (k / 16) + 256 ≤ 256 * n
+row-slice-bound k n below =
+    let r_lt : k % 16 < 16 = mod-lt k {m = 16} omega in
+    omega only (below, div-add-mod k 16, r_lt)
+
+pub row-bsums-set-step : (bsums qs : List ℤ) (k : ℕ) (v : ℤ)
+    → k < length bsums
+    → v ≡ qsum_from qs (16 * k) 16
+    → ((t : ℕ) → t < k
+       → at_q bsums t ≡ qsum_from qs (16 * t) 16)
+    → ((t : ℕ) → t < k + 1
+       → at_q (set bsums k v) t ≡ qsum_from qs (16 * t) 16)
+row-bsums-set-step bsums qs k v fits hv before t ht =
+    elim (same_or_not t k)
+      [ inl e ↦ grind only (e, hv,
+          get_or-set_same bsums k v (pos 0) fits)
+      | inr ne ↦ grind only (before t (omega only (ht, ne)),
+          get_or-set-ne bsums k t v (pos 0) (omega only ne)) ]
+
+pub row-sm-set-step : (out : List ℤ) (blocks : List ℕ) (qs : List ℤ)
+    (b : ℕ) (s m : ℤ)
+    → 2 * b + 1 < length out
+    → s ≡ row_S blocks qs b
+    → m ≡ row_M blocks qs b
+    → Within s 30723840
+    → Within m 2048256
+    → ((t : ℕ) → t < b
+       → (at_q out (2 * t) ≡ row_S blocks qs t)
+         × (at_q out (2 * t + 1) ≡ row_M blocks qs t)
+         × Within (at_q out (2 * t)) 30723840
+         × Within (at_q out (2 * t + 1)) 2048256)
+    → ((t : ℕ) → t < b + 1
+       → (at_q (set (set out (2 * b) s) (2 * b + 1) m) (2 * t)
+            ≡ row_S blocks qs t)
+         × (at_q (set (set out (2 * b) s) (2 * b + 1) m) (2 * t + 1)
+            ≡ row_M blocks qs t)
+         × Within (at_q (set (set out (2 * b) s) (2 * b + 1) m)
+             (2 * t)) 30723840
+         × Within (at_q (set (set out (2 * b) s) (2 * b + 1) m)
+             (2 * t + 1)) 2048256)
+row-sm-set-step out blocks qs b s m fits hs hm ws wm before t ht =
+    elim (same_or_not t b)
+      [ inl e ↦ grind only (integers, e, hs, hm,
+          ws.0, ws.1, wm.0, wm.1,
+          get_or-set-ne (set out (2 * b) s) (2 * b + 1) (2 * t) m
+            (pos 0) (omega only e),
+          get_or-set_same out (2 * b) s (pos 0) (omega only fits),
+          get_or-set_same (set out (2 * b) s) (2 * b + 1) m (pos 0)
+            (omega only (fits, length-set out (2 * b) s)))
+      | inr ne ↦
+          let prev = before t (omega only (ht, ne)) in
+          grind only (integers, prev.0, prev.1,
+            prev.2.0, prev.2.1, prev.3.0, prev.3.1,
+            get_or-set-ne (set out (2 * b) s) (2 * b + 1) (2 * t) m
+              (pos 0) (omega only ne),
+            get_or-set-ne out (2 * b) (2 * t) s (pos 0)
+              (omega only ne),
+            get_or-set-ne (set out (2 * b) s) (2 * b + 1)
+              (2 * t + 1) m (pos 0) (omega only ne),
+            get_or-set-ne out (2 * b) (2 * t + 1) s (pos 0)
+              (omega only ne)) ]
+
+-- ---- Round-4 lemmas ----
+--
+-- The round-4 log tail shows the epilogue's cast/not_nan goals as
+-- the last of 2 errors; errors print in source order, so
+-- check_correctness (after epilogue_f32) now proves and the other
+-- error is one of the two row functions (the tail is truncated, so
+-- which one is not in the log). The epilogue fix is in src/main.rt
+-- (MaybeNan<f32>: plain f32 ops/casts carry not-NaN / exactness
+-- goals that are false for |S_b| > 2^24 and unbounded scales).
+-- For the row functions, the lemmas below state the slice facts
+-- in the exact form the call-requires / slice-bounds / preserved
+-- goals ask for, with premises that stand in those goals'
+-- contexts (the requires lengths, the loop test, the invariant),
+-- instead of leaving grind to chain between-length +
+-- row-slice-bound + all-q8-between and instantiate div/mod facts
+-- itself. They go in per-function tactics below, so no other
+-- function's goals are re-priced.
+
+pub mod16-lt : (k : ℕ) → k % 16 < 16
+mod16-lt k = mod-lt k {m = 16} omega
+
+pub row-qs-slice-end : (qs : List ℤ) (k n : ℕ)
+    → length qs ≡ 256 * n → k < 16 * n
+    → 256 * (k / 16) + 256 ≤ length qs
+row-qs-slice-end qs k n same below =
+    grind only (same, row-slice-bound k n below)
+
+pub row-qs-slice-length : (qs : List ℤ) (k n : ℕ)
+    → length qs ≡ 256 * n → k < 16 * n
+    → length (between qs (256 * (k / 16)) (256 * (k / 16) + 256))
+      ≡ 256
+row-qs-slice-length qs k n same below =
+    grind only (between-length qs (256 * (k / 16))
+      (256 * (k / 16) + 256) omega
+      (row-qs-slice-end qs k n same below))
+
+pub row-qs-slice-all-q8 : (qs : List ℤ) (k n : ℕ)
+    → AllQ8 qs → length qs ≡ 256 * n → k < 16 * n
+    → AllQ8 (between qs (256 * (k / 16)) (256 * (k / 16) + 256))
+row-qs-slice-all-q8 qs k n all same below =
+    all-q8-between qs (256 * (k / 16)) (256 * (k / 16) + 256)
+      (row-qs-slice-end qs k n same below) all
+
+pub row-bsums-write-fits : (bsums : List ℤ) (k n : ℕ)
+    → length bsums ≡ 16 * n → k < 16 * n → k < length bsums
+row-bsums-write-fits bsums k n same below = omega only (same, below)
+
+-- The preserved pointwise step with the written value stated as
+-- qsum16's ensures states it (the slice sum), so grind does not
+-- have to chain the cast, the ensures and qsum-row-bridge itself.
+pub row-bsums-write-step : (bsums qs : List ℤ) (k : ℕ) (v : ℤ)
+    → k < length bsums
+    → v ≡ qsum_from (between qs (256 * (k / 16))
+          (256 * (k / 16) + 256)) (16 * (k % 16)) 16
+    → ((t : ℕ) → t < k
+       → at_q bsums t ≡ qsum_from qs (16 * t) 16)
+    → ((t : ℕ) → t < k + 1
+       → at_q (set bsums k v) t ≡ qsum_from qs (16 * t) 16)
+row-bsums-write-step bsums qs k v fits hv before =
+    row-bsums-set-step bsums qs k v fits
+      (grind only (hv, qsum-row-bridge qs k)) before
+
+pub row-blocks-slice-end : (blocks : List ℕ) (b n : ℕ)
+    → length blocks ≡ 144 * n → b < n
+    → 144 * b + 144 ≤ length blocks
+row-blocks-slice-end blocks b n same below = omega only (same, below)
+
+pub row-blocks-slice-length : (blocks : List ℕ) (b n : ℕ)
+    → length blocks ≡ 144 * n → b < n
+    → length (between blocks (144 * b) (144 * b + 144)) ≡ 144
+row-blocks-slice-length blocks b n same below =
+    grind only (between-length blocks (144 * b) (144 * b + 144)
+      omega (row-blocks-slice-end blocks b n same below))
+
+pub row-qs-block-end : (qs : List ℤ) (b n : ℕ)
+    → length qs ≡ 256 * n → b < n
+    → 256 * b + 256 ≤ length qs
+row-qs-block-end qs b n same below = omega only (same, below)
+
+pub row-qs-block-length : (qs : List ℤ) (b n : ℕ)
+    → length qs ≡ 256 * n → b < n
+    → length (between qs (256 * b) (256 * b + 256)) ≡ 256
+row-qs-block-length qs b n same below =
+    grind only (between-length qs (256 * b) (256 * b + 256)
+      omega (row-qs-block-end qs b n same below))
+
+pub row-qs-block-all-q8 : (qs : List ℤ) (b n : ℕ)
+    → AllQ8 qs → length qs ≡ 256 * n → b < n
+    → AllQ8 (between qs (256 * b) (256 * b + 256))
+row-qs-block-all-q8 qs b n all same below =
+    all-q8-between qs (256 * b) (256 * b + 256)
+      (row-qs-block-end qs b n same below) all
+
+pub row-bsums-slice-end : (qs bsums : List ℤ) (b n : ℕ)
+    → RowBsumsOf qs bsums n → b < n
+    → 16 * b + 16 ≤ length bsums
+row-bsums-slice-end qs bsums b n of_row below =
+    omega only (of_row.0, below)
+
+pub row-bsums-slice-length : (qs bsums : List ℤ) (b n : ℕ)
+    → RowBsumsOf qs bsums n → b < n
+    → length (between bsums (16 * b) (16 * b + 16)) ≡ 16
+row-bsums-slice-length qs bsums b n of_row below =
+    grind only (between-length bsums (16 * b) (16 * b + 16)
+      omega (row-bsums-slice-end qs bsums b n of_row below))
+
+pub row-sm-write-fits : (out : List ℤ) (b n : ℕ)
+    → length out ≡ 2 * n → b < n → 2 * b + 1 < length out
+row-sm-write-fits out b n same below = omega only (same, below)
+
 pub ruleset default_tactic = (auto, all-u4-replicate, all-q8-replicate,
   all-u4-set, all-q8-set, all-u4-between, all-q8-between, between-length,
   elements, lengths, scale-of-le, min-of-le, nibble-at-le, within-add,
   within-mul-pos, nibbles-from-length, nibbles-from-all-u4,
   nibbles-from-ext, qsum-from-bound, qsum-from-split, bsums-bound,
-  s-sum-bound, m-sum-bound, qsum-from-between, row-bsums-slice)
+  s-sum-bound, m-sum-bound, qsum-from-between, row-bsums-slice,
+  elem-q8, qsum-row-bridge, row-slice-bound, row-bsums-set-step,
+  row-sm-set-step)
+
+-- Per-function tactics (longest prefix wins): the default set plus
+-- the round-4 direct-form slice lemmas, for the two row functions
+-- only.
+pub ruleset row_bsums_of-default_tactic = (auto, all-u4-replicate,
+  all-q8-replicate, all-u4-set, all-q8-set, all-u4-between,
+  all-q8-between, between-length, elements, lengths, scale-of-le,
+  min-of-le, nibble-at-le, within-add, within-mul-pos,
+  nibbles-from-length, nibbles-from-all-u4, nibbles-from-ext,
+  qsum-from-bound, qsum-from-split, bsums-bound, s-sum-bound,
+  m-sum-bound, qsum-from-between, row-bsums-slice, elem-q8,
+  qsum-row-bridge, row-slice-bound, row-bsums-set-step,
+  row-sm-set-step, mod16-lt, row-qs-slice-end, row-qs-slice-length,
+  row-qs-slice-all-q8, row-bsums-write-fits, row-bsums-write-step)
+
+pub ruleset row_sm-default_tactic = (auto, all-u4-replicate,
+  all-q8-replicate, all-u4-set, all-q8-set, all-u4-between,
+  all-q8-between, between-length, elements, lengths, scale-of-le,
+  min-of-le, nibble-at-le, within-add, within-mul-pos,
+  nibbles-from-length, nibbles-from-all-u4, nibbles-from-ext,
+  qsum-from-bound, qsum-from-split, bsums-bound, s-sum-bound,
+  m-sum-bound, qsum-from-between, row-bsums-slice, elem-q8,
+  qsum-row-bridge, row-slice-bound, row-bsums-set-step,
+  row-sm-set-step, row-blocks-slice-end, row-blocks-slice-length,
+  row-qs-block-end, row-qs-block-length, row-qs-block-all-q8,
+  row-bsums-slice-end, row-bsums-slice-length, row-sm-write-fits)
 
 -- Glue: the contract's requires conjunction feeds the Implements proof.
 pub maddubs_dot-asm-by_hand {𝓁} : assembly.maddubs_dot {𝓁}
@@ -715,3 +955,73 @@ block_sm-returns known =
         m_bound.0),
       grind only (integers, known.loop-j.invariant.1, j_eq,
         m_bound.1)))
+
+-- ---- Matvec round-5 by-hand entry ----
+--
+-- The proved matvec round-5 log (matvec-round5.log) left exactly
+-- one goal: row_sm loop-b-preserved. Everything else proves,
+-- including row_bsums_of's preserved step (one deref_mut write)
+-- and block_sm's ensures. What the row_sm default tactic still
+-- had to do here, unaided, was chain two nested deref_mut write
+-- chains (out[2b] = s, then out[2b + 1] = m, each through its
+-- own borrow/deref_mut/end-value steps) into the quantified
+-- pointwise invariant, instantiating row-sm-set-step itself.
+-- Answer that one goal by hand instead, split per invariant
+-- component with every lemma instance and equation named, as in
+-- qsum16-returns / block_sm-returns above; no contract,
+-- invariant or rule-set change, so no proved goal is re-priced.
+--
+-- The new out is set (set loop-b.out (2b) s) (2b + 1) m by the
+-- equation chain deref_mut.before / end-value /
+-- deref_mut.after, then deref_mut-2.before / end-value-2 /
+-- deref_mut-2.after (has_elements for Vec is elements ≡ own, so
+-- before : result.old ≡ self.old and after : result.new ≡
+-- self.new). Length is that chain plus length-set twice and the
+-- invariant's length; b + 1 ≤ n is the loop test; the pointwise
+-- component is row-sm-set-step at loop-b.out, whose s/m premises
+-- are block_sm's ensures identified with row_S/row_M through
+-- the two slice index ensures (row_S/row_M are abbrevs for
+-- q4k_S/q4k_M of exactly those between slices), and whose
+-- Within premises are block_sm's ensures bounds directly.
+pub row_sm-loop-b-preserved {𝓁}
+    : needs.row_sm-loop-b-preserved-goal {𝓁}
+row_sm-loop-b-preserved known =
+    let hs : known.block_sm-s.result.0
+          ≡ row_S known.args.blocks.now known.args.qs.now
+              known.loop-b.b =
+        grind only (known.block_sm-s.ensures.value.0,
+          known.index.ensures.value,
+          known.index-2.ensures.value) in
+    let hm : known.block_sm-s.result.1
+          ≡ row_M known.args.blocks.now known.args.qs.now
+              known.loop-b.b =
+        grind only (known.block_sm-s.ensures.value.1,
+          known.index.ensures.value,
+          known.index-2.ensures.value) in
+    let step = row-sm-set-step known.loop-b.out
+        known.args.blocks.now known.args.qs.now known.loop-b.b
+        known.block_sm-s.result.0 known.block_sm-s.result.1
+        (omega only (known.loop-b.invariant.0,
+          known.loop-b-test.is))
+        hs hm known.block_sm-s.ensures.value.2
+        known.block_sm-s.ensures.value.3
+        known.loop-b.invariant.2 in
+    (grind only (known.loop-b.invariant.0,
+       known.deref_mut.ensures.before,
+       known.deref_mut.ensures.after, known.end-value,
+       known.deref_mut-2.ensures.before,
+       known.deref_mut-2.ensures.after, known.end-value-2,
+       length-set known.loop-b.out (2 * known.loop-b.b)
+         known.block_sm-s.result.0,
+       length-set (set known.loop-b.out (2 * known.loop-b.b)
+         known.block_sm-s.result.0)
+         (2 * known.loop-b.b + 1) known.block_sm-s.result.1),
+     omega only (known.b.is, known.loop-b-test.is),
+     λ t ht.
+       let prev = step t (omega only (ht, known.b.is)) in
+       grind only (integers, prev.0, prev.1,
+         prev.2.0, prev.2.1, prev.3.0, prev.3.1,
+         known.deref_mut.ensures.before,
+         known.deref_mut.ensures.after, known.end-value,
+         known.deref_mut-2.ensures.before,
+         known.deref_mut-2.ensures.after, known.end-value-2))

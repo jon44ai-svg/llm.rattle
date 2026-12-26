@@ -5,10 +5,12 @@
 #
 # Jobs:
 #   python   - required gate, every push/PR. No model, no compiler.
-#   unproved - EXPERIMENTAL (continue-on-error) until the first green
-#              workflow_dispatch proves the cross-repo compiler-artifact
-#              download works with GITHUB_TOKEN alone; then delete the
-#              continue-on-error line to make it a gate.
+#   unproved - EXPERIMENTAL (continue-on-error) until its first green
+#              run; then delete the continue-on-error line to make it
+#              a gate. (The cross-repo compiler-artifact download with
+#              GITHUB_TOKEN alone is already proven: push run
+#              52024579885 downloaded + sha-verified + cached it, and
+#              dispatch run 52024642733 restored that cache.)
 #   proved   - EXPERIMENTAL, workflow_dispatch/schedule only (never on
 #              push) until a cold run is measured; see the doc for the
 #              <30 min cold criterion.
@@ -86,8 +88,8 @@ jobs:
   unproved:
     name: unproved Rattle builds + diffs (experimental)
     if: github.event_name != 'workflow_dispatch' || inputs.unproved
-    # Non-blocking until the compiler download below is proven green
-    # on a real dispatch; see docs/GITHUB-ACTIONS.md "Flip to gate".
+    # Non-blocking until the first green run; see
+    # docs/GITHUB-ACTIONS.md "Flip to gate".
     continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -106,6 +108,18 @@ jobs:
           ref: ${{ env.OPENRATTLE_COMMIT }}
           path: openrattle
           persist-credentials: false
+      # 3.12 exactly, same reason as the python job (unicodedata
+      # tables in the tokenizer diff). numpy is needed by exactly one
+      # check: engine-synth/oracle.py (the f64 reference); the runner's
+      # system python3 has none, which failed runs 52024579885 and
+      # 52024642733 with ModuleNotFoundError after the engine build.
+      # Pinned to the VM's numpy (1.26.4) so the oracle's float
+      # behaviour matches the locally validated run.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install numpy (engine-synth oracle only)
+        run: python3 -m pip install --disable-pip-version-check "numpy==1.26.4"
       - name: Runner shape + AVX2 (compiler requires it)
         run: |
           nproc; free -h | head -n 2
@@ -116,15 +130,12 @@ jobs:
         with:
           path: .ci/rattle
           key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
-      # The open question this job exists to answer: can GITHUB_TOKEN
-      # (scoped to llm.rattle) download a workflow artifact from the
-      # public openrattleorg/rattle? download-artifact docs say a PAT
-      # with actions:read on the target repo; Open Rattle's own
-      # rattle_compiler.py says "GitHub gives artifacts only to a
-      # login". If this step fails, the fallbacks are in the doc
-      # (release-asset mirror in this repo, or a fine-grained PAT
-      # secret) - both need Jon's/coordinator's call, so neither is
-      # wired up here.
+      # Proven 2026-12-26 (push run 52024579885): GITHUB_TOKEN scoped
+      # to llm.rattle CAN download this workflow artifact from the
+      # public openrattleorg/rattle, despite download-artifact docs
+      # suggesting a PAT with actions:read on the target repo. No PAT
+      # secret or release-asset mirror needed; the cache below means
+      # this only runs on a cache miss (compiler bump / eviction).
       - name: Download pinned compiler artifact (cross-repo, GITHUB_TOKEN only)
         id: compiler-download
         if: steps.compiler-cache.outputs.cache-hit != 'true'
@@ -282,6 +293,11 @@ jobs:
       # crate contents; restore-keys falls back to the newest cache
       # for the same compiler, so a crate-only change reuses the
       # stdlib/logic proof artifacts (the expensive part).
+      # v2 prefix: run 52024642733 failed at target parsing but its
+      # save step still stored a ~210 MB near-empty cache (mostly the
+      # bazelisk binary) under the v1 exact key; an exact-key hit
+      # would then block the save step forever, so the populated
+      # proof cache could never be stored for unchanged crates.
       - name: Restore Bazel caches
         id: bazel-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -290,9 +306,9 @@ jobs:
             ${{ runner.temp }}/bazel-disk-cache
             ${{ runner.temp }}/bazel-repo-cache
             ~/.cache/bazelisk
-          key: bazel-${{ env.OPENRATTLE_COMMIT }}-${{ hashFiles('crates/**') }}
+          key: bazel-v2-${{ env.OPENRATTLE_COMMIT }}-${{ hashFiles('crates/**') }}
           restore-keys: |
-            bazel-${{ env.OPENRATTLE_COMMIT }}-
+            bazel-v2-${{ env.OPENRATTLE_COMMIT }}-
       - name: Stage crates into the Open Rattle tree + proved build
         env:
           CACHE_HIT: ${{ steps.bazel-cache.outputs.cache-hit }}
@@ -300,8 +316,11 @@ jobs:
         run: |
           set -euo pipefail
           echo "bazel cache-hit=$CACHE_HIT matched=$CACHE_MATCHED"
-          # The proved build is `bazel build //examples/<crate>` inside
-          # the Open Rattle workspace (crates/*/BUILD.bazel say so).
+          # The proved build runs inside the Open Rattle workspace.
+          # Target labels need the explicit underscore name from
+          # crates/*/BUILD.bazel (name = "q4k_asm" etc.): the bare
+          # //examples/q4k-asm implies target :q4k-asm, which does not
+          # exist - that failed run 52024642733 at target parsing.
           # Stage this repo's copy over whatever the checkout has, so
           # CI proves llm.rattle's crates, not a stale sync.
           for c in q4k-asm q4k-block q6k-block; do
@@ -321,7 +340,9 @@ jobs:
           # bazelisk fetches it. --jobs=4 matches the runner's 4 vCPU
           # (Colab proved runs used --jobs=2 on 2 vCPU).
           time bazel --batch build --jobs=4 \
-            //examples/q4k-asm //examples/q4k-block //examples/q6k-block
+            //examples/q4k-asm:q4k_asm \
+            //examples/q4k-block:q4k_block \
+            //examples/q6k-block:q6k_block
           du -sh "$RUNNER_TEMP/bazel-disk-cache" "$RUNNER_TEMP/bazel-repo-cache" || true
           {
             echo "## proved: bazel build passed"
@@ -337,12 +358,17 @@ jobs:
           "$BIN/q6k-block/q6k_block" > /tmp/q6k-proved.out
           python3 crates/q6k-block/oracle.py --check < /tmp/q6k-proved.out
           echo "## proved: binaries + oracle checks passed" >> "$GITHUB_STEP_SUMMARY"
+      # Success only: saving after a failed/partial build would lock
+      # that partial cache in under the exact key (see v2 note above).
+      # Tradeoff: a timed-out cold build loses its partial proofs;
+      # if that bites, switch to a per-run unique save key +
+      # restore-keys (rolling cache) instead.
       - name: Save Bazel caches
-        if: "!cancelled() && steps.bazel-cache.outputs.cache-hit != 'true'"
+        if: "success() && steps.bazel-cache.outputs.cache-hit != 'true'"
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ runner.temp }}/bazel-disk-cache
             ${{ runner.temp }}/bazel-repo-cache
             ~/.cache/bazelisk
-          key: bazel-${{ env.OPENRATTLE_COMMIT }}-${{ hashFiles('crates/**') }}
+          key: bazel-v2-${{ env.OPENRATTLE_COMMIT }}-${{ hashFiles('crates/**') }}
