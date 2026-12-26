@@ -40,3 +40,7 @@
 {"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s71", "detail": "tokenizer encode synthetic diff-exact (real vocab scale pending)"}
 {"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s73", "detail": "decode streaming UTF-8 synthetic diff-exact"}
 {"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s91", "detail": "QA scorer + fixtures/tests; current facts injected at scoring"}
+{"ts": "2026-12-26T23:48:00+02:00", "actor": "quill", "event": "refill", "detail": "added s116-s180 perf north-star tasks; todo back above 100"}
+{"ts": "2026-12-26T23:49:00+02:00", "actor": "quill", "event": "done", "id": "s86", "detail": "'The capital of France is **Paris**.' greedy; prefill 1.89 decode 1.39 tok/s VM scalar"}
+{"ts": "2026-12-26T23:49:00+02:00", "actor": "quill", "event": "done", "id": "s64", "detail": "tensor directory real file 310 tensors types Q4_K168 Q6_K29 F32 113"}
+{"ts": "2026-12-26T23:49:00+02:00", "actor": "quill", "event": "done", "id": "s66", "detail": "pread+Mapped arena; engine-real loads real GGUF"}

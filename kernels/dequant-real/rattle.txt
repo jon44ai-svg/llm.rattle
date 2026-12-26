@@ -1,0 +1,16 @@
+file len=396705472 data_start=5952192 tensors=310 q4_k=168 q6_k=29 f32=113
+tensor blk.0.attn_q.weight type=12 dims=1024,2048 abs_offset=135356608 bytes=1179648
+row blk.0.attn_q.weight 0 rattle=1.117745787e-1 rattle_bits=3de4ea12 w0=1.682877541e-3 w255=1.771330833e-2
+row blk.0.attn_q.weight 1 rattle=3.201177716e-1 rattle_bits=3ea3e67a w0=-2.546858788e-2 w255=4.051613808e-2
+row blk.0.attn_q.weight 2 rattle=5.558492541e-1 rattle_bits=3f0e4c23 w0=1.878798008e-2 w255=1.441597939e-2
+row blk.0.attn_q.weight 3 rattle=-4.580386877e-1 rattle_bits=beea840c w0=-6.572723389e-3 w255=5.899190903e-3
+tensor blk.0.attn_v.weight type=14 dims=1024,1024 abs_offset=136536768 bytes=860160
+row blk.0.attn_v.weight 0 rattle=5.186580122e-2 rattle_bits=3d54713c w0=1.161575317e-2 w255=1.054763794e-2
+row blk.0.attn_v.weight 1 rattle=-1.981296241e-1 rattle_bits=be4ae27e w0=1.009702682e-2 w255=-6.514549255e-2
+row blk.0.attn_v.weight 2 rattle=-8.160997629e-1 rattle_bits=bf50ebea w0=1.176238060e-2 w255=-2.301335335e-2
+row blk.0.attn_v.weight 3 rattle=-6.664319038e-1 rattle_bits=bf2a9b48 w0=4.287242889e-3 w255=6.179809570e-3
+tensor token_embd.weight type=14 dims=1024,151936 abs_offset=5956288 bytes=127626240
+row token_embd.weight 151645 rattle=-2.119334340e-1 rattle_bits=be590514 w0=-6.546020508e-3 w255=-2.966165543e-3
+row token_embd.weight 9707 rattle=-1.696900874e-1 rattle_bits=be2dc33d w0=-1.640617847e-3 w255=-4.024982452e-2
+bench blk.0.attn_q.weight type=12 rows=2048 cols=1024 bytes=1179648 rounds=30 best_ms=2.324 mean_ms=2.393 gb_s_best=0.508 gelem_s_best=0.902 checksum=-1.967424186e1
+bench token_embd.weight type=14 rows=151936 cols=1024 bytes=127626240 rounds=5 best_ms=204.077 mean_ms=210.450 gb_s_best=0.625 gelem_s_best=0.762 checksum=4.083382412e4

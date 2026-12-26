@@ -22,3 +22,16 @@ and Claude Code (Jon's machine). The kanban Jon watches is a Muse Space;
 5. No weakened proof contracts, axioms, or holes to make builds pass.
 6. Quill syncs .kanban -> Jon's kanban Space every 10 minutes until 07:00 IST
    2026-12-27, and writes its own updates back here.
+7. Queue refill (Jon 2026-12-26 23:45 IST): whenever subtasks-to-do drop
+   to 10, refill to at least 100 todo. Only important meaningful work,
+   no busywork. Each refill task needs a measurable bench/test gate.
+8. North star: run Qwen models FASTER than ggml on comparable hardware.
+   Prioritize packed/repacked kernels, bandwidth, threading, fusion,
+   and fair same-hardware ggml benchmarks (same CPU/threads/model/quant)
+   over breadth. Scalar dequant baseline 2026-12-26: decode 1.39 tok/s,
+   prefill 1.89 tok/s (VM 1 thread, Qwen3-0.6B Q4_K_M); ggml vec_dot
+   ~11.4/13.8 GB/s Q4_K/Q6_K is the bar.
+9. No google.com subdomains for Colab (Jon 23:41 IST): only
+   *.prod.r.colab.dev runtime proxy + googleapis.com endpoints.
+10. Arch params metadata-driven (Jon 23:38 IST): dims/layers/heads/rope/
+    norms from GGUF; later Qwen 3.5/3.8/4 support is s105-s115.

@@ -394,3 +394,34 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
 - REAL FILE VALIDATION PASS (VM, 23:40 IST): gguf_parse --qwen3 on
   Qwen3-0.6B-Q4_K_M.gguf: ctx40960 H1024 L28 I3072 nq16 nkv8 D128,
   vocab151936 tied_embeddings=true tensors=310, eos=151645 bos=none.
+- Jon 23:41 IST reminder: NO google.com subdomains. Colab only via
+  *.prod.r.colab.dev proxy (exec-state) + googleapis.com. One exec
+  attempt via new tunnel hit colab.research.google.com and was
+  declined/blocked; switched to exec-state, GGUF download launched
+  in Colab background (HF direct + sha256 verify).
+- Colab GGUF downloaded + sha256 verified same ac2d9771...524a (23:41).
+- Real tensor types: Q4_K x168, Q6_K x29 (token_embd tied + attn_v +
+  ffn_down per layer), F32 x113 (norms). No Q8_0/F16. data_start
+  5952192, merges 151387, padding 151654.
+- q4k-block round5: 4 errors, goals only in scale_min/u_at returns,
+  qsum16 preserved+returns, block_sm overflow/preserved/returns.
+  Proof fixer subagent spawned. Log q4k-block-round5.log.
+- Repo pushed 94e8257 (slices + kanban + s105-s115).
+- Engine-synth PASS: synthetic GGUF->greedy exact vs oracle (4 cases).
+  Gap: Q6_K dispatch.
+- Dequant-real PASS: Q4_K/Q6_K matvec bit-identical vs Python on real
+  tensors; scalar 0.51/0.63 GB/s, ~1.4 tok/s ceiling VM scalar.
+- Tokenizer-real PASS: Rattle encode real 151936 vocab 0.28s exact 5/5;
+  think specials correction [151667,271,151668,271]; ChatML ids in
+  tokenizer/real/results.json.
+- Engine-real integrator spawned (Q6_K dispatch + Q1 run).
+
+## 23:46 IST — MODEL WORKS (Q1)
+- Engine-real (Q6_K dispatch added): "The capital of France is
+  **Paris**." + im_end. Greedy, ChatML empty-think, prompt 40 tok.
+- Timing VM 1 thread scalar dequant: prefill 1.89 tok/s (40 tok,
+  21.17s, no matmat, logits skipped), decode 1.39 tok/s (9 steps,
+  6.47s, ~720ms/step incl 151936x1024 Q6_K logits).
+- Jon 23:45: refill rule (todo<=10 -> refill >=100, meaningful only)
+  + north star faster than ggml. CLAUDE.md rules 7-10; added
+  s116-s180 perf tasks (todo 124).
