@@ -162,3 +162,11 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
   (Maddubs:394), requires flat-tuple projections (Lib), check_correctness
   run_dot requires %32 in loop. All other functions' goals closed!
 - Repo main 1a5bdf51. Spawned 2 fixers.
+
+## 22:59 IST round 3 result
+- 3 errors, all Maddubs.antt: bounds flat-tuple projections x2,
+  acc_sum grind depth. Repo main 727281e5. Fixer spawned.
+
+## 23:00 IST round 4 result
+- 1 error left: acc_bits grind comparison limit (Maddubs:471).
+  BAZEL_EXIT:1. Fixer spawned.

@@ -12,6 +12,12 @@
 -- lane tree, or the hypotheses in scope. The remaining `grind`
 -- calls are the small ones round 1 accepted, plus
 -- `grind only total-bits` after `simp` rewrites the lane tree.
+-- Round 3 (q4k-round3-full.log) refused the `acc_sum` `grind`
+-- over sixteen lanes at its case-split depth limit, and the
+-- nested `bounds.1.1…` projections: `bounds` is a flat tuple
+-- (.0 same length, .1 multiple of 32, .2 length bound, .3 AllU4,
+-- .4 AllQ8, .5/.6 pointer bounds). `acc_sum` is now the typed
+-- `acc-sum-step` lemma, proved by an explicit `rw` chain.
 -- No AnTT/Bazel checker is available on the VM where this was
 -- written, so the next proved build on Colab is the check. Do not
 -- weaken the contract to make it pass.
@@ -305,6 +311,42 @@ horizontal-modulo a0 a1 a2 a3 a4 a5 a6 a7 total sum =
             ((a0 +ℤ a4) +ℤ (a2 +ℤ a6)) ((a1 +ℤ a5) +ℤ (a3 +ℤ a7))),
         even, odd, reorder)
 
+-- One more lane pair joins two running sums: the accumulated
+-- lanes and chunk lanes stay separate. Four integers, the size
+-- `grind only integers` already handles (`even`/`odd` above).
+merge-pair : (lanes chunks a c : ℤ)
+    → lanes +ℤ chunks +ℤ (a +ℤ c) ≡ lanes +ℤ a +ℤ (chunks +ℤ c)
+merge-pair lanes chunks a c = grind only integers
+
+-- The accumulator sum after one chunk: each lane gains its chunk
+-- lane, so the interleaved sum is the old sum plus the chunk
+-- total. Round 3's single `grind` over all sixteen lanes hit its
+-- case-split depth limit; this is `rw` with seven `merge-pair`
+-- steps (one per lane after the first), then the three given
+-- equations. No tactic search.
+acc-sum-step : (a0 a1 a2 a3 a4 a5 a6 a7 : ℤ)
+    (c0 c1 c2 c3 c4 c5 c6 c7 before added after : ℤ)
+    → a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4 +ℤ a5 +ℤ a6 +ℤ a7 ≡ before
+    → c0 +ℤ c1 +ℤ c2 +ℤ c3 +ℤ c4 +ℤ c5 +ℤ c6 +ℤ c7 ≡ added
+    → before +ℤ added ≡ after
+    → a0 +ℤ c0 +ℤ (a1 +ℤ c1) +ℤ (a2 +ℤ c2) +ℤ (a3 +ℤ c3)
+      +ℤ (a4 +ℤ c4) +ℤ (a5 +ℤ c5) +ℤ (a6 +ℤ c6) +ℤ (a7 +ℤ c7)
+      ≡ after
+acc-sum-step a0 a1 a2 a3 a4 a5 a6 a7 c0 c1 c2 c3 c4 c5 c6 c7
+    before added after old chunk step =
+    rw (merge-pair a0 c0 a1 c1,
+        merge-pair (a0 +ℤ a1) (c0 +ℤ c1) a2 c2,
+        merge-pair (a0 +ℤ a1 +ℤ a2) (c0 +ℤ c1 +ℤ c2) a3 c3,
+        merge-pair (a0 +ℤ a1 +ℤ a2 +ℤ a3)
+          (c0 +ℤ c1 +ℤ c2 +ℤ c3) a4 c4,
+        merge-pair (a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4)
+          (c0 +ℤ c1 +ℤ c2 +ℤ c3 +ℤ c4) a5 c5,
+        merge-pair (a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4 +ℤ a5)
+          (c0 +ℤ c1 +ℤ c2 +ℤ c3 +ℤ c4 +ℤ c5) a6 c6,
+        merge-pair (a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4 +ℤ a5 +ℤ a6)
+          (c0 +ℤ c1 +ℤ c2 +ℤ c3 +ℤ c4 +ℤ c5 +ℤ c6) a7 c7,
+        old, chunk, step)
+
 mod _ (u : List ℕ) (q : List ℤ) where
   abbrev pub arguments : List Argument
   arguments = [ shared_slice (unsigned size8) u, shared_slice (signed size8) q ]
@@ -434,21 +476,29 @@ mod _ (u : List ℕ) (q : List ℤ) where
                       now.has_u (i + 4 * k + 2), now.has_u (i + 4 * k + 3),
                       now.has_q (i + 4 * k), now.has_q (i + 4 * k + 1),
                       now.has_q (i + 4 * k + 2), now.has_q (i + 4 * k + 3),
-                      bounds.1.1.1.0 (i + 4 * k) omega,
-                      bounds.1.1.1.0 (i + 4 * k + 1) omega,
-                      bounds.1.1.1.0 (i + 4 * k + 2) omega,
-                      bounds.1.1.1.0 (i + 4 * k + 3) omega,
-                      bounds.1.1.1.1.0 (i + 4 * k) omega,
-                      bounds.1.1.1.1.0 (i + 4 * k + 1) omega,
-                      bounds.1.1.1.1.0 (i + 4 * k + 2) omega,
-                      bounds.1.1.1.1.0 (i + 4 * k + 3) omega);
+                      bounds.3 (i + 4 * k) omega,
+                      bounds.3 (i + 4 * k + 1) omega,
+                      bounds.3 (i + 4 * k + 2) omega,
+                      bounds.3 (i + 4 * k + 3) omega,
+                      bounds.4 (i + 4 * k) omega,
+                      bounds.4 (i + 4 * k + 1) omega,
+                      bounds.4 (i + 4 * k + 2) omega,
+                      bounds.4 (i + 4 * k + 3) omega);
                     acc_bound = λ k is_in. grind (integers,
                       now.acc_bound k is_in,
                       chunk-lane-bound u q i k omega bounds.0
-                        bounds.1.1.1.0 bounds.1.1.1.1.0);
-                    acc_sum = grind (integers, now.acc_sum,
-                      chunk-lanes-total u q i,
-                      dot-take-chunk u q i bounds.0 omega);
+                        bounds.3 bounds.4);
+                    acc_sum = acc-sum-step
+                      (now.acc 0) (now.acc 1) (now.acc 2) (now.acc 3)
+                      (now.acc 4) (now.acc 5) (now.acc 6) (now.acc 7)
+                      (chunk-lane u q i 0) (chunk-lane u q i 1)
+                      (chunk-lane u q i 2) (chunk-lane u q i 3)
+                      (chunk-lane u q i 4) (chunk-lane u q i 5)
+                      (chunk-lane u q i 6) (chunk-lane u q i 7)
+                      (dot (take i u) (take i q)) (chunk-total u q i)
+                      (dot (take (i + 32) u) (take (i + 32) q))
+                      now.acc_sum (chunk-lanes-total u q i)
+                      (sym (dot-take-chunk u q i bounds.0 omega));
                   }))))
 
   pub implements :
