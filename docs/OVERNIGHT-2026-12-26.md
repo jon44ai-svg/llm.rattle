@@ -483,3 +483,13 @@ Repo main f4347f6.
 - [VM t1] perf-prefill tlane4 Q4_K 21.5-24 Gelem/s, tlane Q6_K
   20 Gelem/s, T=32 saturates; extrapolated pp128 ~52 tok/s matmat
   (vs [VM t1] ggml prebuilt pp128 27.5, source-native 61.2).
+- 00:37 IST Colab runtime died (404 kernels on proxy) during q6k
+  round5 verdict check — theorem stage passed, verdict unknown.
+  MCP list_runtimes via googleapis: 401 invalid credentials.
+  Persistence NOT proven; Colab blocked pending parent/Jon refresh.
+  VM work continues.
+- Repo main 3fea4d4.
+- [VM t1] engine-prefill: pp128 36.45 tok/s (intdot 16.34),
+  decode 10.5 tok/s, Q1 prefill 24-26 decode 9.3-11.2.
+  vs [VM t1] ggml prebuilt pp128 27.5 tg128 7.3 (ahead this
+  window), source-native pp61 tg16 (ahead of us). Steal caveat.
