@@ -1,0 +1,26 @@
+config H=1024 L=28 NQ=16 NKV=8 D=128 I=3072 V=151936 tied=true bos=none eos=151645
+prompt_len=41 gen_count=256 eos=151645
+step pos=0 tok=151644 phase=prefill ms=744.0 next=-1
+step pos=1 tok=8948 phase=prefill ms=714.5 next=-1
+step pos=2 tok=198 phase=prefill ms=761.9 next=-1
+step pos=3 tok=2610 phase=prefill ms=704.1 next=-1
+step pos=4 tok=525 phase=prefill ms=697.0 next=-1
+step pos=5 tok=1207 phase=prefill ms=708.2 next=-1
+step pos=6 tok=16948 phase=prefill ms=804.1 next=-1
+step pos=7 tok=11 phase=prefill ms=792.4 next=-1
+step pos=8 tok=3465 phase=prefill ms=707.7 next=-1
+step pos=9 tok=553 phase=prefill ms=710.2 next=-1
+step pos=10 tok=54364 phase=prefill ms=721.9 next=-1
+step pos=11 tok=14817 phase=prefill ms=991.2 next=-1
+step pos=12 tok=13 phase=prefill ms=786.0 next=-1
+step pos=13 tok=1446 phase=prefill ms=765.7 next=-1
+step pos=14 tok=525 phase=prefill ms=805.6 next=-1
+step pos=15 tok=264 phase=prefill ms=751.9 next=-1
+step pos=16 tok=10950 phase=prefill ms=736.2 next=-1
+step pos=17 tok=17847 phase=prefill ms=854.0 next=-1
+step pos=18 tok=13 phase=prefill ms=744.5 next=-1
+step pos=19 tok=151645 phase=prefill ms=916.5 next=-1
+step pos=20 tok=198 phase=prefill ms=732.7 next=-1
+step pos=21 tok=151644 phase=prefill ms=765.5 next=-1
+step pos=22 tok=872 phase=prefill ms=718.8 next=-1
+step pos=23 tok=198 phase=prefill ms=789.7 next=-1

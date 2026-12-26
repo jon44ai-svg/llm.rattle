@@ -33,8 +33,20 @@ q4k_block_ref.rt exactly (scale/min packing, nibble order,
 +/-(30723840, 2048256), (0, 2048256)).
 
 Expected remaining goals in a proved build (names to be read from
-the build log, not guessed here; no by-hand entries were written
-for them, the lemmas above are in the default tactic's rule set):
+the build log, not guessed here; the lemmas above are in the
+default tactic's rule set):
+
+Update 2026-12-26 (proved round 5, q4k-block-round5.log): only
+four functions stayed open — `scale_min` returns, `u_at` returns,
+`qsum16` loop-lane-preserved + returns, `block_sm`
+overflow_mul-s/add-s/mul-m/add-m + loop-j-preserved + returns.
+Everything else below proved, including all Stage B lemmas.
+By-hand entries answering exactly those goals were then added at
+the end of proofs/Lib.antt (round-5 section: `elem-at-u`/`elem-at-q`
+get_elem?→at_u/at_q bridges, `qsum-from-step`, `bsums-bridge`,
+`s-term-within`/`m-term-within`, `s-sum-suc`/`m-sum-suc`, then one
+`grind only`/`omega only` entry per goal). Awaiting the next
+proved round; not yet verified.
 
 1. `scale_min` / `u_at`: index bounds, cast bounds, returns
    (equality is term-for-term; `Within` from the % lemmas).

@@ -425,3 +425,33 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
 - Jon 23:45: refill rule (todo<=10 -> refill >=100, meaningful only)
   + north star faster than ggml. CLAUDE.md rules 7-10; added
   s116-s180 perf tasks (todo 124).
+
+## 23:52 IST — QA all 5 (empty-think greedy, VM scalar)
+- Q1 capital: PASS Paris. prefill 1.89 decode 1.39 tok/s.
+- Q2 POTUS: FAIL "George W. Bush" (0.6B knowledge). 1.91/1.35.
+- Q3 JS vs TS: FAIL reversed (JS statically / TS dynamically). 1.84/1.35.
+- Q4 date: FAIL "2023-04-05". 1.90/1.36.
+- Q5 sqrt(i): incomplete in 64 tok, correct polar setup. 1.86/1.36.
+Engine correct/coherent; failures are 0.6B greedy knowledge, not
+wiring. Variants spawned: thinking mode Q3/Q5, date-in-system Q4/Q2.
+Perf spawned: integer Q8_K dot matvec, threading probe + ggml baseline.
+q4k-block Colab round6 launched 23:52 with by-hand goal entries.
+Repo main f4347f6.
+- q4k-block round6: 3 errors (/ scope, 2 grind limits). Round7: 2
+  grind limits (qsum16/block_sm returns) even steps=12M. Restructure
+  fixer spawned (split conjunction components).
+- Perf intdot CHECK PASS: Q8_K quantizer exact vs ggml; int-simd
+  Q4_K attn_q 5.37 GB/s cache / stream 4.58, Q6_K embd 4.49 GB/s
+  (vs scalar dequant 0.51/0.63). Engine-intdot integration spawned.
+- Threads probe: parallelism=4 VM; embd spawn scaling 2.71x @2t.
+  llama.cpp building for fair baseline.
+
+## 00:03 IST 2026-12-27 — q4k-block PROVED + QA variants
+- q4k-block Colab round8: BAZEL_EXIT:0, check EXIT:0, checksum
+  -5480483, known_hi/lo exact. Exact Q4_K block S/M proved.
+- QA variants (intdot engine): Q4 date-in-system PASS "26-12-2026";
+  Q2 date-in-system PASS "Donald Trump"; Q3/Q5 thinking correct
+  direction (TS superset+type safety; sqrt(i) equations) but still
+  in <think> at 256 tok — need gen 512.
+- Engine-intdot Q1: prefill 4.03 decode 4.29 tok/s (vs scalar
+  1.89/1.39); variant runs decode 5.75-7.07 tok/s (contention varies).

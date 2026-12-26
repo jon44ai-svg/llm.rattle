@@ -44,3 +44,8 @@
 {"ts": "2026-12-26T23:49:00+02:00", "actor": "quill", "event": "done", "id": "s86", "detail": "'The capital of France is **Paris**.' greedy; prefill 1.89 decode 1.39 tok/s VM scalar"}
 {"ts": "2026-12-26T23:49:00+02:00", "actor": "quill", "event": "done", "id": "s64", "detail": "tensor directory real file 310 tensors types Q4_K168 Q6_K29 F32 113"}
 {"ts": "2026-12-26T23:49:00+02:00", "actor": "quill", "event": "done", "id": "s66", "detail": "pread+Mapped arena; engine-real loads real GGUF"}
+{"ts": "2026-12-27T00:07:00+02:00", "actor": "quill", "event": "done", "id": "s87", "detail": "date-in-system variant: Donald Trump PASS (empty-think alone: Bush fail)"}
+{"ts": "2026-12-27T00:07:00+02:00", "actor": "quill", "event": "done", "id": "s89", "detail": "date-in-system variant: 26-12-2026 PASS"}
+{"ts": "2026-12-27T00:07:00+02:00", "actor": "quill", "event": "done", "id": "s92", "detail": "prefill scalar 1.89, intdot 4.03 tok/s VM 1t (pp40; pp128/512 pending)"}
+{"ts": "2026-12-27T00:07:00+02:00", "actor": "quill", "event": "done", "id": "s93", "detail": "decode scalar 1.39, intdot 4.29-7.07 tok/s VM 1t"}
+{"ts": "2026-12-27T00:07:00+02:00", "actor": "quill", "event": "done", "id": "s95", "detail": "bench in OVERNIGHT + engine READMEs; ggml fair baseline pending"}

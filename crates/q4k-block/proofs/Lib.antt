@@ -5,7 +5,7 @@ from RattleGenerated.Prelude use Some, ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 mod Maddubs
 
-from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, same_or_not, take_next
 from Rattle.core.specs.Sequences.Slice use between
@@ -408,3 +408,277 @@ check_correctness-assert!maddubs_dot-2-requires known =
      grind only (length-replicate {A = ℕ} 64 0),
      all-u4-replicate 64 0 omega,
      all-q8-replicate 64 (pos 127) (grind integers) (grind integers))
+
+-- ---- Round-5 by-hand entries ----
+--
+-- The proved round-5 log left exactly four functions open
+-- (scale_min, u_at, qsum16, block_sm); everything else, including
+-- every lemma above, proved. The common missing fact is the bridge
+-- from a code index read (`get_elem? .. ≡ Some v`) to the spec's
+-- `at_u`/`at_q` (`get_or .. 0`): `elements` deliberately excludes
+-- `get_elem?-eq-get_or`, so the default tactic never sees it. The
+-- entries below supply that bridge and the exact bound-lemma
+-- instances, instead of widening the default rule set (which would
+-- re-price every goal that already proves).
+
+-- A read element is the spec element at that index.
+elem-at-u : (l : List ℕ) (i v : ℕ)
+    → get_elem? l i ≡ Some v → v ≡ at_u l i
+elem-at-u l i v found =
+    grind only (found, get_elem?-eq-get_or l 0 (at_bound l i found))
+
+elem-at-q : (l : List ℤ) (i : ℕ) (v : ℤ)
+    → get_elem? l i ≡ Some v → v ≡ at_q l i
+elem-at-q l i v found =
+    grind only (found,
+      get_elem?-eq-get_or l (pos 0) (at_bound l i found))
+
+-- One more summed activation, at the end: the qsum16 preserved step.
+qsum-from-step : (q : List ℤ) (i n : ℕ)
+    → qsum_from q i (n + 1) ≡ qsum_from q i n +ℤ at_q q (i + n)
+qsum-from-step q i n =
+    grind only (integers, qsum-from-split q i n 1)
+
+-- The bsums bridge at one subblock: bsums[2j] + bsums[2j+1] is the
+-- 32-wide activation sum m_sum's term uses.
+bsums-bridge : (q bsums : List ℤ) (j : ℕ)
+    → BsumsOf q bsums → j < 8
+    → at_q bsums (2 * j) +ℤ at_q bsums (2 * j + 1)
+      ≡ qsum_from q (32 * j) 32
+bsums-bridge q bsums j of_q below =
+    grind only (integers, of_q.1 (2 * j) (omega only below),
+      of_q.1 (2 * j + 1) (omega only below),
+      qsum-from-split q (32 * j) 16 16)
+
+-- One subblock term, bounded: |scale_j * D_j| <= 63 * 60960 and
+-- |min_j * B_j| <= 63 * 4064 (the s-sum-bound / m-sum-bound steps,
+-- named so the overflow goals can cite them at the loop's j).
+s-term-within : (block : List ℕ) (q : List ℤ) (j : ℕ)
+    → length q ≡ 256 → AllQ8 q → j < 8
+    → Within (pos (scale_of block j)
+        *ℤ dot (nibbles_from block (32 * j) 32)
+             (between q (32 * j) (32 * j + 32))) 3840480
+s-term-within block q j same all below =
+    let dot_bound = dot-bound (nibbles_from block (32 * j) 32)
+        (between q (32 * j) (32 * j + 32))
+        (grind only (nibbles-from-length block (32 * j) 32,
+          between-length q (32 * j) (32 * j + 32) omega
+            (omega only (same, below))))
+        (nibbles-from-all-u4 block (32 * j) 32)
+        (all-q8-between q (32 * j) (32 * j + 32)
+          (omega only (same, below)) all) in
+    within-mul-pos (scale_of block j) 63 60960
+        (dot (nibbles_from block (32 * j) 32)
+          (between q (32 * j) (32 * j + 32)))
+        (scale-of-le block j)
+        (grind only (dot_bound.0, dot_bound.1,
+          nibbles-from-length block (32 * j) 32))
+
+m-term-within : (block : List ℕ) (q : List ℤ) (j : ℕ)
+    → length q ≡ 256 → AllQ8 q → j < 8
+    → Within (pos (min_of block j) *ℤ qsum_from q (32 * j) 32) 256032
+m-term-within block q j same all below =
+    within-mul-pos (min_of block j) 63 4064
+        (qsum_from q (32 * j) 32) (min-of-le block j)
+        (qsum-from-bound q (32 * j) 32 all (omega only (same, below)))
+
+-- The s_sum / m_sum recursion step, as equations the preserved
+-- goal can rewrite with (the clauses themselves, by refl).
+s-sum-suc : (block : List ℕ) (q : List ℤ) (j : ℕ)
+    → s_sum block q (suc j)
+      ≡ s_sum block q j
+        +ℤ pos (scale_of block j)
+           *ℤ dot (nibbles_from block (32 * j) 32)
+                (between q (32 * j) (32 * j + 32))
+s-sum-suc block q j = refl
+
+m-sum-suc : (block : List ℕ) (q : List ℤ) (j : ℕ)
+    → m_sum block q (suc j)
+      ≡ m_sum block q j
+        +ℤ pos (min_of block j) *ℤ qsum_from q (32 * j) 32
+m-sum-suc block q j = refl
+
+-- scale_min returns: code mirrors scale_of/min_of term for term;
+-- only the three element reads need bridging to at_u, plus
+-- saturating_sub's ensures (j - 4) for the third read's index.
+pub scale_min-returns {𝓁} : needs.scale_min-returns-goal {𝓁}
+scale_min-returns known =
+    grind only (integers, known.t.is, known.scale.is, known.min.is,
+      known.saturating_sub.ensures.value,
+      elem-at-u known.args.block.now (4 + known.args.j)
+        known.element-block.value known.element-block.is,
+      elem-at-u known.args.block.now (8 + known.args.j)
+        known.element-block-2.value known.element-block-2.is,
+      elem-at-u known.args.block.now
+        (4 + known.saturating_sub.result)
+        known.element-block-3.value known.element-block-3.is,
+      scale-of-le known.args.block.now known.args.j,
+      min-of-le known.args.block.now known.args.j)
+
+-- u_at returns: same bridge for the one qs byte read.
+pub u_at-returns {𝓁} : needs.u_at-returns-goal {𝓁}
+u_at-returns known =
+    grind only (known.byte.is, known.divisor.is,
+      elem-at-u known.args.block.now
+        (16 + 32 * (known.args.i / 64) + known.args.i % 32)
+        known.element-block.value known.element-block.is)
+
+-- qsum16: preserved is qsum-from-step at lane; returns is the
+-- invariant at lane = 16 plus qsum-from-bound (127 * 16 = 2032).
+pub qsum16-loop-lane-preserved {𝓁}
+    : needs.qsum16-loop-lane-preserved-goal {𝓁}
+qsum16-loop-lane-preserved known =
+    (grind only (integers, known.loop-lane.invariant.0,
+       known.acc.is, known.lane.is,
+       qsum-from-step known.args.q.now (16 * known.args.j)
+         known.loop-lane.lane,
+       elem-at-q known.args.q.now
+         (16 * known.args.j + known.loop-lane.lane)
+         known.element-q.value known.element-q.is),
+     omega only (known.lane.is, known.loop-lane-test.is))
+
+-- Returns, split per ensures component (round 7: one grind over
+-- the whole conjunction hit the 12M step limit): lane = 16 by
+-- omega, the bound as a typed let, then the equality and each
+-- Within side by its own grind with only the facts it needs.
+pub qsum16-returns {𝓁} : needs.qsum16-returns-goal {𝓁}
+qsum16-returns known =
+    let lane_eq : known.loop-lane.lane ≡ 16 =
+        omega only (known.loop-lane.invariant.1,
+          known.loop-lane-test.is) in
+    let bound : Within (qsum_from known.args.q.now
+          (16 * known.args.j) 16) 2032 =
+        qsum-from-bound known.args.q.now (16 * known.args.j) 16
+          known.requires.2
+          (omega only (known.requires.0, known.requires.1)) in
+    (grind only (known.loop-lane.invariant.0, lane_eq),
+     (grind only (integers, known.loop-lane.invariant.0, lane_eq,
+        bound.0),
+      grind only (integers, known.loop-lane.invariant.0, lane_eq,
+        bound.1)))
+
+-- block_sm overflow: the product is the spec term (scale_min +
+-- unpack_subblock + deref/index + maddubs_dot ensures identify it),
+-- bounded by s-term-within / m-term-within; the sums add the
+-- invariant's s_sum / m_sum bound at j <= 7, so |s| <= 30723840
+-- and |m| <= 2048256, far inside i32.
+pub block_sm-overflow_mul-s {𝓁}
+    : needs.block_sm-overflow_mul-s-goal {𝓁}
+block_sm-overflow_mul-s known =
+    let term = s-term-within known.args.block.now known.args.q.now
+        known.loop-j.j known.requires.1 known.requires.3
+        known.loop-j-test.is in
+    grind only (integers, term.0, term.1,
+      known.scale_min-scale.ensures.value.0,
+      known.maddubs_dot-d_j.ensures.value,
+      known.unpack_subblock-u.ensures.value.2,
+      known.deref.ensures.value, known.index.ensures.value)
+
+pub block_sm-overflow_add-s {𝓁}
+    : needs.block_sm-overflow_add-s-goal {𝓁}
+block_sm-overflow_add-s known =
+    let term = s-term-within known.args.block.now known.args.q.now
+        known.loop-j.j known.requires.1 known.requires.3
+        known.loop-j-test.is in
+    let sum = s-sum-bound known.args.block.now known.args.q.now
+        known.loop-j.j known.requires.1 known.requires.3
+        (omega only known.loop-j-test.is) in
+    let fits : known.loop-j.j ≤ 7 = omega only known.loop-j-test.is in
+    grind only (integers, term.0, term.1, sum.0, sum.1,
+      known.loop-j.invariant.0, mul-le-mul_left 3840480 fits,
+      known.scale_min-scale.ensures.value.0,
+      known.maddubs_dot-d_j.ensures.value,
+      known.unpack_subblock-u.ensures.value.2,
+      known.deref.ensures.value, known.index.ensures.value)
+
+pub block_sm-overflow_mul-m {𝓁}
+    : needs.block_sm-overflow_mul-m-goal {𝓁}
+block_sm-overflow_mul-m known =
+    let term = m-term-within known.args.block.now known.args.q.now
+        known.loop-j.j known.requires.1 known.requires.3
+        known.loop-j-test.is in
+    grind only (integers, term.0, term.1,
+      known.scale_min-scale.ensures.value.1, known.b_j.is,
+      elem-at-q known.args.bsums.now (2 * known.loop-j.j)
+        known.element-bsums.value known.element-bsums.is,
+      elem-at-q known.args.bsums.now (2 * known.loop-j.j + 1)
+        known.element-bsums-2.value known.element-bsums-2.is,
+      bsums-bridge known.args.q.now known.args.bsums.now
+        known.loop-j.j known.requires.4 known.loop-j-test.is)
+
+pub block_sm-overflow_add-m {𝓁}
+    : needs.block_sm-overflow_add-m-goal {𝓁}
+block_sm-overflow_add-m known =
+    let term = m-term-within known.args.block.now known.args.q.now
+        known.loop-j.j known.requires.1 known.requires.3
+        known.loop-j-test.is in
+    let sum = m-sum-bound known.args.block.now known.args.q.now
+        known.loop-j.j known.requires.1 known.requires.3
+        (omega only known.loop-j-test.is) in
+    let fits : known.loop-j.j ≤ 7 = omega only known.loop-j-test.is in
+    grind only (integers, term.0, term.1, sum.0, sum.1,
+      known.loop-j.invariant.1, mul-le-mul_left 256032 fits,
+      known.scale_min-scale.ensures.value.1, known.b_j.is,
+      elem-at-q known.args.bsums.now (2 * known.loop-j.j)
+        known.element-bsums.value known.element-bsums.is,
+      elem-at-q known.args.bsums.now (2 * known.loop-j.j + 1)
+        known.element-bsums-2.value known.element-bsums-2.is,
+      bsums-bridge known.args.q.now known.args.bsums.now
+        known.loop-j.j known.requires.4 known.loop-j-test.is)
+
+-- block_sm preserved: s/m step by exactly the spec terms
+-- (identification as in the overflow goals, plus bsums-bridge
+-- for m), which is s-sum-suc / m-sum-suc at j.
+pub block_sm-loop-j-preserved {𝓁}
+    : needs.block_sm-loop-j-preserved-goal {𝓁}
+block_sm-loop-j-preserved known =
+    (grind only (integers, known.loop-j.invariant.0, known.s.is,
+       known.j.is,
+       s-sum-suc known.args.block.now known.args.q.now
+         known.loop-j.j,
+       known.scale_min-scale.ensures.value.0,
+       known.maddubs_dot-d_j.ensures.value,
+       known.unpack_subblock-u.ensures.value.2,
+       known.deref.ensures.value, known.index.ensures.value),
+     grind only (integers, known.loop-j.invariant.1, known.m.is,
+       known.j.is,
+       m-sum-suc known.args.block.now known.args.q.now
+         known.loop-j.j,
+       known.scale_min-scale.ensures.value.1, known.b_j.is,
+       elem-at-q known.args.bsums.now (2 * known.loop-j.j)
+         known.element-bsums.value known.element-bsums.is,
+       elem-at-q known.args.bsums.now (2 * known.loop-j.j + 1)
+         known.element-bsums-2.value known.element-bsums-2.is,
+       bsums-bridge known.args.q.now known.args.bsums.now
+         known.loop-j.j known.requires.4 known.loop-j-test.is),
+     omega only (known.j.is, known.loop-j-test.is))
+
+-- block_sm returns: invariant at j = 8 is q4k_S / q4k_M, and the
+-- sum bounds at 8 are exactly the ensures Within bounds. Split
+-- per ensures component as in qsum16-returns (round 7: one grind
+-- over the whole conjunction hit the 12M step limit): j = 8 by
+-- omega, both bounds as typed lets, then each equality and each
+-- Within side by its own grind with only its invariant half.
+pub block_sm-returns {𝓁} : needs.block_sm-returns-goal {𝓁}
+block_sm-returns known =
+    let j_eq : known.loop-j.j ≡ 8 =
+        omega only (known.loop-j.invariant.2,
+          known.loop-j-test.is) in
+    let s_bound : Within (s_sum known.args.block.now
+          known.args.q.now 8) 30723840 =
+        s-sum-bound known.args.block.now known.args.q.now 8
+          known.requires.1 known.requires.3 omega in
+    let m_bound : Within (m_sum known.args.block.now
+          known.args.q.now 8) 2048256 =
+        m-sum-bound known.args.block.now known.args.q.now 8
+          known.requires.1 known.requires.3 omega in
+    (grind only (known.loop-j.invariant.0, j_eq),
+     grind only (known.loop-j.invariant.1, j_eq),
+     (grind only (integers, known.loop-j.invariant.0, j_eq,
+        s_bound.0),
+      grind only (integers, known.loop-j.invariant.0, j_eq,
+        s_bound.1)),
+     (grind only (integers, known.loop-j.invariant.1, j_eq,
+        m_bound.0),
+      grind only (integers, known.loop-j.invariant.1, j_eq,
+        m_bound.1)))
