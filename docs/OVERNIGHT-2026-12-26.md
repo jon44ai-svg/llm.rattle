@@ -170,3 +170,19 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
 ## 23:00 IST round 4 result
 - 1 error left: acc_bits grind comparison limit (Maddubs:471).
   BAZEL_EXIT:1. Fixer spawned.
+
+## 23:06 IST rounds 5-7
+- R5: 2 errors (- scope, simp bits loop). R6: 1 (bits-16-32 loop).
+  R7: 1 (acc_bits final grind; simp normal form still has loaded/ones/
+  old-acc lanes unrewritten). Fixer spawned.
+
+## 23:13 IST ROUND 9 — PROVED BUILD PASSES
+- BAZEL_EXIT:0 CHECK_EXIT:0 BENCH_ASM_EXIT:0 BENCH_SCALAR_EXIT:0
+- correctness ok, checksum -284922 both variants.
+- Bench 16777216 elements, Colab CPU 2 cores:
+  asm best_ns=3034200 => 5.529 Gelem/s, 11.059 GB/s (2 B/elem)
+  scalar best_ns=3401977 => 4.932 Gelem/s, 9.863 GB/s
+  asm speedup 1.12x (scalar autovectorized; data 32MB streamed)
+- vs ggml: Gelem/s 5.53 vs ~20.4 VM-equivalent = 27%, below 70% gate.
+  GB/s not comparable (2 B/elem unpacked vs 0.5625 B/elem Q4_K packed).
+- Kanban s1-s30 done.
