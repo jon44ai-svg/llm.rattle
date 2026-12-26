@@ -138,3 +138,21 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
   Lib.antt 297 lines with dot-prefix-bound, needs entries grind only.
 - QA/bench, tokenizer, transformer, Q6_K tracks done (designs + refs).
 - Generated fresh cell (tar sha 0a89d33b4c83), launched on warm runtime.
+
+## 22:52 IST repo published
+- github.com/jon44ai-svg/llm.rattle main: initial README fd5162c8,
+  MVP structure 3ab749e6 (crates/q4k-asm, kernels/q6k, tokenizer,
+  transformer, qa-bench, docs/OVERNIGHT). Publish via Git Data API,
+  no force-push. Head sha in llm-rattle-tier0/repo-head.txt.
+
+## 22:53 IST round 1 result
+- 13 errors (up from 8): new Lib.antt elaboration errors (- scope,
+  dot-take-next implicit, omega length-set, .1 projection depth,
+  length-replicate numeral types x6) + 2 grind limits in Maddubs.
+  Theorem goals not yet reached. BAZEL_EXIT:1.
+- Spawned 2 fixers (Lib/Invariants, Maddubs grind).
+
+## 22:53 IST kanban sync
+- Main now e48b5a3 (kanban JSONL s1-s104 + CLAUDE.md, parent-pushed).
+  Duties: parent=current main on push, update owned rows s1-s30+events,
+  10-min pull .kanban -> applysync to kanban Space. Claude Code: s31+.

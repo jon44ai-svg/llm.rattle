@@ -3,13 +3,18 @@
 
 -- `maddubs_dot`'s code meets its contract.
 --
--- No explicit holes remain. The two grind calls in `by-chunks`
--- (one-chunk lane algebra and the horizontal-sum tail) are the
--- unverified steps: no AnTT/Bazel checker is available on the VM
--- where this was written, so the first proved build on Colab is
--- the check. If either grind stalls, its goal is exactly the
--- acc_bits field / Returns component stated there. Do not weaken
--- the contract to make it pass.
+-- No explicit holes remain. Round 1 of the proved build on Colab
+-- (q4k-round1-full.log) refused two `grind` calls at their limits:
+-- the eight-lane join in `chunk-lanes-total` and the horizontal-sum
+-- `Returns` in `by-chunks`. Both are now typed lemmas proved by
+-- `rw` with explicit equations (`join-eight`, `horizontal-modulo`,
+-- `lane-high-half`), so no `grind` sees eight integers, the whole
+-- lane tree, or the hypotheses in scope. The remaining `grind`
+-- calls are the small ones round 1 accepted, plus
+-- `grind only total-bits` after `simp` rewrites the lane tree.
+-- No AnTT/Bazel checker is available on the VM where this was
+-- written, so the next proved build on Colab is the check. Do not
+-- weaken the contract to make it pass.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌≤◌, ◌^◌, ◌/◌
 from Rattle.q4k_asm.specs use AllQ8, AllU4, at_q, at_u, dot
@@ -17,14 +22,15 @@ from Rattle.q4k_asm.specs.Maddubs use body, code, done, loop
 from RattleAssembly.Body use
     Argument, Implements, IsValid, passed, shared_slice, signed, unsigned
 from RattleAssembly.Calls use Entry, registers_at, saved, word
-from RattleAssembly.Proofs.Lanes use lane-joined, lane-lane
+from RattleAssembly.Proofs.Lanes use joined-lanes, lane-joined, lane-lane, lane-lt
 from RattleAssembly.Proofs.Running use Contents, From, Job, begin, job, run, within
 from RattleAssembly.State use Registers, lane, rax, rcx, rdi, rdx, rsi, size16, size32, size8
 from RattleIntegers.Integer use
     magnitude, modulo, negative, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
 from RattleIntegers.Proofs.Integer use integers
+from RattleIntegers.Proofs.Modulo use modulo-add
 from native.List use drop, get_or, length, length-take, take, take-add, take-length
-from native.Nat use mul-le-mul, mul-le-mul_left
+from native.Nat use mod-eq_of_lt, mod-mod, mul-le-mul, mul-le-mul_left
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Option use some
 from std.Path use refl, sym, ◌≡◌
@@ -103,6 +109,31 @@ chunk-lanes-pair u q o k =
       sum-terms-add 4 4
         (λ t. pos (at_u u (o + 8 * k + t)) *ℤ at_q q (o + 8 * k + t)))
 
+-- Reassociation of integer sums, by `rw` with these two equations
+-- only. A `grind` over eight integers (each split into positive
+-- and negative parts by `integers`) hit its step limit in round 1;
+-- three integers is the size the accepted `grind` calls already
+-- handle.
+add-assocℤ : (a b c : ℤ) → a +ℤ b +ℤ c ≡ a +ℤ (b +ℤ c)
+add-assocℤ a b c = grind only integers
+
+add-swapℤ : (x a b : ℤ) → x +ℤ a +ℤ b ≡ x +ℤ b +ℤ a
+add-swapℤ x a b = grind only integers
+
+-- Join two halves of four: reassociate the left-nested sum of
+-- eight into `(first four) +ℤ (last four)`, then rewrite by the
+-- three given equations. No tactic search.
+join-eight : (a b c d e f g h s t total : ℤ)
+    → a +ℤ b +ℤ c +ℤ d ≡ s
+    → e +ℤ f +ℤ g +ℤ h ≡ t
+    → s +ℤ t ≡ total
+    → a +ℤ b +ℤ c +ℤ d +ℤ e +ℤ f +ℤ g +ℤ h ≡ total
+join-eight a b c d e f g h s t total low high whole =
+    rw (add-assocℤ (a +ℤ b +ℤ c +ℤ d) e f,
+        add-assocℤ (a +ℤ b +ℤ c +ℤ d) (e +ℤ f) g,
+        add-assocℤ (a +ℤ b +ℤ c +ℤ d) (e +ℤ f +ℤ g) h,
+        low, high, whole)
+
 chunk-lanes-total : (u : List ℕ) (q : List ℤ) (o : ℕ)
     → chunk-lane u q o 0 +ℤ chunk-lane u q o 1 +ℤ chunk-lane u q o 2
       +ℤ chunk-lane u q o 3 +ℤ chunk-lane u q o 4 +ℤ chunk-lane u q o 5
@@ -134,7 +165,9 @@ chunk-lanes-total u q o =
         grind (integers, sum-terms-add 16 16
           (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))) in
     -- Join four lanes at a time, with `only`, so no single `grind`
-    -- sees all seven equations (that hit its case-split limit).
+    -- sees all seven equations (that hit its case-split limit in
+    -- round 1, even split into `low`/`high`: the final join over
+    -- eight chunk lanes is `join-eight` by `rw`, not a `grind`).
     let low : chunk-lane u q o 0 +ℤ chunk-lane u q o 1
           +ℤ chunk-lane u q o 2 +ℤ chunk-lane u q o 3
         ≡ sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t)) =
@@ -144,7 +177,14 @@ chunk-lanes-total u q o =
         ≡ sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
             *ℤ at_q q (o + 16 + t)) =
         grind only (integers, pair2, pair3, half1) in
-    grind only (integers, low, high, whole)
+    join-eight (chunk-lane u q o 0) (chunk-lane u q o 1)
+      (chunk-lane u q o 2) (chunk-lane u q o 3)
+      (chunk-lane u q o 4) (chunk-lane u q o 5)
+      (chunk-lane u q o 6) (chunk-lane u q o 7)
+      (sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t)))
+      (sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
+          *ℤ at_q q (o + 16 + t)))
+      (chunk-total u q o) low high whole
 
 -- Each chunk lane is four terms of at most 1905.
 chunk-lane-bound : (u : List ℕ) (q : List ℤ) (o k : ℕ)
@@ -208,6 +248,63 @@ dot-take-chunk u q i same fits =
             (grind only (same, length-take i u, length-take i q)),
         dot-take-terms 32 u q i same fits))
 
+-- Lane k of the high half of a 256-bit vector (`vextract`):
+-- lanes 4 + k of the whole. `joined-lanes` says the high half is
+-- exactly lanes 4..7 rejoined; `lane-joined` then picks lane k.
+lane-high-half : (v k : ℕ) → k < 4
+    → lane size32 k (v / 2 ^ 128 % 2 ^ 128) ≡ lane size32 (4 + k) v
+lane-high-half v k is_in =
+    rw (← (joined-lanes size32 4 4 v), lane-joined size32 k 4 _ is_in)
+      (mod-eq_of_lt (lane-lt size32 (4 + k) v))
+
+-- The horizontal-sum tree over the eight accumulator lanes, at
+-- the level of exact integers: pairs (0,4) (2,6) (1,5) (3,7),
+-- each sum taken modulo 2 ^ 32, is the total modulo 2 ^ 32.
+-- Proved by `rw` with `modulo-add` backwards, so the only
+-- `grind` calls see four integers (`even`, `odd`) and the
+-- eight-integer reorder is explicit adjacent swaps.
+horizontal-modulo : (a0 a1 a2 a3 a4 a5 a6 a7 total : ℤ)
+    → a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4 +ℤ a5 +ℤ a6 +ℤ a7 ≡ total
+    → ((((modulo a0 (2 ^ 32) + modulo a4 (2 ^ 32)) % (2 ^ 32)
+          + (modulo a2 (2 ^ 32) + modulo a6 (2 ^ 32)) % (2 ^ 32))
+          % (2 ^ 32))
+        + (((modulo a1 (2 ^ 32) + modulo a5 (2 ^ 32)) % (2 ^ 32)
+          + (modulo a3 (2 ^ 32) + modulo a7 (2 ^ 32)) % (2 ^ 32))
+          % (2 ^ 32))) % (2 ^ 32)
+      ≡ modulo total (2 ^ 32)
+horizontal-modulo a0 a1 a2 a3 a4 a5 a6 a7 total sum =
+    let even : (a0 +ℤ a4) +ℤ (a2 +ℤ a6)
+          ≡ a0 +ℤ a2 +ℤ a4 +ℤ a6 =
+        grind only integers in
+    let odd : (a1 +ℤ a5) +ℤ (a3 +ℤ a7)
+          ≡ a1 +ℤ a3 +ℤ a5 +ℤ a7 =
+        grind only integers in
+    -- (a0+a2+a4+a6) +ℤ (a1+a3+a5+a7), flattened by `join-eight`
+    -- read backwards, then a1, a3, a5 swapped left past the even
+    -- lanes they follow: 0 2 4 6 1 3 5 7 → 0 1 2 3 4 5 6 7.
+    let reorder : (a0 +ℤ a2 +ℤ a4 +ℤ a6) +ℤ (a1 +ℤ a3 +ℤ a5 +ℤ a7)
+          ≡ total =
+        rw (sym (join-eight a0 a2 a4 a6 a1 a3 a5 a7
+              (a0 +ℤ a2 +ℤ a4 +ℤ a6) (a1 +ℤ a3 +ℤ a5 +ℤ a7)
+              ((a0 +ℤ a2 +ℤ a4 +ℤ a6) +ℤ (a1 +ℤ a3 +ℤ a5 +ℤ a7))
+              refl refl refl),
+            add-swapℤ (a0 +ℤ a2 +ℤ a4) a6 a1,
+            add-swapℤ (a0 +ℤ a2) a4 a1,
+            add-swapℤ a0 a2 a1,
+            add-swapℤ (a0 +ℤ a1 +ℤ a2 +ℤ a4) a6 a3,
+            add-swapℤ (a0 +ℤ a1 +ℤ a2) a4 a3,
+            add-swapℤ (a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4) a6 a5,
+            sum) in
+    rw (← (modulo-add (2 ^ 32) omega a0 a4),
+        ← (modulo-add (2 ^ 32) omega a2 a6),
+        ← (modulo-add (2 ^ 32) omega (a0 +ℤ a4) (a2 +ℤ a6)),
+        ← (modulo-add (2 ^ 32) omega a1 a5),
+        ← (modulo-add (2 ^ 32) omega a3 a7),
+        ← (modulo-add (2 ^ 32) omega (a1 +ℤ a5) (a3 +ℤ a7)),
+        ← (modulo-add (2 ^ 32) omega
+            ((a0 +ℤ a4) +ℤ (a2 +ℤ a6)) ((a1 +ℤ a5) +ℤ (a3 +ℤ a7))),
+        even, odd, reorder)
+
 mod _ (u : List ℕ) (q : List ℤ) where
   abbrev pub arguments : List Argument
   arguments = [ shared_slice (unsigned size8) u, shared_slice (signed size8) q ]
@@ -252,18 +349,50 @@ mod _ (u : List ℕ) (q : List ℤ) where
         → From this loop s c
     by-chunks zero i s c count now =
         let registers = now.registers in
+        -- The accumulator sum is the whole dot: `count` gives
+        -- i ≡ length u, and `bounds.0` length u ≡ length q.
+        let sum-is-dot : now.acc 0 +ℤ now.acc 1 +ℤ now.acc 2
+              +ℤ now.acc 3 +ℤ now.acc 4 +ℤ now.acc 5 +ℤ now.acc 6
+              +ℤ now.acc 7
+            ≡ dot u q =
+            let i-is-length : i ≡ length u = omega only count in
+            rw (i-is-length, take-length u, bounds.0, take-length q)
+              at now.acc_sum in
+        -- The horizontal-sum tree over the lane bits in ymm0, as
+        -- `horizontal-modulo` states it over the exact lanes.
+        let total-bits :
+            ((((lane size32 0 (s.vector 0)
+                  + lane size32 4 (s.vector 0)) % (2 ^ 32)
+                + (lane size32 2 (s.vector 0)
+                  + lane size32 6 (s.vector 0)) % (2 ^ 32))
+                % (2 ^ 32))
+              + (((lane size32 1 (s.vector 0)
+                  + lane size32 5 (s.vector 0)) % (2 ^ 32)
+                + (lane size32 3 (s.vector 0)
+                  + lane size32 7 (s.vector 0)) % (2 ^ 32))
+                % (2 ^ 32))) % (2 ^ 32)
+            ≡ modulo (dot u q) (2 ^ 32) =
+            rw (now.acc_bits 0 omega, now.acc_bits 1 omega,
+                now.acc_bits 2 omega, now.acc_bits 3 omega,
+                now.acc_bits 4 omega, now.acc_bits 5 omega,
+                now.acc_bits 6 omega, now.acc_bits 7 omega)
+              (horizontal-modulo (now.acc 0) (now.acc 1) (now.acc 2)
+                (now.acc 3) (now.acc 4) (now.acc 5) (now.acc 6)
+                (now.acc 7) (dot u q) sum-is-dot) in
         run
           -- The taken branch is `From this done …`, the `Finishes`
           -- record, not the exit tuple: the inner `run` executes
           -- the horizontal-sum block after `done` down to `ret`,
           -- where the tuple is `IsExit` (kept, result, leaves).
+          -- Round 1's single `grind` over the lane tree plus every
+          -- hypothesis in scope hit its comparison limit; now
+          -- `simp` rewrites the tree by the lane equations alone
+          -- (`lane-joined` per `vpadd`/`vpshufd`, `lane-high-half`
+          -- for `vextract`, `mod-mod` for the shuffle re-reads)
+          -- and the only fact left to check is `total-bits`.
           (λ is_done. run (now.kept,
-              grind (integers, lane-joined, lane-lane,
-                now.acc_bits 0 omega, now.acc_bits 1 omega,
-                now.acc_bits 2 omega, now.acc_bits 3 omega,
-                now.acc_bits 4 omega, now.acc_bits 5 omega,
-                now.acc_bits 6 omega, now.acc_bits 7 omega,
-                now.acc_sum, take-length u, take-length q, count),
+              simp (lane-joined, lane-high-half, mod-mod)
+                (grind only total-bits),
               tt),
             λ has_more. absurd (grind_qf only (registers, count, has_more)))
     by-chunks (suc left) i s c count now =

@@ -3,7 +3,7 @@
 
 from RattleGenerated.Prelude use ThisTarget
 mod invariants ⦃this_target : ThisTarget⦄ where
-from Prim.Native.Nat use ℕ, ◌%◌, ◌≤◌
+from Prim.Native.Nat use ℕ, ◌%◌, ◌-◌, ◌≤◌
 from Rattle.q4k_asm.crate.given use
     bench-given, maddubs_dot-given, make_data-given, run_dot-given, scalar_dot-given
 from Rattle.q4k_asm.specs use AllQ8, AllU4, dot

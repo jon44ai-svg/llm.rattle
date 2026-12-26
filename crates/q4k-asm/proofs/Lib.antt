@@ -105,7 +105,7 @@ dot-take-next : (u : List ℕ) (q : List ℤ) (i : ℕ) {x : ℕ} {y : ℤ}
     → get_elem? q i ≡ Some y
     → dot (take (i + 1) u) (take (i + 1) q)
       ≡ dot (take i u) (take i q) +ℤ pos x *ℤ y
-dot-take-next u q i same found_u found_q =
+dot-take-next u q i {x = x} {y = y} same found_u found_q =
     rw (take_next u i found_u, take_next q i found_q)
       (grind (integers,
         dot-append (take i u) [ x ] (take i q) [ y ]
@@ -147,7 +147,7 @@ all-u4-set u i v all hv j is_in =
     elim (same_or_not i j)
       [ inl e ↦ grind only (e,
           get_or-set_same u i v 0
-            (omega only (is_in, length-set u i v)), hv)
+            (omega only (e, is_in, length-set u i v)), hv)
       | inr ne ↦ grind only (get_or-set-ne u i j v 0 ne,
           all j (omega only (is_in, length-set u i v))) ]
 
@@ -157,7 +157,7 @@ all-q8-set q i v all lo hi j is_in =
     elim (same_or_not i j)
       [ inl e ↦ grind only (integers, e,
           get_or-set_same q i v (pos 0)
-            (omega only (is_in, length-set q i v)), lo, hi)
+            (omega only (e, is_in, length-set q i v)), lo, hi)
       | inr ne ↦ grind only (integers, get_or-set-ne q i j v (pos 0) ne,
           (all j (omega only (is_in, length-set q i v))).0,
           (all j (omega only (is_in, length-set q i v))).1) ]
@@ -242,18 +242,18 @@ pub scalar_dot-overflow_add-acc {𝓁}
     : needs.scalar_dot-overflow_add-acc-goal {𝓁}
 scalar_dot-overflow_add-acc known =
     let prefix = dot-prefix-bound known.args.u.now known.args.q.now
-        known.loop-i.i known.requires.0 known.loop-i.invariant.1
-        known.requires.1.1.1.0 known.requires.1.1.1.1 in
+        known.loop-i.i known.requires.1.0 known.loop-i.invariant.1
+        known.requires.1.3 known.requires.1.4 in
     let term = term-bound known.element-u.value known.element-q.value
         (elem-u4 known.args.u.now known.loop-i.i known.element-u.value
-          known.element-u.is known.requires.1.1.1.0)
+          known.element-u.is known.requires.1.3)
         (elem-q8 known.args.q.now known.loop-i.i known.element-q.value
-          known.element-q.is known.requires.1.1.1.1).0
+          known.element-q.is known.requires.1.4).0
         (elem-q8 known.args.q.now known.loop-i.i known.element-q.value
-          known.element-q.is known.requires.1.1.1.1).1 in
+          known.element-q.is known.requires.1.4).1 in
     let fits : known.loop-i.i + 1 ≤ 1048576 =
         omega only (known.loop-i-test.is, known.len.ensures.value,
-          known.requires.1.1.0) in
+          known.requires.1.2) in
     grind only (integers, prefix.0, prefix.1, term.0, term.1,
       known.loop-i.invariant.0, mul-le-mul_left 1905 fits)
 
@@ -262,7 +262,7 @@ pub scalar_dot-loop-i-preserved {𝓁}
 scalar_dot-loop-i-preserved known =
     (grind only (integers,
        dot-take-next known.args.u.now known.args.q.now known.loop-i.i
-         known.requires.0 known.element-u.is known.element-q.is,
+         known.requires.1.0 known.element-u.is known.element-q.is,
        known.loop-i.invariant.0, known.acc.is, known.i.is),
      omega only (known.i.is, known.loop-i-test.is,
        known.len.ensures.value))
@@ -270,7 +270,7 @@ scalar_dot-loop-i-preserved known =
 pub scalar_dot-returns {𝓁} : needs.scalar_dot-returns-goal {𝓁}
 scalar_dot-returns known =
     grind only (integers, known.loop-i.invariant.0, known.loop-i.invariant.1,
-      known.loop-i-test.is, known.len.ensures.value, known.requires.0,
+      known.loop-i-test.is, known.len.ensures.value, known.requires.1.0,
       take-length known.args.u.now, take-length known.args.q.now)
 
 -- check_correctness's concrete vectors: lengths by length-replicate,
@@ -279,10 +279,10 @@ scalar_dot-returns known =
 pub check_correctness-assert!maddubs_dot-requires {𝓁}
     : needs.check_correctness-assert!maddubs_dot-requires-goal {𝓁}
 check_correctness-assert!maddubs_dot-requires known =
-    (grind only (length-replicate 32 15,
+    (grind only (length-replicate {A = ℕ} 32 15,
        length-replicate 32 (neg_ℤ (pos 127))),
-     grind only (length-replicate 32 15),
-     grind only (length-replicate 32 15),
+     grind only (length-replicate {A = ℕ} 32 15),
+     grind only (length-replicate {A = ℕ} 32 15),
      all-u4-replicate 32 15 omega,
      all-q8-replicate 32 (neg_ℤ (pos 127))
        (grind integers) (grind integers))
@@ -290,8 +290,8 @@ check_correctness-assert!maddubs_dot-requires known =
 pub check_correctness-assert!maddubs_dot-2-requires {𝓁}
     : needs.check_correctness-assert!maddubs_dot-2-requires-goal {𝓁}
 check_correctness-assert!maddubs_dot-2-requires known =
-    (grind only (length-replicate 64 0, length-replicate 64 (pos 127)),
-     grind only (length-replicate 64 0),
-     grind only (length-replicate 64 0),
+    (grind only (length-replicate {A = ℕ} 64 0, length-replicate 64 (pos 127)),
+     grind only (length-replicate {A = ℕ} 64 0),
+     grind only (length-replicate {A = ℕ} 64 0),
      all-u4-replicate 64 0 omega,
      all-q8-replicate 64 (pos 127) (grind integers) (grind integers))
