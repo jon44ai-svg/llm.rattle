@@ -186,3 +186,82 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
 - vs ggml: Gelem/s 5.53 vs ~20.4 VM-equivalent = 27%, below 70% gate.
   GB/s not comparable (2 B/elem unpacked vs 0.5625 B/elem Q4_K packed).
 - Kanban s1-s30 done.
+
+## 23:16 IST transformer S0 synthetic (isolated transformer-s0/)
+- DESIGN §7 S0 done: 1 Qwen3-shaped layer H=256 D=64 nq=4 nkv=2 I=512,
+  T=4 causal positions, f32 KV cache, plain f32 matvec. RMSNorm,
+  QK-norm before RoPE, NeoX rotate-half RoPE theta=1e6, GQA j/2,
+  softmax attn, SwiGLU silu(gate)*up, residuals.
+- `ref.py` f64 oracle + `s0.rt` f32 Rattle unproved, identical LCG
+  synthetic weights/inputs; all 16,464 intermediate values dumped
+  (17 stages x 4 pos) and compared per stage by `compare.py`.
+- PASS: worst max_abs 2.7e-6 (act), worst rel-L2 5.8e-7; xout
+  6.7e-7 / 2.1e-7 vs tolerances 2e-5 / 1e-5. Negative control:
+  interleaved RoPE variant FAILs (xout rel-L2 4.3e-2).
+- Rattle f32 math probe (`probe.rt`): exp/sqrt/sin/cos/powf exist
+  (core narrow.rt/floats.rt) and work unproved; f32 exp(1.5),
+  sqrt(2) bit-exact vs correctly rounded. DESIGN §10 exp/sqrt
+  blocker resolved (scalar); f16/threads/IO not probed here.
+- `run.sh` reproduces (builds ~2-4s VM). No Colab, q4k-asm untouched.
+  Next S1 needs GGUF loader + Q4_K/Q6_K matvec + real Qwen3 file.
+
+## 23:15 IST Q4_K block dot Stage B design (isolated `q4k-block/`)
+- `q4k-block/DESIGN.md`: exact integer formulation derived + verified
+  vs ggml source on VM (quants.c vec_dot_q4_K_q8_K_generic): 144B
+  block, d/dmin f16, 12B packed 6-bit scale/min x8 subblocks of 32,
+  qs low-nibbles even subblock / high odd per 64-group.
+  vec_dot = d_q8*(f16(d)*S - f16(dmin)*M), S=sum scale_j*D_j,
+  M=sum min_j*(bsums[2j]+bsums[2j+1]); tight bounds |S|<=30723840,
+  |M|<=2048256 (attained all-0xFF/q=+-127), maddubs pair <=3810,
+  fused lane/block <=3840480, i32 row-accum of S overflows at 70
+  blocks (per-block epilogue or i64).
+- Contract shapes: (a) reuse proved maddubs_dot 8x/block, len-32
+  calls meet contract exactly, zero new asm — correctness slice,
+  scalar unpack + 8 hsums expected to lose to portable Simd;
+  (b) fused q4k_block_dot asm fn (vpand/shift unpack, scale-word
+  maddwd, 1 hsum/block) — speed path. Both same requires/ensures
+  (lengths, AllQ8, BsumsOf predicate — bsums trust is load-bearing,
+  alternatives documented); spec additions q4k_S/q4k_M/BsumsOf.
+- `q4k-block/q4k_block_ref.rt` + `oracle.py` (independent Python
+  oracle): unproved -O3 build+run correctness ok, 257 LCG blocks
+  direct==via-maddubs, checksum -5480483; oracle --check on rt
+  stdout passes. No q4k-asm edits, no Colab. Blockers: crate
+  sequencing decision, vpand/vpsrlw notation surface, bsums trust
+  route, slice-AllQ8/unpack proof difficulty unmeasured.
+
+## 23:16 IST GGUF parser ported to Rattle (isolated gguf-rattle/)
+- `gguf-rattle/gguf_parse.rt` (~570 lines): pure bounds-checked total
+  parser over &[u8]+file_len per gguf/DESIGN.md §4 — cursor take/take_u64,
+  magic/version 2-3, count caps (kv/13, tensor/24, array min-elem) before
+  allocation, all 13 metadata types walked by span (arrays bounds/UTF-8
+  checked, never materialised; nested arrays rejected, BOOL 0/1), KV
+  index + lazy decode for printing, duplicate key/name checks, alignment
+  (UINT32, pow2, ≤4096), 20-id ggml type table, checked-u64 byte sizes,
+  offset alignment, data_start align-up, tensor spans in-file +
+  non-overlapping (sorted). Thin IO shell in main: env::args path +
+  File::open/read_to_end whole file (prefix-read/arena = DESIGN step 3,
+  not done). No contracts written (no specs crate here; unproved only,
+  no proof claimed). q4k-asm untouched, no Colab.
+- `gguf-rattle/build.sh`: Tier-0/q6k unproved pattern (direct source-root
+  library crates, -O3, threads 2); build ~4.1s on VM, first-try green.
+  Std surface used with no blockers: struct/enum/Result/?, Vec push/
+  sort_by, slice get, u32/u64::from_le_bytes, checked_add/mul,
+  str::from_utf8, env::args, fs::File+io::Read, process::exit, format!.
+  Floats printed as bits (Rattle f32 Display 0.000001/1000000 != Python
+  repr) so output is exactly diffable.
+- `gguf-rattle/check_diff.py`: canonical summary from gguf_ref.parse()
+  (type column via minimal raw walker — gguf_ref discards type ids; key
+  order cross-checked). ALL DIFF CHECKS PASS: synthetic
+  /tmp/synthetic-qwen3-q4km.gguf 26 lines identical (v3, alignment=32,
+  data_start=1248, kv=19, tensors=6, Q6_K/Q4_K/F32 sizes+offsets exact),
+  alignment=16 variant, zero-tensor file; rejection parity on
+  magic/version/kv_count/tensor_count/truncate/truncate-1/empty/
+  header-only (rattle exit 1, `error: ...`). Extra parity fuzz (not in
+  check_diff.py): 300 random header mutations + 39 truncated prefixes,
+  0 accept/reject mismatches vs Python.
+- Deliberate divergence, asserted in check_diff.py: alignment=8192
+  Python accepts, Rattle rejects (DESIGN §4 cap 4096; also alignment
+  must be UINT32). Real-file diff still needs a real Qwen3 GGUF header
+  (not authorised); proved build/contracts queue behind q4k-asm/Colab.
+  Next slice: DESIGN step 3 prefix-read + Mapped arena, then typed KV
+  getters + validate_qwen3.
