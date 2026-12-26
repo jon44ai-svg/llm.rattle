@@ -1,0 +1,2 @@
+.kanban/events.jsonl merge=union
+.kanban/items.jsonl merge=union
