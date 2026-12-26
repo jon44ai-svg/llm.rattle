@@ -379,6 +379,21 @@ mod _ (u : List ℕ) (q : List ℤ) where
               (horizontal-modulo (now.acc 0) (now.acc 1) (now.acc 2)
                 (now.acc 3) (now.acc 4) (now.acc 5) (now.acc 6)
                 (now.acc 7) (dot u q) sum-is-dot) in
+        -- The lane equations' `k < count` / `k < 4` premises are
+        -- not settled by matching their left-hand sides, and no
+        -- hypothesis in scope has those types (round 2 refused
+        -- the bare `simp` for exactly that), so each premise the
+        -- tree needs -- lanes 0..3 of the eight-lane joins, lanes
+        -- 0..3 of the extracted high half -- is listed in the
+        -- `simp` call below as a term of exactly that type.
+        let in-eight-0 : 0 < 8 = omega in
+        let in-eight-1 : 1 < 8 = omega in
+        let in-eight-2 : 2 < 8 = omega in
+        let in-eight-3 : 3 < 8 = omega in
+        let in-four-0 : 0 < 4 = omega in
+        let in-four-1 : 1 < 4 = omega in
+        let in-four-2 : 2 < 4 = omega in
+        let in-four-3 : 3 < 4 = omega in
         run
           -- The taken branch is `From this done …`, the `Finishes`
           -- record, not the exit tuple: the inner `run` executes
@@ -391,7 +406,9 @@ mod _ (u : List ℕ) (q : List ℤ) where
           -- for `vextract`, `mod-mod` for the shuffle re-reads)
           -- and the only fact left to check is `total-bits`.
           (λ is_done. run (now.kept,
-              simp (lane-joined, lane-high-half, mod-mod)
+              simp (lane-joined, lane-high-half, mod-mod,
+                  in-eight-0, in-eight-1, in-eight-2, in-eight-3,
+                  in-four-0, in-four-1, in-four-2, in-four-3)
                 (grind only total-bits),
               tt),
             λ has_more. absurd (grind_qf only (registers, count, has_more)))

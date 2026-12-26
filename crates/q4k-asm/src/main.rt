@@ -128,6 +128,25 @@ fn run_dot(variant: &str, u: &[u8], q: &[i8]) -> i64
     acc
 }
 
+/// One size of the correctness sweep. Extracted from a loop over
+/// `[32, 64, 1024, 8224, 1048576]` because the prover cannot see
+/// that a loop element is a multiple of 32, which `run_dot`
+/// requires; here it is this function's requires, discharged by
+/// computation at each literal call site. The seed is threaded
+/// through by value so the data sequence is exactly the loop's.
+#[unconfined]
+fn check_size(elements: usize, seed: u64) -> u64
+    requires { elements % 32 ≡ 0 }
+{
+    let mut seed = seed;
+    let (u, q) = make_data(elements, &mut seed);
+    let asm = run_dot("asm", &u, &q);
+    let scalar = run_dot("scalar", &u, &q);
+    assert!(asm == scalar);
+    println!("check elements={} dot={}", elements, asm);
+    seed
+}
+
 #[unconfined]
 fn check_correctness() {
     // Known vectors, including saturation-boundary values.
@@ -143,13 +162,11 @@ fn check_correctness() {
     assert!(maddubs_dot(&empty_u, &empty_q) == 0);
 
     let mut seed = 0x1234_5678_9abc_def0u64;
-    for elements in [32usize, 64, 1024, 8224, 1048576] {
-        let (u, q) = make_data(elements, &mut seed);
-        let asm = run_dot("asm", &u, &q);
-        let scalar = run_dot("scalar", &u, &q);
-        assert!(asm == scalar);
-        println!("check elements={} dot={}", elements, asm);
-    }
+    seed = check_size(32, seed);
+    seed = check_size(64, seed);
+    seed = check_size(1024, seed);
+    seed = check_size(8224, seed);
+    seed = check_size(1048576, seed);
     println!("correctness ok");
 }
 

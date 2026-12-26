@@ -156,3 +156,9 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
 - Main now e48b5a3 (kanban JSONL s1-s104 + CLAUDE.md, parent-pushed).
   Duties: parent=current main on push, update owned rows s1-s30+events,
   10-min pull .kanban -> applysync to kanban Space. Claude Code: s31+.
+
+## 22:56 IST round 2 result
+- 6 errors, 31s build. Remaining: simp lane equations argument-open
+  (Maddubs:394), requires flat-tuple projections (Lib), check_correctness
+  run_dot requires %32 in loop. All other functions' goals closed!
+- Repo main 1a5bdf51. Spawned 2 fixers.
