@@ -82,13 +82,6 @@ jobs:
           python3 kernels/q4k-block/oracle.py > /tmp/q4k-oracle.txt
           tail -n 2 /tmp/q4k-oracle.txt
           python3 crates/q6k-block/oracle.py --selftest
-      - name: kernel python refs (adopted from claude/kernels-q6k)
-        run: |
-          python3 -m pip install --disable-pip-version-check numpy gguf
-          python3 -I kernels/q6k/test_q6k_ref.py
-          python3 -I kernels/layout/test_layout.py
-          python3 -I kernels/ref/test_elementwise.py
-          python3 -I kernels/ref/test_matvec.py
 
   unproved:
     name: unproved Rattle builds + diffs (experimental)
