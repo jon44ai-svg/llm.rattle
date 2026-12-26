@@ -507,3 +507,9 @@ Repo main f4347f6.
 - engine-v2: text prompt Q1 Paris in-engine tokenizer+sampler;
   repack-only RSS 515MB but prefill-from-repack slower;
   orig-drop steady RSS ~494MB after prefill.
+- 01:02 IST Colab OAuth reconnected; runtime alive, cache intact
+  (404 was expired proxy token, refreshed via MCP googleapis).
+- [Colab 2-core] q6k-block PROVED round5: BAZEL_EXIT:0,
+  checksum -13529861, correctness ok, DONE 22:37:29Z.
+  All three kernels proved: q4k-asm, q4k-block, q6k-block.
+- Persistence test due after 02:00 IST.
