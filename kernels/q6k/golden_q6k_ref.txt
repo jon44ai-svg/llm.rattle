@@ -1,0 +1,7 @@
+check elements=32 dot=1760
+check elements=64 dot=-8589
+check elements=1024 dot=-61597
+check elements=8224 dot=239123
+check elements=262144 dot=-3393890
+check blocks=257 t_identity ok
+correctness ok
