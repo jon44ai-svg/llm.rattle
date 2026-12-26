@@ -367,3 +367,30 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
 - Bench so far: q4k-asm proved, asm 11.06 GB/s vs scalar 9.86 GB/s
   (16.7M elem, Colab 2 cores). No model inference yet — no GGUF on VM,
   download not yet authorized.
+
+## 23:38 IST — Qwen3-0.6B Q4_K_M GGUF downloaded to VM (Jon authorized 23:37)
+- Official Qwen/Qwen3-0.6B-GGUF has only Q8_0 (639,446,688 B); Q4_K_M taken from unsloth/Qwen3-0.6B-GGUF (exact filename, ~400 MB as authorized). bartowski variant is 484,220,320 B, not used.
+- Path: ~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf
+- Size: 396,705,472 B; sha256 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a — matches HF LFS oid exactly.
+- Colab copy not done here (coordinator owns runtime); coordinator can pull same URL in Colab and verify same sha.
+
+## 23:37-23:39 IST — persistent Colab OAuth + GGUF authorized/verified
+- Colab route switched: custom.google-colab-oauth tunnel.py
+  list|assign|exec|unassign; MCP COLAB_NO_QUOTA=1 client.py.
+  Verified live runtime m-s-use1c1-2153amfetz79r, FREE subscription.
+  Persistence proof pending: first successful call after 00:36 IST
+  without re-consent.
+- Jon authorized GGUF download. VM verified:
+  ~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf 396,705,472 B
+  sha256 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a
+  (unsloth/Qwen3-0.6B-GGUF; official Qwen repo Q8_0 only). s68 done.
+- Jon: later support Qwen 3.5/3.8/4 (s105-s115 post-MVP).
+  Design: metadata-driven arch params, no hardcoded 0.6B constants.
+- Slices done (unproved synthetic): tokenizer encode, q6k-block crate,
+  transformer S1 multi-layer KV greedy exact, GGUF arena (pread +
+  Vec<u8,Mapped> works, no file mmap/f16), QA scorer. Engine-synth
+  integration subagent running.
+- q4k-block Colab round 5 theorem check running >12 min at 23:39.
+- REAL FILE VALIDATION PASS (VM, 23:40 IST): gguf_parse --qwen3 on
+  Qwen3-0.6B-Q4_K_M.gguf: ctx40960 H1024 L28 I3072 nq16 nkv8 D128,
+  vocab151936 tied_embeddings=true tensors=310, eos=151645 bos=none.

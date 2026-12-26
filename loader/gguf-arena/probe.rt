@@ -1,0 +1,584 @@
+#![dialect(Rust)]
+
+// GGUF weight-access / arena probe (2026-12-26 overnight, unproved).
+// Answers, by running: which file-read APIs work in an unconfined main
+// (fs::read, chunked Read, read_exact, Seek, FileExt read_at /
+// read_exact_at, read_vectored, Take), whether Vec<u8, Mapped> and
+// Arena<Mapped> give page/32-aligned weight storage that read_exact_at
+// can fill in place, and whether a tensor directory over the parsed
+// header + in-memory bytes locates Q4_K/Q6_K blocks exactly.
+// The header walker here is a minimal directory parser for the probe;
+// production reuses gguf-rattle/gguf_parse.rt's validated Header
+// (same TensorInfo fields: name span, dims, type_id, offset, byte_size,
+// abs_offset) -- see DESIGN.md. Output lines are diffed against
+// gen_synthetic.py's expected.txt by check.py; probe lines carry ok=.
+
+use arena::Arena;
+use mapped::Mapped;
+use std::fs::File;
+use std::io::{IoSliceMut, Read, Seek, SeekFrom};
+use std::os::unix::fs::FileExt;
+
+const Q4_K_BLOCK: usize = 144; // 256 elems: d f16, dmin f16, scales[12], qs[128]
+const Q6_K_BLOCK: usize = 210; // 256 elems: ql[128], qh[64], scales[16], d f16
+
+fn fnv(bytes: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    let mut i = 0;
+    while i < bytes.len() {
+        h = (h ^ bytes[i] as u64).wrapping_mul(0x100000001b3);
+        i += 1;
+    }
+    h
+}
+
+fn hex(bytes: &[u8]) -> String {
+    let mut out = String::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        out.push_str(&format!("{:02x}", bytes[i]));
+        i += 1;
+    }
+    out
+}
+
+fn u16_at(b: &[u8], at: usize) -> u16 {
+    u16::from_le_bytes([b[at], b[at + 1]])
+}
+fn u32_at(b: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
+}
+fn u64_at(b: &[u8], at: usize) -> u64 {
+    let mut raw = [0u8; 8];
+    let mut i = 0;
+    while i < 8 {
+        raw[i] = b[at + i];
+        i += 1;
+    }
+    u64::from_le_bytes(raw)
+}
+
+/// IEEE f16 -> f32, bit-exact (incl. subnormals, inf, NaN payload kept
+/// in the high mantissa bits). No f16 type exists in core (grep: no
+/// f16 in core/alloc/std), so kernels need this or an integer form.
+fn f16_to_f32(h: u16) -> f32 {
+    let sign = ((h as u32) & 0x8000) << 16;
+    let exp = ((h as u32) >> 10) & 0x1f;
+    let frac = (h as u32) & 0x3ff;
+    let bits = if exp == 0 {
+        if frac == 0 {
+            sign
+        } else {
+            // Subnormal: normalise. frac >= 1, shift until bit 10 set.
+            let mut e: i32 = -14;
+            let mut f = frac;
+            while f & 0x400 == 0 {
+                f <<= 1;
+                e -= 1;
+            }
+            sign | (((e + 127) as u32) << 23) | ((f & 0x3ff) << 13)
+        }
+    } else if exp == 31 {
+        sign | (0xff << 23) | (frac << 13)
+    } else {
+        sign | ((exp + 112) << 23) | (frac << 13)
+    };
+    f32::from_bits(bits)
+}
+
+// ---- Minimal GGUF directory (probe only; bounds-checked, no panics) ----
+
+struct Tensor {
+    name_start: usize,
+    name_len: usize,
+    dims: [u64; 4],
+    n_dims: usize,
+    type_id: u32,
+    offset: u64, // relative to data_start
+    byte_size: u64,
+}
+
+struct Directory {
+    alignment: u64,
+    data_start: usize,
+    tensors: Vec<Tensor>,
+}
+
+fn type_block(type_id: u32) -> Option<(u64, u64)> {
+    // (elems per block, bytes per block) for types Q4_K_M files carry.
+    match type_id {
+        0 => Some((1, 4)),     // F32
+        1 => Some((1, 2)),     // F16
+        8 => Some((32, 34)),   // Q8_0
+        12 => Some((256, 144)), // Q4_K
+        14 => Some((256, 210)), // Q6_K
+        _ => None,
+    }
+}
+
+struct Cur<'a> {
+    buf: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> Cur<'a> {
+    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
+        let end = self.pos.checked_add(n)?;
+        let out = self.buf.get(self.pos..end)?;
+        self.pos = end;
+        Some(out)
+    }
+    fn u32(&mut self) -> Option<u32> {
+        Some(u32_at(self.take(4)?, 0))
+    }
+    fn u64(&mut self) -> Option<u64> {
+        Some(u64_at(self.take(8)?, 0))
+    }
+    fn string_span(&mut self) -> Option<(usize, usize)> {
+        let n = usize::try_from(self.u64()?).ok()?;
+        let start = self.pos;
+        self.take(n)?;
+        Some((start, n))
+    }
+    fn skip_value(&mut self, type_id: u32) -> Option<()> {
+        match type_id {
+            0 | 1 | 7 => {
+                self.take(1)?;
+            }
+            2 | 3 => {
+                self.take(2)?;
+            }
+            4 | 5 | 6 => {
+                self.take(4)?;
+            }
+            8 => {
+                self.string_span()?;
+            }
+            9 => {
+                let elem = self.u32()?;
+                if elem == 9 {
+                    return None;
+                }
+                let count = self.u64()?;
+                let mut i = 0;
+                while i < count {
+                    self.skip_value(elem)?;
+                    i += 1;
+                }
+            }
+            10 | 11 | 12 => {
+                self.take(8)?;
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+}
+
+fn parse_directory(bytes: &[u8], file_len: u64) -> Option<Directory> {
+    let mut cur = Cur { buf: bytes, pos: 0 };
+    if cur.take(4)? != b"GGUF" {
+        return None;
+    }
+    let version = cur.u32()?;
+    if version != 2 && version != 3 {
+        return None;
+    }
+    let tensor_count = cur.u64()?;
+    let kv_count = cur.u64()?;
+    let mut alignment: u64 = 32;
+    let mut i = 0;
+    while i < kv_count {
+        let (ks, kl) = cur.string_span()?;
+        let type_id = cur.u32()?;
+        if &bytes[ks..ks + kl] == b"general.alignment" && type_id == 4 {
+            alignment = cur.u32()? as u64;
+        } else {
+            cur.skip_value(type_id)?;
+        }
+        i += 1;
+    }
+    let mut tensors: Vec<Tensor> = Vec::new();
+    let mut t = 0;
+    while t < tensor_count {
+        let (name_start, name_len) = cur.string_span()?;
+        let n_dims = cur.u32()? as usize;
+        if n_dims > 4 {
+            return None;
+        }
+        let mut dims = [1u64; 4];
+        let mut elems: u64 = 1;
+        let mut d = 0;
+        while d < n_dims {
+            dims[d] = cur.u64()?;
+            elems = elems.checked_mul(dims[d])?;
+            d += 1;
+        }
+        let type_id = cur.u32()?;
+        let offset = cur.u64()?;
+        let (block_elems, block_bytes) = type_block(type_id)?;
+        if elems % block_elems != 0 {
+            return None;
+        }
+        let byte_size = (elems / block_elems).checked_mul(block_bytes)?;
+        tensors.push(Tensor {
+            name_start,
+            name_len,
+            dims,
+            n_dims,
+            type_id,
+            offset,
+            byte_size,
+        });
+        t += 1;
+    }
+    if alignment == 0 || alignment & (alignment - 1) != 0 {
+        return None;
+    }
+    let pos = cur.pos as u64;
+    let data_start = pos.checked_add(alignment - 1)? / alignment * alignment;
+    // Every tensor span must lie inside the real file (prefix mode:
+    // file_len > bytes.len() is fine, spans checked against file_len).
+    let mut j = 0;
+    while j < tensors.len() {
+        let end = data_start
+            .checked_add(tensors[j].offset)?
+            .checked_add(tensors[j].byte_size)?;
+        if end > file_len {
+            return None;
+        }
+        j += 1;
+    }
+    Some(Directory {
+        alignment,
+        data_start: usize::try_from(data_start).ok()?,
+        tensors,
+    })
+}
+
+fn tensor_name<'a>(bytes: &'a [u8], t: &Tensor) -> &'a str {
+    std::str::from_utf8(&bytes[t.name_start..t.name_start + t.name_len]).unwrap_or("?")
+}
+
+/// Locate tensor data by name in an in-memory image (whole file or
+/// arena whose base is data_start: pass base accordingly).
+fn find_tensor<'a>(bytes: &[u8], dir: &'a Directory, name: &str) -> Option<&'a Tensor> {
+    let mut i = 0;
+    while i < dir.tensors.len() {
+        if tensor_name(bytes, &dir.tensors[i]) == name {
+            return Some(&dir.tensors[i]);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn tensor_bytes<'a>(image: &'a [u8], image_base: usize, dir: &Directory, t: &Tensor) -> Option<&'a [u8]> {
+    let abs = dir.data_start + usize::try_from(t.offset).ok()?;
+    let start = abs.checked_sub(image_base)?;
+    image.get(start..start + usize::try_from(t.byte_size).ok()?)
+}
+
+/// One Q4_K block (144 B) of a named tensor, by block index.
+/// Names live in the header bytes; data may live in a separate arena
+/// image (base = data_start) -- the two must not be conflated.
+fn q4k_block<'a>(header: &[u8], image: &'a [u8], image_base: usize, dir: &Directory, name: &str, block: usize) -> Option<&'a [u8]> {
+    let t = find_tensor(header, dir, name)?;
+    if t.type_id != 12 {
+        return None;
+    }
+    let data = tensor_bytes(image, image_base, dir, t)?;
+    data.get(block * Q4_K_BLOCK..(block + 1) * Q4_K_BLOCK)
+}
+
+fn main() {
+    let path = match std::env::args().nth(1) {
+        Some(p) => p,
+        None => {
+            eprintln!("usage: probe <file.gguf>");
+            std::process::exit(2);
+        }
+    };
+
+    // Production shape: prefix-read header, weights straight into a
+    // Mapped arena, never a whole-file copy. Used for RSS measurement
+    // on a ~418 MB synthetic (see DESIGN.md).
+    if std::env::args().nth(2).map(|a| a == "--arena-only").unwrap_or(false) {
+        let mut file = File::open(&path).unwrap();
+        let file_len = file.metadata().unwrap().len();
+        let mut prefix_len = 1usize << 20;
+        let (prefix, dir) = loop {
+            let n = prefix_len.min(file_len as usize);
+            let mut prefix = vec![0u8; n];
+            file.read_exact_at(&mut prefix, 0).unwrap();
+            match parse_directory(&prefix, file_len) {
+                Some(d) => break (prefix, d),
+                None => {
+                    if n >= file_len as usize {
+                        eprintln!("error: directory parse failed");
+                        std::process::exit(1);
+                    }
+                    prefix_len *= 2;
+                }
+            }
+        };
+        let data_len = file_len as usize - dir.data_start;
+        let mut arena: Vec<u8, Mapped> = Vec::with_capacity_in(data_len, Mapped);
+        arena.resize(data_len, 0);
+        file.read_exact_at(&mut arena[..], dir.data_start as u64).unwrap();
+        let t = find_tensor(&prefix, &dir, "blk.0.attn_q.weight").unwrap();
+        let data = tensor_bytes(&arena, dir.data_start, &dir, t).unwrap();
+        println!(
+            "arena_only file_len={} prefix={} data_start={} arena_bytes={} ptr_mod_4096={} tensor_fnv={:016x}",
+            file_len, prefix.len(), dir.data_start, arena.len(),
+            arena.as_ptr() as usize % 4096, fnv(data)
+        );
+        return;
+    }
+
+    // 1. Whole-file read: std::fs::read.
+    let whole = match std::fs::read(&path) {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("error: fs::read {}: {}", path, e);
+            std::process::exit(1);
+        }
+    };
+    let dir = match parse_directory(&whole, whole.len() as u64) {
+        Some(d) => d,
+        None => {
+            eprintln!("error: directory parse failed");
+            std::process::exit(1);
+        }
+    };
+    println!(
+        "file len={} fnv={:016x} data_start={}",
+        whole.len(),
+        fnv(&whole),
+        dir.data_start
+    );
+    println!("probe fs_read ok=true bytes={}", whole.len());
+
+    // 2. metadata + chunked Read + read_exact + Seek.
+    let mut file = File::open(&path).unwrap();
+    let meta = file.metadata().unwrap();
+    println!(
+        "probe metadata ok={} len={} is_file={}",
+        meta.len() == whole.len() as u64,
+        meta.len(),
+        meta.is_file()
+    );
+    let mut chunked: Vec<u8> = Vec::new();
+    let mut buf = [0u8; 7];
+    let mut chunks = 0usize;
+    loop {
+        let n = file.read(&mut buf).unwrap();
+        if n == 0 {
+            break;
+        }
+        chunked.extend_from_slice(&buf[..n]);
+        chunks += 1;
+    }
+    println!(
+        "probe chunked_read ok={} chunks={} bytes={}",
+        chunked == whole,
+        chunks,
+        chunked.len()
+    );
+    let pos = file.seek(SeekFrom::Start(dir.data_start as u64)).unwrap();
+    let mut head = [0u8; 16];
+    file.read_exact(&mut head).unwrap();
+    let cur = file.stream_position().unwrap();
+    let end = file.seek(SeekFrom::End(0)).unwrap();
+    let back = file.seek(SeekFrom::Current(-4)).unwrap();
+    println!(
+        "probe seek_read_exact ok={} pos={} cur={} end={} back={}",
+        head == whole[dir.data_start..dir.data_start + 16]
+            && cur == pos + 16
+            && end == whole.len() as u64
+            && back == end - 4,
+        pos,
+        cur,
+        end,
+        back
+    );
+
+    // 3. Positional read_at / read_exact_at (pread): position untouched.
+    file.seek(SeekFrom::Start(0)).unwrap();
+    let mut at = [0u8; 32];
+    let n = file.read_at(&mut at, dir.data_start as u64).unwrap();
+    let mut at2 = vec![0u8; 100];
+    file.read_exact_at(&mut at2, 24).unwrap();
+    let after = file.stream_position().unwrap();
+    println!(
+        "probe read_at ok={} n={} pos_after={}",
+        n == 32 && at == whole[dir.data_start..dir.data_start + 32]
+            && at2 == whole[24..124] && after == 0,
+        n,
+        after
+    );
+    // read_exact_at past EOF errors instead of short-reading.
+    let mut tail = [0u8; 8];
+    let eof_err = file
+        .read_exact_at(&mut tail, whole.len() as u64 - 4)
+        .is_err();
+    println!("probe read_exact_at_eof ok={}", eof_err);
+
+    // 4. read_vectored + Take.
+    file.seek(SeekFrom::Start(0)).unwrap();
+    let mut v1 = [0u8; 4];
+    let mut v2 = [0u8; 4];
+    let vn = {
+        let mut slices = [IoSliceMut::new(&mut v1), IoSliceMut::new(&mut v2)];
+        file.read_vectored(&mut slices).unwrap()
+    };
+    println!(
+        "probe read_vectored ok={} n={} magic={}",
+        vn == 8 && &v1 == b"GGUF",
+        vn,
+        hex(&v1)
+    );
+    let mut taken: Vec<u8> = Vec::new();
+    let tn = File::open(&path)
+        .unwrap()
+        .take(10)
+        .read_to_end(&mut taken)
+        .unwrap();
+    println!(
+        "probe take ok={} n={}",
+        tn == 10 && taken == whole[..10],
+        tn
+    );
+
+    // 5. Prefix growth: parse from a growing prefix, spans vs file_len.
+    let file_len = whole.len() as u64;
+    let mut prefix_len = 64usize;
+    let prefix_ok = loop {
+        let mut prefix = vec![0u8; prefix_len];
+        file.read_exact_at(&mut prefix, 0).unwrap();
+        match parse_directory(&prefix, file_len) {
+            Some(d) => break d.data_start == dir.data_start,
+            None => {
+                if prefix_len >= whole.len() {
+                    break false;
+                }
+                prefix_len = (prefix_len * 2).min(whole.len());
+            }
+        }
+    };
+    println!(
+        "probe prefix_growth ok={} final_prefix={} file_len={}",
+        prefix_ok, prefix_len, file_len
+    );
+
+    // 6. Tensor directory over whole-file image.
+    let mut i = 0;
+    while i < dir.tensors.len() {
+        let t = &dir.tensors[i];
+        let data = tensor_bytes(&whole, 0, &dir, t).unwrap();
+        let mut dims = String::new();
+        let mut d = 0;
+        while d < t.n_dims {
+            if d > 0 {
+                dims.push(',');
+            }
+            dims.push_str(&format!("{}", t.dims[d]));
+            d += 1;
+        }
+        println!(
+            "tensor {} type={} dims={} off={} bytes={} fnv={:016x}",
+            tensor_name(&whole, t),
+            t.type_id,
+            dims,
+            dir.data_start + t.offset as usize,
+            t.byte_size,
+            fnv(data)
+        );
+        i += 1;
+    }
+    println!(
+        "probe missing_tensor ok={}",
+        find_tensor(&whole, &dir, "blk.9.attn_q.weight").is_none()
+    );
+
+    // 7. Q4_K / Q6_K block extraction + f16 scales.
+    for block in [0usize, 5] {
+        let b = q4k_block(&whole, &whole, 0, &dir, "blk.0.attn_q.weight", block).unwrap();
+        println!(
+            "q4k blk.0.attn_q.weight block={} d_bits={:08x} dmin_bits={:08x} scales={} qs_fnv={:016x} head16={}",
+            block,
+            f16_to_f32(u16_at(b, 0)).to_bits(),
+            f16_to_f32(u16_at(b, 2)).to_bits(),
+            hex(&b[4..16]),
+            fnv(&b[16..144]),
+            hex(&b[..16])
+        );
+    }
+    println!(
+        "probe q4k_block_oob ok={}",
+        q4k_block(&whole, &whole, 0, &dir, "blk.0.attn_q.weight", 9999).is_none()
+            && q4k_block(&whole, &whole, 0, &dir, "token_embd.weight", 0).is_none()
+    );
+    let emb = tensor_bytes(
+        &whole,
+        0,
+        &dir,
+        find_tensor(&whole, &dir, "token_embd.weight").unwrap(),
+    )
+    .unwrap();
+    let q6 = &emb[..Q6_K_BLOCK];
+    println!(
+        "q6k token_embd.weight block=0 d_bits={:08x} scales={}",
+        f16_to_f32(u16_at(q6, 208)).to_bits(),
+        hex(&q6[192..208])
+    );
+    for h in [
+        0x0000u16, 0x8000, 0x3c00, 0xbc00, 0x3555, 0x0001, 0x03ff, 0x0400, 0x7bff, 0x7c00,
+        0xfc00, 0x7e00, 0x2e66,
+    ] {
+        println!("f16 {:04x} f32bits={:08x}", h, f16_to_f32(h).to_bits());
+    }
+
+    // 8. Weight arena: Vec<u8, Mapped> sized to the data section,
+    // filled in place by one read_exact_at. Base page-aligned, tensor
+    // offsets 32-aligned in-file => every block 32-aligned.
+    let data_len = whole.len() - dir.data_start;
+    let mut arena: Vec<u8, Mapped> = Vec::with_capacity_in(data_len, Mapped);
+    arena.resize(data_len, 0);
+    let arena_ptr = arena.as_ptr() as usize;
+    file.read_exact_at(&mut arena[..], dir.data_start as u64)
+        .unwrap();
+    let arena_block = q4k_block(&whole, &arena, dir.data_start, &dir, "blk.0.attn_q.weight", 0).unwrap();
+    let whole_block = q4k_block(&whole, &whole, 0, &dir, "blk.0.attn_q.weight", 0).unwrap();
+    println!(
+        "probe mapped_vec ok={} ptr_mod_4096={} ptr_mod_32={} block_ptr_mod_32={} cap={}",
+        arena == whole[dir.data_start..] && arena_block == whole_block,
+        arena_ptr % 4096,
+        arena_ptr % 32,
+        arena_block.as_ptr() as usize % 32,
+        arena.capacity()
+    );
+
+    // 9. Arena<Mapped>: bump-cut Vecs; reset reclaims. Alignment of a
+    // u8 Vec cut from the top is not guaranteed beyond 1.
+    let arena2 = Arena::new_in(data_len + 4096, Mapped).unwrap();
+    let mut cut: Vec<u8, _> = Vec::with_capacity_in(data_len, &*arena2);
+    cut.resize(data_len, 0);
+    file.read_exact_at(&mut cut[..], dir.data_start as u64).unwrap();
+    println!(
+        "probe arena_mapped ok={} ptr_mod_32={} ptr_mod_4096={}",
+        cut == whole[dir.data_start..],
+        cut.as_ptr() as usize % 32,
+        cut.as_ptr() as usize % 4096
+    );
+
+    // 10. Plain Vec<u8> (Global) alignment, informational.
+    let plain = vec![0u8; data_len];
+    println!(
+        "probe global_vec ptr_mod_32={} ptr_mod_16={} cap={}",
+        plain.as_ptr() as usize % 32,
+        plain.as_ptr() as usize % 16,
+        plain.capacity()
+    );
+    println!("probe alignment_kv={}", dir.alignment);
+}

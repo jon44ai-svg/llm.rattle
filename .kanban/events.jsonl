@@ -25,3 +25,18 @@
 {"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s47", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
 {"ts": "2026-12-26T23:12:05+02:00", "actor": "claude", "event": "claim", "id": "s50", "detail": "claimed on branch claude/kernels-q6k (Python reference)"}
 {"ts": "2026-12-26T23:13:00+02:00", "actor": "quill", "event": "s1-s30 done: q4k-asm proved build passes, bench asm 11.059 GB/s scalar 9.863 GB/s"}
+{"ts": "2026-12-26T23:32:00+02:00", "actor": "quill", "event": "claim", "id": "s62", "detail": "gguf_parse.rt diff-exact synthetic"}
+{"ts": "2026-12-26T23:32:00+02:00", "actor": "quill", "event": "claim", "id": "s63", "detail": "typed getters+validate_qwen3 done synthetic"}
+{"ts": "2026-12-26T23:32:00+02:00", "actor": "quill", "event": "claim", "id": "s64", "detail": "arena probe subagent running"}
+{"ts": "2026-12-26T23:32:00+02:00", "actor": "quill", "event": "claim", "id": "s66", "detail": "arena probe subagent running"}
+{"ts": "2026-12-26T23:32:00+02:00", "actor": "quill", "event": "claim", "id": "s70", "detail": "decode slice done; vocab load pending GGUF"}
+{"ts": "2026-12-26T23:32:00+02:00", "actor": "quill", "event": "claim", "id": "s71", "detail": "encode subagent running"}
+{"ts": "2026-12-26T23:32:00+02:00", "actor": "quill", "event": "claim", "id": "s73", "detail": "decode streaming UTF-8 done synthetic"}
+{"ts": "2026-12-26T23:32:00+02:00", "actor": "quill", "event": "claim", "id": "s91", "detail": "QA scorer subagent running"}
+{"ts": "2026-12-26T23:38:00+02:00", "actor": "quill", "event": "add", "detail": "s105-s115 Qwen 3.5/3.8/4 support post-MVP per Jon"}
+{"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s62", "detail": "gguf_parse.rt real-file: Qwen3-0.6B Q4_K_M validates, 310 tensors"}
+{"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s63", "detail": "config exact: ctx40960 H1024 L28 I3072 nq16 nkv8 D128 eps/rope bits, eos151645 no bos"}
+{"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s68", "detail": "396705472B sha256 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a unsloth/Qwen3-0.6B-GGUF"}
+{"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s71", "detail": "tokenizer encode synthetic diff-exact (real vocab scale pending)"}
+{"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s73", "detail": "decode streaming UTF-8 synthetic diff-exact"}
+{"ts": "2026-12-26T23:41:00+02:00", "actor": "quill", "event": "done", "id": "s91", "detail": "QA scorer + fixtures/tests; current facts injected at scoring"}
