@@ -36,7 +36,7 @@ AllQ8/BsumsOf proof — especially the missing lower clamp
 | `quantize_block` (scalar) | paper-proved under H; extract to crate for machine check | s174 |
 | SIMD quantizer (s183) | micro memcmp bit-identical incl. ties/zero — keep as regression gate | done, gate in CI |
 | Fused SwiGLU+quantize (s147) | memcmp gate exists; do-not-ship anyway | done |
-| Fused RMSNorm+quantize, prefill repack quantize | add memcmp-vs-scalar gate before any adoption | owed |
+| Fused RMSNorm+quantize, prefill repack quantize | memcmp-vs-scalar gate `tools/check_producers.py` (s233): actual v17 code extracted, fused vs `rmsnorm_into`+`quantize_row` and repack vs per-token `quantize_block`+transpose, d-bits/qs/bsums + y bits + tail lanes, ties/zero/fallback cases; negative-tested (tampered producer traps) | done, gate in CI unproved job |
 | KV-f16 / KV-Q8 writers (s149/s150) | not Q8K, but same pattern: finiteness assert on K/V (`kv16_load` drops inf/NaN) | owed, flag-gated |
 
 ## P1 — machine-check extraction (in dependency order)
