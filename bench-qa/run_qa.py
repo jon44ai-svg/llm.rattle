@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -49,6 +50,8 @@ def parse_args():
     p.add_argument("--seed", default="42")
     p.add_argument("--top-k", default="40")
     p.add_argument("--cpu", default=os.environ.get("CPU", "3"))
+    p.add_argument("--extra", default="",
+                   help="extra engine args, shlex-split (e.g. '--kv auto')")
     p.add_argument("--only", default="",
                    help="comma-separated question ids (subset run)")
     a = p.parse_args()
@@ -66,6 +69,7 @@ def run_one(binary, model, prompt, a):
     cmd = ["taskset", "-c", a.cpu, binary, model,
            "--prompt", prompt, "--gen", str(a.gen),
            "--temp", a.temp, "--seed", a.seed, "--top-k", a.top_k]
+    cmd += shlex.split(a.extra)
     out = subprocess.run(cmd, capture_output=True, text=True,
                          timeout=1800)
     log = out.stdout + out.stderr
@@ -112,7 +116,8 @@ def main():
     for label, binary in a.engines:
         lines = [f"bench-qa label={label} binary={binary} "
                  f"model={a.model} gen={a.gen} temp={a.temp} "
-                 f"seed={a.seed} top_k={a.top_k} cpu={a.cpu} [VM t1]",
+                 f"seed={a.seed} top_k={a.top_k} cpu={a.cpu} "
+                 f"extra={a.extra!r} [VM t1]",
                  f"loadavg_start={os.getloadavg()} "
                  f"date={time.strftime('%Y-%m-%dT%H:%M:%S%z')}"]
         cats, passed = {}, 0

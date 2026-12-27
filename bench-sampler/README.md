@@ -107,3 +107,24 @@ contention, loadavg_start 2.83); controls k0 0.997,
 k300 1.020. Hypothesis held except t1.0k20 magnitude.
 Top-k gain confirmed on final candidate, consistent
 with s321.
+
+## s365 final2 kvauto rerun — hypotheses (before run)
+
+`bench_kvauto.py` ROUNDS=3 (raw `bench-final2.txt`): v17 vs
+`engine-v19-kvauto --kv auto --load-threads 1`, pp64/gen32/
+seed42 [VM t1], fresh builds. Confirmation rerun after s352
+t1.0k20 magnitude was flattered by contention. H:
+seeded-identical PASS all configs; paired dec temp configs
+**1.70–1.85x**, controls k0/k300 **0.95–1.05**, greedy
+0.95–1.10. Absolutes contention-dependent.
+
+Result s365 [VM t1]: **seeded-identical PASS all
+configs/rounds**; controls held (k0 1.003, k300 1.003,
+greedy 1.005). Paired dec temp medians **1.285–1.501**
+(k5 1.471 / k20 1.501 / k40 1.285 / k256 1.325 / t1.0k20
+1.489) — **below predicted 1.70–1.85 band: magnitude
+hypothesis failed under severe contention** (loadavg_end
+2.65; absolutes dec ~8.3–8.8 kvauto vs ~24 quiet, v17
+~5.5–6.0 vs ~13.5 — quota throttling compresses the
+ratio). Direction + exactness held; s352/s321 magnitudes
+stand, this rerun does not supersede them.

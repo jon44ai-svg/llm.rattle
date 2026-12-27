@@ -250,3 +250,16 @@ gates proved-crate CI drift (s343) and promotion prep
 memory-blocked honest no-run (s336) — schedule idle/Colab.
 Foreign VNNI decode (~1.45× matvec quiet, s329) is a
 separate trust decision, not bundled with promotion.
+
+## Final3 update (s366, lean9)
+
+Run summary: `docs/RUN-SUMMARY-2026-12-27.md` (s367).
+Sampler final2 rerun (s365) [VM t1]: seeded-identical PASS,
+controls k0/k300/greedy ~1.003–1.005, but paired temp
+decode compressed to **1.285–1.501×** under severe
+contention (absolutes ~8.3–8.8 tok/s vs ~24 quiet) —
+magnitude hypothesis (1.70–1.85×) failed this rerun;
+s321/s352 magnitudes stand. Candidate, quiet numbers and
+promotion ask unchanged from final2: B+ kvauto if Jon
+accepts opt-in `--kv auto` T=4096, else B optstrict.
+Nothing promoted.
