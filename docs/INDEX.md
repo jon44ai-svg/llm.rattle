@@ -222,7 +222,7 @@ Proofs are never weakened; labels are honest about proved vs tested.
 | `../proof-f32/` | s238 f32 spec lemmas (to_bits/nearest_int/rounding/exp monotonicity): proved on paper + grid-tested, **not machine-checked**; upstream ask shapes |
 | `../kernels/`, `../loader/`, `../tokenizer/`, `../sampler/` | Kernel layouts, GGUF loader, byte-BPE tokenizer, sampler oracle |
 | `../transformer/`, `../transformer-s0/`, `../transformer-s1/` | Transformer design + synthetic forward/KV/decode steps |
-| `../tools/` | CI checks: transforms/fuzz/producers/QA/dispatch/tokenizer-compare/links/notebook (s334)/proved-CI (s343)/promotion-prep (s335); `queue_hygiene_prep.py` dry-run only (s341, 11 retirements, Jon-gated) |
+| `../tools/` | CI checks: transforms/fuzz/producers/QA/dispatch/tokenizer-compare/links/notebook (s334)/proved-CI (s343)/promotion-prep (s335)/threadpool-audit drift gate (s136/s140, proposed python-job step); `queue_hygiene_prep.py` dry-run only (s341, 11 retirements, Jon-gated); `kanban_status.py` board recount (last-line-wins counts, rule-7 line, `--self-test`) |
 
 ## Open gates (one line each)
 
