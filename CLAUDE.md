@@ -68,6 +68,10 @@ shared source of truth all agents write.
    *.prod.r.colab.dev runtime proxy + googleapis.com endpoints.
 10. Arch params metadata-driven (Jon 23:38 IST): dims/layers/heads/rope/
     norms from GGUF; later Qwen 3.5/3.8/4 support is s105-s115.
+    Qwen4 priority raised (Jon 2026-12-27 20:37 IST): s113-s115 are in
+    group "Qwen4 support (priority)" and come before other post-MVP
+    Qwen rows. Real Qwen4 GGUF downloads still need Jon's authorisation;
+    synthetic-GGUF and reference-only slices can be claimed now.
 11. Colab bench notebook stays current (Jon 2026-12-27): keep
     `notebooks/llm-rattle-bench-colab.ipynb` up to date whenever the
     engine version, compiler pin, model, release assets, or bench
