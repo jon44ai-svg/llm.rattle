@@ -21,7 +21,7 @@ is still owed and gates most adoption decisions.
 |---|---|
 | [FINDINGS-2026-12-27.md](FINDINGS-2026-12-27.md) | Afternoon wins / nulls / blockers, wave by wave (s191+s215) |
 | [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | Four decisions for Jon: promote v19-topk, KV-f16 flag, guards, parload (s194+s221) |
-| [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 candidate release notes + rollback (s213); not shipped |
+| [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 full candidate (full-kvflag) release notes + rollback (s213+s245); not shipped |
 | [UPSTREAM-ASKS.md](UPSTREAM-ASKS.md) | Consolidated Open Rattle asks, ranked (s186) |
 | [upstream/](upstream/README.md) | Five ready-to-file issue drafts, one per ask (s212) |
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
