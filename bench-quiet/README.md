@@ -19,9 +19,16 @@ pp128/gen128, pinned `taskset -c 3` [VM t1], sequential, order
 rotates each round. Claim = paired same-round ratio vs v17,
 median [min, max]; absolutes are context.
 
-Gates (exit codes): loadavg1 > 1.5 refuses/defer (3), re-checked
-before every round so a mid-run busy spell aborts instead of
-polluting; each candidate's `gen_sha` must be single-valued
+Gates (exit codes): admission (start + before every round)
+requires loadavg1 ≤ 1.5 **sustained 60 s** (`--sustain`,
+sampled every 5 s, breach resets the window; `--wait` bounds
+time to first become quiet, sustain added on top) — s227's
+attempt 2 showed a transient 1.49 dip admitting a whole
+contended round. Within a round the gate is re-checked
+instantly before and after every run; a breach aborts (3, no
+summary) instead of waiting mid-round and breaking pairing.
+`--sustain 0` restores instant admission. Each candidate's
+`gen_sha` must be single-valued
 across its runs and, at gen128, exactly its expected sha (4) —
 `6f9867799d6f` for bit-identical candidates, `4a9dee8c4031`
 for v19kvf16 (numerics changed); builds require zero
@@ -62,7 +69,10 @@ rounds; i16fix is adopted on correctness regardless of ~0% cost.
 ## Verified 2026-12-27 (under load, by design)
 
 `--selftest` PASS (parser incl. `load_s`, paired-summary math,
-candidate dirs exist, kvf16 sha/simplify allowance pinned);
+candidate dirs exist, kvf16 sha/simplify allowance pinned;
+s242: sustained-gate fake-clock sequences — breach resets
+window, wait+sustain admission, timeout exit 3 — and per-run
+`gate_check` pass/abort/force);
 s214 dry-run under loadavg ~8.5 correctly refused (exit 3)
 with all 10 candidates in plan;
 `--dry-run` under loadavg ~4.9 correctly refused (exit 3) —

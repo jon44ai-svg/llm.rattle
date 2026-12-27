@@ -7,8 +7,13 @@ ceilings. This harness re-runs them only on a quiet machine:
 
   * loadavg gate: refuses (exit 3) while 1-min loadavg > --max-load
     (default 1.5); --wait SECONDS polls instead of refusing.
-    Gate is re-checked before every round; a mid-run breach aborts
-    (exit 3) rather than producing quotable numbers.
+    Admission (start + before every round) requires loadavg1
+    <= --max-load sustained for --sustain SECONDS (default 60,
+    sampled every 5 s; any breach resets the window) — a
+    transient dip admitted a whole contended round in s227.
+    Within a round the gate is re-checked instantly before and
+    after every run; a breach aborts (exit 3, no summary) rather
+    than waiting mid-round or producing quotable numbers.
   * sequential, pinned: one contender at a time, taskset -c $CPU.
   * interleaved rounds with rotating order; claim = paired
     same-round, same-mode ratio vs v17 (median [min, max]).
@@ -29,11 +34,14 @@ ceilings. This harness re-runs them only on a quiet machine:
 Usage:
   python3 quiet_bench.py [--candidates a,b] [--rounds 7] [--gen 128]
       [--modes rep|orig|both] [--cpu 3] [--max-load 1.5]
-      [--wait 3600] [--build] [--dry-run] [--force] [--selftest]
+      [--wait 3600] [--sustain 60] [--build] [--dry-run]
+      [--force] [--selftest]
 Exit: 0 ok, 2 usage/build/run error, 3 load gate, 4 gen_sha gate.
 """
 import argparse
+import contextlib
 import hashlib
+import io
 import os
 import statistics
 import subprocess
@@ -128,20 +136,60 @@ def build(name):
     return out
 
 
-def gate(max_load, wait_s, force):
-    deadline = time.time() + wait_s
+def gate(max_load, wait_s, force, sustain_s=60.0, poll_s=5.0,
+         load_fn=None, now_fn=None, sleep_fn=None):
+    """Admission gate: loadavg1 <= max_load sustained sustain_s.
+
+    wait_s bounds time to first become quiet; the sustain window
+    is added on top (deadline = start + wait_s + sustain_s), so
+    --wait 0 still observes a full quiet window. Any sample above
+    max_load resets the window. Exits 3 on timeout. The *_fn
+    hooks exist for --selftest's fake clock/load sequences.
+    """
+    load_fn = load_fn or (lambda: os.getloadavg()[0])
+    now_fn = now_fn or time.time
+    sleep_fn = sleep_fn or time.sleep
+    if force:
+        print(f"load gate: loadavg1={load_fn():.2f} "
+              f"(FORCED, numbers not quotable)")
+        return
+    deadline = now_fn() + wait_s + sustain_s
+    quiet_since = None
     while True:
-        load = os.getloadavg()[0]
-        if load <= max_load or force:
-            print(f"load gate: loadavg1={load:.2f} <= {max_load}"
-                  + (" (FORCED, numbers not quotable)" if force else ""))
-            return
-        if time.time() >= deadline:
-            print(f"load gate: loadavg1={load:.2f} > {max_load}; "
-                  f"refusing to bench (use --wait to defer)")
+        load, now = load_fn(), now_fn()
+        if load <= max_load:
+            if quiet_since is None:
+                quiet_since = now
+            if now - quiet_since >= sustain_s:
+                print(f"load gate: loadavg1={load:.2f} <= {max_load} "
+                      f"sustained {sustain_s:.0f}s")
+                return
+        else:
+            if quiet_since is not None:
+                print(f"load gate: loadavg1={load:.2f} > {max_load}; "
+                      f"sustain window reset")
+            quiet_since = None
+        if now >= deadline:
+            print(f"load gate: loadavg1={load:.2f}, no {sustain_s:.0f}s "
+                  f"window <= {max_load}; refusing to bench "
+                  f"(use --wait to defer)")
             sys.exit(3)
-        print(f"load gate: loadavg1={load:.2f} > {max_load}; waiting...")
-        time.sleep(min(30, max(1, deadline - time.time())))
+        sleep_fn(min(poll_s, max(0.1, deadline - now)))
+
+
+def gate_check(max_load, force, where, load_fn=None):
+    """Instant intra-round re-check: breach aborts, never waits.
+
+    Waiting mid-round would break same-round pairing, so a busy
+    spell discards the whole run (exit 3, no summary) instead.
+    """
+    if force:
+        return
+    load = (load_fn or (lambda: os.getloadavg()[0]))()
+    if load > max_load:
+        print(f"load gate: loadavg1={load:.2f} > {max_load} {where}; "
+              f"aborting, numbers discarded (rerun when quiet)")
+        sys.exit(3)
 
 
 def parse_run(text):
@@ -208,6 +256,37 @@ def selftest():
     assert "1.050 [1.000,1.100]" in lines[3], lines
     assert "1.050 [1.000,1.100]" in lines[3]  # dec: 1.0, 1.1 -> med 1.05
     assert "0.500 [0.500,0.500]" in lines[3]  # paired load halved
+    # sustained gate (prints suppressed): transient dip then
+    # breach resets window; admit only after full quiet span
+    def fake_gate(loads, wait_s, sustain_s):
+        clock, seq = [0.0], iter(loads)
+        with contextlib.redirect_stdout(io.StringIO()):
+            gate(1.5, wait_s, False, sustain_s=sustain_s, poll_s=5.0,
+                 load_fn=lambda: next(seq), now_fn=lambda: clock[0],
+                 sleep_fn=lambda s: clock.__setitem__(0, clock[0] + s))
+        return clock[0]
+    # quiet 0..55, breach at 60, quiet 65..125 -> admit at 125
+    assert fake_gate([1.0] * 12 + [9.0] + [1.0] * 13, 600, 60) == 125.0
+    # busy then quiet: wait covers becoming quiet, sustain on top
+    assert fake_gate([9.0, 9.0] + [1.0] * 3, 100, 10) == 20.0
+    # sustain 0 = old instant admission
+    assert fake_gate([1.0], 0, 0) == 0.0
+    # never sustained within wait+sustain -> exit 3
+    try:
+        fake_gate([1.0, 9.0] * 20, 0, 60)
+        raise AssertionError("gate admitted without sustained quiet")
+    except SystemExit as e:
+        assert e.code == 3
+    # per-run re-check: quiet passes, breach aborts exit 3, force ok
+    with contextlib.redirect_stdout(io.StringIO()):
+        gate_check(1.5, False, "test", load_fn=lambda: 1.5)
+        gate_check(1.5, True, "test", load_fn=lambda: 99.0)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            gate_check(1.5, False, "test", load_fn=lambda: 1.51)
+        raise AssertionError("gate_check admitted breach")
+    except SystemExit as e:
+        assert e.code == 3
     print("selftest PASS")
 
 
@@ -220,6 +299,9 @@ def main():
     ap.add_argument("--cpu", default="3")
     ap.add_argument("--max-load", type=float, default=1.5)
     ap.add_argument("--wait", type=float, default=0)
+    ap.add_argument("--sustain", type=float, default=60.0,
+                    help="seconds loadavg1 must stay <= --max-load "
+                         "for admission (0 = instant, pre-s242)")
     ap.add_argument("--build", action="store_true", help="force rebuild")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--force", action="store_true",
@@ -238,7 +320,7 @@ def main():
           f"pp128 gen={a.gen} cpu={a.cpu} [VM t1]")
     for n in names:
         print(f"  {n}: {CANDIDATES[n]['dir']} ({CANDIDATES[n]['note']})")
-    gate(a.max_load, a.wait, a.force)
+    gate(a.max_load, a.wait, a.force, sustain_s=a.sustain)
     if a.dry_run:
         print("dry-run: gate passed, not building/running")
         return
@@ -254,10 +336,14 @@ def main():
     os.makedirs(RUNS, exist_ok=True)
     results, shas = {}, {}
     for rnd in range(1, a.rounds + 1):
-        gate(a.max_load, a.wait, a.force)  # abort if machine got busy
+        # sustained re-admission each round (builds/prior round
+        # pollute loadavg); intra-round breach aborts below
+        gate(a.max_load, a.wait, a.force, sustain_s=a.sustain)
         order = names[rnd - 1:] + names[:rnd - 1]
         for name in order:
             for mode in modes:
+                gate_check(a.max_load, a.force,
+                           f"before r{rnd} {name} {mode}")
                 out = os.path.join(RUNS, f"{name}_{mode}_r{rnd}.txt")
                 spec = CANDIDATES[name]
                 cmd = ["taskset", "-c", spec["cpus"] or a.cpu,
@@ -268,6 +354,10 @@ def main():
                                         stderr=subprocess.STDOUT).returncode
                 if rc != 0:
                     sys.exit(f"run {name} {mode} r{rnd} rc={rc}, see {out}")
+                # contention arriving during the run shows up in
+                # loadavg1 by its end; discard rather than quote
+                gate_check(a.max_load, a.force,
+                           f"after r{rnd} {name} {mode}")
                 sha, pp, dec, load = parse_run(open(out).read())
                 if load is None:
                     sys.exit(f"run {name} {mode} r{rnd}: no load_s, see {out}")
