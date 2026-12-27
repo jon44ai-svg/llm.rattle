@@ -67,6 +67,9 @@ stale hardcoded path). `--build` forces rebuild.
 | optstrictf16 | `engine-v19-optstrict-kvguard` | same dir `--kv f16 --load-threads 1`, numerics changed; kv16 mask+select cost is the claim (s296) |
 | parload2t1/t2, parload2 | `engine-v18-parload2` | disjoint-slice load `--load-threads 1/2/4`; paired `load_s` ratio is the claim (s298), pp/dec context |
 | fullkvf16 | `engine-v19-full-kvflag` | same dir `--kv f16 --load-threads 1`, numerics changed; short-ctx dec neutrality + half KV bytes is the claim (s250) |
+| kvauto | `engine-v19-kvauto` | shapepolicy + `--kv auto --load-threads 1` (cap<T4096 -> f32), bit-identical; decode neutrality is the claim (s320/s332) |
+| kvautof16 | `engine-v19-kvauto` | same dir `--kv f16 --load-threads 1`, numerics changed; short-ctx f16 cost is the claim |
+| kvautot2/kvautot4 | `engine-v19-kvauto` | `--kv auto --load-threads 2/4`; paired `load_s` ratio is the claim, pp/dec context |
 
 Excluded: `engine-v18-ppl` (scoring mode, not a perf candidate).
 Adoption rule of thumb: a candidate earns its complexity only if
@@ -95,3 +98,8 @@ pp 1.008/dec 1.033 (no regression), optstrictf16 pp
 0.928/dec 0.954 (short-ctx f16 cost real), parload2 load
 paired t1 0.888 / t2 0.547 / t4 0.779 (t2 clean win, wide
 warm-cache ranges). See `runs-2026-12-27-attempt6.md`.
+Attempt 7 (s320) honest no-run; **attempt 8 (s332)
+completed quiet** [VM t1]: kvauto paired pp 1.014/dec
+1.040 [1.008,1.076], kvautof16 pp 0.941/dec 0.960,
+load t1 0.909/t2 0.719/t4 0.858 (wide ranges); gen_sha
+PASS. See `runs-2026-12-27-attempt8.md`.

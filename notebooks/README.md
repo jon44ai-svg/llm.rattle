@@ -97,7 +97,11 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-27 (s323) — kvauto specs added:
+Last refresh: 2026-12-27 (s334) — prep gate
+`tools/check_notebook.py` wired into CI python job: outputs
+cleared, code cells compile, parameters cell execs, 34 specs
+dirs/pins validated; notebook still not run in Colab.
+(s323) — kvauto specs added:
 `engine-v19-kvauto` (s314) default + `-auto` (`--kv auto`,
 cap256 < T4096 resolves f32) both pin `6f9867799d6f`, `-f16`
 pins `4a9dee8c4031`; simplify_max 1, `--load-threads 2`,
