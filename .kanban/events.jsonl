@@ -685,3 +685,15 @@
 {"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s389", "detail": "lean11"}
 {"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s390", "detail": "lean11"}
 {"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s391", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s380", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s381", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s382", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s383", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s384", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s385", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s386", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s387", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s388", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s389", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s390", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s391", "detail": "lean11"}
