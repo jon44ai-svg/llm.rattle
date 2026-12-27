@@ -78,3 +78,14 @@ reproduced baseline.
   `results-kvf16.txt`. Consistent with s188/s204 gates (no
   measurable degradation); single-prompt flip is noise at n=30,
   not a quality claim either way.
+
+## Candidate combine-strict s267 [VM t1]
+
+`engine-v19-full-combine-strict` (default `--kv f32`), built
+unproved -O3 pinned compiler to /tmp (865,920 B, 1 known
+simplify note), multi-engine run vs fresh v17 build
+2026-12-27, greedy gen48, loadavg ~1.8–2.4 (timings not a
+bench): **28/30 = 93.3%**, gen-id agreement **707/707 =
+100%**, exact answers 30/30, same 2 fails (cap-australia,
+js-vs-ts). `results-combine.txt`. Bit-identical stack
+confirmed on QA prompts.

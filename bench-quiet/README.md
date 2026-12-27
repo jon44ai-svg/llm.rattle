@@ -61,6 +61,8 @@ stale hardcoded path). `--build` forces rebuild.
 | v19kvf16 | `engine-v19-kvf16` | v19topk + KV f16, numerics changed; claim is short-ctx dec neutrality + half KV bytes (114,688 B/tok) |
 | parload | `engine-v18-parload` | parallel load `--load-threads 4`, pinned `3,1,2,0`; paired `load_s` ratio is the claim [VM t4 load], pp/dec context only |
 | fullkvf32 | `engine-v19-full-kvflag` | promotion candidate `--kv f32 --load-threads 1`, bit-identical; guards + parload-t1 cost is the claim (s250) |
+| combinef32 | `engine-v19-full-combine-strict` | final candidate `--kv f32 --load-threads 1`, bit-identical; guards + parload2-t1 cost is the claim (s266) |
+| combinef16 | `engine-v19-full-combine-strict` | same dir `--kv f16 --load-threads 1`, numerics changed; short-ctx dec neutrality + half KV bytes is the claim (s266) |
 | fullkvf16 | `engine-v19-full-kvflag` | same dir `--kv f16 --load-threads 1`, numerics changed; short-ctx dec neutrality + half KV bytes is the claim (s250) |
 
 Excluded: `engine-v18-ppl` (scoring mode, not a perf candidate).
