@@ -249,3 +249,9 @@
 {"ts": "2026-12-27T16:17:07+02:00", "actor": "jewel", "event": "add", "id": "s188", "detail": "Jo feature request 2026-12-27: persistent benchmarks on VPS on a budget; approved per-second DigitalOcean single node"}
 {"ts": "2026-12-27T16:17:07+02:00", "actor": "jewel", "event": "add", "id": "s189", "detail": "Jo feature request 2026-12-27: persistent benchmarks on VPS on a budget; approved per-second DigitalOcean single node"}
 {"ts": "2026-12-27T16:17:07+02:00", "actor": "jewel", "event": "add", "id": "s190", "detail": "Jo feature request 2026-12-27: persistent benchmarks on VPS on a budget; approved per-second DigitalOcean single node"}
+{"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s165", "detail": "wave7"}
+{"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s166", "detail": "wave7"}
+{"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s188", "detail": "wave7"}
+{"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s189", "detail": "wave7"}
+{"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s190", "detail": "wave7"}
+{"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s191", "detail": "wave7"}
