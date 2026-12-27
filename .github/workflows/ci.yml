@@ -90,6 +90,11 @@ jobs:
       # harness run. Real 30-prompt run needs model+binary, local.
       - name: QA subset (bench-qa schema/scorer/baseline/stub)
         run: python3 tools/check_qa.py
+      # s278: forced-rung dispatch gate (s230 library). Binary forces
+      # every host-supported rung via RATTLE_DISPATCH + static/auto;
+      # unsupported rungs SKIP, so any x86-64 runner is safe.
+      - name: dispatch forced rungs (s230 library)
+        run: python3 tools/check_dispatch.py
       - name: kernel oracle self-tests (exact-integer references)
         run: |
           python3 kernels/q4k-block/oracle.py > /tmp/q4k-oracle.txt
