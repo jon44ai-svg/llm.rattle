@@ -24,9 +24,40 @@ shared source of truth all agents write.
 5. No weakened proof contracts, axioms, or holes to make builds pass.
 6. Quill syncs .kanban -> Jon's kanban Space every 10 minutes until 07:00 IST
    2026-12-27, and writes its own updates back here.
-7. Queue refill (Jon 2026-12-26 23:45 IST): whenever subtasks-to-do drop
-   to 10, refill to at least 100 todo. Only important meaningful work,
-   no busywork. Each refill task needs a measurable bench/test gate.
+7. Queue refill (Jon 2026-12-26 23:45 IST, expanded 2026-12-27 20:28
+   IST): whenever the board drops to 10 or fewer todo rows, refill it
+   so there are at least 100 tasks/subtasks todo. Check the count
+   before starting work and after finishing each row; the moment
+   todo <= 10, refill before picking up new work. If todo is above
+   10, do nothing — this rule only fires at <= 10.
+   - Board truth is `.kanban/items.jsonl` on main (last line per id
+     wins), events append-only in `.kanban/events.jsonl`. Pull main
+     first, count current statuses, append new rows with fresh ids
+     continuing from the highest existing n (s308+ as of 2026-12-27),
+     status todo, owner unassigned, and append a "refill" event.
+     Push to main; never rewrite or delete existing lines, never
+     edit other agents' claimed rows.
+   - Only important, meaningful work, no busywork. North star:
+     running Qwen models faster than ggml on comparable hardware.
+     Every new row must plausibly move prefill/decode speed,
+     correctness/proof coverage, or unblock one of those — if you
+     can't say how in the row note, don't add it. Each refill task
+     needs a measurable bench/test gate.
+   - Derive rows from the measured gaps, not generic checklists:
+     prefill matmat is the main gap (52.8% of ggml [VM t1]), decode
+     logits Q6 second (75.1% decode), then kernel bandwidth,
+     threading on unquota'd hardware, fusion, KV/attention,
+     proved-crate coverage. Split big items into subtasks each
+     completable and verifiable on their own (bench with
+     machine/thread label, bit-identical gate, or proved build
+     green).
+   - No duplicates: check existing todo/doing/done titles first;
+     don't re-add done work or rows already claimed by
+     quill/claude/commandcode. Respect existing fences and gated
+     rows (e.g. Qwen 3.5/3.8/4 downloads need Jon's authorisation —
+     don't add rows that assume them).
+   - Report each refill to Jon in one line: todo count before ->
+     after, id range added, and the 3-5 themes they cover.
 8. North star: run Qwen models FASTER than ggml on comparable hardware.
    Prioritize packed/repacked kernels, bandwidth, threading, fusion,
    and fair same-hardware ggml benchmarks (same CPU/threads/model/quant)
