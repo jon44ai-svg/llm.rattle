@@ -1,0 +1,877 @@
+[
+ {
+  "case": "trunc_0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.01,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_3",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.01,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_4",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.07,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_8",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.01,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_16",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.01,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_24",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.08,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_100",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.08,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_1000",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.02,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_5933927",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.15,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_5933950",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.19,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_6000000",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.21,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_198352736",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 1.17,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "trunc_396705471",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.1,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "magic_bad",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.15,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "magic_zero",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.74,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "version_0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.0,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "version_1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.02,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "version_2",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 14.47,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "version_4",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.3,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "version_999",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.7,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "version_4294967295",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.06,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor_count_0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.19,
+  "tail": "error: missing tensor token_embd.weight"
+ },
+ {
+  "case": "tensor_count_1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: missing tensor token_embd.weight"
+ },
+ {
+  "case": "tensor_count_309",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: missing tensor blk.27.ffn_up.weight"
+ },
+ {
+  "case": "tensor_count_311",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.75,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor_count_100000",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.47,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor_count_1152921504606846976",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.74,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "kv_count_0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.68,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "kv_count_1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.47,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "kv_count_31",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 15.48,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "kv_count_33",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.27,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "kv_count_100000",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.44,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "kv_count_1152921504606846976",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.87,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "arch_qwen2",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.1,
+  "tail": "error: general.architecture is Some(\"qwen2\"), expected \"qwen3\""
+ },
+ {
+  "case": "arch_llama",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.09,
+  "tail": "error: general.architecture is Some(\"llama\"), expected \"qwen3\""
+ },
+ {
+  "case": "arch_len_huge",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.39,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "name_mutated_inert",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 14.13,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "qwen3.block_count=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.15,
+  "tail": "error: metadata qwen3.block_count missing, wrong type, or zero"
+ },
+ {
+  "case": "qwen3.block_count=1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.11,
+  "tail": "error: unexpected tensor blk.1.attn_k.weight"
+ },
+ {
+  "case": "qwen3.block_count=27",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: unexpected tensor blk.27.attn_k.weight"
+ },
+ {
+  "case": "qwen3.block_count=29",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: missing tensor blk.28.attn_norm.weight"
+ },
+ {
+  "case": "qwen3.block_count=1000",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: missing tensor blk.28.attn_norm.weight"
+ },
+ {
+  "case": "qwen3.block_count=4294967295",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: missing tensor blk.28.attn_norm.weight"
+ },
+ {
+  "case": "qwen3.context_length=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.16,
+  "tail": "error: metadata qwen3.context_length missing, wrong type, or zero"
+ },
+ {
+  "case": "qwen3.context_length=1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 2.53,
+  "tail": "error: prompt+gen 2 exceeds context_length 1"
+ },
+ {
+  "case": "qwen3.context_length=16",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 16.16,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "qwen3.context_length=2147483648",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 17.52,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "qwen3.context_length=4294967295",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 16.35,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "qwen3.embedding_length=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.21,
+  "tail": "error: metadata qwen3.embedding_length missing, wrong type, or zero"
+ },
+ {
+  "case": "qwen3.embedding_length=512",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: token_embd.weight dims=(1024,151936) expected (512,vocab)"
+ },
+ {
+  "case": "qwen3.embedding_length=1025",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: token_embd.weight dims=(1024,151936) expected (1025,vocab)"
+ },
+ {
+  "case": "qwen3.embedding_length=4294967295",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: token_embd.weight dims=(1024,151936) expected (4294967295,vocab)"
+ },
+ {
+  "case": "qwen3.feed_forward_length=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.14,
+  "tail": "error: metadata qwen3.feed_forward_length missing, wrong type, or zero"
+ },
+ {
+  "case": "qwen3.feed_forward_length=1024",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.14,
+  "tail": "error: tensor blk.0.ffn_gate.weight has n_dims=2 dims=(1024,3072) expected n_dims=2 dims=(1024,1024)"
+ },
+ {
+  "case": "qwen3.feed_forward_length=4294967295",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: tensor blk.0.ffn_gate.weight has n_dims=2 dims=(1024,3072) expected n_dims=2 dims=(1024,4294967295)"
+ },
+ {
+  "case": "qwen3.attention.head_count=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: metadata qwen3.attention.head_count missing, wrong type, or zero"
+ },
+ {
+  "case": "qwen3.attention.head_count=15",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.14,
+  "tail": "error: head_count 15 not a multiple of head_count_kv 8"
+ },
+ {
+  "case": "qwen3.attention.head_count=17",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: head_count 17 not a multiple of head_count_kv 8"
+ },
+ {
+  "case": "qwen3.attention.head_count=4294967295",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.17,
+  "tail": "error: head_count 4294967295 not a multiple of head_count_kv 8"
+ },
+ {
+  "case": "qwen3.attention.head_count_kv=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.14,
+  "tail": "error: metadata qwen3.attention.head_count_kv missing, wrong type, or zero"
+ },
+ {
+  "case": "qwen3.attention.head_count_kv=9",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.15,
+  "tail": "error: head_count 16 not a multiple of head_count_kv 9"
+ },
+ {
+  "case": "qwen3.attention.head_count_kv=16",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: tensor blk.0.attn_k.weight has n_dims=2 dims=(1024,1024) expected n_dims=2 dims=(1024,2048)"
+ },
+ {
+  "case": "qwen3.attention.head_count_kv=4294967295",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.18,
+  "tail": "error: head_count 16 not a multiple of head_count_kv 4294967295"
+ },
+ {
+  "case": "qwen3.attention.key_length=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: metadata qwen3.attention.key_length missing, wrong type, or zero"
+ },
+ {
+  "case": "qwen3.attention.key_length=64",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.11,
+  "tail": "error: value_length 128 != key_length 64 (unsupported)"
+ },
+ {
+  "case": "qwen3.attention.key_length=129",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.16,
+  "tail": "error: key_length 129 is odd (RoPE pairs need even head_dim)"
+ },
+ {
+  "case": "qwen3.attention.value_length=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.11,
+  "tail": "error: value_length 0 != key_length 128 (unsupported)"
+ },
+ {
+  "case": "qwen3.attention.value_length=64",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.21,
+  "tail": "error: value_length 64 != key_length 128 (unsupported)"
+ },
+ {
+  "case": "qwen3.attention.value_length=129",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.2,
+  "tail": "error: value_length 129 != key_length 128 (unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.eos_token_id=0",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 15.01,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "tokenizer.ggml.eos_token_id=151936",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.19,
+  "tail": "error: eos_token_id 151936 >= vocab 151936"
+ },
+ {
+  "case": "tokenizer.ggml.eos_token_id=4294967295",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: eos_token_id 4294967295 >= vocab 151936"
+ },
+ {
+  "case": "tokenizer.ggml.padding_token_id=4294967295",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 14.96,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "general.file_type=0",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 12.75,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "general.file_type=99",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 13.74,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "general.quantization_version=0",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 12.93,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "general.quantization_version=99",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 14.12,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "qwen3.rope.freq_base=zero",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: qwen3.rope.freq_base missing or not in (0,1e30)"
+ },
+ {
+  "case": "qwen3.rope.freq_base=neg",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: qwen3.rope.freq_base missing or not in (0,1e30)"
+ },
+ {
+  "case": "qwen3.rope.freq_base=nan",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: qwen3.rope.freq_base missing or not in (0,1e30)"
+ },
+ {
+  "case": "qwen3.rope.freq_base=inf",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.11,
+  "tail": "error: qwen3.rope.freq_base missing or not in (0,1e30)"
+ },
+ {
+  "case": "qwen3.attention.layer_norm_rms_epsilon=zero",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: qwen3.attention.layer_norm_rms_epsilon missing or not in (0,1)"
+ },
+ {
+  "case": "qwen3.attention.layer_norm_rms_epsilon=neg",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: qwen3.attention.layer_norm_rms_epsilon missing or not in (0,1)"
+ },
+ {
+  "case": "qwen3.attention.layer_norm_rms_epsilon=nan",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: qwen3.attention.layer_norm_rms_epsilon missing or not in (0,1)"
+ },
+ {
+  "case": "qwen3.attention.layer_norm_rms_epsilon=inf",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: qwen3.attention.layer_norm_rms_epsilon missing or not in (0,1)"
+ },
+ {
+  "case": "tokenizer.ggml.tokens.count=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.63,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.tokens.count=1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.29,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.tokens.count=151935",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.91,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.tokens.count=1125899906842624",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 6.6,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.token_type.count=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.59,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.token_type.count=1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 5.04,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.token_type.count=151935",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.56,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.token_type.count=1125899906842624",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 5.53,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.merges.count=0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.94,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.merges.count=1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.95,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.merges.count=151935",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.7,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokenizer.ggml.merges.count=1125899906842624",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.96,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tokens_elemtype_99",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.88,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "chat_template_len_huge",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.14,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor0_name_mutated",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: missing tensor output_norm.weight"
+ },
+ {
+  "case": "tensor0_ndims_0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 5.31,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor0_ndims_5",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 5.14,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor0_dim_0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.57,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor0_dim_512",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.16,
+  "tail": "error: tensor output_norm.weight has n_dims=1 dims=(512,1) expected n_dims=1 dims=(1024,0)"
+ },
+ {
+  "case": "tensor0_dim_huge",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 3.74,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor0_type_99",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 5.42,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor0_type_14",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.14,
+  "tail": "error: tensor output_norm.weight has ggml type 14, engine dispatches only F32(0) here (F32 norms / Q4_K+Q6_K matvec; Q8_0/F16 unsupported)"
+ },
+ {
+  "case": "tensor0_offset_huge",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 5.45,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "tensor0_offset_1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.5,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "randflip_0_@32",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: general.architecture is None, expected \"qwen3\""
+ },
+ {
+  "case": "randflip_1_@336",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 15.43,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "randflip_2_@154",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 5.26,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "randflip_3_@277",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 4.06,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "randflip_4_@367",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: metadata qwen3.block_count missing, wrong type, or zero"
+ },
+ {
+  "case": "randflip_5_@563",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.12,
+  "tail": "error: metadata qwen3.attention.head_count_kv missing, wrong type, or zero"
+ },
+ {
+  "case": "randflip_6_@689",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.14,
+  "tail": "error: metadata qwen3.attention.key_length missing, wrong type, or zero"
+ },
+ {
+  "case": "randflip_7_@163",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 14.48,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "randflip_8_@304",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 12.18,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "randflip_9_@683",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.19,
+  "tail": "error: metadata qwen3.attention.key_length missing, wrong type, or zero"
+ },
+ {
+  "case": "randflip_10_@521",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.14,
+  "tail": "error: metadata qwen3.attention.head_count missing, wrong type, or zero"
+ },
+ {
+  "case": "randflip_11_@146",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 12.96,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "randflip_12_@90",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 2.18,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "randflip_13_@398",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.21,
+  "tail": "error: metadata qwen3.context_length missing, wrong type, or zero"
+ },
+ {
+  "case": "randflip_14_@715",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.19,
+  "tail": "error: value_length 128 != key_length 855638144 (unsupported)"
+ },
+ {
+  "case": "randflip_15_@786",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 17.56,
+  "tail": "done gen=1"
+ }
+]
