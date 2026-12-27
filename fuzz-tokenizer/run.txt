@@ -1,0 +1,20 @@
+vocab=151936 merges=151387 model sha ok
+curated: 78 texts, 0 failures
+fuzz: 3000 texts, 0 failures
+sweep: 4121 texts, 0 failures
+total ids=121128 bytes=207800 bytes/token=1.72 in 2.1s
+exported vocab/merges/578 texts to /tmp/fuzz-tok
+ALL PASS
+vocab=151936 merges=151387 model sha ok
+curated: 78 texts, 0 failures
+fuzz: 3000 texts, 0 failures
+sweep: 4121 texts, 0 failures
+total ids=121128 bytes=207800 bytes/token=1.72 in 3.5s
+exported vocab/merges/578 texts to /tmp/tmp.zgaWgUAkzf
+ALL PASS
+rattle-vs-python enc diff: 578 texts, 0 mismatches
+invalid UTF-8 fffe rejected (exit 1)
+invalid UTF-8 c0af rejected (exit 1)
+invalid UTF-8 eda080 rejected (exit 1)
+invalid UTF-8 f4908080 rejected (exit 1)
+ALL PASS
