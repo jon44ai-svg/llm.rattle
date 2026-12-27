@@ -29,11 +29,10 @@ not a matvec prediction.
 Two regimes: cache-resident weights (2048 rows, 2 MiB `u`,
 prefill-like reuse) and streaming weights (131072 rows, 128 MiB `u`,
 decode-like read-once). Variants interleaved round-robin, 15 rounds,
-`taskset -c 0`, median reported. **Another bench may have run in
-parallel on this VM**; medians of 15 interleaved rounds are the
-mitigation, and final numbers should be re-run sequentially before
-any merge decision. Ranges below span 4 runs of the binary
-(`run1.txt`, `run2.txt` kept).
+`taskset -c 0`, median reported. First runs may have shared the VM
+with a parallel bench; Jewel then re-ran sequentially twice
+(`run-seq1.txt`, `run-seq2.txt`) and the conclusions held with
+slightly better absolutes. Ranges below span all 6 runs.
 
 Run: `bash build.sh && taskset -c 0 ./dispatch_bench`
 
@@ -49,9 +48,9 @@ Cache-resident (2 MiB `u`, 200 passes/round):
 
 | path | Gelem/s | GB/s packed-equiv* |
 |---|---:|---:|
-| avx2-maddubs | 26.5–29.9 | 14.9–16.8 |
-| avx-vnni-256 | 40.8–44.1 | 23.0–24.8 |
-| avx512-vnni-512 | 46.1–48.6 | 25.9–27.3 |
+| avx2-maddubs | 26.5–30.0 | 14.9–16.9 |
+| avx-vnni-256 | 40.8–44.0 | 23.0–24.8 |
+| avx512-vnni-512 | 46.1–49.0 | 25.9–27.6 |
 
 Streaming (128 MiB `u`, 2 passes/round):
 
@@ -59,7 +58,7 @@ Streaming (128 MiB `u`, 2 passes/round):
 |---|---:|---:|
 | avx2-maddubs | 26.2–29.2 | 14.7–16.4 |
 | avx-vnni-256 | 33.8–39.5 | 19.0–22.2 |
-| avx512-vnni-512 | 15.9–18.5 | 8.9–10.4 |
+| avx512-vnni-512 | 15.9–18.7 | 8.9–10.5 |
 
 \* Packed Q4_K is 144 B / 256 elem = 0.5625 B/elem. The bench reads
 unpacked `u` (1 B/elem) plus cached `q`, so packed-equiv GB/s is
