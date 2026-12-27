@@ -506,3 +506,15 @@
 {"ts": "2026-12-27T20:52:00+02:00", "actor": "claude", "event": "add", "id": "s308", "detail": "Qwen3.5 hybrid-layer prerequisite for Qwen4 per Jon 2026-12-27 20:48 IST ('Add the row'); group Qwen4 support (priority)"}
 {"ts": "2026-12-27T20:52:00+02:00", "actor": "claude", "event": "note", "id": "s114", "detail": "Jon 2026-12-27 20:48 IST 'I give my ok to download': real Qwen4 GGUF download authorised; row stays todo/unassigned"}
 {"ts": "2026-12-27T20:53:00+02:00", "actor": "claude", "event": "note", "id": "s114", "detail": "Jon 2026-12-27 20:52 IST: download OK covers Qwen4 35B-A3B; no quant named"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s296", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s297", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s298", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s299", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s300", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s301", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s302", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s303", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s304", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s305", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s306", "detail": "lean4"}
+{"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s307", "detail": "lean4"}
