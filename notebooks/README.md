@@ -34,7 +34,14 @@ What it does, in order:
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
-   with verdicts and per-dir gate specs: `engine-v19-optstrict-kvguard`
+   with verdicts and per-dir gate specs: `engine-v19-kvauto`
+   (s314, shapepolicy + opt-in `--kv auto` T=4096, default f32
+   unchanged; `-auto` entry = `--kv auto` at cap256 resolving f32,
+   `-f16` = `--kv f16`; exact boundary cap4095/4096/4097 tiny
+   probe [VM t1], not promoted), `engine-v19-shapepolicy`
+   (s299, optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy,
+   exact both modes, 21 probe flips) plus `-f16`,
+   `engine-v19-optstrict-kvguard`
    (s276+s277, s255 + opt_* strict + kv16 inf/NaN guard) plus `-f16`,
    `engine-v19-full-combine-strict`
    final candidate s255 (s252 combine + GGUF strict, supersedes
@@ -56,8 +63,9 @@ What it does, in order:
    `gen_sha` must match the spec pin (`6f9867799d6f` bit-identical
    incl. kvflag default `--kv f32`, `4a9dee8c4031` kvf16 numerics
    incl. `--kv f16`). `engine-v17` remains the shipped
-   default until a quiet paired bench + Jon's call promotes a
-   candidate.
+   default until Jon's call promotes a candidate (quiet paired
+   benches complete [VM t1]: combine s272, optstrict s296,
+   kvauto dec 1.040 s332).
 10. **Findings summary** — 2026-12-27 wave results (v19 stack
     s184/s189/s192/s222/s234, top-k s154/s182/s193, i16 s181, KV
     s149/s150/s163/s188/s203, parload s202, roofline/dispatch, asm
@@ -90,11 +98,26 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-27 (s287) — optstrict-kvguard spec added:
+Last refresh: 2026-12-27 (s334) — prep gate
+`tools/check_notebook.py` wired into CI python job: outputs
+cleared, code cells compile, parameters cell execs, 34 specs
+dirs/pins validated; notebook still not run in Colab.
+(s323) — kvauto specs added:
+`engine-v19-kvauto` (s314) default + `-auto` (`--kv auto`,
+cap256 < T4096 resolves f32) both pin `6f9867799d6f`, `-f16`
+pins `4a9dee8c4031`; simplify_max 1, `--load-threads 2`,
+cpus 2; 34 specs total); example trio now kvauto; above-T
+identity remains s314's tiny-probe boundary gate, not this
+harness. (s311) — shapepolicy spec added:
+`engine-v19-shapepolicy` (s299) both `--kv` modes
+(`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
+`--load-threads 2`, cpus 2; 31 specs total then); example pair then
+shapepolicy; optstrict quiet bench complete (s296 dec paired
+1.033 f32 / 0.954 f16 [VM t1]). (s287) — optstrict-kvguard spec added:
 `engine-v19-optstrict-kvguard` (s276+s277) both `--kv` modes
 (`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
-`--load-threads 2`, cpus 2; 29 specs total); kv16 guard cost
-unpriced, quiet bench owed. (s260) — combine-strict final spec added:
+`--load-threads 2`, cpus 2; 29 specs total then); kv16 guard cost
+then unpriced, quiet bench then owed (done s296). (s260) — combine-strict final spec added:
 `engine-v19-full-combine-strict` (s255) both `--kv` modes
 (`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
 `--load-threads 2`, cpus 2); example pair now combine-strict;
@@ -118,3 +141,14 @@ cells `py_compile`-checked, candidate skip + spec paths executed
 locally with stub engines. Not yet run end-to-end in Colab.
 (Previous refreshes: s219 v19 stack candidates, s187 candidate
 section + findings.)
+
+## Final audit (s347, 2026-12-27)
+
+`python3 tools/check_notebook.py` PASS: 25 cells, 0 outputs,
+34 candidate specs, dirs+pins OK, shipped pointer still
+`engine-v17`, candidates off by default; `check_links` 0
+broken. CI python job runs the notebook check (s334) and the
+unproved job builds `engine-v19-kvauto` build-only (s333).
+**Still not run end-to-end in Colab** — no [Colab tN] numbers
+exist; that run (kvauto trio first, gen_sha pins, same-session
+ggml only for ratios) is the remaining notebook gate.

@@ -219,3 +219,47 @@ not an automatic pass. Evidence:
 Remaining before/with promotion: `kv16_load` inf/NaN,
 `--kv auto` threshold, notebook rule-11 flip. Candidate
 still **not shipped**; promotion is Jon's call.
+
+## Final2 update (s355, after lean7)
+
+Successor candidates stacked on combine-strict, all
+identity-exact, none shipped, promotion still Jon's call
+(packet `docs/PROMOTION-DECISION.md`, runbook
+`docs/PROMOTION-EXECUTION.md` s335):
+
+- `engine-v19-optstrict-kvguard/` (s276/s277): wrong-typed
+  optional GGUF keys and unimplemented semantic keys
+  reject; `kv16_load` inf/NaN preserved. Quiet complete
+  (s296) [VM t1]: f32 paired dec **1.033**, f16 dec
+  **0.954** — short-ctx f16 cost real, f16 stays opt-in.
+- `engine-v19-shapepolicy/` (s299): quantized `ne0 % 256`
+  policy; QA 28/30 identical to v17 (s315).
+- `engine-v19-kvauto/` (s314): opt-in `--kv auto` T=4096,
+  default f32 unchanged. Quiet complete (s332, attempt 8)
+  [VM t1]: paired pp **1.014** / dec **1.040**
+  [1.008, 1.076]; kvautof16 dec 0.960; gen_sha PASS both
+  modes; QA 28/30 identical (s326), ppl byte-identical
+  (s327), sampler temp decode 1.748–1.807× seeded-identical
+  (s321). Promoting this form settles `--kv auto` T=4096
+  opt-in — Jon's policy call, not taken here.
+
+CI now builds the kvauto candidate (s333), validates the
+Colab notebook prep (s334, still never run in Colab),
+gates proved-crate CI drift (s343) and promotion prep
+(s335/s354). Long-ctx KV-f16 speed still owed: fourth
+memory-blocked honest no-run (s336) — schedule idle/Colab.
+Foreign VNNI decode (~1.45× matvec quiet, s329) is a
+separate trust decision, not bundled with promotion.
+
+## Final3 update (s366, lean9)
+
+Run summary: `docs/RUN-SUMMARY-2026-12-27.md` (s367).
+Sampler final2 rerun (s365) [VM t1]: seeded-identical PASS,
+controls k0/k300/greedy ~1.003–1.005, but paired temp
+decode compressed to **1.285–1.501×** under severe
+contention (absolutes ~8.3–8.8 tok/s vs ~24 quiet) —
+magnitude hypothesis (1.70–1.85×) failed this rerun;
+s321/s352 magnitudes stand. Candidate, quiet numbers and
+promotion ask unchanged from final2: B+ kvauto if Jon
+accepts opt-in `--kv auto` T=4096, else B optstrict.
+Nothing promoted.

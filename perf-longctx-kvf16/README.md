@@ -108,3 +108,45 @@ Same ctx4096 gate as s273: MemAvailable sampled 0.42–1.14 GB
 falling, CPU quiet (loadavg1 ≤1.3). No run started, no
 numbers; raw samples `bench_pp4096_s290.txt`. Quiet AB/BA
 ctx4096 (≥2 rounds) still owed when memory frees.
+
+## s328 rerun attempt — hypotheses (before run)
+
+Same ctx4096 AB/BA gate as s273/s290 [VM t1], kvauto
+binary both modes. H: MemAvailable likely still below
+the 1.67 GB memguard need (513 MB at 19:06Z, sibling
+lean waves running), so honest no-run with sampled
+evidence; if memory frees above need, >=2 paired
+rounds run and paired pp/dec ratios + RSS delta
+(~-459 MB) are the claim. No numbers invented either way.
+
+Result s328 [VM t1]: memory-blocked honest no-run.
+MemAvailable sampled 0.39–1.40 GiB 19:11–19:17Z
+(13 samples/30s, peak first sample then falling),
+always below the 1.59 GiB memguard need; CPU quiet
+(loadavg1 <=1.78). No run started, no numbers; raw
+samples `bench_pp4096_s328.txt`. Hypothesis held.
+Quiet AB/BA ctx4096 (>=2 rounds) still owed when
+memory frees; s231 verdict unchanged.
+
+## s336 rerun attempt — hypotheses (before run)
+
+Same ctx4096 AB/BA gate as s273/s290/s328 [VM t1], kvauto
+binary both modes, >=2 paired rounds if admitted.
+H1: MemAvailable stays below the 1.59 GiB memguard need
+(372 MB at 19:33Z, sibling lean waves running), so honest
+no-run with sampled evidence, no numbers.
+H2: if memory frees above need, paired f16/f32 pp/dec and
+RSS delta (~-459 MB at ctx4096) are the claim; direction
+unpredicted (s231 single round flattered f16).
+
+Result s336 [VM t1]: memory-blocked honest no-run.
+MemAvailable sampled 0.27-0.48 GiB 19:33-19:34Z
+(6 samples/10s), always far below the 1.59 GiB memguard
+need; CPU quiet (loadavg1 <=1.21). No run started, no
+numbers; raw samples `bench_pp4096_s336.txt`.
+Hypotheses checked: H1 held, H2 inconclusive (not
+admitted). Quiet AB/BA ctx4096 (>=2 rounds) still owed
+when memory frees; s231 verdict unchanged. Fourth
+consecutive memory-blocked attempt (s273/s290/s328/s336):
+schedule the rerun on an idle VM / Colab, not during
+parallel lean waves.

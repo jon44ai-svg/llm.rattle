@@ -29,3 +29,11 @@ round-trip + kernel feed), then tarballs sources + `MANIFEST.sha256`.
   `test_repack.py`) before any engine-shaped prototype.
 - Rattle aarch64 codegen is still upstream-blocked (DESIGN.md);
   this pack de-risks the kernel/repack contract only.
+
+## Final pack check (s342, 2026-12-27) [VM]
+
+`pack.sh` now extracts its own tarball and `sha256sum -c`s the
+manifest before reporting success. Verified run: both x86 oracle
+suites PASS (aarch64 dotprod syntax-check OK; repack 4 rows
+S/M/T exact), 8/8 manifest entries OK, tarball 14,610 B.
+Still no phone numbers; next step is Jo's realme run above.

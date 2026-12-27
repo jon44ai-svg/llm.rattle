@@ -520,3 +520,206 @@
 {"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s305", "detail": "lean4"}
 {"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s306", "detail": "lean4"}
 {"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s307", "detail": "lean4"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s308", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s309", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s310", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s311", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s312", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s313", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s314", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s315", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s316", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s317", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s318", "detail": "lean5"}
+{"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s319", "detail": "lean5"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "add", "id": "s320", "detail": "re-filed Qwen3.5 hybrid-layer row from s308 (id reused by jewel lean5 claim 20:55 IST); jewel's s308 untouched"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "add", "id": "s321", "detail": "per Jon 2026-12-27 20:58 IST 'Support 4 major quants'"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "add", "id": "s322", "detail": "per Jon 2026-12-27 20:58 IST 'Support 4 major quants'"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "note", "id": "s114", "detail": "four quants (Q4_K_M, Q5_K_M, Q6_K, Q8_0) per Jon 2026-12-27 20:58 IST"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "note", "id": "s115", "detail": "four quants (Q4_K_M, Q5_K_M, Q6_K, Q8_0) per Jon 2026-12-27 20:58 IST"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "note", "id": "s113", "detail": "four quants (Q4_K_M, Q5_K_M, Q6_K, Q8_0) per Jon 2026-12-27 20:58 IST"}
+{"ts": "2026-12-27T19:10:00Z", "actor": "claude", "event": "claim", "id": "s332", "detail": "runpod-bench workflow, branch claude/runpod-bench-workflow"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s308", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s309", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s310", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s311", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s312", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s313", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s314", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s315", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s316", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s317", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s318", "detail": "lean5"}
+{"ts": "2026-12-27T21:04:20+02:00", "actor": "jewel", "event": "done", "id": "s319", "detail": "lean5"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s320", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s321", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s322", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s323", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s324", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s325", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s326", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s327", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s328", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s329", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s330", "detail": "lean6"}
+{"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s331", "detail": "lean6"}
+{"ts": "2026-12-27T19:25:00Z", "actor": "claude", "event": "done", "id": "s332", "detail": "PR #187 merged; CI 52158508231 green incl. runpod-bench mock tests 12/12"}
+{"ts": "2026-12-27T19:35:00Z", "actor": "claude", "event": "progress", "id": "s332", "detail": "runpod-bench default threads -> 1 (Jon 2026-12-27 21:24 IST); new hypotheses bench-runpod/hypotheses/cpu3c-8-t1.md"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s320", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s321", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s322", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s323", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s324", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s325", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s326", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s327", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s328", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s329", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s330", "detail": "lean6"}
+{"ts": "2026-12-27T21:32:02+02:00", "actor": "jewel", "event": "done", "id": "s331", "detail": "lean6"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s332", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s333", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s334", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s335", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s336", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s337", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s338", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s339", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s340", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s341", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s342", "detail": "lean7"}
+{"ts": "2026-12-27T21:33:18+02:00", "actor": "jewel", "event": "claim", "id": "s343", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s332", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s333", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s334", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s335", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s336", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s337", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s338", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s339", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s340", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s341", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s342", "detail": "lean7"}
+{"ts": "2026-12-27T21:51:52+02:00", "actor": "jewel", "event": "done", "id": "s343", "detail": "lean7"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s344", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s345", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s346", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s347", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s348", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s349", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s350", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s351", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s352", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s353", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s354", "detail": "lean8"}
+{"ts": "2026-12-27T21:53:47+02:00", "actor": "jewel", "event": "claim", "id": "s355", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s344", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s345", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s346", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s347", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s348", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s349", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s350", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s351", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s352", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s353", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s354", "detail": "lean8"}
+{"ts": "2026-12-27T22:04:10+02:00", "actor": "jewel", "event": "done", "id": "s355", "detail": "lean8"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s356", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s357", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s358", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s359", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s360", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s361", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s362", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s363", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s364", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s365", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s366", "detail": "lean9"}
+{"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s367", "detail": "lean9"}
+{"ts":"2026-12-27T22:19:00+02:00","actor":"commandcode","event":"done","id":"s136","detail":"docs/THREADPOOL-DESIGN.md + tools/check_threadpool_audit.py; branch CI run 52165733897 python green (temp ci.yml step reverted; proposed permanent step: python3 tools/check_threadpool_audit.py). Design only; port benchmark hypotheses pre-registered in doc."}
+{"ts":"2026-12-27T22:19:00+02:00","actor":"commandcode","event":"done","id":"s140","detail":"docs/FALSE-SHARING-AUDIT.md FS-1..FS-10 + tools/check_threadpool_audit.py; branch CI run 52165733897 python green (temp ci.yml step reverted; proposed permanent step: python3 tools/check_threadpool_audit.py). Static audit, no measurements."}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s356", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s357", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s358", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s359", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s360", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s361", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s362", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s363", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s364", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s365", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s366", "detail": "lean9"}
+{"ts": "2026-12-27T22:27:43+02:00", "actor": "jewel", "event": "done", "id": "s367", "detail": "lean9"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s368", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s369", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s370", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s371", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s372", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s373", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s374", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s375", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s376", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s377", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s378", "detail": "lean10"}
+{"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s379", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s368", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s369", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s370", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s371", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s372", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s373", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s374", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s375", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s376", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s377", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s378", "detail": "lean10"}
+{"ts": "2026-12-27T22:36:23+02:00", "actor": "jewel", "event": "done", "id": "s379", "detail": "lean10"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s380", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s381", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s382", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s383", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s384", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s385", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s386", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s387", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s388", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s389", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s390", "detail": "lean11"}
+{"ts": "2026-12-27T22:39:24+02:00", "actor": "jewel", "event": "claim", "id": "s391", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s380", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s381", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s382", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s383", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s384", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s385", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s386", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s387", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s388", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s389", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s390", "detail": "lean11"}
+{"ts": "2026-12-27T22:47:41+02:00", "actor": "jewel", "event": "done", "id": "s391", "detail": "lean11"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s392", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s393", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s394", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s395", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s396", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s397", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s398", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s399", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s400", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s401", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s402", "detail": "lean12"}
+{"ts": "2026-12-27T22:49:55+02:00", "actor": "jewel", "event": "claim", "id": "s403", "detail": "lean12"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s392", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s393", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s394", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s395", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s396", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s397", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s398", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s399", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s400", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s401", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s402", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s403", "detail": "lean12 landed PRs #226-#229 CI green"}

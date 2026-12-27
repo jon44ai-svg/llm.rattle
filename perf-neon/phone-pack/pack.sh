@@ -25,5 +25,8 @@ cp "$NEON/neon_kernel.h" "$NEON/test_neon.c" "$NEON/DESIGN.md" \
    "$HERE/run-on-phone.sh" "$TMP/pack/"
 (cd "$TMP/pack" && sha256sum ./* > MANIFEST.sha256)
 tar -czf "$OUT" -C "$TMP" pack
-echo "packed: $OUT"
+# s342 final: prove the tarball itself verifies before it ships.
+mkdir "$TMP/unpack" && tar -xzf "$OUT" -C "$TMP/unpack"
+(cd "$TMP/unpack/pack" && sha256sum -c MANIFEST.sha256)
+echo "packed+verified: $OUT"
 tar -tzf "$OUT"

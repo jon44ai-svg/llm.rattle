@@ -1,0 +1,264 @@
+# [Runpod] Paired rattle vs ggml bench on a Runpod CPU pod.
+#
+# SPENDS JON'S RUNPOD MONEY on every run, so it is manual only:
+# workflow_dispatch, no schedule, no push/PR trigger. Operating notes,
+# cost and the secret it needs: bench-runpod/WORKFLOW.md.
+#
+# Secret: RUNPOD_API_KEY (repository secret). It is passed only to the
+# steps that call the Runpod API, never to the pod, never logged.
+#
+# Spend bounds, outermost first:
+#   1. the pod's own main process is `sleep <cap + 10 min>` with
+#      restarts NEVER + terminateOnExit: it ends itself even if GitHub
+#      never runs a cleanup step (plus stopAt as a second backstop)
+#   2. a separate `cleanup` job (needs: bench, if: always()) deletes the
+#      pod by its unique name, so a timed-out or cancelled bench job is
+#      still cleaned up
+#   3. the bench job deletes the pod in an always() step and confirms
+#      the 404
+#   4. the poll step stops the pod-side bench at the max_minutes cap
+#   5. create refuses (and deletes) a pod whose hourly cost exceeds
+#      max_hourly_usd
+name: runpod-bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      cpu_flavor:
+        description: "Runpod CPU flavor (cpu3c = 3 GHz compute-optimized, $0.03/vCPU/hr on 2026-12-27)"
+        type: choice
+        options: [cpu3c, cpu5c, cpu3g, cpu5g]
+        default: cpu3c
+      vcpu:
+        description: "vCPUs (power of two). 8 vCPU = 4 physical cores + SMT on cpu3c"
+        type: choice
+        options: ["4", "8", "16"]
+        default: "8"
+      threads:
+        description: "Thread counts, comma separated. Default t1: engine-v17 is single-threaded, so t2/t4 run ggml only (host noise + ggml scaling, no rattle claim)"
+        type: string
+        default: "1"
+      rounds:
+        description: "Interleaved rounds per section (probe used 15)"
+        type: string
+        default: "15"
+      preflight_rounds:
+        description: "ggml A/A rounds at the highest t before the bench; 0 = skip"
+        type: string
+        default: "5"
+      aa_gate_pct:
+        description: "Max A/A paired-ratio IQR % for a quotable run"
+        type: string
+        default: "3"
+      noisy_host:
+        description: "fail = stop early and fail the run on a noisy host; flag = finish and mark NOT QUOTABLE"
+        type: choice
+        options: [fail, flag]
+        default: fail
+      hypotheses:
+        description: "Hypotheses file committed BEFORE this run (CLAUDE.md rule 12); its config line must match these inputs"
+        type: string
+        default: bench-runpod/hypotheses/cpu3c-8-t1.md
+      max_minutes:
+        description: "Hard cap on pod lifetime for the bench, 15-90 minutes"
+        type: string
+        default: "40"
+      max_hourly_usd:
+        description: "Refuse a pod whose hourly cost is above this"
+        type: string
+        default: "0.60"
+      data_center:
+        description: "Optional Runpod data center id (probes used EU-RO-1); empty = scheduler picks"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# One paid run at a time; a second dispatch waits instead of renting a
+# second pod.
+concurrency:
+  group: runpod-bench
+  cancel-in-progress: false
+
+env:
+  POD_NAME: rattle-bench-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  bench:
+    name: bench on a Runpod pod
+    runs-on: ubuntu-24.04
+    # > max_minutes (<= 90) + pod start + fetch + delete.
+    timeout-minutes: 110
+    outputs:
+      pod_id: ${{ steps.create.outputs.pod_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Everything here runs before any money is spent.
+      - name: Validate inputs, secret and hypotheses (no spend)
+        env:
+          IN_THREADS: ${{ inputs.threads }}
+          IN_ROUNDS: ${{ inputs.rounds }}
+          IN_PRE: ${{ inputs.preflight_rounds }}
+          IN_GATE: ${{ inputs.aa_gate_pct }}
+          IN_MAX_MIN: ${{ inputs.max_minutes }}
+          IN_MAX_HR: ${{ inputs.max_hourly_usd }}
+          IN_DC: ${{ inputs.data_center }}
+          IN_VCPU: ${{ inputs.vcpu }}
+          IN_CPU: ${{ inputs.cpu_flavor }}
+          IN_HYP: ${{ inputs.hypotheses }}
+          HAS_KEY: ${{ secrets.RUNPOD_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          [ "$HAS_KEY" = "true" ] || { echo "::error::secret RUNPOD_API_KEY is not set (Settings > Secrets and variables > Actions)"; exit 1; }
+          [[ "$IN_THREADS" =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "::error::threads must look like 1,2,4"; exit 1; }
+          for t in ${IN_THREADS//,/ }; do
+            [ "$t" -ge 1 ] && [ "$t" -le "$IN_VCPU" ] || { echo "::error::thread count $t outside 1..$IN_VCPU"; exit 1; }
+          done
+          [[ "$IN_ROUNDS" =~ ^[0-9]+$ ]] && [ "$IN_ROUNDS" -ge 5 ] && [ "$IN_ROUNDS" -le 40 ] || { echo "::error::rounds must be 5..40"; exit 1; }
+          [[ "$IN_PRE" =~ ^[0-9]+$ ]] && [ "$IN_PRE" -le 15 ] && { [ "$IN_PRE" -eq 0 ] || [ "$IN_PRE" -ge 4 ]; } || { echo "::error::preflight_rounds must be 0 or 4..15"; exit 1; }
+          [[ "$IN_GATE" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::aa_gate_pct must be a number"; exit 1; }
+          [[ "$IN_MAX_MIN" =~ ^[0-9]+$ ]] && [ "$IN_MAX_MIN" -ge 15 ] && [ "$IN_MAX_MIN" -le 90 ] || { echo "::error::max_minutes must be 15..90"; exit 1; }
+          [[ "$IN_MAX_HR" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::max_hourly_usd must be a number"; exit 1; }
+          [[ -z "$IN_DC" || "$IN_DC" =~ ^[A-Z0-9-]+$ ]] || { echo "::error::data_center must look like EU-RO-1"; exit 1; }
+          [[ "$IN_HYP" =~ ^bench-runpod/hypotheses/[A-Za-z0-9._-]+\.md$ ]] || { echo "::error::hypotheses must be a file under bench-runpod/hypotheses/"; exit 1; }
+          python3 -I bench-runpod/report.py check --hypotheses "$IN_HYP" \
+            --cpu "$IN_CPU" --vcpu "$IN_VCPU" --threads "$IN_THREADS"
+          {
+            echo "## runpod-bench: $IN_CPU x$IN_VCPU vCPU, threads $IN_THREADS, $IN_ROUNDS rounds"
+            echo "- hypotheses: \`$IN_HYP\` (committed in ${GITHUB_SHA})"
+            echo "- cap: $IN_MAX_MIN min, refuse above \$$IN_MAX_HR/hr, pod \`$POD_NAME\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create pod (starts billing)
+        id: create
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          IN_CPU: ${{ inputs.cpu_flavor }}
+          IN_VCPU: ${{ inputs.vcpu }}
+          IN_MAX_MIN: ${{ inputs.max_minutes }}
+          IN_MAX_HR: ${{ inputs.max_hourly_usd }}
+          IN_DC: ${{ inputs.data_center }}
+        run: |
+          set -euo pipefail
+          echo "CREATED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          python3 -I bench-runpod/runpod_ctl.py create --name "$POD_NAME" \
+            --cpu "$IN_CPU" --vcpu "$IN_VCPU" --disk 20 --data-center "$IN_DC" \
+            --self-destruct-s $(( IN_MAX_MIN * 60 + 600 )) --max-hourly "$IN_MAX_HR" \
+            --id-file "$RUNNER_TEMP/pod_id" --meta-file "$RUNNER_TEMP/pod.json"
+
+      - name: Wait for the pod
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 -I bench-runpod/runpod_ctl.py wait --id-file "$RUNNER_TEMP/pod_id" --timeout-s 600
+
+      - name: Start the bench on the pod
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          IN_CPU: ${{ inputs.cpu_flavor }}
+          IN_VCPU: ${{ inputs.vcpu }}
+          IN_THREADS: ${{ inputs.threads }}
+          IN_ROUNDS: ${{ inputs.rounds }}
+          IN_PRE: ${{ inputs.preflight_rounds }}
+          IN_GATE: ${{ inputs.aa_gate_pct }}
+          IN_NOISY: ${{ inputs.noisy_host }}
+        run: |
+          python3 -I bench-runpod/runpod_ctl.py start --id-file "$RUNNER_TEMP/pod_id" \
+            --repo "https://github.com/${GITHUB_REPOSITORY}.git" --sha "$GITHUB_SHA" -- \
+            --label "runpod-${IN_CPU}-${IN_VCPU}" --threads "$IN_THREADS" \
+            --rounds "$IN_ROUNDS" --preflight-rounds "$IN_PRE" \
+            --aa-gate "$IN_GATE" --noisy "$IN_NOISY"
+
+      - name: Follow the bench (stops at the max_minutes cap)
+        id: poll
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          IN_MAX_MIN: ${{ inputs.max_minutes }}
+        run: |
+          # Leave 4 min of the cap for the results download and delete.
+          LEFT=$(( IN_MAX_MIN * 60 - ( $(date +%s) - CREATED_AT ) - 240 ))
+          [ "$LEFT" -gt 60 ] || LEFT=60
+          python3 -I bench-runpod/runpod_ctl.py poll --id-file "$RUNNER_TEMP/pod_id" \
+            --deadline-s "$LEFT" --interval-s 20
+
+      - name: Download results from the pod
+        if: always() && steps.create.outputs.pod_id != ''
+        continue-on-error: true
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          python3 -I bench-runpod/runpod_ctl.py fetch --id-file "$RUNNER_TEMP/pod_id" \
+            --dest "$RUNNER_TEMP/out.tgz"
+          tar xzf "$RUNNER_TEMP/out.tgz" -C "$RUNNER_TEMP/results"
+
+      - name: Delete the pod (always) and confirm it is gone
+        if: always()
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          python3 -I bench-runpod/runpod_ctl.py delete --id-file "$RUNNER_TEMP/pod_id" --name "$POD_NAME"
+          END=$(date +%s)
+          if [ -n "${CREATED_AT:-}" ]; then
+            COST=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["cost_per_hr"])' "$RUNNER_TEMP/pod.json" 2>/dev/null || echo 0)
+            python3 -I -c 'import sys; s=int(sys.argv[2])-int(sys.argv[1]); c=float(sys.argv[3]); print(f"- pod lifetime ~{s/60:.1f} min at ${c}/hr = ~${c*s/3600:.3f}")' \
+              "$CREATED_AT" "$END" "$COST" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Report (hypotheses checked)
+        if: always()
+        env:
+          IN_HYP: ${{ inputs.hypotheses }}
+          IN_CPU: ${{ inputs.cpu_flavor }}
+          IN_VCPU: ${{ inputs.vcpu }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results/out"
+          cp "$RUNNER_TEMP/pod.json" "$RUNNER_TEMP/results/out/pod.json" 2>/dev/null || true
+          python3 -I bench-runpod/report.py report --hypotheses "$IN_HYP" \
+            --results "$RUNNER_TEMP/results/out/results.json" \
+            --pod-meta "$RUNNER_TEMP/pod.json" --label "runpod-${IN_CPU}-${IN_VCPU}" \
+            --run-url "$RUN_URL" --out "$RUNNER_TEMP/results/out/report.md" > /dev/null
+          cat "$RUNNER_TEMP/results/out/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runpod-bench-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/results/out
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Judge the run
+        env:
+          BENCH_EXIT: ${{ steps.poll.outputs.bench_exit }}
+        run: |
+          case "${BENCH_EXIT:-missing}" in
+            0) echo "bench passed its gates" ;;
+            3) echo "::error::host noisy: A/A IQR above the gate (numbers not quotable)"; exit 1 ;;
+            4) echo "::error::correctness gate failed (QA, gen_sha, simplify notes or a run rc != 0)"; exit 1 ;;
+            124) echo "::error::hit the max_minutes cap before the bench finished"; exit 1 ;;
+            *) echo "::error::bench failed or never finished (exit ${BENCH_EXIT:-missing})"; exit 1 ;;
+          esac
+
+  # Runs even when the bench job timed out or was cancelled. Deletes only
+  # a pod with this run's exact unique name.
+  cleanup:
+    name: cleanup (always deletes this run's pod)
+    needs: bench
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: bench-runpod
+      - name: Delete any pod named for this run
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 -I bench-runpod/runpod_ctl.py delete --name "$POD_NAME"

@@ -99,3 +99,65 @@ not a bench): **28/30 = 93.3%**, all 30 gen_sha + answers
 identical to committed v17 baseline (707 generated tokens),
 same 2 fails (cap-australia, js-vs-ts).
 `results-optstrict.txt`. Bit-identical on QA prompts.
+
+## Candidate shapepolicy s315 — hypotheses (before run)
+
+`engine-v19-shapepolicy` default `--kv f32`, greedy gen48
+[VM t1]. H: **28/30**, all 30 gen_sha + answers identical
+to v17 baseline (707 tokens), same 2 fails
+(cap-australia, js-vs-ts) — s299 is load-time-only, real
+model ne0 1024/3072 passes policy, pp128 pin already
+exact. Timings not a bench.
+
+Result s315 [VM t1]: **28/30 = 93.3%** (geography 5/6,
+science 10/10, math 7/7, history-lit 5/5, code 1/2),
+all 30 gen_sha + answers identical to v17 baseline
+(707 tokens), same 2 fails. `results-shapepolicy.txt`.
+Hypothesis held; bit-identical on QA prompts.
+
+## Candidate kvauto s326 — hypotheses (before run)
+
+`engine-v19-kvauto` default `--kv f32` (QA cap <<4096, so
+auto would also resolve f32), greedy gen48 [VM t1]. H:
+**28/30**, all 30 gen_sha + answers identical to v17
+baseline (707 tokens), same 2 fails (cap-australia,
+js-vs-ts) — s314 is resolution-only, default unchanged,
+pp128 pin already exact. Timings not a bench.
+
+Result s326 [VM t1]: **28/30 = 93.3%** (geography 5/6,
+science 10/10, math 7/7, history-lit 5/5, code 1/2),
+all 30 gen_sha + answers identical to v17 baseline
+(707 tokens), same 2 fails, loadavg_start ~1.59.
+`results-kvauto.txt`. Hypothesis held; bit-identical
+on QA prompts.
+
+## Final candidate kvauto s350 — hypotheses (before run)
+
+Fresh build of `engine-v19-kvauto` (post-quiet s332, no source
+change since s326), default `--kv f32`, greedy gen48 [VM t1].
+H: **28/30**, all 30 gen_sha + answers identical to v17
+baseline (707 tokens), same 2 fails — deterministic rerun of
+s326 on final tree. Timings not a bench.
+
+Result s350 [VM t1]: **28/30 = 93.3%** (geography 5/6,
+science 10/10, math 7/7, history-lit 5/5, code 1/2),
+all 30 gen_sha + answers identical to v17 baseline
+(707 tokens), same 2 fails, loadavg_start ~1.34.
+`results-final.txt`. Hypothesis held; final candidate
+bit-identical on QA prompts.
+
+## Final2 kvauto --kv auto s365 — hypotheses (before run)
+
+`engine-v19-kvauto` with explicit `--kv auto --load-threads 1`
+(new `run_qa.py --extra`), greedy gen48 [VM t1]. s326/s350 ran
+default `--kv f32`; this exercises the auto resolution path on
+QA prompts (cap <<4096, so auto must resolve f32). H: **28/30**,
+all 30 gen_sha + answers identical to v17 baseline (707
+tokens), same 2 fails (cap-australia, js-vs-ts). Timings not
+a bench.
+
+Result s365 [VM t1]: **28/30 = 93.3%**, all 30 gen_sha
+identical to v17 baseline (707 tokens), same 2 fails,
+loadavg_start ~2.43 (timings not a bench).
+`results-final2.txt`. Hypothesis held; `--kv auto`
+resolution path bit-identical on QA prompts.

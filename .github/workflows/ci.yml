@@ -70,6 +70,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          # s386: pip download cache keyed by the pinned
+          # requirements file; zero gate change (same pins).
+          cache: pip
+          cache-dependency-path: .github/requirements-python.txt
       - name: qa-bench scorer tests + bench self-test
         run: |
           python3 -m unittest discover -s qa-bench -p 'test_*.py' -v
@@ -98,9 +102,39 @@ jobs:
       # s294: relative markdown links resolve (docs rot gate).
       - name: docs link audit
         run: python3 tools/check_links.py
+      # s334: Colab notebook prep gate (outputs cleared, params
+      # exec, candidate specs/dirs/pins). Validates only; the
+      # notebook itself is still never run in Colab by CI.
+      - name: Colab notebook prep validation
+        run: python3 tools/check_notebook.py
+      # s332: Runpod bench workflow scripts vs a local mock of the
+      # Runpod API (no network, no spend; runpod-bench.yml is manual).
+      - name: runpod-bench controller/report tests (mock API)
+        run: python3 -I bench-runpod/test_runpod_bench.py
       # s306: proof-repack (s173) fast subset + engine source needles.
       - name: proof-repack harness (tested, not proved)
         run: python3 proof-repack/harness.py
+      # s318: proof-softmax (s176) fast subset + engine needles.
+      - name: proof-softmax harness (tested, not proved)
+        run: python3 proof-softmax/harness.py
+      # s330: proof-rmsnorm (s175 findings) fast subset + needles.
+      - name: proof-rmsnorm harness (tested, not proved)
+        run: python3 proof-rmsnorm/harness.py
+      # s343: proved-crate CI drift gate (static, stdlib).
+      - name: proved-crate CI audit
+        run: python3 tools/check_proved_ci.py
+      # s354: promotion-prep gate (s335) was unwired; stdlib,
+      # asserts shipped pointer still v17 + candidate pins.
+      - name: promotion prep gate
+        run: python3 tools/check_promotion_prep.py
+      # s317: foreign VNNI decode prototype exactness; SKIP-clean
+      # on runners without AVX512-VNNI, bench stays local [VM t1].
+      - name: foreign vnni decode exactness (unproved prototype)
+        run: |
+          gcc -O3 -march=x86-64-v2 -ffp-contract=off -Wall -Wextra \
+            -o /tmp/vnni_bench perf-vnni-decode/bench.c \
+            perf-vnni-decode/vnni_decode.c -lm
+          /tmp/vnni_bench 1 --exact-only
       # s300: golden --compare plumbing (s275); synthetic, no model.
       # External llama/HF ids still pending; corrupt golden must fail.
       - name: tokenizer golden compare plumbing
@@ -116,13 +150,38 @@ jobs:
       # (gguf-py dequantizer oracle) pinned.
       - name: commandcode kernel/sampler/attention reference tests
         run: |
-          python3 -m pip install --disable-pip-version-check "numpy==1.26.4" "gguf==0.19.0"
+          python3 -m pip install --disable-pip-version-check -r .github/requirements-python.txt
           python3 -I kernels/q6k/test_q6k_ref.py
           python3 -I kernels/layout/test_layout.py
           python3 -I kernels/ref/test_elementwise.py
           python3 -I kernels/ref/test_matvec.py
           python3 -m unittest discover -s sampler -p 'test_*.py' -v
           python3 -m unittest discover -s perf-attention -p 'test_*.py' -v
+
+  # s399: s387 trigger measured met [GH Actions] (25 runs:
+  # python median 67s vs unproved 41s, python critical 25/25;
+  # proof step median 15s). Same suites verbatim, parallel job;
+  # coverage identical, tested-not-proved.
+  proof-suites:
+    name: proof suites (tested, not proved)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/requirements-python.txt
+      - name: Install pinned numpy + gguf
+        run: python3 -m pip install --disable-pip-version-check -r .github/requirements-python.txt
+      - name: proof q8quant + f32 + softmax suites (tested, not proved)
+        run: |
+          python3 proof-q8quant/test_q8quant_props.py
+          python3 proof-f32/test_f32_lemmas.py
+          python3 -I proof-softmax/test_softmax_props.py
 
   unproved:
     name: unproved Rattle builds + diffs
@@ -157,8 +216,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          # s386: same pip cache mechanism, numpy-only pins.
+          cache: pip
+          cache-dependency-path: .github/requirements-unproved.txt
       - name: Install numpy (engine-synth oracle only)
-        run: python3 -m pip install --disable-pip-version-check "numpy==1.26.4"
+        run: python3 -m pip install --disable-pip-version-check -r .github/requirements-unproved.txt
       - name: Runner shape + AVX2 (compiler requires it)
         run: |
           nproc; free -h | head -n 2
@@ -266,6 +328,19 @@ jobs:
           build check_producers /tmp/check_producers.rt \
             /tmp/ci-bin/check_producers ""
           /tmp/ci-bin/check_producers
+          # s333: newest promotion candidate builds in CI (closes
+          # s319 gap 3 cheapest-first). Build-only: no model on
+          # the runner, so gen_sha exactness stays the local /
+          # notebook gate; simplify notes capped at the 1 known
+          # f16-attn note (s149/s314).
+          build engine_v19kvauto "$SRC/engine-v19-kvauto/engine.rt" \
+            /tmp/ci-bin/engine_v19kvauto mapped \
+            mapped=library/mapped/src/lib.rt,core \
+            2>&1 | tee /tmp/kvauto-build.log
+          notes=$(grep -c simplify /tmp/kvauto-build.log || true)
+          echo "kvauto simplify notes: $notes (max 1)"
+          test "$notes" -le 1
+          test -x /tmp/ci-bin/engine_v19kvauto
           echo "## unproved: all builds + diffs passed" >> "$GITHUB_STEP_SUMMARY"
 
   proved:
