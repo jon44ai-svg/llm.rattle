@@ -1,0 +1,207 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! s445: Q8_K activation quantizer, extracted verbatim from
+//! engine-v17 `engine.rt` (`Q8K`, `q8k_zero`, `nearest_int`,
+//! `quantize_block`; byte-diffed, see S445.md H4) so the future
+//! proved crate has a compiled, oracle-checked body to prove
+//! against instead of a skeleton.
+//!
+//! STATUS: UNPROVED. This file carries no `requires`/`ensures`
+//! contract and must not be read as discharging the producer
+//! obligation. The target contract (README.md) --
+//! `length x = 256 x HypothesisH x` ensures `AllQ8 qs x
+//! BsumsOf qs bsums` in `specs/Lib.antt` vocabulary -- is blocked
+//! on f32 spec lemmas (s238 paper-only, upstream draft 06): the
+//! nearest_int round-half-even lemma, the `|p_j| < 127.5` product
+//! bound that makes the missing lower clamp unreachable, and f32
+//! order/abs for the max loop. Until those land upstream, this
+//! crate is wired into CI's unproved job only (build + run +
+//! exact oracle check vs `harness.py`, the s281 known vectors);
+//! the proved job and `tools/check_proved_ci.py` deliberately
+//! exclude it. Adding a vacuous `#[unconfined]`-only "proved"
+//! build, a lower clamp, or a widened HypothesisH to force green
+//! would weaken the contract and reopen s174 -- do not.
+//!
+//! `check_correctness` asserts only concrete facts (nearest_int
+//! tie asymmetry, per-vector AllQ8 range + exact bsums) and
+//! prints each vector's d bits / qs / bsums for the external
+//! oracle (`harness.py --check`), q4k-block pattern: a concrete
+//! checksum assert over generated data is not the gate, the
+//! independent Python mirror is.
+
+#![targets("x86_64-linux")]
+
+// s445 deviation from verbatim, outside every function body: the
+// harness owns a Q8K by value and drops it, which engine-v17 never
+// does, so the struct needs Copy/Drop here. Numerics unchanged.
+#[derive(Clone, Copy)]
+struct Q8K {
+    d: f32,
+    qs: [i8; 256],
+    bsums: [i16; 16],
+}
+
+fn q8k_zero() -> Q8K {
+    Q8K { d: 0.0, qs: [0i8; 256], bsums: [0i16; 16] }
+}
+
+/// ggml nearest_int: magic-number round-to-nearest-even.
+fn nearest_int(fval: f32) -> i32 {
+    let val = fval + 12582912.0f32;
+    ((val.to_bits() & 0x007f_ffff) as i32) - 0x0040_0000
+}
+
+fn quantize_block(x: &[f32], out: &mut Q8K) {
+    // x.len() == 256. Signed max by amax, first wins ties (ggml `>`).
+    let mut max: f32 = 0.0;
+    let mut amax: f32 = 0.0;
+    let mut j = 0;
+    while j < 256 {
+        let ax = if x[j] < 0.0 { -x[j] } else { x[j] };
+        if ax > amax {
+            amax = ax;
+            max = x[j];
+        }
+        j += 1;
+    }
+    if amax == 0.0 {
+        out.d = 0.0;
+        out.qs = [0i8; 256];
+        out.bsums = [0i16; 16]; // ggml leaves bsums unwritten here
+        return;
+    }
+    let iscale = -127.0f32 / max;
+    let mut j = 0;
+    while j < 256 {
+        let v = nearest_int(iscale * x[j]);
+        out.qs[j] = if v > 127 { 127 } else { v as i8 };
+        j += 1;
+    }
+    let mut b = 0;
+    while b < 16 {
+        let mut sum: i32 = 0;
+        let mut ii = 0;
+        while ii < 16 {
+            sum += out.qs[b * 16 + ii] as i32;
+            ii += 1;
+        }
+        out.bsums[b] = sum as i16;
+        b += 1;
+    }
+    out.d = 1.0f32 / iscale;
+}
+
+/// One s281 known vector: quantize, assert the concrete AllQ8 /
+/// BsumsOf facts, print `vector <name> d_bits=<u32> qs=<csv>
+/// bsums=<csv>` for `harness.py --check` (exact d/qs/bsums and
+/// the pinned checksums).
+#[unconfined]
+fn run_vector(name: &str, x: &[f32]) {
+    let mut out = q8k_zero();
+    quantize_block(x, &mut out);
+    let mut j = 0;
+    while j < 256 {
+        assert!(out.qs[j] >= -127 && out.qs[j] <= 127);
+        j += 1;
+    }
+    let mut b = 0;
+    while b < 16 {
+        let mut sum: i32 = 0;
+        let mut ii = 0;
+        while ii < 16 {
+            sum += out.qs[b * 16 + ii] as i32;
+            ii += 1;
+        }
+        assert!(sum == out.bsums[b] as i32);
+        assert!(sum >= -2032 && sum <= 2032);
+        b += 1;
+    }
+    print!("vector {} d_bits={} qs=", name, out.d.to_bits());
+    let mut j = 0;
+    while j < 256 {
+        if j > 0 {
+            print!(",");
+        }
+        print!("{}", out.qs[j]);
+        j += 1;
+    }
+    print!(" bsums=");
+    let mut b = 0;
+    while b < 16 {
+        if b > 0 {
+            print!(",");
+        }
+        print!("{}", out.bsums[b]);
+        b += 1;
+    }
+    println!("");
+}
+
+#[unconfined]
+fn check_correctness() {
+    // nearest_int asymmetry the contract rests on (s238 L3.3):
+    // +127.5 rounds to 128 (saved by the min(127, .) clamp),
+    // -127.5 to -128 (saved by nothing; the product bound must
+    // keep it unreachable). Ties go to even.
+    assert!(nearest_int(127.5f32) == 128);
+    assert!(nearest_int(-127.5f32) == -128);
+    assert!(nearest_int(0.5f32) == 0);
+    assert!(nearest_int(1.5f32) == 2);
+    assert!(nearest_int(-0.5f32) == 0);
+    assert!(nearest_int(-1.5f32) == -2);
+
+    // s281 vectors, mirrored exactly from harness.py VECTORS.
+    let zero = [0.0f32; 256];
+    run_vector("zero", &zero);
+
+    let mut tie_pos_neg = [0.0f32; 256];
+    tie_pos_neg[0] = 1.0f32;
+    tie_pos_neg[1] = -1.0f32;
+    tie_pos_neg[2] = 0.5f32;
+    tie_pos_neg[3] = -0.5f32;
+    run_vector("tie_pos_neg", &tie_pos_neg);
+
+    let mut tie_neg_first = [0.0f32; 256];
+    tie_neg_first[0] = -2.0f32;
+    tie_neg_first[1] = 2.0f32;
+    tie_neg_first[2] = 1.0f32;
+    run_vector("tie_neg_first", &tie_neg_first);
+
+    // HypothesisH boundary: amax = 2^-121 exactly (bits 0x0300_0000),
+    // second element -(2^-122) (bits 0x8280_0000).
+    let mut boundary = [0.0f32; 256];
+    boundary[0] = f32::from_bits(0x0300_0000);
+    boundary[1] = f32::from_bits(0x8280_0000);
+    run_vector("boundary_2-121", &boundary);
+
+    let mut flt_max = [0.0f32; 256];
+    flt_max[0] = f32::from_bits(0x7f7f_ffff);
+    flt_max[1] = -1.0f32;
+    flt_max[2] = 1.0f32;
+    run_vector("flt_max", &flt_max);
+
+    // All-+127 bsum 2032 attained in blocks 1..16.
+    let mut bsum_2032 = [-1.0f32; 256];
+    let mut j = 16;
+    while j < 256 {
+        bsum_2032[j] = 1.0f32;
+        j += 1;
+    }
+    run_vector("bsum_2032", &bsum_2032);
+
+    let mut ramp = [0.0f32; 256];
+    let mut j = 0;
+    while j < 256 {
+        ramp[j] = ((j as i32 - 128) as f32) / 64.0f32;
+        j += 1;
+    }
+    run_vector("ramp", &ramp);
+
+    println!("correctness ok");
+}
+
+#[unconfined]
+fn main() {
+    check_correctness();
+}

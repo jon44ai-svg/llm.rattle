@@ -11,6 +11,9 @@ nearest_int; source needles asserted so the mirror cannot drift
 from the engine. Pure stdlib (struct f32 rounding), no numpy.
 
 Run: python3 -I crates/q8k-quantize/harness.py
+Oracle: <q8k_quantize binary> | python3 -I crates/q8k-quantize/harness.py --check
+(s445: exact d-bits/qs/bsums diff of src/main.rt output vs this mirror;
+still tested, not proved -- see S445.md.)
 """
 import hashlib
 import math
@@ -101,6 +104,10 @@ def source_guard():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "..", "..", "engine-v17", "engine.rt")
     src = open(path).read()
+    # s445: the extracted crate body must carry the same needles,
+    # so extraction cannot drift from the engine silently.
+    crate = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                              "src", "main.rt")).read()
     for needle in ("let val = fval + 12582912.0f32;",
                    "((val.to_bits() & 0x007f_ffff) as i32) - 0x0040_0000",
                    "if ax > amax {",
@@ -108,9 +115,35 @@ def source_guard():
                    "out.qs[j] = if v > 127 { 127 } else { v as i8 };",
                    "out.bsums[b] = sum as i16;"):
         assert needle in src, needle
+        assert needle in crate, needle
+
+
+def check_stdin():
+    """s445 oracle mode: diff src/main.rt `vector ...` lines exactly."""
+    seen = {}
+    for line in sys.stdin:
+        parts = line.split()
+        if not parts or parts[0] != "vector":
+            continue
+        name = parts[1]
+        fields = dict(p.split("=", 1) for p in parts[2:])
+        seen[name] = (int(fields["d_bits"]),
+                      [int(v) for v in fields["qs"].split(",")],
+                      [int(v) for v in fields["bsums"].split(",")])
+    assert set(seen) == set(VECTORS), (sorted(seen), sorted(VECTORS))
+    for name, x in VECTORS.items():
+        d, qs, bsums = quantize_block(x)
+        want = (struct.unpack("<I", struct.pack("<f", d))[0], qs, bsums)
+        assert seen[name] == want, name
+        assert checksum(d, qs, bsums) == EXPECTED[name], name
+    print(f"PASS {len(VECTORS)} vectors exact vs src/main.rt (tested, not proved)")
+    return 0
 
 
 def main():
+    if "--check" in sys.argv[1:]:
+        source_guard()
+        return check_stdin()
     source_guard()
     # nearest_int asymmetry the contract rests on (s238 L3.3).
     assert nearest_int(127.5) == 128 and nearest_int(-127.5) == -128
