@@ -154,6 +154,33 @@ CANDIDATES = {
     "parload2": _spec("engine-v18-parload2",
                      "parload2 --load-threads 4 [VM t4 load]",
                      cpus="3,1,2,0", args=["--load-threads", "4"]),
+    # s320/s322: kvauto candidate (shapepolicy + --kv auto
+    # T=4096); auto resolves f32 at this cap, f16 explicit,
+    # t2/t4 load claim.
+    "kvauto": _spec("engine-v19-kvauto",
+                       "shapepolicy+--kv auto (cap<T4096 -> f32), "
+                       "bit-identical; decode neutrality is claim",
+                       simplify_max=1,
+                       args=["--kv", "auto",
+                             "--load-threads", "1"]),
+    "kvautof16": _spec("engine-v19-kvauto",
+                       "same dir --kv f16, numerics changed; "
+                       "short-ctx f16 cost is claim",
+                       sha="4a9dee8c4031", simplify_max=1,
+                       args=["--kv", "f16",
+                             "--load-threads", "1"]),
+    "kvautot2": _spec("engine-v19-kvauto",
+                     "kvauto --kv auto --load-threads 2 "
+                     "[VM t2 load]",
+                     simplify_max=1, cpus="3,1",
+                     args=["--kv", "auto",
+                           "--load-threads", "2"]),
+    "kvautot4": _spec("engine-v19-kvauto",
+                     "kvauto --kv auto --load-threads 4 "
+                     "[VM t4 load]",
+                     simplify_max=1, cpus="3,1,2,0",
+                     args=["--kv", "auto",
+                           "--load-threads", "4"]),
 }
 MODES = {"rep": ["--chunk", "128"],
          "orig": ["--prefill", "orig-drop", "--chunk", "64"]}
@@ -325,6 +352,14 @@ def selftest():
         "engine-v19-optstrict-kvguard"
     assert CANDIDATES["parload2"]["args"] == ["--load-threads", "4"]
     assert CANDIDATES["parload2t1"]["args"] == ["--load-threads", "1"]
+    assert CANDIDATES["kvauto"]["sha"] == EXPECTED_GEN_SHA
+    assert CANDIDATES["kvautof16"]["sha"] == "4a9dee8c4031"
+    assert CANDIDATES["kvauto"]["simplify_max"] == 1
+    assert CANDIDATES["kvauto"]["dir"] == "engine-v19-kvauto"
+    assert CANDIDATES["kvauto"]["args"] == ["--kv", "auto",
+                                            "--load-threads", "1"]
+    assert CANDIDATES["kvautot2"]["args"][-1] == "2"
+    assert CANDIDATES["kvautot4"]["args"][-1] == "4"
     res = {("v17", "rep", 1): (60.0, 30.0, 2.0),
            ("v17", "rep", 2): (62.0, 29.0, 2.0),
            ("x", "rep", 1): (66.0, 30.0, 1.0),
