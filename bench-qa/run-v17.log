@@ -1,0 +1,37 @@
+[v17] PASS cap-france
+[v17] PASS cap-japan
+[v17] FAIL cap-australia
+[v17] PASS cap-canada
+[v17] PASS largest-ocean
+[v17] PASS currency-japan
+[v17] PASS largest-planet
+[v17] PASS symbol-gold
+[v17] PASS symbol-iron
+[v17] PASS water-formula
+[v17] PASS boiling-water
+[v17] PASS freezing-fahrenheit
+[v17] PASS speed-of-light
+[v17] PASS powerhouse-cell
+[v17] PASS dna-shape
+[v17] PASS gravitation-newton
+[v17] PASS add-17-25
+[v17] PASS mul-12-8
+[v17] PASS sqrt-144
+[v17] PASS percent-15-200
+[v17] PASS smallest-prime
+[v17] PASS next-prime-7
+[v17] PASS sqrt-neg1
+[v17] PASS hamlet-author
+[v17] PASS pride-author
+[v17] PASS odyssey-author
+[v17] PASS first-potus
+[v17] PASS ww2-end
+[v17] PASS python-append
+[v17] FAIL js-vs-ts
+RESULT v17: 28/30 = 93.3%
+  code: 1/2
+  geography: 5/6
+  history-lit: 5/5
+  math: 7/7
+  science: 10/10
+wrote /home/hatch/workspace/llm.rattle-wt-s205-qa-suite/bench-qa/results-v17.txt
