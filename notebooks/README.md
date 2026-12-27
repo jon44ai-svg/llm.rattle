@@ -34,9 +34,11 @@ What it does, in order:
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
-   with verdicts and per-dir gate specs: `engine-v19-full-kvflag`
-   promotion-shaped s234 plus its `-f16` entry running the same dir
-   with `--kv f16`, `engine-v19-full` s222, `engine-v19-topk` s189,
+   with verdicts and per-dir gate specs: `engine-v19-full-kvflag-
+   parload2` final candidate s246 (supersedes s234) plus `-f16`
+   entry, `engine-v19-full-kvflag-score` s247 plus `-f16`,
+   `engine-v18-ggufstrict` s240, `engine-v18-parload2` s229,
+   `engine-v19-full-kvflag` s234, `engine-v19-full` s222, `engine-v19-topk` s189,
    `engine-v19` s184, `engine-v19-kvf16` s192,
    i16fix, fusedrope, argmax, simdquant, topk, kvf16, parload,
    fusedgateup, fusedswiglu do-not-ship, ppl tool). Each is built
@@ -82,7 +84,10 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-27 (s241) — params unchanged (engine-v17
+Last refresh: 2026-12-27 (s253) — final candidate specs added:
+parload2 (s246, supersedes s234) + score (s247), each both `--kv`
+modes, ggufstrict (s240), parload2 standalone (s229); findings
+through s247. (s241) — params unchanged (engine-v17
 shipped, same compiler/model pins, `gen_sha 6f9867799d6f`); candidate
 section now also covers `engine-v19-full` (s222: topk stack + parload
 + P0 guards, bit-identical, load-threads 2 / 2 CPUs) and
