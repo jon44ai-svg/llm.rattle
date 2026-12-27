@@ -1,0 +1,253 @@
+{
+ "notes": "30 static prompts, greedy substring gate. expect_any: case-insensitive substrings, any hit passes. expect_regex: case-sensitive regexes, any hit passes (for short symbols like Au/Fe/i where substring would false-positive). No current-fact questions (those rot; see qa-bench/). Score raw answer text only.",
+ "questions": [
+  {
+   "category": "geography",
+   "expect_any": [
+    "Paris"
+   ],
+   "id": "cap-france",
+   "prompt": "What is the capital of France?"
+  },
+  {
+   "category": "geography",
+   "expect_any": [
+    "Tokyo"
+   ],
+   "id": "cap-japan",
+   "prompt": "What is the capital of Japan?"
+  },
+  {
+   "category": "geography",
+   "expect_any": [
+    "Canberra"
+   ],
+   "id": "cap-australia",
+   "prompt": "What is the capital of Australia?"
+  },
+  {
+   "category": "geography",
+   "expect_any": [
+    "Ottawa"
+   ],
+   "id": "cap-canada",
+   "prompt": "What is the capital of Canada?"
+  },
+  {
+   "category": "geography",
+   "expect_any": [
+    "Pacific"
+   ],
+   "id": "largest-ocean",
+   "prompt": "What is the largest ocean on Earth?"
+  },
+  {
+   "category": "geography",
+   "expect_any": [
+    "yen",
+    "¥"
+   ],
+   "id": "currency-japan",
+   "prompt": "What is the currency of Japan?"
+  },
+  {
+   "category": "science",
+   "expect_any": [
+    "Jupiter"
+   ],
+   "id": "largest-planet",
+   "prompt": "What is the largest planet in the Solar System?"
+  },
+  {
+   "category": "science",
+   "expect_regex": [
+    "\\bAu\\b"
+   ],
+   "id": "symbol-gold",
+   "prompt": "What is the chemical symbol for gold?"
+  },
+  {
+   "category": "science",
+   "expect_regex": [
+    "\\bFe\\b"
+   ],
+   "id": "symbol-iron",
+   "prompt": "What is the chemical symbol for iron?"
+  },
+  {
+   "category": "science",
+   "expect_any": [
+    "H2O",
+    "H₂O"
+   ],
+   "id": "water-formula",
+   "prompt": "What is the chemical formula for water?"
+  },
+  {
+   "category": "science",
+   "expect_any": [
+    "100"
+   ],
+   "id": "boiling-water",
+   "prompt": "At what temperature in degrees Celsius does water boil at sea level?"
+  },
+  {
+   "category": "science",
+   "expect_any": [
+    "32"
+   ],
+   "id": "freezing-fahrenheit",
+   "prompt": "At what temperature in degrees Fahrenheit does water freeze?"
+  },
+  {
+   "category": "science",
+   "expect_any": [
+    "300,000",
+    "299,792",
+    "300000",
+    "299792"
+   ],
+   "id": "speed-of-light",
+   "prompt": "Approximately how fast does light travel in a vacuum, in kilometres per second?"
+  },
+  {
+   "category": "science",
+   "expect_any": [
+    "mitochondri"
+   ],
+   "id": "powerhouse-cell",
+   "prompt": "Which organelle is known as the powerhouse of the cell?"
+  },
+  {
+   "category": "science",
+   "expect_any": [
+    "double helix",
+    "double-stranded helix"
+   ],
+   "id": "dna-shape",
+   "prompt": "What shape is a DNA molecule commonly described as?"
+  },
+  {
+   "category": "science",
+   "expect_any": [
+    "Newton"
+   ],
+   "id": "gravitation-newton",
+   "prompt": "Who formulated the law of universal gravitation?"
+  },
+  {
+   "category": "math",
+   "expect_any": [
+    "42"
+   ],
+   "id": "add-17-25",
+   "prompt": "What is 17 + 25?"
+  },
+  {
+   "category": "math",
+   "expect_any": [
+    "96"
+   ],
+   "id": "mul-12-8",
+   "prompt": "What is 12 times 8?"
+  },
+  {
+   "category": "math",
+   "expect_regex": [
+    "\\b12\\b"
+   ],
+   "id": "sqrt-144",
+   "prompt": "What is the square root of 144?"
+  },
+  {
+   "category": "math",
+   "expect_regex": [
+    "\\b30\\b"
+   ],
+   "id": "percent-15-200",
+   "prompt": "What is 15 percent of 200?"
+  },
+  {
+   "category": "math",
+   "expect_regex": [
+    "\\b2\\b"
+   ],
+   "id": "smallest-prime",
+   "prompt": "What is the smallest prime number?"
+  },
+  {
+   "category": "math",
+   "expect_regex": [
+    "\\b11\\b"
+   ],
+   "id": "next-prime-7",
+   "prompt": "What is the next prime number after 7?"
+  },
+  {
+   "category": "math",
+   "expect_regex": [
+    "\\bi\\b",
+    "imaginary"
+   ],
+   "id": "sqrt-neg1",
+   "prompt": "What is the square root of -1?"
+  },
+  {
+   "category": "history-lit",
+   "expect_any": [
+    "Shakespeare"
+   ],
+   "id": "hamlet-author",
+   "prompt": "Who wrote the play Hamlet?"
+  },
+  {
+   "category": "history-lit",
+   "expect_any": [
+    "Austen"
+   ],
+   "id": "pride-author",
+   "prompt": "Who wrote Pride and Prejudice?"
+  },
+  {
+   "category": "history-lit",
+   "expect_any": [
+    "Homer"
+   ],
+   "id": "odyssey-author",
+   "prompt": "Who is credited with writing the Odyssey?"
+  },
+  {
+   "category": "history-lit",
+   "expect_any": [
+    "Washington"
+   ],
+   "id": "first-potus",
+   "prompt": "Who was the first President of the United States?"
+  },
+  {
+   "category": "history-lit",
+   "expect_any": [
+    "1945"
+   ],
+   "id": "ww2-end",
+   "prompt": "In what year did World War II end?"
+  },
+  {
+   "category": "code",
+   "expect_any": [
+    "append"
+   ],
+   "id": "python-append",
+   "prompt": "In Python, which list method adds an item to the end of a list?"
+  },
+  {
+   "category": "code",
+   "expect_any": [
+    "superset"
+   ],
+   "id": "js-vs-ts",
+   "prompt": "What is the difference between JavaScript and TypeScript?"
+  }
+ ],
+ "schema": "llm-rattle.bench-qa/1"
+}
