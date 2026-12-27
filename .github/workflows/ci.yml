@@ -95,6 +95,9 @@ jobs:
       # unsupported rungs SKIP, so any x86-64 runner is safe.
       - name: dispatch forced rungs (s230 library)
         run: python3 tools/check_dispatch.py
+      # s294: relative markdown links resolve (docs rot gate).
+      - name: docs link audit
+        run: python3 tools/check_links.py
       - name: kernel oracle self-tests (exact-integer references)
         run: |
           python3 kernels/q4k-block/oracle.py > /tmp/q4k-oracle.txt
