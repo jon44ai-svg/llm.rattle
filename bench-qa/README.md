@@ -52,3 +52,29 @@ within 48 tokens; also wrongly calls JavaScript statically
 typed). Full run twice: all 30 gen_sha identical across reruns
 (greedy determinism check). Loadavg ~5–9 during runs —
 wall time (~8–10 min for 30) is contention, not a bench.
+
+## Candidates s223 [VM t1]
+
+One multi-engine run 2026-12-27 (greedy gen48, loadavg ~1.5–7.9,
+contention; timings not a bench). Binaries built unproved -O3
+pinned compiler to /tmp: v19-topk 755,944 B zero simplify;
+kvf16 (`engine-v18-kvf16`) 760,120 B, 1 known simplify note
+(`attn_head_prefill_simd`, s149). v17 rerun in same session
+reproduced baseline.
+
+| engine | pass | gen-id agree vs v17 | exact answers |
+|---|---|---|---|
+| v17 (rerun) | 28/30 = 93.3% | — | — |
+| v19-topk | 28/30 = 93.3% | 707/707 = 100% | 30/30 |
+| kvf16 | 27/30 = 90.0% | 565/694 = 81.4% | 22/30 |
+
+- v19-topk: all 30 gen_sha identical to v17 — bit-identical
+  stack confirmed on QA prompts; same 2 fails (cap-australia,
+  js-vs-ts). `results-v19topk.txt`.
+- kvf16: numerics-changing, judged on parity: −1 prompt is
+  inside the ±2 parity band. Extra fail largest-ocean flips
+  Pacific→Atlantic; cap-australia/js-vs-ts fail as in v17.
+  Geography 4/6, all other categories at baseline.
+  `results-kvf16.txt`. Consistent with s188/s204 gates (no
+  measurable degradation); single-prompt flip is noise at n=30,
+  not a quality claim either way.
