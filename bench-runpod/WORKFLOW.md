@@ -33,10 +33,10 @@ change the inputs, Run. Or: `gh workflow run runpod-bench.yml -f rounds=15`.
 | `preflight_rounds` | `5` | ggml A/A rounds at the highest t before the bench; a noisy host stops here (0 = skip) |
 | `aa_gate_pct` | `3` | max A/A paired-ratio IQR % for a quotable run (s309 OUT rule) |
 | `noisy_host` | `fail` | `fail`: stop at the noisy preflight and fail the run; `flag`: finish, mark NOT QUOTABLE |
-| `hypotheses` | `bench-runpod/hypotheses/cpu3c-8-t1.md` | hypotheses file, committed before the run; its `config:` line must match the inputs |
+| `hypotheses` | `bench-runpod/hypotheses/cpu3c-8-t1-eu-ro-1.md` | hypotheses file, committed before the run; its `config:` line must match the inputs |
 | `max_minutes` | `40` | hard cap on the bench (15..90); the pod also ends itself 10 min after it |
 | `max_hourly_usd` | `0.60` | the run deletes the pod and stops if its hourly cost is higher |
-| `data_center` | empty | Runpod data center id (probes used `EU-RO-1`); empty lets the scheduler pick |
+| `data_center` | `EU-RO-1` | Runpod data center id (Jon 2026-12-28: pinned, because both probes got AVX-512 EPYC 9655-class hosts there and the first unpinned run got an AVX2-only EPYC 7713 in US-CA-2); empty lets the scheduler pick. If EU-RO-1 has no cpu3c stock, create fails before any spend; rerun later or pick another data center (and a hypotheses file for it) |
 
 ## Cost
 
@@ -91,7 +91,15 @@ The run fails (red) on a noisy host (`noisy_host=fail`), a correctness
 gate (QA, gen_sha `6f9867799d6f`, simplify notes, a run with rc != 0),
 a setup failure, or hitting the cap. The artifact is uploaded either way.
 
-## Reading the numbers (s309 lessons)
+## Reading the numbers (s309 lessons + first run)
+
+- The rattle/ggml ratio compares only **within one CPU ISA class**. On
+  AVX-512 EPYC 9655-class hosts it was 0.46 pp / 0.65 tg; on an AVX2-only
+  EPYC 7713 (first workflow run, `runs/2026-12-27-52161328594/`) ggml
+  fell back to its haswell backend and the ratio was 0.565 / 0.754. The
+  report prints the CPU model, AVX-512 flag and ggml backend, and warns
+  (job annotation + report line) when the CPU doesn't match the
+  hypotheses file's `expect_cpu` regex.
 
 - Quote only same-pod **paired ratios** (rattle/ggml at t1), labelled
   `[runpod-<flavor>-<vcpu> tN]`. Absolutes never compare across pods,
@@ -107,7 +115,8 @@ a setup failure, or hitting the cap. The artifact is uploaded either way.
 ## Hypotheses (CLAUDE.md rule 12)
 
 Before a run: write `bench-runpod/hypotheses/<name>.md` with a
-`config: cpu=<flavor> vcpu=<n> threads=<list>` line and a `## Hypotheses`
+`config: cpu=<flavor> vcpu=<n> threads=<list> [dc=<data center>]` line,
+an optional `expect_cpu: <regex>` line, and a `## Hypotheses`
 table (`| id | metric | expect | why |`, expect `<= x`, `>= x`, `< x`,
 `> x` or `lo..hi`), commit it, and pass its path as `hypotheses`. The
 workflow refuses to create a pod if the file is missing, has no known
@@ -118,7 +127,8 @@ metric, or its config does not match the inputs. Metrics:
 `steal_max_pct`.
 
 After a run: copy `report.md` from the artifact into the experiment's
-write-up and fill the "what it changes" column. Never edit the
+write-up (`bench-runpod/runs/<date>-<run id>/README.md`) and fill the
+"what it changes" column. Never edit the
 hypotheses file a run used; a new question gets a new file.
 
 ## Tests

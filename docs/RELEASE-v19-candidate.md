@@ -1,8 +1,10 @@
 # Release notes — engine-v19 final candidate (s213, updated s245/s264, quiet s272/s286, 2026-12-27)
 
-**Status: candidate, not shipped.** Shipped engine remains
-**engine-v17** (Qwen3-0.6B Q4_K_M). The promotion-shaped
-candidate is now **`engine-v19-full-combine-strict/`** (s255):
+**Status: shipped (2026-12-28, s428).** Jon chose option B+:
+**`engine-v19-kvauto/`** is the shipped engine (Qwen3-0.6B
+Q4_K_M), accepting opt-in `--kv auto` T=4096, default `--kv f32`.
+History below is the candidate record; the promotion-shaped
+candidate at s255 was **`engine-v19-full-combine-strict/`**:
 v19-topk + parload2 + P0 guards + runtime `--kv f32|f16`
 (default f32) + `--score` + GGUF strict checks. Promotion is Jon's call — decision packet in
 `docs/ADOPTION-2026-12-27.md` (s194/s221; four decisions),

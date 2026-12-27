@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""s335 promotion execution prep gate (no promotion performed).
+"""Promotion gate: s335 prep, flipped to post-promotion s428.
 
-Verifies the exact state docs/PROMOTION-EXECUTION.md assumes:
-shipped pointer still engine-v17, both promotable candidates
-present with gen_sha pins in gates.txt, notebook specs carry
-both candidates, and the decision/checklist docs exist.
-Fails loudly if any pointer already flipped, so the execution
-runbook cannot be applied twice or to a stale tree.
+Verifies the promoted state: shipped pointer is
+engine-v19-kvauto (Jon option B+, 2026-12-28, opt-in
+--kv auto T=4096), candidate dirs present with gen_sha pins
+in gates.txt, notebook specs carry both candidates, and the
+decision/checklist docs exist. Fails loudly if the pointer
+regresses to engine-v17 without a rollback decision.
 """
 import pathlib
 import sys
@@ -26,11 +26,11 @@ def check(cond, msg, fails):
 def main():
     fails = []
     nb = (ROOT / "notebooks/llm-rattle-bench-colab.ipynb").read_text()
-    check('ENGINE_DIR = \\"engine-v17\\"' in nb,
-          "notebook ENGINE_DIR still engine-v17 (not yet promoted)", fails)
+    check('ENGINE_DIR = \\"engine-v19-kvauto\\"' in nb,
+          "notebook ENGINE_DIR is engine-v19-kvauto (promoted s428)", fails)
     readme = (ROOT / "README.md").read_text()
-    check("`engine-v17/` — current shipped engine" in readme,
-          "README shipped pointer still engine-v17", fails)
+    check("`engine-v19-kvauto/` — current shipped engine" in readme,
+          "README shipped pointer is engine-v19-kvauto (s428)", fails)
     for cand in CANDIDATES:
         d = ROOT / cand
         check(all((d / f).exists() for f in

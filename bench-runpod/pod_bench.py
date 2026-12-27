@@ -130,6 +130,10 @@ def machine():
     info = {
         "cpu_model": model.group(1) if model else None,
         "simd_flags": sorted(f for f in flags if f.startswith(("avx", "amx", "fma"))),
+        # ggml picks its CPU backend by ISA (zen4 = AVX-512, haswell =
+        # AVX2), and that moves the rattle/ggml ratio: compare runs only
+        # within one ISA class (first workflow run, 2026-12-27).
+        "avx512f": "avx512f" in flags,
         "cpuset": cpus,
         "physical_cores": phys,  # each entry: our cpus sharing one core
         "cgroup_cpu_max": read("/sys/fs/cgroup/cpu.max", None),
@@ -431,6 +435,8 @@ def main():
         shas = sorted({r["gen_sha"] for sec in res["sections"].values()
                        for r in sec["rows"] if r["name"].startswith("A")})
         res["gates"]["bench_gen_sha_set"] = shas
+        res["gates"]["ggml_backends"] = sorted({r.get("backend") for sec in res["sections"].values()
+                                                 for r in sec["rows"] if r.get("backend")})
         rc_bad = sum(c["rc_nonzero"] for sec in res["sections"].values()
                      for c in sec["contenders"].values())
         res["gates"]["rc_nonzero_runs"] = rc_bad

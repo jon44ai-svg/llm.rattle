@@ -1,17 +1,17 @@
 # llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s389, final6 s400/s401)
 
-Snapshot: main `30caaf7` (2026-12-27 evening, lean waves 1–11
-merged s260–s391; quiet attempts 5/6/8 complete, 7 honest
-no-run; board 359 done/26 todo/0 doing/6 blocked, 391 total;
-prefill B16 quiet s380–s382, VNNI/EVEX s383–s385, CI pip/proof
-s386–s387+s398–s399, queue final4 s402).
+Snapshot: promotion s428 (2026-12-28; lean waves 1–12 merged
+s260–s403, board 371 done before refill s404+; quiet attempts
+5/6/8 complete, 7 honest no-run; prefill B16 quiet s380–s382,
+VNNI/EVEX s383–s385, CI pip/proof s386–s387+s398–s399).
 Covers all 136 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
-**engine-v17** (Qwen3-0.6B Q4_K_M, unproved `-O3` build, greedy
-pp128/gen128 `gen_sha 6f9867799d6f`). No `engine-v18-*`/`v19-*`
-candidate is promoted; promotion is Jon's call (see ADOPTION).
+**engine-v19-kvauto** (promoted 2026-12-28 s428, Jon option B+;
+Qwen3-0.6B Q4_K_M, unproved `-O3` build, default `--kv f32`
+greedy pp128/gen128 `gen_sha 6f9867799d6f`, opt-in `--kv auto`
+T=4096). `engine-v17` is previous shipped/rollback (see ADOPTION).
 
 Bench discipline everywhere below: every number is labelled
 machine+threads (`[VM t1]`, `[VM t2]`, …); afternoon runs were
@@ -22,7 +22,7 @@ numbers across machines. Quiet paired benches (`bench-quiet/`)
 [VM t1]: combine-strict dec 1.033 f32 / 0.991 f16 (s272),
 optstrict-kvguard 1.033 / 0.954 (s296), kvauto 1.040
 [1.008, 1.076] / 0.960 f16 (s332) — no f32 regression, short-ctx
-f16 cost real; promotion remains Jon's call, not automatic.
+f16 cost real; promotion executed s428 by Jon's B+ call.
 
 ## Start here
 
@@ -91,7 +91,7 @@ Sequential snapshots; only v17 ships. v16 is HOLD.
 | `../engine-threaded/`, `../engine-threaded2/` | Threading; v12 + persistent pool, row-groups/tiles |
 | `../engine-v2/`, `../engine-v3/`, `../engine-v4/`, `../engine-v5/`, `../engine-v6/`, `../engine-v7/`, `../engine-v8/`, `../engine-v9/`, `../engine-v10/`, `../engine-v11/`, `../engine-v12/`, `../engine-v13/`, `../engine-v14/`, `../engine-v15/` | Kernel/prefill iterations (n4 tile, SIMD attention, Q4/Q6 decode+prefill kernels, repack slices); see each README |
 | `../engine-v16/` | v15 + Q4 decode slice-meta16-u8 — HOLD, not shipped |
-| [`../engine-v17/`](../engine-v17/README.md) | **Shipped.** v15 + decode GQA pair_fused + think-token mask fix |
+| [`../engine-v17/`](../engine-v17/README.md) | Previous shipped (rollback). v15 + decode GQA pair_fused + think-token mask fix |
 
 ## v18 candidates (one transform each, none promoted)
 
@@ -134,7 +134,7 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | [`../engine-v19-full-combine-strict/`](../engine-v19-full-combine-strict/README.md) | s255 s252 + GGUF-strict | Final candidate; quiet paired dec 1.033 f32 / 0.991 f16 [VM t1] (s272), promotion Jon's call |
 | [`../engine-v19-optstrict-kvguard/`](../engine-v19-optstrict-kvguard/README.md) | s276+s277 s255 + opt_* strict + kv16 inf/NaN guard | Exact both modes, 17 probe flips, transforms 28/28; quiet dec 1.033 f32 / 0.954 f16 [VM t1] (s296) |
 | [`../engine-v19-shapepolicy/`](../engine-v19-shapepolicy/README.md) | s299 optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy | Exact both modes load-threads 1/2/4, 21 probe flips, score byte-identical; load-time check only, no speed claim; not promoted |
-| [`../engine-v19-kvauto/`](../engine-v19-kvauto/README.md) | s314 shapepolicy + opt-in `--kv auto` T=4096 (s301 B) | Exact boundary cap4095/4096/4097 tiny probe, real auto == f32 pin; default unchanged, promotion Jon's call |
+| [`../engine-v19-kvauto/`](../engine-v19-kvauto/README.md) | s314 shapepolicy + opt-in `--kv auto` T=4096 (s301 B) | Exact boundary cap4095/4096/4097 tiny probe, real auto == f32 pin; default f32 unchanged; **shipped 2026-12-28 s428 (B+)** |
 
 ## Perf experiments
 
