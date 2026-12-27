@@ -21,9 +21,13 @@ median [min, max]; absolutes are context.
 
 Gates (exit codes): loadavg1 > 1.5 refuses/defer (3), re-checked
 before every round so a mid-run busy spell aborts instead of
-polluting; every run's `gen_sha` must be single-valued and, at
-gen128, exactly `6f9867799d6f` (4); builds require zero
-`simplify` notes (2). `--force` bypasses the load gate for
+polluting; each candidate's `gen_sha` must be single-valued
+across its runs and, at gen128, exactly its expected sha (4) —
+`6f9867799d6f` for bit-identical candidates, `4a9dee8c4031`
+for v19kvf16 (numerics changed); builds require zero
+`simplify` notes (2), except v19kvf16's one known s149 note
+(`attn_head_prefill_simd`). Summary also reports `load_s`
+median + paired load ratio vs v17 (parload's claim). `--force` bypasses the load gate for
 harness testing only — forced numbers are not quotable.
 
 Builds are generic unproved builds of each dir's committed
@@ -46,6 +50,9 @@ stale hardcoded path). `--build` forces rebuild.
 | i16fix | `engine-v18-i16fix` | correctness fix; expect ~0% (cost check) |
 | fusedgateup | `engine-v18-fusedgateup` | traffic ceil ~0.03%; expect ~0% |
 | fusedswiglu | `engine-v18-fusedswiglu` | do-not-ship control; expect negative pp |
+| v19topk | `engine-v19-topk` | stack of five; greedy ceil ~sum of parts (temp 1.7–2.1× paired contended is *not* measured by this greedy harness) |
+| v19kvf16 | `engine-v19-kvf16` | v19topk + KV f16, numerics changed; claim is short-ctx dec neutrality + half KV bytes (114,688 B/tok) |
+| parload | `engine-v18-parload` | parallel load `--load-threads 4`, pinned `3,1,2,0`; paired `load_s` ratio is the claim [VM t4 load], pp/dec context only |
 
 Excluded: `engine-v18-ppl` (scoring mode, not a perf candidate).
 Adoption rule of thumb: a candidate earns its complexity only if
@@ -54,7 +61,10 @@ rounds; i16fix is adopted on correctness regardless of ~0% cost.
 
 ## Verified 2026-12-27 (under load, by design)
 
-`--selftest` PASS (parser + paired-summary math);
+`--selftest` PASS (parser incl. `load_s`, paired-summary math,
+candidate dirs exist, kvf16 sha/simplify allowance pinned);
+s214 dry-run under loadavg ~8.5 correctly refused (exit 3)
+with all 10 candidates in plan;
 `--dry-run` under loadavg ~4.9 correctly refused (exit 3) —
 see `test.txt`. A full quiet run is still owed: run with
 `--wait` when sibling workers are done, paste the summary table
