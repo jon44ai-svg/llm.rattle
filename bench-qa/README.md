@@ -130,3 +130,18 @@ all 30 gen_sha + answers identical to v17 baseline
 (707 tokens), same 2 fails, loadavg_start ~1.59.
 `results-kvauto.txt`. Hypothesis held; bit-identical
 on QA prompts.
+
+## Final candidate kvauto s350 — hypotheses (before run)
+
+Fresh build of `engine-v19-kvauto` (post-quiet s332, no source
+change since s326), default `--kv f32`, greedy gen48 [VM t1].
+H: **28/30**, all 30 gen_sha + answers identical to v17
+baseline (707 tokens), same 2 fails — deterministic rerun of
+s326 on final tree. Timings not a bench.
+
+Result s350 [VM t1]: **28/30 = 93.3%** (geography 5/6,
+science 10/10, math 7/7, history-lit 5/5, code 1/2),
+all 30 gen_sha + answers identical to v17 baseline
+(707 tokens), same 2 fails, loadavg_start ~1.34.
+`results-final.txt`. Hypothesis held; final candidate
+bit-identical on QA prompts.
