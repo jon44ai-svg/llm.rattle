@@ -561,3 +561,15 @@ Repo main f4347f6.
 - Next: publish, dispatch [GH Actions] proved+unproved for
   matvec-q6 verdict, fair bench v12/threaded2 [VM], QA scorer
   sqrt pattern + think-path check, kanban reconcile/Space sync.
+- Published main 6ce63fadbf13c932f769c74a3aba5889956c39f96105936e18b2d20178c280cd
+  (delta publish, 211 changed/new files, parent ff5cc79, no force).
+- [GH Actions] workflow_dispatch 52044469431 (unproved+proved)
+  + push run 52044456171 on 6ce63fa; matvec-q6 verdict pending.
+- Spawned 5 subagents: bench-fair4 [VM], qa-fix, kanban-reconcile,
+  ci-audit, perf-next. Coordinator owns publish/CI dispatch.
+- [GH Actions] dispatch 52044469431: unproved green; python
+  FAILED in new commandcode step (coordinator omitted gguf dep;
+  kernels q6k/layout/matvec need gguf-py; fixed pin gguf==0.19.0,
+  verified locally [VM] all three pass); proved FAILED 4/5
+  targets, matvec-q6 t-sum-step grind no-proof (distributivity
+  link missing, Lib.antt:549-550) — proof fixer spawned.

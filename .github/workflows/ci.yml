@@ -86,10 +86,11 @@ jobs:
           python3 crates/q6k-block/oracle.py --selftest
       # commandcode Python refs (s31/s35-s50 kernels, s161/s162
       # sampler, s148/s151 attention), each verified green on
-      # branch GH Actions runs before merge; stdlib + numpy only.
+      # branch GH Actions runs before merge; numpy + gguf
+      # (gguf-py dequantizer oracle) pinned.
       - name: commandcode kernel/sampler/attention reference tests
         run: |
-          python3 -m pip install --disable-pip-version-check "numpy==1.26.4"
+          python3 -m pip install --disable-pip-version-check "numpy==1.26.4" "gguf==0.19.0"
           python3 -I kernels/q6k/test_q6k_ref.py
           python3 -I kernels/layout/test_layout.py
           python3 -I kernels/ref/test_elementwise.py
