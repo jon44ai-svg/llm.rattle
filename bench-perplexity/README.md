@@ -77,3 +77,13 @@ byte-identical to s83 `result.txt`; `--kv f16` ppl
 s188/s247 exactly (not an improvement claim). Full 8-text
 corpus rerun not done — spot gate only; identity follows
 from the exact f32 lines + pinned f16 summary.
+
+## Optstrict-kvguard corpus spot s291 [VM t1] 2026-12-27
+
+`engine-v19-optstrict-kvguard --score`, taskset -c 3, two
+corpus texts x both KV modes; score+ppl lines byte-identical
+to s204 corpus_logs in all 4 runs: Gettysburg f32 ppl
+23.2243 / f16 21.9530 (316 lines each), Alice f32 34.2368 /
+f16 34.4681 (319 lines each; f16 not an improvement claim).
+Spot gate only, full 8-text rerun not done; identity follows
+from exact lines.

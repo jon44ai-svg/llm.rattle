@@ -89,3 +89,13 @@ bench): **28/30 = 93.3%**, gen-id agreement **707/707 =
 100%**, exact answers 30/30, same 2 fails (cap-australia,
 js-vs-ts). `results-combine.txt`. Bit-identical stack
 confirmed on QA prompts.
+
+## Candidate optstrict-kvguard s292 [VM t1]
+
+`engine-v19-optstrict-kvguard` (default `--kv f32`), built
+unproved -O3 pinned compiler to /tmp (871,216 B, 1 known
+simplify note), greedy gen48, loadavg_start ~1.63 (timings
+not a bench): **28/30 = 93.3%**, all 30 gen_sha + answers
+identical to committed v17 baseline (707 generated tokens),
+same 2 fails (cap-australia, js-vs-ts).
+`results-optstrict.txt`. Bit-identical on QA prompts.
