@@ -526,6 +526,29 @@ centered-from-bound block q i (suc n) all fits =
       (dot (u6s_from block (i + 1) n) (qs_from q (i + 1) n))
       (qsum_from q (i + 1) n) n term ih
 
+-- The t-sum step over abstract sums/scale/dot/qsum:
+-- (s + c * d) - 32 * (m + c * q)
+--   = (s - 32 * m) + c * (d - 32 * q).
+-- Stated apart because the same grind at the concrete goal
+-- (one call proving both Within sides from ih.0, ih.1, term.0
+-- and term.1, over the unfolded s_sum/m_sum/scale_of/dot/
+-- qsum_from terms) stopped at grind's 4000000-step limit in
+-- the proved GH Actions build (run 52036858425, Lib.antt:545),
+-- although it had closed on Colab. Here each side is its own
+-- grind with only that side's two hypotheses in reach and no
+-- concrete term to unfold, and `steps 12800000` (grind's
+-- maximum) leaves headroom over the default budget; the
+-- application below matches the goal by the abbrev clauses
+-- of s_sum/m_sum alone. Statement and bound unchanged.
+t-sum-step : (s m c d q : ℤ) (n : ℕ)
+    → Within (s +ℤ negative 32 *ℤ m) (8323072 * n)
+    → Within (c *ℤ (d +ℤ negative 32 *ℤ q)) 8323072
+    → Within ((s +ℤ c *ℤ d) +ℤ negative 32 *ℤ (m +ℤ c *ℤ q))
+        (8323072 * suc n)
+t-sum-step s m c d q n ih term =
+    (grind only (integers, ih.0, term.0) steps 12800000,
+     grind only (integers, ih.1, term.1) steps 12800000)
+
 pub t-sum-bound : (block : List ℕ) (q : List ℤ) (n : ℕ)
     → length q ≡ 256 → AllQ8 q → n ≤ 16
     → Within (s_sum block q n +ℤ negative 32 *ℤ m_sum block q n)
@@ -542,7 +565,10 @@ t-sum-bound block q (suc n) same all fits =
         (dot (u6s_from block (16 * n) 16) (qs_from q (16 * n) 16)
          +ℤ negative 32 *ℤ qsum_from q (16 * n) 16)
         (scale-of-within block n) centered in
-    grind only (integers, ih.0, ih.1, term.0, term.1)
+    t-sum-step (s_sum block q n) (m_sum block q n)
+      (scale_of block n)
+      (dot (u6s_from block (16 * n) 16) (qs_from q (16 * n) 16))
+      (qsum_from q (16 * n) 16) n ih term
 
 pub q6k-t-within : (block : List ℕ) (q : List ℤ)
     → length q ≡ 256 → AllQ8 q → Within (q6k_T block q) 133169152

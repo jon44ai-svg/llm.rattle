@@ -539,3 +539,25 @@ Repo main f4347f6.
 - [VM t1] engine-v10 pp128 ~55 decode ~30 (early runs).
 - [VM t1] engine-v11 pp128 56.2 orig / 49.0 repack, decode ~30.
 - [GH Actions] proved job failure = matvec-q6 goals, fixer spawned.
+- [VM t1] fair v11 vs ggml pp53.9/117.5=46% decode28.8/37.7=76%.
+- [VM t1] engine-v12 pp128 58.9 early.
+- QA v12 fit prompting: Q1/Q2/Q4 PASS both attn modes; Q3/Q5
+  think trajectories diverge, no final answer (intdot-era 5/5
+  was different prompt path). Strict 3/5, scorer 4/5 simd.
+
+## 04:21 IST 2026-12-27 — coordinator resume after compaction/restarts
+- Remote main still ff5cc79; local unpublished work intact:
+  engine-v12, bench-fair3, profile2, qa-final, qa-final-exact,
+  engine-threaded2, perf-logits (now copied to repo, binary
+  excluded), README, matvec-q6 t-sum-step proof fix (synced
+  from openrattle checkout to repo crate).
+- README speed claim softened: v12 ~58/~30 [VM t1] is
+  probe/paired-window, ggml ~117/~38 [VM t1] is fair v11
+  window; ratio ~50%/~79% is an estimate until v12 fair bench.
+- CI python job: added commandcode kernel/sampler/attention
+  reference tests (their branch-verified proposals).
+- Kanban local counts: todo150 doing40 done99 blocked1
+  (290 rows; refill rule not triggered).
+- Next: publish, dispatch [GH Actions] proved+unproved for
+  matvec-q6 verdict, fair bench v12/threaded2 [VM], QA scorer
+  sqrt pattern + think-path check, kanban reconcile/Space sync.

@@ -127,3 +127,19 @@ in the by-hand entry:
 
 No contract, invariant, rule-set or spec change; no axioms or
 holes. Awaiting round 2 proved build for the verdict.
+
+GH Actions proved build (run 52036858425) left exactly 1 error:
+`t-sum-bound`'s suc-case `grind only (integers, ih.0, ih.1,
+term.0, term.1)` (proofs/Lib.antt:545) stopped at grind's
+4,000,000-step limit; the other four proved targets passed.
+That algebra step had closed on Colab, so the goal holds but
+the concrete grind (both Within sides, four hypotheses, over
+the unfolded s_sum/m_sum/scale_of/dot/qsum_from terms) sits
+over the step budget. Fixed structurally, as with
+centered-step: the step is now `t-sum-step` over abstract
+s/m/c/d/q, each Within side proved by its own
+`grind only (integers, ih.side, term.side) steps 12800000`
+(grind's maximum, for headroom), and `t-sum-bound` applies it,
+matching the goal by the s_sum/m_sum abbrev clauses. No
+contract, invariant, rule-set, spec or bound change; no axioms
+or holes. Awaiting the next proved build for the verdict.
