@@ -1,9 +1,9 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378)
 
-Snapshot: main `e3a5d12` (2026-12-27 evening, lean waves 1–8
-merged s260–s355; quiet attempts 5/6/8 complete, 7 honest
-no-run; docs audit s359, queue final s361).
-Covers all 134 top-level
+Snapshot: main `5ab7f63` (2026-12-27 evening, lean waves 1–9
+merged s260–s367; quiet attempts 5/6/8 complete, 7 honest
+no-run; docs audit s359, queue final2 s379, CI speed s377).
+Covers all 135 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
@@ -44,6 +44,11 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) / [QUEUE-FINAL.md](QUEUE-FINAL.md) | Kanban audits + refill tiers; final: 321 done/26 todo (mostly gated), next work all gate-ordered, refill rule not fired (s361) |
 | [DOCS-AUDIT-2026-12-27.md](DOCS-AUDIT-2026-12-27.md) | Docs audit: 134/134 dirs indexed, 0 broken links, stale quiet-gate rows fixed, doc debt listed (s359) |
 | [AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md](AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md) | s374–s376 audit: sampler exact but no engine CI gate; loader check_fuzz ALL PASS, 21 flips unshipped; tokenizer compare ALL PASS, external golden open |
+| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) / [QUEUE-FINAL.md](QUEUE-FINAL.md) / [QUEUE-FINAL2.md](QUEUE-FINAL2.md) | Kanban audits + refill tiers; final2: 335 done/26 todo/0 doing/6 blocked (mostly gated), next work all gate-ordered, refill rule not fired (s379) |
+| [DOCS-AUDIT-2026-12-27.md](DOCS-AUDIT-2026-12-27.md) | Docs audit: 134/134 dirs indexed at s359, 0 broken links, stale quiet-gate rows fixed, doc debt listed; final4 s378: 135/135 dirs, FINAL-GATES + RUN-SUMMARY + CI-SPEED + QUEUE-FINAL2 indexed |
+| [FINAL-GATES-2026-12-27.md](FINAL-GATES-2026-12-27.md) | Final gates: CI inventory, proof-softmax full suite wired, notebook prep PASS, Colab still never run (s362–s364) |
+| [RUN-SUMMARY-2026-12-27.md](RUN-SUMMARY-2026-12-27.md) | Run summary: 120→321 done at lean8, wins/nulls, 7 decisions owed by Jon (s367) |
+| [CI-SPEED-AUDIT-2026-12-27.md](CI-SPEED-AUDIT-2026-12-27.md) | CI wall-clock audit: hypotheses + local step timings [VM t1], ranked no-weakening levers, no workflow change (s377) |
 | [PROOF-HARNESS-AUDIT.md](PROOF-HARNESS-AUDIT.md) | Proof harnesses wired into CI (repack/softmax/rmsnorm/q8quant/f32), tested-not-proved labels honest (s353) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
@@ -55,13 +60,14 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [`../handoffs/`](../handoffs/handoff-commandcode-2026-12-27.md) | Session handoff notes (commandcode 2026-12-27: board state, open lane, tooling gotchas) |
 
 Adoption summary (detail + gates in ADOPTION): the four earlier
-decisions collapsed into one — promote the combined form
-(topk stack + parload2 + guards + `--score` + GGUF-strict +
-runtime `--kv f32|f16`, default f32 bit-identical;
-`engine-v19-full-combine-strict` s255 is the final candidate,
-identity gates exact); quiet runs now complete for combine/
-optstrict/kvauto (s272/s296/s332) — see PROMOTION-DECISION;
-minimal i16fix+topk is the alternative.
+decisions collapsed into one — B+ promote `engine-v19-kvauto`
+if opt-in `--kv auto` T=4096 accepted, else B promote
+`engine-v19-optstrict-kvguard` (s344); both stack topk +
+parload2 + guards + `--score` + GGUF-strict + runtime
+`--kv f32|f16`, default f32 bit-identical, identity gates
+exact; quiet runs complete for combine/optstrict/kvauto
+(s272/s296/s332) — see PROMOTION-DECISION; minimal
+i16fix+topk / hold is the alternative. Nothing promoted.
 Caveats: `--kv auto` candidate exact opt-in T=4096 (s314,
 default unchanged); any default threshold is Jon's call (s301);
 `kv16_load` inf/NaN closed by s277, quiet-priced s296 (dec
