@@ -737,3 +737,15 @@
 {"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s415", "detail": "lean13 to 65%/08:00"}
 {"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s418", "detail": "lean13 to 65%/08:00"}
 {"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s421", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s404", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s405", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s406", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s408", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s409", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s410", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s412", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s413", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s414", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s415", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s418", "detail": "lean13 landed PRs #235-239"}
+{"ts": "2026-12-28T00:50:11+02:00", "actor": "jewel", "event": "done", "id": "s421", "detail": "lean13 landed PRs #235-239"}
