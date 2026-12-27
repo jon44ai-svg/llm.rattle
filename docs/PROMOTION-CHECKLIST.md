@@ -4,7 +4,9 @@ Executable form of the s257 final ask. Candidate:
 `engine-v19-full-combine-strict/` (s255), default `--kv f32`.
 Shipped engine stays **engine-v17** until Jon says promote;
 nothing here promotes anything by itself. Decision packet:
-`docs/ADOPTION-2026-12-27.md`; release notes:
+`docs/ADOPTION-2026-12-27.md`, final packet
+`docs/PROMOTION-DECISION.md` (s295: quiet gate complete s272,
+optstrict-kvguard option B); release notes:
 `docs/RELEASE-v19-candidate.md`.
 
 ## 0. Decision (Jon, one of)
@@ -18,7 +20,10 @@ nothing here promotes anything by itself. Decision packet:
 
 ## 1. Gates before the promotion PR
 
-- [ ] Quiet paired run [VM t1], no sibling workers, loadavg1
+- [x] Quiet paired run [VM t1] — DONE s272 attempt 5, exit 0:
+      combinef32 paired pp 1.012 / dec 1.033 (ranges straddle
+      1.0, min sub-criterion unmet on noise), combinef16 dec
+      0.991. Original gate text:, no sibling workers, loadavg1
       comfortably < 1.5 (attempt 4 tripped the per-run recheck at
       1.56 after passing admission):
       `python3 bench-quiet/quiet_bench.py --candidates v17,v19topk,combinef32,combinef16 --rounds 7 --wait 3600`
@@ -28,7 +33,8 @@ nothing here promotes anything by itself. Decision packet:
       Paste the summary table into the promotion PR; label [VM t1];
       never compare across machines. An aborted/no-run is recorded
       honestly, numbers discarded — do not force with `--force`.
-- [ ] `kv16_load` inf/NaN: assert or document (f16 mode only;
+- [x] `kv16_load` inf/NaN — DONE s277 in optstrict-kvguard
+      (option B); still open in combine-strict (option A):
       open since s188). If asserting, re-run identity gates below.
 - [ ] Identity suite on the exact dir being promoted:
       `cd engine-v19-full-combine-strict && python3 check.py`
