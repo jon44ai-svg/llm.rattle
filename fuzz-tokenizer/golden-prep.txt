@@ -1,0 +1,1 @@
+{"model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a", "rows": 578, "curated": 78, "fuzz": 500, "corpus_sha256": "cf3199aa41aafebce0d6b4c12b6ccef24df2bc836869a9f32cc5f30e623c54ea", "selfcheck_fails": 0, "external_golden": "pending llama.cpp/HF ids"}
