@@ -100,3 +100,11 @@ below the memguard need 1.67 GB for ctx4096 f32; waited
 ~25 min, no run started, no numbers. Raw wait log
 `bench_pp4096_s273.txt`. Quiet ctx4096 AB/BA still owed
 when memory frees; s231 verdict unchanged.
+
+## s290 rerun attempt (2026-12-27) [VM t1] — memory-blocked
+
+Same ctx4096 gate as s273: MemAvailable sampled 0.42–1.14 GB
+18:14–18:21Z, peak below the 1.67 GB memguard need and
+falling, CPU quiet (loadavg1 ≤1.3). No run started, no
+numbers; raw samples `bench_pp4096_s290.txt`. Quiet AB/BA
+ctx4096 (≥2 rounds) still owed when memory frees.
