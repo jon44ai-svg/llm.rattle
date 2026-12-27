@@ -1,9 +1,10 @@
-# Promotion decision packet — final (s295, 2026-12-27)
+# Promotion decision packet — final (s295, optstrict-quiet update s308, 2026-12-27)
 
 One decision for Jon. Shipped engine stays **engine-v17** until
 he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
 `docs/RELEASE-v19-candidate.md`, `docs/PROMOTION-CHECKLIST.md`,
-`bench-quiet/runs-2026-12-27-attempt5.md`.
+`bench-quiet/runs-2026-12-27-attempt5.md`,
+`bench-quiet/runs-2026-12-27-attempt6.md` (s296).
 
 ## What changed since the s257 ask
 
@@ -21,8 +22,18 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
 - **`kv16_load` inf/NaN + opt-key strictness closed (s276/s277)**
   in `engine-v19-optstrict-kvguard/`: identity exact both modes
   load-threads 1/2/4, 17 probe flips (6 duplicate/overlap + 11
-  opt/semantic), transforms 28/28. Its kv16 mask+select cost is
-  **not yet quiet-priced** — the one open speed item.
+  opt/semantic), transforms 28/28.
+- **Optstrict quiet-priced (s296, attempt 6, exit 0) [VM t1]**:
+  v17 pp 47.97 / dec 22.79 tok/s; optstrict `--kv f32` paired
+  pp **1.008** [0.974, 1.041] / dec **1.033** [0.997, 1.067] —
+  no regression, gain unsettled (same read as combinef32 s272);
+  `--kv f16` paired pp **0.928** / dec **0.954** — short-ctx
+  f16 cost is real this run, worse than combinef16 dec 0.991
+  (s272), so f16 default-on at short ctx is **not supported**;
+  f16 stays opt-in / long-ctx memory case. gen_sha PASS both
+  modes. Sampler on optstrict (s297) [VM t1]: seeded-identical,
+  temp paired **1.79–1.82×**. Parload2 load (s298): paired
+  t1 0.888 / t2 **0.547** / t4 0.779, warm-cache, cold owed.
 - CI checks re-audited (s293): all `tools/check_*.py` PASS and
   wired; docs links 0 broken (s294 gate).
 
@@ -32,10 +43,13 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
   `--kv f32`). Quiet-proven neutrality-to-small-gain, temp
   1.76–1.79×, i16 wrap fixed, guards/strict/score/parload2 in.
   Leaves opt-key drift + kv16 inf/NaN as follow-ups.
-- **B. Promote `engine-v19-optstrict-kvguard/` after one quiet
-  rerun** targeting it both modes (~15 min quiet window).
-  Strictest loader + kv16 guard included; only risk priced by
-  that rerun. **Recommended if the quiet window is cheap.**
+- **B. Promote `engine-v19-optstrict-kvguard/` now** (default
+  `--kv f32`). Quiet rerun done (s296): f32 no regression,
+  strictest loader + kv16 guard included, temp 1.79–1.82×.
+  **Recommended** — it strictly dominates A on loader/KV
+  safety at no measured f32 cost. (Shape-policy successor
+  `engine-v19-shapepolicy/` s299 is identity-exact but not
+  quiet-priced; promoting it instead is Jon's call.)
 - **C. Minimal-stack** (`engine-v19-topk/`): smallest diff,
   forfeits guards/strict/parload2/score.
 - `--kv auto` threshold: set now (state ctx) or later; f16 stays
