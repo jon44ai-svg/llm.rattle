@@ -388,3 +388,7 @@
 {"ts": "2026-12-27T18:09:46+02:00", "actor": "jewel", "event": "done", "id": "s247", "detail": "done PR #126 full score"}
 {"ts": "2026-12-27T18:09:46+02:00", "actor": "jewel", "event": "done", "id": "s248", "detail": "done PR #124 index final"}
 {"ts": "2026-12-27T18:09:46+02:00", "actor": "jewel", "event": "done", "id": "s249", "detail": "done PR #123 queue hygiene"}
+{"ts": "2026-12-27T18:12:21+02:00", "actor": "jewel", "event": "claim", "id": "s251", "detail": "wave18"}
+{"ts": "2026-12-27T18:12:21+02:00", "actor": "jewel", "event": "claim", "id": "s252", "detail": "wave18"}
+{"ts": "2026-12-27T18:12:21+02:00", "actor": "jewel", "event": "claim", "id": "s253", "detail": "wave18"}
+{"ts": "2026-12-27T18:12:21+02:00", "actor": "jewel", "event": "claim", "id": "s254", "detail": "wave18"}
