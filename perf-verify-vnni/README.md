@@ -127,3 +127,26 @@ bash build.sh && taskset -c 3 ./verify_vnni 9 focus  # 512 variants only
 ```
 
 Files: `verify_vnni.c`, `build.sh`, `run1.txt`–`run5.txt`.
+
+## s302 quiet rerun (2026-12-27 evening) [VM t1]
+
+Two `9 focus` runs (`run6.txt`, `run7.txt`), loadavg_start
+1.77/1.61 falling to 1.61/1.40, MemAvailable ~730 MB; absolutes
+stable (rowlane1 med 32.1/32.4 ms vs 6–17× throttled in s232),
+oracle + aggregate bitwise bad=0 both runs.
+
+| variant | run6 c_matvec | run7 c_matvec | c_step_est |
+|---|---:|---:|---:|
+| vnni512nib N=5 | 1.703 [1.494–2.302] | 1.706 [1.688–1.820] | **2.174 / 2.177 PASS** |
+| vnni512 N=5 | 1.881 | 1.901 | 2.327 / 2.344 FAIL |
+| vnni512 N=1 | 0.606 | 0.614 | 0.662 / 0.669 |
+
+Gate ≤2.2 now **reproducibly cleared, margin ~1.1%** — thin but
+consistent across quiet runs (s232 pooled 2.169 agrees). This
+closes the owed quiet measurement; it does not make speculation
+pay: prompt-lookup yield ~1.20 < c 2.17 (s303 re-price), and
+vnni512 N=1 at c_matvec ~0.61 is the bigger prize — a decode
+kernel ~1.64× the row-lane matvec, gated on Rattle AVX512-VNNI
+reachability / foreign-C trust (Jon) + dispatch. If N=1 lands,
+verify c vs new decode ≈ 2.17/0.66 ≈ 3.3 and speculation
+re-gates against that denominator.

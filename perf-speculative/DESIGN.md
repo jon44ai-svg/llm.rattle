@@ -118,3 +118,37 @@ default off, until gen_sha gate + paired bench pass.
    this harness: pooled E[Y]/(coverage·c+1−coverage) > 1.05
    projected, or workload restricted to copy/structured.
 3. Only then engine integration + gen_sha identity gate.
+
+## 5. Update 2026-12-27 evening (s303): draft-model path re-priced
+
+Inputs since §1–4: s200 row-lane verify FAIL (c_step ≈ 4.2);
+s232 nibble-packed AVX512-VNNI verify c_matvec pooled 1.697,
+c_step_est **2.169 vs gate ≤2.2** [VM t1 contended], per-run
+medians straddle (2.090/2.192/2.224); s302 quiet rerun
+cleared it reproducibly: c_step 2.174/2.177, margin ~1.1%
+[VM t1], vnni512 N=1 c_matvec 0.606/0.614. s272 first quiet bench [VM t1]: combine candidate
+paired pp 1.012 / dec 1.033 vs v17 (ranges straddle 1.0), so
+the pp/dec ratio that caps speculation (§1) is essentially
+unchanged; no prefill win has reopened prompt-lookup.
+
+Re-priced at c = 2.169, k = 4, full coverage, speedup =
+E[Y]/(c+d), E[Y] = (1−α^5)/(1−α):
+
+| draft | α | E[Y] | d | speedup |
+|---|---:|---:|---:|---:|
+| prompt-lookup pooled (measured) | .25–.29 | ~1.20 yield | ~0 | **0.55× NO-GO** |
+| prompt-lookup copy/JSON (measured) | .50–.69 | ~1.9–2.9 | ~0 | ~0.9–1.3× workload-gated only |
+| break-even | ≈.57 | 2.169 | 0 | 1.00× |
+| real draft model (typical, unmeasured here) | .70 | 2.77 | 0.1–0.3 | **1.12–1.22×** |
+| real draft, strong | .80 | 3.36 | 0.2 | 1.42× |
+
+Denominator warning (s232): vnni512 N=1 c_matvec pooled 0.607
+[VM t1 contended] is itself a decode-kernel candidate. If it
+lands, plain decode gets faster and c measured against the new
+decode rises toward ~2.17/0.66 ≈ 3.3 step-equivalents —
+speculation must be re-gated against whichever decode kernel
+ships, not against v17. Sequence: quiet-verify done (s302) → decide
+N=1 VNNI decode (upstream intrinsic / foreign-C trust, Jon) →
+only then draft-model authorisation is worth asking for, with
+α measured on this harness before any engine work. Gates §4
+unchanged; gate 1 now reads c ≤ 2.2 **quiet, vs shipped decode**.
