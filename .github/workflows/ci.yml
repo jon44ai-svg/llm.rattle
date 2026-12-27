@@ -98,6 +98,10 @@ jobs:
       # s294: relative markdown links resolve (docs rot gate).
       - name: docs link audit
         run: python3 tools/check_links.py
+      # s332: Runpod bench workflow scripts vs a local mock of the
+      # Runpod API (no network, no spend; runpod-bench.yml is manual).
+      - name: runpod-bench controller/report tests (mock API)
+        run: python3 -I bench-runpod/test_runpod_bench.py
       # s306: proof-repack (s173) fast subset + engine source needles.
       - name: proof-repack harness (tested, not proved)
         run: python3 proof-repack/harness.py
