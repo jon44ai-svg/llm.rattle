@@ -226,3 +226,9 @@
 {"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s154", "detail": "done PR #22 topk threshold-select 215-389x temp decode ~2-2.6x"}
 {"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s156", "detail": "done PR #19 hugepages paired 0.74-0.91 arena ask"}
 {"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s158", "detail": "done PR #24 parallel pread warm only"}
+{"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s122", "detail": "wave5"}
+{"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s135", "detail": "wave5"}
+{"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s164", "detail": "wave5"}
+{"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s170", "detail": "wave5"}
+{"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s174", "detail": "wave5"}
+{"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s175", "detail": "wave5"}
