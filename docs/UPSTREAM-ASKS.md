@@ -188,3 +188,18 @@ the spec/oracle. Additive only; nothing weakens x86 proofs.
 **Priority: P3** — largest scope, gated on phone being a real
 target; ask (a) alone unblocks unproved phone builds, (b) is what
 makes them proved.
+
+## 6. f32 spec lemmas (s282 draft)
+
+**Evidence**: `proof-f32/LEMMAS.md` (s238) — paper-proved,
+grid-tested lemma surface; quantizer crate skeleton +
+known-vector harness ready (`crates/q8k-quantize/`, s239/s281).
+**Sketch**: four independently landable core lemmas — `to_bits`
+integer-window mantissa extraction (NaN excluded), spacing-1 +
+monotone rounding, div/mul relative-error with explicit normality
++ subnormal absolute form, `exp` monotonicity on `x ≤ 0` (not
+implied by Near32 accuracy). **Workaround cost**: none acceptable —
+a local float model could drift from codegen semantics, so
+`AllQ8 × BsumsOf` stays an assumed producer obligation and softmax
+order stays conditional. **Priority: P1 spec.** Ready-to-file
+draft: `docs/upstream/06-f32-spec-lemmas.md`; filing is Jon's call.

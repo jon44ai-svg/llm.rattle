@@ -199,3 +199,4 @@ is rejected. Remaining gates: quiet paired re-bench both
 modes (4 honest no-runs, still owed), `kv16_load` inf/NaN,
 `--kv auto` threshold, notebook rule-11 on promotion.
 Reproduce: `cd engine-v19-full-combine-strict && python3 check.py`.
+Executable promotion steps: `docs/PROMOTION-CHECKLIST.md` (s283).

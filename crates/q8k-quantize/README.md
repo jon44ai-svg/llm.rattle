@@ -76,11 +76,14 @@ a local float model that can drift from codegen semantics.
   list-form `all-q8-set`-style lemmas (do not exist yet, s174 §6d).
 - Cast no-ops: `i32→i8` from `[-127, 127]`, `i32→i16` from
   `|bsum| ≤ 2032` (s174 Thm 2).
-- Harness: concrete known vectors + checksum printed, checked by an
-  external oracle (q4k-block pattern — an asserted concrete checksum
-  over generated data is an unprovable goal). Oracle vectors from
-  `proof-q8quant/test_q8quant_props.py` cases: zero, ties both
-  signs, `2^-121` boundary, FLT_MAX, bsum 2032 attained.
+- Harness: DONE s281 as external oracle `harness.py` (stdlib only):
+  7 known vectors (zero, ties both signs, `2^-121` boundary,
+  FLT_MAX, bsum 2032 attained, ramp), AllQ8/BsumsOf exact,
+  checksums pinned, cross-checked identical vs the s174 numpy
+  oracle, source needles asserted against engine-v17. The proved
+  `check_correctness` must reproduce these checksums; an asserted
+  concrete checksum over generated data remains an unprovable goal
+  in-crate (q4k-block pattern).
 
 ## Gates for calling it done
 
