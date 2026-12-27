@@ -1,4 +1,4 @@
-# bench-runpod — Runpod CPU pods as a bench lane: probe (s309, 2026-12-27)
+# bench-runpod — Runpod CPU pods as a bench lane: probe (s404, 2026-12-27)
 
 Handoff Step 1 ("RunPod CPU pods as an llm.rattle bench lane", 2026-12-27):
 two short probes on Runpod `cpu3c` (Compute-Optimized, "3 GHz" tier), each

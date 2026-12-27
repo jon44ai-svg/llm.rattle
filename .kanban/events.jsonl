@@ -506,8 +506,6 @@
 {"ts": "2026-12-27T20:52:00+02:00", "actor": "claude", "event": "add", "id": "s308", "detail": "Qwen3.5 hybrid-layer prerequisite for Qwen4 per Jon 2026-12-27 20:48 IST ('Add the row'); group Qwen4 support (priority)"}
 {"ts": "2026-12-27T20:52:00+02:00", "actor": "claude", "event": "note", "id": "s114", "detail": "Jon 2026-12-27 20:48 IST 'I give my ok to download': real Qwen4 GGUF download authorised; row stays todo/unassigned"}
 {"ts": "2026-12-27T20:53:00+02:00", "actor": "claude", "event": "note", "id": "s114", "detail": "Jon 2026-12-27 20:52 IST: download OK covers Qwen4 35B-A3B; no quant named"}
-{"ts": "2026-12-27T20:58:00+02:00", "actor": "claude", "event": "claim", "id": "s309", "detail": "Runpod CPU probe write-up, branch claude/runpod-cpu-probe"}
-{"ts": "2026-12-27T21:00:00+02:00", "actor": "claude", "event": "done", "id": "s309", "detail": "bench-runpod/README.md: Runpod cpu3c OUT as bench lane; hypotheses checked"}
 {"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s296", "detail": "lean4"}
 {"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s297", "detail": "lean4"}
 {"ts": "2026-12-27T20:53:11+02:00", "actor": "jewel", "event": "done", "id": "s298", "detail": "lean4"}
@@ -723,3 +721,4 @@
 {"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s401", "detail": "lean12 landed PRs #226-#229 CI green"}
 {"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s402", "detail": "lean12 landed PRs #226-#229 CI green"}
 {"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s403", "detail": "lean12 landed PRs #226-#229 CI green"}
+{"ts": "2026-12-28T00:15:00+02:00", "actor": "claude", "event": "done", "id": "s404", "detail": "Runpod CPU probe write-up bench-runpod/README.md (was s309 on branch; id taken on main)"}
