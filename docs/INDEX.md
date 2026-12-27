@@ -1,7 +1,7 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312)
 
-Snapshot: main `d5c53f9` (2026-12-27 evening, lean waves 1–2 +
-quiet bench attempt 5 complete merged). Covers all 129 top-level
+Snapshot: main `56bd49a` (2026-12-27 evening, lean waves 1–4 +
+quiet benches attempts 5–6 complete merged). Covers all 130 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
@@ -30,13 +30,13 @@ numbers across machines. Quiet paired re-bench attempt 5 completed
 | [upstream/](upstream/README.md) | Five ready-to-file drafts (s212): `01-simd-float-int-cast.md`, `02-advise-pages.md`, `03-mixed-verdict-linking.md`, `04-unproved-asm-optin.md`, `05-aarch64-neon.md` |
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
-| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
+| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
 | [OVERNIGHT-2026-12-26.md](OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
 | [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
-| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 29 candidate specs incl. optstrict-kvguard + combine-strict both `--kv` modes (s287); not yet run in Colab |
+| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 31 candidate specs incl. shapepolicy + optstrict-kvguard + combine-strict both `--kv` modes (s311); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
 
 Adoption summary (detail + gates in ADOPTION): the four earlier
@@ -46,8 +46,10 @@ runtime `--kv f32|f16`, default f32 bit-identical;
 `engine-v19-full-combine-strict` s255 is the final candidate,
 identity gates exact) gated on one quiet paired run in both modes;
 promote-now is defensible, minimal i16fix+topk is the alternative.
-Caveats: `--kv auto` threshold and `kv16_load` inf/NaN are Jon's
-call / open. Per-row Q8 KV is closed: do not integrate (s203); kchan128
+Caveats: `--kv auto` threshold is Jon's call (design s301);
+`kv16_load` inf/NaN closed by s277, quiet-priced s296 (dec
+1.033 f32 / 0.954 f16 [VM t1] — f16 short-ctx cost real).
+Per-row Q8 KV is closed: do not integrate (s203); kchan128
 is bytes-only (s216).
 
 ## Engine lineage (shipped path)
@@ -103,7 +105,8 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | `../engine-v19-full-kvflag-parload2-strict/` | s251 s246 + GGUF-strict | Exact both modes; six gap probes flip; transforms 25/25; parallel final form |
 | `../engine-v19-full-combine/` | s252 parload2+kvflag+`--score` | Exact both modes, score byte-identical, guards 13/13; superseded by s255 |
 | [`../engine-v19-full-combine-strict/`](../engine-v19-full-combine-strict/README.md) | s255 s252 + GGUF-strict | Final candidate; quiet paired dec 1.033 f32 / 0.991 f16 [VM t1] (s272), promotion Jon's call |
-| [`../engine-v19-optstrict-kvguard/`](../engine-v19-optstrict-kvguard/README.md) | s276+s277 s255 + opt_* strict + kv16 inf/NaN guard | Exact both modes, 17 probe flips, transforms 28/28; kv16 guard cost unpriced, quiet bench owed |
+| [`../engine-v19-optstrict-kvguard/`](../engine-v19-optstrict-kvguard/README.md) | s276+s277 s255 + opt_* strict + kv16 inf/NaN guard | Exact both modes, 17 probe flips, transforms 28/28; quiet dec 1.033 f32 / 0.954 f16 [VM t1] (s296) |
+| [`../engine-v19-shapepolicy/`](../engine-v19-shapepolicy/README.md) | s299 optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy | Exact both modes load-threads 1/2/4, 21 probe flips, score byte-identical; load-time check only, no speed claim; not promoted |
 
 ## Perf experiments
 
