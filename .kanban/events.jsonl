@@ -203,3 +203,9 @@
 {"ts": "2026-12-27T15:38:21+02:00", "actor": "jewel", "event": "done", "id": "s139", "detail": "done PR #10 perf-cacheblock negative: row tiles flat ±1% [VM t1], keep n4/n8, gain ~0%"}
 {"ts": "2026-12-27T15:38:21+02:00", "actor": "jewel", "event": "done", "id": "s143", "detail": "done PR #7 perf-fusedqkv analysis: QKV already single-pass, ceiling ~0.03% decode [VM t1]"}
 {"ts": "2026-12-27T15:38:21+02:00", "actor": "jewel", "event": "done", "id": "s144", "detail": "done PR #12 engine-v18-fusedgateup experiment: bit-identical gen_sha, no measurable gain [VM t1]; not default engine, quiet re-bench before adoption"}
+{"ts": "2026-12-27T15:49:29+02:00", "actor": "jewel", "event": "claim", "id": "s150", "detail": "wave3"}
+{"ts": "2026-12-27T15:49:29+02:00", "actor": "jewel", "event": "claim", "id": "s154", "detail": "wave3"}
+{"ts": "2026-12-27T15:49:29+02:00", "actor": "jewel", "event": "claim", "id": "s155", "detail": "wave3"}
+{"ts": "2026-12-27T15:49:29+02:00", "actor": "jewel", "event": "claim", "id": "s156", "detail": "wave3"}
+{"ts": "2026-12-27T15:49:29+02:00", "actor": "jewel", "event": "claim", "id": "s158", "detail": "wave3"}
+{"ts": "2026-12-27T15:49:29+02:00", "actor": "jewel", "event": "claim", "id": "s83", "detail": "wave3"}
