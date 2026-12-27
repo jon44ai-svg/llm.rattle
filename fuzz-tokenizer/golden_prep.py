@@ -16,6 +16,35 @@ sys.path.insert(0,HERE)
 import gguf_ref
 from reference import ReferenceEncoder
 from fuzz_roundtrip import CURATED, fuzz_corpus, MODEL_SHA
+def load_golden(path):
+    """External golden {id, ids} JSONL, strictly validated.
+
+    Duplicate/missing-field/non-int ids are errors, never
+    last-wins: a corrupt golden must not silently pass s275.
+    """
+    gold={}
+    for n,line in enumerate(open(path),1):
+        if not line.strip(): continue
+        try: row=json.loads(line)
+        except Exception as e: raise ValueError(f"{path}:{n}: {e}")
+        if not isinstance(row,dict) or set(row)!={"id","ids"}:
+            raise ValueError(f"{path}:{n}: want exactly {{id, ids}}")
+        i,ids=row["id"],row["ids"]
+        if type(i) is not int or i<0:
+            raise ValueError(f"{path}:{n}: bad id {i!r}")
+        if i in gold:
+            raise ValueError(f"{path}:{n}: duplicate id {i}")
+        if not isinstance(ids,list) or any(type(x) is not int or x<0 for x in ids):
+            raise ValueError(f"{path}:{n}: bad ids {ids!r:.80}")
+        gold[i]=ids
+    return gold
+
+def compare_rows(rows,gold):
+    """Ids whose golden entry is missing or differs, plus extras."""
+    bad=[r["id"] for r in rows if gold.get(r["id"])!=r["our_ids"]]
+    extra=sorted(set(gold)-{r["id"] for r in rows})
+    return bad,extra
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--model",default=os.path.expanduser("~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf"))
@@ -46,9 +75,12 @@ def main():
     print(json.dumps(manifest))
     if fails: return 1
     if a.compare:
-        gold={json.loads(l)["id"]:json.loads(l)["ids"] for l in open(a.compare) if l.strip()}
-        bad=[r["id"] for r in rows if gold.get(r["id"])!=r["our_ids"]]
-        print(f"compare: {len(rows)-len(bad)}/{len(rows)} exact, mismatches={bad[:20]}")
-        return 1 if bad else 0
+        try: gold=load_golden(a.compare)
+        except (OSError,ValueError) as e:
+            print(f"compare: invalid golden: {e}"); return 1
+        bad,extra=compare_rows(rows,gold)
+        print(f"compare: {len(rows)-len(bad)}/{len(rows)} exact, "
+              f"mismatches={bad[:20]} extra={extra[:20]}")
+        return 1 if bad or extra else 0
     return 0
 if __name__=="__main__": sys.exit(main())
