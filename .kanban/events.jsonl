@@ -289,3 +289,11 @@
 {"ts": "2026-12-27T16:46:13+02:00", "actor": "jewel", "event": "claim", "id": "s207", "detail": "wave10"}
 {"ts": "2026-12-27T16:46:13+02:00", "actor": "jewel", "event": "claim", "id": "s208", "detail": "wave10"}
 {"ts": "2026-12-27T16:46:13+02:00", "actor": "jewel", "event": "claim", "id": "s209", "detail": "wave10"}
+{"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s190", "detail": "done PR #67 quiet no-run honest"}
+{"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s192", "detail": "done PR #68 v19-kvf16"}
+{"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s193", "detail": "done PR #70 sampler bench"}
+{"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s198", "detail": "done PR #64 slim q6 loses"}
+{"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s199", "detail": "done PR #65 autotune"}
+{"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s200", "detail": "done PR #66 verify gate fail"}
+{"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s201", "detail": "done PR #63 arena"}
+{"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s202", "detail": "done PR #69 parload"}
