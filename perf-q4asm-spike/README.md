@@ -106,3 +106,5 @@ change engine numerics; gen_sha untouched).
 - `build.sh` — unproved build + vpmaddubsw count; output to /tmp.
 - `build-unproved.log`, `bench2.txt` — raw evidence [VM t1].
   Jewel to re-run sequentially before quoting absolutes.
+
+Jewel sequential-ish re-run 2026-12-27 (bench-seq.txt): asm/reference median 6.66 ns/dot vs SIMD twin 3.60 ns/dot [VM t1] (~1.85x slower; other wave benches still running). vpmaddubsw count re-verified 0.
