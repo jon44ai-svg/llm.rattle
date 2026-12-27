@@ -34,7 +34,10 @@ What it does, in order:
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
-   with verdicts and per-dir gate specs: `engine-v19-optstrict-kvguard`
+   with verdicts and per-dir gate specs: `engine-v19-shapepolicy`
+   (s299, optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy,
+   exact both modes, 21 probe flips) plus `-f16`,
+   `engine-v19-optstrict-kvguard`
    (s276+s277, s255 + opt_* strict + kv16 inf/NaN guard) plus `-f16`,
    `engine-v19-full-combine-strict`
    final candidate s255 (s252 combine + GGUF strict, supersedes
@@ -90,11 +93,16 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-27 (s287) — optstrict-kvguard spec added:
+Last refresh: 2026-12-27 (s311) — shapepolicy spec added:
+`engine-v19-shapepolicy` (s299) both `--kv` modes
+(`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
+`--load-threads 2`, cpus 2; 31 specs total); example pair now
+shapepolicy; optstrict quiet bench complete (s296 dec paired
+1.033 f32 / 0.954 f16 [VM t1]). (s287) — optstrict-kvguard spec added:
 `engine-v19-optstrict-kvguard` (s276+s277) both `--kv` modes
 (`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
-`--load-threads 2`, cpus 2; 29 specs total); kv16 guard cost
-unpriced, quiet bench owed. (s260) — combine-strict final spec added:
+`--load-threads 2`, cpus 2; 29 specs total then); kv16 guard cost
+then unpriced, quiet bench then owed (done s296). (s260) — combine-strict final spec added:
 `engine-v19-full-combine-strict` (s255) both `--kv` modes
 (`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
 `--load-threads 2`, cpus 2); example pair now combine-strict;
