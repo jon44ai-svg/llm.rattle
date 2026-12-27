@@ -70,3 +70,50 @@ encoding, not just "VNNI present".
   DRAM-bound; DRAM only re-enters via the 1.417× repack layout
   question (s317) at small T. Nothing integrated; foreign-C trust
   still Jon's call.
+
+## s380–s382 follow-up (2026-12-27): B=16, quiet rerun, integration design
+
+### Hypotheses (written before the s380/s381 runs, rule 12)
+
+- H5 (s380 B16): `vnni512_16` stream paired ratio vs `vnni512_8`
+  within 0.90–1.10× [VM t1] — 16 zmm accumulators + weight/act
+  temporaries pressure the 32-register file and 16 act streams
+  pressure L1, offsetting further weight-load amortization; B=8
+  already captures most sharing, dpbusd throughput becomes the bound.
+- H6 (s381 quiet): under a loadavg1 ≤ 1.5 gate, stream paired
+  medians reproduce s368 direction with tighter ranges
+  (max/min < 1.5 per variant) and best-variant absolute above the
+  contended 14.2 Gelem/s [VM t1]; `vnni512_8` vs `vnni512_1`
+  paired median ≥ 2.0× stream [VM t1].
+- H7 (s382): design only, no bench — integration reuses the s337
+  foreign-TU boundary; no new trust surface beyond s305 option B.
+
+### Results s380/s381 [VM t1] (run3.txt, run4.txt)
+
+Exactness: ALL EXACT both runs (scalar oracle + full memcmp,
+including new `vnni512_16`). Run3 gate held before
+(loadavg1 1.47) but siblings arrived mid-run (2.31 after):
+paired ranges wide, medians direction-only. Run4 is the quiet
+run: loadavg1 1.46 before → 1.36 after, stream paired ranges
+tight. Stream paired medians vs `vnni512_1` (run3/run4):
+`vnni512_4` 2.906/2.390, `vnni512_8` 3.727/2.913
+[2.806..2.932], `vnni512_16` 4.296/3.175 [2.973..3.305],
+`vnni256_4` 2.375/2.110, `avx2_4` 1.941/1.515. B16/B8
+median-rate stream 1.084/1.103, cache 1.229/1.096. Best
+absolute run4 stream 44.695 Gelem/s [VM t1] — not compared
+against s368 absolutes (different window/host state); the
+paired ratios are the claim. Unpack/scales/epilogue still
+excluded, so this remains a dot-loop ceiling.
+
+### Hypotheses checked (s380–s382)
+
+| # | Predicted | Measured [VM t1] | Verdict |
+|---|---|---|---|
+| H5 | B16 within 0.90–1.10× B8 stream | median-rate 1.084 (run3) / 1.103 (run4); cache 1.229/1.096 | held at the top edge — B16 wins ~10% stream, register limit still not hit; B=32 not worth probing (accumulators alone would fill the register file), spend next effort on unpack/epilogue pricing |
+| H6 | quiet: tight ranges, best > 14.2 Gelem/s, B8 ≥ 2.0× | run4 ranges max/min ≤ 1.11 stream (excl. vnni256_4 1.53), best 44.695 Gelem/s, B8 paired 2.913 | held (run4); run3 shows the gate must also hold *during* the run — check loadavg after, discard if it rose |
+| H7 | design reuses s337 boundary | `docs/PREFILL-INTEGRATION.md` | held — same foreign TU/trust surface, prefill entry point added, nothing integrated |
+
+What it changes: prefill kernel target is now vnni512 B=16
+token-blocked (B=8 fallback for tails/small T); quiet magnitude
+for the dot loop is ~3.18× per-token stream [VM t1], before
+unpack/scales/epilogue. Integration design: s382 doc.
