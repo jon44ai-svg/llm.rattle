@@ -1,7 +1,7 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324)
 
-Snapshot: main `56bd49a` (2026-12-27 evening, lean waves 1–4 +
-quiet benches attempts 5–6 complete merged). Covers all 130 top-level
+Snapshot: main `14c3e32` (2026-12-27 evening, lean waves 1–5 +
+quiet benches attempts 5–6 complete merged). Covers all 132 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
@@ -30,13 +30,13 @@ numbers across machines. Quiet paired re-bench attempt 5 completed
 | [upstream/](upstream/README.md) | Five ready-to-file drafts (s212): `01-simd-float-int-cast.md`, `02-advise-pages.md`, `03-mixed-verdict-linking.md`, `04-unproved-asm-optin.md`, `05-aarch64-neon.md` |
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
-| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
+| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
 | [OVERNIGHT-2026-12-26.md](OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
 | [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
-| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 31 candidate specs incl. shapepolicy + optstrict-kvguard + combine-strict both `--kv` modes (s311); not yet run in Colab |
+| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 34 candidate specs incl. kvauto default/`-auto`/`-f16` + shapepolicy + optstrict-kvguard + combine-strict `--kv` modes (s323); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
 
 Adoption summary (detail + gates in ADOPTION): the four earlier
@@ -46,7 +46,8 @@ runtime `--kv f32|f16`, default f32 bit-identical;
 `engine-v19-full-combine-strict` s255 is the final candidate,
 identity gates exact) gated on one quiet paired run in both modes;
 promote-now is defensible, minimal i16fix+topk is the alternative.
-Caveats: `--kv auto` threshold is Jon's call (design s301);
+Caveats: `--kv auto` candidate exact opt-in T=4096 (s314,
+default unchanged); any default threshold is Jon's call (s301);
 `kv16_load` inf/NaN closed by s277, quiet-priced s296 (dec
 1.033 f32 / 0.954 f16 [VM t1] — f16 short-ctx cost real).
 Per-row Q8 KV is closed: do not integrate (s203); kchan128
@@ -170,6 +171,7 @@ levers. Design-only dirs contain no measurements of the target.
 | `../perf-speculative/` | s169 **NO-GO**: prompt-lookup 1.20 tok/round vs verify ~15 decode steps [VM t1] |
 | `../perf-verify/` | s200 gate FAIL: batched verify c(k=4)≈4.2 steps vs ≤2.2 needed; speculation stays NO-GO |
 | `../perf-verify-vnni/` | s232: nibble-packed AVX512-VNNI verify c_step≈2.169 vs ≤2.2 gate — borderline, per-run medians straddle; quiet re-bench decisive, prompt-lookup still NO-GO |
+| `../perf-vnni-decode/` | s317: foreign-C VNNI decode prototype exact, paired c_matvec median 0.670/0.637 [VM t1], layout 1.417×; s305 gate (1) met at prototype level, integration gated on Jon foreign-C trust / upstream surface |
 | `../perf-mtp/` | s170 MTP design only; gated on download authorisation |
 | `../perf-neon/`, `../perf-neon-repack/` | s134/s135 NEON SDOT design + ARM repack exact vs oracle; no phone numbers, compiler x86-only |
 | `../perf-q4asm-spike/`, `../perf-q6asm-spike/` | s121/s122: proved maddubs asm cannot run in unproved engine today (`vpmaddubsw`=0); upstream ask |
