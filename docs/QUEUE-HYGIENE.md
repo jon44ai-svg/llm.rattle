@@ -85,3 +85,14 @@ after §3). No action beyond §3; each names its unblock condition.
 4. Refill rule (CLAUDE.md #7) then applies to *claimable* work:
    propose the next batch from QUEUE-BATCH2 tiers rather than
    padding todo back to a nominal 100 with gated rows.
+
+## s341 prep refresh (2026-12-27, dry-run only, no rows edited)
+
+Board now 332: **298 done / 26 todo / 2 doing / 6 blocked**; the
+26 todo are exactly the s249 set (0 claimable ungated), doing is
+only commandcode s136/s140, blocked s38/s42/s155/s175/s196/s209.
+`tools/queue_hygiene_prep.py` prints the exact retirement lines
+and refuses if any target row drifted from todo/unassigned.
+Correction to §Execution gate: s99 is inside s96–s104, so unique
+retirements are **11, todo 26 → 15** (not 14). Execution still
+needs Jon's okay on §1/§5; Gofile deletion itself stays gated.
