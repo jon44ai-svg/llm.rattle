@@ -240,3 +240,9 @@
 {"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s170", "detail": "done PR #32 MTP design gated"}
 {"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s174", "detail": "done PR #36 q8 bounds under H"}
 {"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "blocked", "id": "s164", "detail": "no llama binary"}
+{"ts": "2026-12-27T16:13:26+02:00", "actor": "jewel", "event": "claim", "id": "s130", "detail": "wave6"}
+{"ts": "2026-12-27T16:13:26+02:00", "actor": "jewel", "event": "claim", "id": "s138", "detail": "wave6"}
+{"ts": "2026-12-27T16:13:26+02:00", "actor": "jewel", "event": "claim", "id": "s184", "detail": "wave6"}
+{"ts": "2026-12-27T16:13:26+02:00", "actor": "jewel", "event": "claim", "id": "s185", "detail": "wave6"}
+{"ts": "2026-12-27T16:13:26+02:00", "actor": "jewel", "event": "claim", "id": "s186", "detail": "wave6"}
+{"ts": "2026-12-27T16:13:26+02:00", "actor": "jewel", "event": "claim", "id": "s187", "detail": "wave6"}
