@@ -1,7 +1,7 @@
-# llm.rattle index — docs, engines, perf, benches (s225, final s248, combine/strict s258)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, final candidate s262)
 
-Snapshot: main `aba4402` (2026-12-27 evening, waves 1–18 merged;
-in-flight wave-19 work excluded). Covers all 125 top-level
+Snapshot: main `349d3c7` (2026-12-27 evening, waves 1–19 + quiet
+attempt 4 merged). Covers all 127 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
@@ -34,15 +34,15 @@ is still owed and gates most adoption decisions.
 | [OVERNIGHT-2026-12-26.md](OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
 | [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
-| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 21 candidate specs incl. parload2/score/ggufstrict both `--kv` modes (s241+s253); not yet run in Colab |
+| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 27 candidate specs incl. combine-strict final both `--kv` modes (s260); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
 
 Adoption summary (detail + gates in ADOPTION): the four earlier
 decisions collapsed into one — promote the combined form
 (topk stack + parload2 + guards + `--score` + GGUF-strict +
-runtime `--kv f32|f16`, default f32 bit-identical; s251 strict and
-s252 combine are the two parallel final forms, one last stack
-merges them) gated on one quiet paired run in both modes;
+runtime `--kv f32|f16`, default f32 bit-identical;
+`engine-v19-full-combine-strict` s255 is the final candidate,
+identity gates exact) gated on one quiet paired run in both modes;
 promote-now is defensible, minimal i16fix+topk is the alternative.
 Caveats: `--kv auto` threshold and `kv16_load` inf/NaN are Jon's
 call / open. Per-row Q8 KV is closed: do not integrate (s203); kchan128
@@ -99,7 +99,8 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | `../engine-v19-full-kvflag-parload2/` | s246 full-kvflag on parload2 | Exact both modes load-threads 1/2/4; t1 concat gone; supersedes s234 |
 | `../engine-v19-full-kvflag-score/` | s247 full-kvflag + `--score` | Score 315/315 lines byte-identical both modes (ppl 23.2243 / 21.9530) |
 | `../engine-v19-full-kvflag-parload2-strict/` | s251 s246 + GGUF-strict | Exact both modes; six gap probes flip; transforms 25/25; parallel final form |
-| `../engine-v19-full-combine/` | s252 parload2+kvflag+`--score` | Exact both modes, score byte-identical, guards 13/13; parallel final form (strict merge is last stack) |
+| `../engine-v19-full-combine/` | s252 parload2+kvflag+`--score` | Exact both modes, score byte-identical, guards 13/13; superseded by s255 |
+| [`../engine-v19-full-combine-strict/`](../engine-v19-full-combine-strict/README.md) | s255 s252 + GGUF-strict | **Final candidate.** All identity gates exact both modes, transforms 27/27; promotion gated quiet bench + Jon |
 
 ## Perf experiments
 
@@ -142,6 +143,7 @@ levers. Design-only dirs contain no measurements of the target.
 | `../perf-kvf16-gate/` | s188 KV-f16 quality gate: ppl 21.9530 vs 23.2243, FLAG not improvement |
 | `../perf-attention/`, `../perf-attention-next/` | Online-softmax single pass, GQA KV-share/pair-share |
 | `../bench-longctx/` | s163: f32 KV 224 KiB/token, ctx32k infeasible on VM; attention half of decode by ~ctx2.8k |
+| `../perf-longctx-kvf16/` | s231 partial: KV-f16 RSS halved exact ctx2k/4k [VM t1 contended]; speed magnitude owed quiet rerun |
 
 ### Memory, load, threads
 
