@@ -69,3 +69,5 @@ interim.
 Note: Q6 additionally needs a new proved kernel shape on our side
 (16-wide subblock half-pads every 32-wide asm call) even after
 this lands; Q4 reuses as-is. That part is ours.
+
+_Status s271 (2026-12-27): still open; final candidate s255 does not remove this ask — see README final evidence update._

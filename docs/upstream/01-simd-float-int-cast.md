@@ -54,3 +54,5 @@ runs its reference body in unproved builds).
 
 Quantizer micro bench emits `vcvttps2dq` (or bitcast+magic
 equivalent), qs pass vectorizes, bit-identical output preserved.
+
+_Status s271 (2026-12-27): still open; final candidate s255 does not remove this ask — see README final evidence update._

@@ -8,10 +8,22 @@ today; the proved crates *assume* several of these. Rule: **assert
 first (cheap, loud), prove second (extract crate), never weaken an
 existing proof to close a gap.**
 
+**Update s270 (2026-12-27):** P0 guards implemented (s208,
+`engine-v18-guards/`, 13/13 guard cases, gen_sha bit-identical)
+and carried into the final candidate
+`engine-v19-full-combine-strict/` (s255; guards 13/13 +
+`--temp nan` rejects, transforms 27/27). Producer memcmp gate
+`tools/check_producers.py` (s233) is in CI. Larger KV-f16 ppl
+corpus done (s204, 2,605 tokens, no measurable degradation).
+Still owed: `kv16_load` inf/NaN finiteness, machine-check
+extraction (f32 lemmas → quantize/repack crates), residual
+magnitude invariant. Promotion of s255 is Jon's call, gated on
+quiet paired re-bench both `--kv` modes (4 honest no-runs).
+
 Priority: P0 = silent wrong-answer/overflow reachable in principle;
 P1 = blocks a machine-checked claim; P2 = completeness.
 
-## P0 — runtime asserts to add now (engine change, Jon's call)
+## P0 — runtime asserts (done s208, in s255 candidate)
 
 | # | Obligation | Site | Assert / guard | Why |
 |---|---|---|---|---|
@@ -68,8 +80,8 @@ AllQ8/BsumsOf proof — especially the missing lower clamp
   (`rows%64/32`, `cols%256`) at load instead of per-kernel requires.
 - Aliasing contracts: `rmsnorm_into` non-aliasing is comment-only;
   `head_norm_fast` in-place ordering needs a stated invariant.
-- Larger ppl corpus for KV-f16 (s188 gate rules out gross damage at
-  315 tokens only; ~0.01-NLL regression undetectable).
+- Larger ppl corpus for KV-f16: done s204 (8 texts, 2,605 scored
+  tokens; v17 ppl 30.3212 vs KV-f16 29.9003, not an improvement claim).
 
 ## Sequencing
 

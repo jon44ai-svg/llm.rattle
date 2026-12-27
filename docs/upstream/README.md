@@ -18,3 +18,19 @@ paired ratios / instruction counts are the claims.
 
 Non-asks (measured null, do not file): madvise
 SEQUENTIAL/WILLNEED, load-time fadvise — see UPSTREAM-ASKS.md.
+
+## Final evidence update (s271, 2026-12-27)
+
+Final candidate `engine-v19-full-combine-strict/` (s255) stacks
+top-k sampler (temp decode 1.72–2.76x paired [VM t1 contended]),
+i16-wrap fix, P0 guards 13/13, parload2, `--kv f32|f16`,
+`--score` byte-identical both modes, and GGUF strict
+duplicate/overlap rejects (106 probes, exactly six flips);
+transforms 27/27, gen_sha exact both modes. None of this
+removes the upstream asks: vector cast (01) still caps SIMD
+quantizer, advise_pages (02) still blocks hugepage arena
+(99.9% THP-coverable), mixed verdict (03/04) still blocks
+proved asm in the unproved engine (`vpmaddubsw` count 0),
+aarch64 (05) still blocks phone NEON. Quiet paired re-bench
+still owed (4 honest no-runs); do not quote contended absolutes
+when filing.
