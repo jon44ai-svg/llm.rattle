@@ -96,3 +96,31 @@ evidence note, post-merge Paris/gen_sha verify [VM t1], Colab
 notebook executed once. Rollback: point back to `engine-v17/`
 (prefer topk form if regression forces it; plain v17 re-exposes
 the i16 wrap).
+
+## Final ask (s357, 2026-12-27)
+
+Final-tree identity re-confirmed since final4 [VM t1]:
+QA 28/30 identical to v17 (s350), ppl byte-identical
+f32/f16/auto (s351), sampler seeded-identical temp
+1.742–1.883x, top end contention-flattered (s352); CI
+gates complete (s353/s354). No evidence gap remains for
+the default f32 path; the open items are policy, not
+measurement.
+
+**Jon, pick one:**
+
+1. **B+ (recommended):** promote `engine-v19-kvauto/`,
+   default `--kv f32`, accepting opt-in `--kv auto`
+   T=4096. Quiet dec 1.040 [1.008, 1.076] [VM t1] (s332).
+2. **B:** promote `engine-v19-optstrict-kvguard/` if
+   `--kv auto` policy is not accepted yet; defer auto.
+3. **Hold / minimal-stack (C):** keep v17 shipped or
+   promote topk only, accepting the i16-wrap/guard/
+   strictness exposure plain v17 retains.
+
+Execution is pointer-flip only per
+`docs/PROMOTION-EXECUTION.md` (s335), notebook rule-11
+flip in same PR, post-merge verify, Colab run once.
+Not bundled: foreign VNNI trust, upstream filing,
+long-ctx f16 speed — separate decisions. Nothing is
+promoted until Jon answers; shipped remains v17.
