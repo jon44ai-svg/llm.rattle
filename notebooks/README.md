@@ -34,9 +34,10 @@ What it does, in order:
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
-   with verdicts and per-dir gate specs: `engine-v19-full-combine`
-   combined candidate s252 (parload2+kvflag+`--score`, supersedes
-   s246/s247) plus `-f16` entry,
+   with verdicts and per-dir gate specs: `engine-v19-full-combine-strict`
+   final candidate s255 (s252 combine + GGUF strict, supersedes
+   s251/s252) plus `-f16` entry, `engine-v19-full-combine` s252
+   plus `-f16`,
    `engine-v19-full-kvflag-parload2-strict` s251 plus `-f16`,
    `engine-v19-full-kvflag-parload2` s246 plus `-f16` entry,
    `engine-v19-full-kvflag-score` s247 plus `-f16`,
@@ -87,7 +88,11 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-27 (s256) — combine/strict specs added:
+Last refresh: 2026-12-27 (s260) — combine-strict final spec added:
+`engine-v19-full-combine-strict` (s255) both `--kv` modes
+(`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
+`--load-threads 2`, cpus 2); example pair now combine-strict;
+findings through s255. (s256) — combine/strict specs added:
 `engine-v19-full-combine` (s252) and
 `engine-v19-full-kvflag-parload2-strict` (s251), each both `--kv`
 modes (`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
