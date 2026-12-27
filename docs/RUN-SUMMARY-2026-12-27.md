@@ -78,3 +78,36 @@ Runbook: `docs/PROMOTION-EXECUTION.md`.
 5. llama.cpp restore/download for ggml diffs.
 6. Queue hygiene execution + Gofile deletion.
 7. Execution-risk worktrees s155/s175/s196/s209 go-ahead.
+
+## Final update — lean waves 9–10 (s391, 2026-12-27)
+
+Board at main `5073ed9`: **347 done / 26 todo (mostly
+gated) / 0 doing / 6 blocked, 379 total** (was 321 done
+above). Shipped engine still **engine-v17**; nothing
+promoted, no decision above taken or bundled.
+
+- **Prefill matmat spike** (`perf-prefill4/`, s368–s370):
+  unproved foreign-C VNNI token-blocked matmat, exact vs
+  oracle + full memcmp; stream paired medians vs per-token
+  vnni512 [VM t1 contended, absolutes unquotable]:
+  blocked-4 2.54/2.15×, **blocked-8 3.25/2.51×** — B=8
+  beats B=4 (hypothesis failed, try B=16, quiet rerun
+  owed). Prefill dispatch ≠ decode dispatch; this host
+  lacks `avx_vnni`, so the 256 rung must be EVEX VL —
+  probe encoding, not just "VNNI". Bound is L3 weight
+  re-read + act loads, not DRAM. Not integrated;
+  foreign-C trust is Jon's, same gate as VNNI decode.
+- **Audits** (s371–s376): decode/attention/KV and
+  sampler/loader/tokenizer state consolidated; real gaps
+  named — no CI gate exercises the engine sampler itself
+  (needs model), external tokenizer golden still open.
+- **CI speed** (s377): proof suites+harnesses 88% of
+  timed local steps [VM t1]; measure [GH Actions] step
+  timings before changing workflow; no weakening.
+- Final gates/docs/queue/index refreshed (s356–s367,
+  s378–s379, s389–s390): full proof-softmax suite wired,
+  136/136 dirs indexed, Colab still never run, long-ctx
+  KV-f16 speed still owed idle VM/Colab.
+
+Decisions owed by Jon: unchanged, the 7 above — B+
+kvauto vs B optstrict first.
