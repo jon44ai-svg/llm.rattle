@@ -89,6 +89,7 @@ static void vnni256_1(const uint8_t *u, const int8_t *q, int32_t *out) {
   }
 BLOCKED512(4)
 BLOCKED512(8)
+BLOCKED512(16)
 
 __attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni")))
 static void vnni256_4(const uint8_t *u, const int8_t *q, int32_t *out) {
@@ -134,6 +135,7 @@ typedef void (*kern)(const uint8_t *, const int8_t *, int32_t *);
 static const struct { const char *name; kern fn; } VARIANTS[] = {
     {"vnni512_1", vnni512_1}, {"vnni256_1", vnni256_1},
     {"vnni512_4", vnni512_4}, {"vnni512_8", vnni512_8},
+    {"vnni512_16", vnni512_16},
     {"vnni256_4", vnni256_4}, {"avx2_4", avx2_4},
 };
 #define NV (int)(sizeof(VARIANTS) / sizeof(VARIANTS[0]))

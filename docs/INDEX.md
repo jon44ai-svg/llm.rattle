@@ -36,6 +36,7 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [FALSE-SHARING-AUDIT.md](FALSE-SHARING-AUDIT.md) | s140 static audit: pool control lines (FS-1..FS-3), activation outputs (FS-4/5), scratch (FS-6), KV caches (FS-8), load-thread repack (FS-9); exact 64 B line arithmetic + fixes, no VM numbers |
 | [VNNI-INTEGRATION.md](VNNI-INTEGRATION.md) | Foreign VNNI decode integration design (s337); trust decision Jon's, nothing integrated |
 | [VNNI-PREFILL-DECODE-DISPATCH-FINAL.md](VNNI-PREFILL-DECODE-DISPATCH-FINAL.md) | VNNI prefill trust packet + decode final + EVEX/VEX dispatch probe (s383-s385); EVEX-VL exact, VEX SIGILL [VM t1], trust Jon's |
+| [PREFILL-INTEGRATION.md](PREFILL-INTEGRATION.md) | Foreign VNNI prefill matmat integration design (s382, B=16 quiet 3.175x dot loop [VM t1]); trust decision Jon's, nothing integrated |
 | [PROVED-CI-AUDIT.md](PROVED-CI-AUDIT.md) | Proved-crate CI audit: 5 crates staged/built/run, dispatch/schedule-only (s343) |
 | [UPSTREAM-ASKS.md](UPSTREAM-ASKS.md) | Consolidated Open Rattle asks, ranked (s186) |
 | [DISPATCH-FOREIGN-TRUST.md](DISPATCH-FOREIGN-TRUST.md) | Foreign-C dispatch/VNNI trust decision packet for Jon (s305); wait-upstream default |
