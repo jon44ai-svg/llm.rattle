@@ -87,3 +87,16 @@ to s204 corpus_logs in all 4 runs: Gettysburg f32 ppl
 f16 34.4681 (319 lines each; f16 not an improvement claim).
 Spot gate only, full 8-text rerun not done; identity follows
 from exact lines.
+
+## Shapepolicy corpus spot s316 — hypotheses (before run)
+
+`engine-v19-shapepolicy --score`, taskset -c 3 [VM t1],
+Gettysburg + Alice x both KV modes. H: score+ppl lines
+byte-identical to s204 corpus_logs in all 4 runs
+(Gettysburg 23.2243/21.9530, Alice 34.2368/34.4681;
+f16 not an improvement claim) — load-time-only change.
+
+Result s316 [VM t1]: all 4 runs byte-identical to s204
+corpus_logs (Gettysburg 316 lines, Alice 319 lines,
+both modes; ppl as predicted). Hypothesis held. Spot
+gate only, full 8-text rerun not done.
