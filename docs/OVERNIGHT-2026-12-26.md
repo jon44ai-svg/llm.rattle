@@ -534,3 +534,8 @@ Repo main f4347f6.
 - 02:30 IST Colab OAuth 401 again (1h token, refresh not working).
   Switching proved rounds to [GH Actions] (cold 11m41s green).
 - [VM t1] fair v7 vs ggml: pp48.4/124=39%, decode28.1/38.7=73%.
+- [VM t1] engine-v8 chunk64 orig pp128 49.7, chunk128 repack 44.4.
+- [VM t1] perf-prefill3 i16 wu +14% kernel.
+- [VM t1] engine-v10 pp128 ~55 decode ~30 (early runs).
+- [VM t1] engine-v11 pp128 56.2 orig / 49.0 repack, decode ~30.
+- [GH Actions] proved job failure = matvec-q6 goals, fixer spawned.
