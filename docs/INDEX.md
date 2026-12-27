@@ -176,6 +176,7 @@ levers. Design-only dirs contain no measurements of the target.
 |---|---|
 | `../bench-fair/`, `../bench-fair2/`, `../bench-fair3/`, `../bench-fair4/`, `../bench-fair5/` | Interleaved engine vs ggml; fair5 is the v17 baseline (52.8% pp / 75.1% dec [VM t1]) |
 | `../bench-quiet/` | s185+s214+s242+s250 sustained-loadavg-gated paired harness (per-run recheck/abort) incl. fullkv both modes; attempts s190+s227+s250+s259 honest no-runs, attempt5 COMPLETE s272 combine dec 1.033 f32 / 0.991 f16 [VM t1] |
+| `../bench-runpod/` | s309 Runpod cpu3c probe: OUT (4 vCPU = 2 SMT cores; 8 vCPU A/A IQR 4–27%); rattle/ggml t1 0.46 pp / 0.65 dec [runpod-cpu3c t1], hypotheses checked |
 | `../bench-sampler/` | s193 temp/top-k sweep: paired 1.72–2.76×, controls ~1.0 [VM t1 contended] |
 | `../bench-perplexity/` | s83+s204: 8-text corpus, 2605 tokens; kvf16 no measurable degradation, not an improvement |
 | `../bench-llama-ref/` | llama.cpp reference outputs (out-vm) for s164–s166 diffs; restore pack in LLAMA-RESTORE.md |
