@@ -35,9 +35,9 @@ on:
         options: ["4", "8", "16"]
         default: "8"
       threads:
-        description: "Thread counts, comma separated (one thread per physical core first)"
+        description: "Thread counts, comma separated. Default t1: engine-v17 is single-threaded, so t2/t4 run ggml only (host noise + ggml scaling, no rattle claim)"
         type: string
-        default: "1,2,4"
+        default: "1"
       rounds:
         description: "Interleaved rounds per section (probe used 15)"
         type: string
@@ -58,7 +58,7 @@ on:
       hypotheses:
         description: "Hypotheses file committed BEFORE this run (CLAUDE.md rule 12); its config line must match these inputs"
         type: string
-        default: bench-runpod/hypotheses/cpu3c-8-t124.md
+        default: bench-runpod/hypotheses/cpu3c-8-t1.md
       max_minutes:
         description: "Hard cap on pod lifetime for the bench, 15-90 minutes"
         type: string

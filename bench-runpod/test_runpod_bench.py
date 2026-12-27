@@ -270,6 +270,21 @@ class ReportTest(unittest.TestCase):
                               "--vcpu", "8", "--threads", "1,2,4")
         self.assertNotEqual(bad.returncode, 0)
 
+    def test_workflow_defaults_pass_the_hypotheses_check(self):
+        # the dispatch defaults must name a hypotheses file whose config
+        # matches them, or a default run would stop at the first step
+        wf = open(os.path.join(HERE, "..", ".github", "workflows",
+                               "runpod-bench.yml")).read()
+        d = {}
+        for k in ("cpu_flavor", "vcpu", "threads", "hypotheses"):
+            m = __import__("re").search(k + r":\n(?:\s+\w+:.*\n)*?\s+default: \"?([^\"\n]+)", wf)
+            d[k] = m.group(1)
+        self.assertEqual(d["threads"], "1")
+        r = self.run_report("check", "--hypotheses", os.path.join(HERE, "..", d["hypotheses"]),
+                            "--cpu", d["cpu_flavor"], "--vcpu", d["vcpu"],
+                            "--threads", d["threads"])
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_report_fills_hypotheses_checked(self):
         res = {"label": "runpod-cpu3c-8", "verdict": "QUOTABLE", "gates": {
             "aa_iqr_max_pct": 2.1},

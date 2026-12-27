@@ -28,12 +28,12 @@ change the inputs, Run. Or: `gh workflow run runpod-bench.yml -f rounds=15`.
 |---|---|---|
 | `cpu_flavor` | `cpu3c` | Runpod CPU flavor (`cpu3c`, `cpu5c`, `cpu3g`, `cpu5g`) |
 | `vcpu` | `8` | vCPUs; on cpu3c 8 vCPU = 4 physical cores, both SMT threads reserved |
-| `threads` | `1,2,4` | sections; pinned one thread per physical core, SMT siblings only past that (labelled SMT) |
+| `threads` | `1` | sections; pinned one thread per physical core, SMT siblings only past that (labelled SMT). t1 is the default (Jon 2026-12-27): engine-v17 is single-threaded, so `1,2,4` adds ggml-only t2/t4 sections that measure host noise and ggml scaling, not rattle |
 | `rounds` | `15` | interleaved rounds per section, order rotated (5..40) |
 | `preflight_rounds` | `5` | ggml A/A rounds at the highest t before the bench; a noisy host stops here (0 = skip) |
 | `aa_gate_pct` | `3` | max A/A paired-ratio IQR % for a quotable run (s309 OUT rule) |
 | `noisy_host` | `fail` | `fail`: stop at the noisy preflight and fail the run; `flag`: finish, mark NOT QUOTABLE |
-| `hypotheses` | `bench-runpod/hypotheses/cpu3c-8-t124.md` | hypotheses file, committed before the run; its `config:` line must match the inputs |
+| `hypotheses` | `bench-runpod/hypotheses/cpu3c-8-t1.md` | hypotheses file, committed before the run; its `config:` line must match the inputs |
 | `max_minutes` | `40` | hard cap on the bench (15..90); the pod also ends itself 10 min after it |
 | `max_hourly_usd` | `0.60` | the run deletes the pod and stops if its hourly cost is higher |
 | `data_center` | empty | Runpod data center id (probes used `EU-RO-1`); empty lets the scheduler pick |
@@ -43,13 +43,14 @@ change the inputs, Run. Or: `gh workflow run runpod-bench.yml -f rounds=15`.
 Prices from the Runpod catalog on 2026-12-27: cpu3c $0.03/vCPU/hr,
 cpu5c $0.035, cpu3g $0.04, cpu5g $0.046. Default cpu3c 8 vCPU = **$0.24/hr**.
 
-A default run is expected to take about 20-25 minutes of pod time
-(setup ~5 min: downloads, Open Rattle fetch, engine build; t1 section
-~8 min; t2 + t4 ~4 min; preflight ~1 min), so **about $0.08-0.10**. The
-cap bounds it at 40 min = **$0.16**; if every GitHub cleanup failed, the
-pod's own self-destruct timer still ends it at 50 min = $0.20. A noisy
-host with `noisy_host=fail` stops after the preflight, around 8 minutes
-(~$0.03). The job summary prints the pod's actual lifetime and cost.
+A default (t1) run is expected to take about 13-16 minutes of pod
+time (pod start + setup ~4-5 min: downloads, Open Rattle fetch, engine
+build; preflight ~1.5 min; t1 section ~8 min), so **about $0.05-0.065**.
+Adding `threads=1,2,4` adds ~5 min (~$0.02) for the ggml-only t2/t4
+sections. The cap bounds any run at 40 min = **$0.16**; if every GitHub
+cleanup failed, the pod's own self-destruct timer still ends it at
+50 min = $0.20. A noisy host with `noisy_host=fail` stops after the
+preflight, around 6-7 minutes (~$0.03). The job summary prints the pod's actual lifetime and cost.
 These run times are estimates from the two probes, not measured runs of
 this workflow.
 
@@ -69,7 +70,8 @@ this workflow.
    model and llama.cpp b13368; builds engine-v17 unproved `-O3` (gate:
    zero simplify notes); Paris QA gate; preflight ggml A/A; then per
    thread count one untimed warm-up per contender and `rounds` rotated
-   rounds with per-run `/proc/stat` steal. t1 runs v17 A, v17 A2, ggml
+   rounds with per-run `/proc/stat` steal (the preflight runs at the
+   highest requested t, so at t1 by default). t1 runs v17 A, v17 A2, ggml
    G, ggml G2 (v17 A/A, ggml A/A, paired rattle/ggml); t>1 runs ggml G,
    G2 only, because engine-v17 is single-threaded.
 5. The runner follows the log, stops the bench at the cap, downloads
