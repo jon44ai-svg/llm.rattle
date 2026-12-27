@@ -1,0 +1,61 @@
+# bench-quiet — quiet-VM paired re-bench harness (s185)
+
+The v18 candidates were all benched under sibling contention
+(loadavg 4–10 on this 4-vCPU VM): absolutes depressed ~5× and
+paired ratios swung ±30–80%, far above their sub-1% ceilings.
+No v18 speedup is quotable until re-benched quiet. This harness
+is that re-bench; it refuses to produce numbers on a busy box.
+
+## Run
+
+```sh
+python3 bench-quiet/quiet_bench.py            # waits for nothing: refuses if busy
+python3 bench-quiet/quiet_bench.py --wait 3600  # defer until quiet (poll 30 s)
+python3 bench-quiet/quiet_bench.py --candidates v17,fusedrope,argmax --modes both
+```
+
+Defaults: all candidates below, rep mode (`--chunk 128`), 7 rounds,
+pp128/gen128, pinned `taskset -c 3` [VM t1], sequential, order
+rotates each round. Claim = paired same-round ratio vs v17,
+median [min, max]; absolutes are context.
+
+Gates (exit codes): loadavg1 > 1.5 refuses/defer (3), re-checked
+before every round so a mid-run busy spell aborts instead of
+polluting; every run's `gen_sha` must be single-valued and, at
+gen128, exactly `6f9867799d6f` (4); builds require zero
+`simplify` notes (2). `--force` bypasses the load gate for
+harness testing only — forced numbers are not quotable.
+
+Builds are generic unproved builds of each dir's committed
+`engine.rt` with the pinned compiler
+(`~/workspace/openrattle-01736db1/rattle`, override
+`OPENRATTLE_ROOT`) into `bench-quiet/bin/`; run logs in
+`bench-quiet/runs/`. Both gitignored. Per-dir `build.sh` runs
+`transform.py` first — committed `engine.rt` is its output, so
+direct build is equivalent (and `engine-v17/build.sh` has a
+stale hardcoded path). `--build` forces rebuild.
+
+## Candidates and expected ceilings (profile2 [VM t1])
+
+| candidate | dir | ceiling / expectation |
+|---|---|---|
+| v17 | `engine-v17` | baseline |
+| fusedrope | `engine-v18-fusedrope` | ceil 1.62% pp / 1.01% dec; expect ~0.3–0.6% |
+| argmax | `engine-v18-argmax` | ceil ~0.2% dec (sample bucket 0.12%) |
+| simdquant | `engine-v18-simdquant` | micro 1.11× quantizer; engine expect ≤0.4% |
+| i16fix | `engine-v18-i16fix` | correctness fix; expect ~0% (cost check) |
+| fusedgateup | `engine-v18-fusedgateup` | traffic ceil ~0.03%; expect ~0% |
+| fusedswiglu | `engine-v18-fusedswiglu` | do-not-ship control; expect negative pp |
+
+Excluded: `engine-v18-ppl` (scoring mode, not a perf candidate).
+Adoption rule of thumb: a candidate earns its complexity only if
+its paired median beats 1.000 with min ≥ ~0.998 across 7 quiet
+rounds; i16fix is adopted on correctness regardless of ~0% cost.
+
+## Verified 2026-12-27 (under load, by design)
+
+`--selftest` PASS (parser + paired-summary math);
+`--dry-run` under loadavg ~4.9 correctly refused (exit 3) —
+see `test.txt`. A full quiet run is still owed: run with
+`--wait` when sibling workers are done, paste the summary table
+into the adopting PR, label [VM t1].
