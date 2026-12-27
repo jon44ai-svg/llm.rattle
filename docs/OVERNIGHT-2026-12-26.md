@@ -593,3 +593,13 @@ Repo main f4347f6.
 - matvec-q6 t-sum-step fix v2: mul-centered-parts distributivity
   per part of c (centered-step-abstract pattern), synced repo +
   openrattle checkout. Publishing + [GH Actions] redispatch.
+- Published main c30dbd644c6ce5112722c11e8a9ae16dd350fa79a3c8243cf36decc8e97c3ddb.
+  [GH Actions] push 52045416595 python+unproved GREEN;
+  dispatch 52045421684 python+unproved GREEN, proved FAILED
+  4/5 targets but progress: t-sum-step fixed, exactly 1 error
+  left — block_t returns goal (tight Within needs explicit
+  q6k-t-within instance). Proof fixer round 2 spawned.
+- qa-thinkfix: mask fix SHIP. Scorer 5/5 + fit 5/5 gen512,
+  strict 5/5 gen1024 [VM t1]; Q1/Q2/Q4 + pp128 gen_sha
+  6f9867799d6f unchanged. README QA updated; qa-thinkfix/
+  copied to repo (binary excluded), publish pending batch.

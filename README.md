@@ -48,10 +48,17 @@ JS vs TS, today's date dd-mm-yyyy, sqrt(i)):
 - With fit prompting (date in system prompt for president/date,
   thinking mode gen512 for JS-vs-TS and sqrt(i)): **5/5** on the
   intdot-era engine.
-- engine-v12 re-check: Q1/Q2/Q4 pass in both attention modes;
-  Q3/Q5 thinking trajectories diverge and produce no final
-  answer — **strict 3/5, scorer 4/5 (simd)**. The 5/5 was a
-  different prompt path; not claimed for v12.
+- engine-v12 as shipped: **strict 3/5, scorer 4/5 (simd)** —
+  root cause found 2026-12-27: `generatable()` masked the
+  `<think>`/`</think>` special tokens (kind=4), so thinking
+  mode could never start. Prompt ids were correct.
+- With the mask fix (`qa-thinkfix/`, unmask think pair only,
+  empty-think + pp128 gen_sha unchanged): **scorer 5/5 and
+  fit/human 5/5 at gen512; strict complete finals 5/5 at
+  gen1024** (Q5 think alone is 828 tokens) [VM t1]. Answers:
+  Paris; Donald Trump (with a wrong "since 2017" gloss);
+  TypeScript is a superset of JavaScript adding type checking,
+  compiled to JavaScript; 26-12-2026; sqrt(i) = √2/2 + i√2/2.
 
 ## Proved crates
 

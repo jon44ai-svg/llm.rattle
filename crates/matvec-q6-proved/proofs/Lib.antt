@@ -1334,3 +1334,32 @@ row_t-loop-b-preserved known =
        grind only (integers, prev.0, prev.1.0, prev.1.1,
          known.deref_mut.ensures.before,
          known.deref_mut.ensures.after, known.end-value))
+
+-- block_t returns: GH Actions dispatch 52045421684 left exactly
+-- this one goal (the t-sum-step fix proved, and every other
+-- Stage C goal with it). The per-function tactic already had
+-- q6k-t-within in its rule set, but auto did not instantiate it
+-- from the requires, and the tight bound cannot come from
+-- block_sm's separate S/M ensures (.2/.3 give only 395345920).
+-- Answer it by hand, split per ensures component as in
+-- scale_at-returns / qsum16-returns: the explicit q6k-t-within
+-- instance (premises length q and AllQ8 q are requires.1/.3, as
+-- in block_sm's entries) as a typed let, then the equality and
+-- each Within side by its own grind from block_sm's ensures
+-- equalities (.0/.1) alone -- q6k_T is the abbrev
+-- q6k_S + negative 32 * q6k_M, so integers closes the
+-- s - 32 * m form against it, as it already did for the same
+-- abbrev step in q6k-t-within itself. No contract, invariant,
+-- rule-set, spec, statement or bound change.
+pub block_t-returns {𝓁} : needs.block_t-returns-goal {𝓁}
+block_t-returns known =
+    let t_bound : Within (q6k_T known.args.block.now
+          known.args.q.now) 133169152 =
+        q6k-t-within known.args.block.now known.args.q.now
+          known.requires.1 known.requires.3 in
+    (grind only (integers, known.block_sm-s.ensures.value.0,
+       known.block_sm-s.ensures.value.1),
+     (grind only (integers, known.block_sm-s.ensures.value.0,
+        known.block_sm-s.ensures.value.1, t_bound.0),
+      grind only (integers, known.block_sm-s.ensures.value.0,
+        known.block_sm-s.ensures.value.1, t_bound.1)))

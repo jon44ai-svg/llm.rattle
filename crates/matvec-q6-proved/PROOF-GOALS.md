@@ -165,3 +165,27 @@ native.Nat imports. No contract, invariant, rule-set, spec,
 statement or bound change; no axioms or holes. Not checked
 locally (VM RAM/Bazel limits); awaiting the coordinator's
 proved redispatch for the verdict.
+
+GH Actions proved dispatch 52045421684: the `t-sum-step` fix
+proved, leaving exactly 1 error -- `block_t` returns
+(src/main.rt:252, goal line 266:
+`(result ≡ specs.q6k_T block.now q.now) × specs.Within result
+133169152`, result = `block_sm-s.result.0 -ℤ (pos 32 *ℤ
+block_sm-s.result.1)`). Everything else, including
+`row_bsums_of`/`row_t`/`check_correctness`, proved in that
+dispatch, so no further Stage C goal is expected to surface
+behind it. `q6k-t-within` was already in
+`block_t-default_tactic`, but auto did not instantiate it from
+the requires, and the tight bound does not follow from
+`block_sm`'s separate S/M ensures (395345920 loose). Fixed by
+hand as `block_t-returns` at the end of proofs/Lib.antt (the
+scale_at/qsum16-returns shape): explicit `q6k-t-within`
+instance from `known.requires.1` (length q) and
+`known.requires.3` (AllQ8 q) as a typed let, then the equality
+and each Within side by its own `grind only (integers, ...)`
+from `known.block_sm-s.ensures.value.0/.1` (the S/M equalities;
+flat projections as in matvec-proved's row_sm entry) plus that
+side of the bound. No contract, invariant, rule-set, spec,
+statement or bound change; no axioms or holes. Not checked
+locally (VM RAM/Bazel limits); awaiting the coordinator's
+proved redispatch for the verdict.
