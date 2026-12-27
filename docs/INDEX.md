@@ -1,7 +1,8 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348)
 
-Snapshot: main `14c3e32` (2026-12-27 evening, lean waves 1–5 +
-quiet benches attempts 5–6 complete merged). Covers all 132 top-level
+Snapshot: main `7387a39` (2026-12-27 evening, lean waves 1–7
+merged; quiet attempts 5/6/8 complete, 7 honest no-run).
+Covers all 134 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
@@ -14,9 +15,11 @@ machine+threads (`[VM t1]`, `[VM t2]`, …); afternoon runs were
 under severe parallel-worker contention on this 4-vCPU VM, so
 **paired same-round ratios are the claims, absolutes are not
 quotable** unless a dir says sequential/quiet. Never compare
-numbers across machines. Quiet paired re-bench attempt 5 completed
-(s272, `bench-quiet/`): combine dec paired 1.033 f32 / 0.991 f16
-[VM t1], ranges straddle 1.0 — no regression, no settled speedup.
+numbers across machines. Quiet paired benches (`bench-quiet/`)
+[VM t1]: combine-strict dec 1.033 f32 / 0.991 f16 (s272),
+optstrict-kvguard 1.033 / 0.954 (s296), kvauto 1.040
+[1.008, 1.076] / 0.960 f16 (s332) — no f32 regression, short-ctx
+f16 cost real; promotion remains Jon's call, not automatic.
 
 ## Start here
 
@@ -25,17 +28,21 @@ numbers across machines. Quiet paired re-bench attempt 5 completed
 | [FINDINGS-2026-12-27.md](FINDINGS-2026-12-27.md) | Afternoon wins / nulls / blockers, wave by wave through wave 15 (s191+s215+s243) |
 | [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | **One decision for Jon**: promote combined parload2+score+strict form default `--kv f32`, gated on quiet run (s194+s221+s244, supersede s254) |
 | [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 full candidate (full-kvflag) release notes + rollback (s213+s245); not shipped |
+| [PROMOTION-DECISION.md](PROMOTION-DECISION.md) / [PROMOTION-CHECKLIST.md](PROMOTION-CHECKLIST.md) / [PROMOTION-EXECUTION.md](PROMOTION-EXECUTION.md) | Promotion options (B optstrict-kvguard recommended; kvauto successor settles `--kv auto` T=4096 opt-in), identity checklist, pointer-flip runbook + rollback (s295/s308/s331/s335); nothing promoted |
+| [KV-AUTO-THRESHOLD.md](KV-AUTO-THRESHOLD.md) | `--kv auto` design: opt-in T=4096 recommended, default unchanged, Jon picks (s301; implemented s314) |
+| [VNNI-INTEGRATION.md](VNNI-INTEGRATION.md) | Foreign VNNI decode integration design (s337); trust decision Jon's, nothing integrated |
+| [PROVED-CI-AUDIT.md](PROVED-CI-AUDIT.md) | Proved-crate CI audit: 5 crates staged/built/run, dispatch/schedule-only (s343) |
 | [UPSTREAM-ASKS.md](UPSTREAM-ASKS.md) | Consolidated Open Rattle asks, ranked (s186) |
 | [DISPATCH-FOREIGN-TRUST.md](DISPATCH-FOREIGN-TRUST.md) | Foreign-C dispatch/VNNI trust decision packet for Jon (s305); wait-upstream default |
 | [DISPATCH-AUTOTUNE-ENGINE.md](DISPATCH-AUTOTUNE-ENGINE.md) | Engine wiring design for measured dispatch/autotune (s340); blocked on upstream surface or Jon trust call |
-| [upstream/](upstream/README.md) | Five ready-to-file drafts (s212): `01-simd-float-int-cast.md`, `02-advise-pages.md`, `03-mixed-verdict-linking.md`, `04-unproved-asm-optin.md`, `05-aarch64-neon.md` |
+| [upstream/](upstream/README.md) | Six ready-to-file drafts + [FILING-PACKET.md](upstream/FILING-PACKET.md) order 01→06→03 (s212/s282/s338; nothing filed, Jon's call) |
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
-| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
+| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
 | [OVERNIGHT-2026-12-26.md](OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
-| [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
+| [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [CI-AUDIT-FINAL2-2026-12-27.md](CI-AUDIT-FINAL2-2026-12-27.md) (s319 gaps since closed: candidate CI build s333, notebook check s334; proved dispatch-only remains) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
 | [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 34 candidate specs incl. kvauto default/`-auto`/`-f16` + shapepolicy + optstrict-kvguard + combine-strict `--kv` modes (s323); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
@@ -45,8 +52,9 @@ decisions collapsed into one — promote the combined form
 (topk stack + parload2 + guards + `--score` + GGUF-strict +
 runtime `--kv f32|f16`, default f32 bit-identical;
 `engine-v19-full-combine-strict` s255 is the final candidate,
-identity gates exact) gated on one quiet paired run in both modes;
-promote-now is defensible, minimal i16fix+topk is the alternative.
+identity gates exact); quiet runs now complete for combine/
+optstrict/kvauto (s272/s296/s332) — see PROMOTION-DECISION;
+minimal i16fix+topk is the alternative.
 Caveats: `--kv auto` candidate exact opt-in T=4096 (s314,
 default unchanged); any default threshold is Jon's call (s301);
 `kv16_load` inf/NaN closed by s277, quiet-priced s296 (dec
@@ -152,7 +160,7 @@ levers. Design-only dirs contain no measurements of the target.
 | `../perf-kvf16-gate/` | s188 KV-f16 quality gate: ppl 21.9530 vs 23.2243, FLAG not improvement |
 | `../perf-attention/`, `../perf-attention-next/` | Online-softmax single pass, GQA KV-share/pair-share |
 | `../bench-longctx/` | s163: f32 KV 224 KiB/token, ctx32k infeasible on VM; attention half of decode by ~ctx2.8k |
-| `../perf-longctx-kvf16/` | s231 partial: KV-f16 RSS halved exact ctx2k/4k [VM t1 contended]; speed magnitude owed quiet rerun |
+| `../perf-longctx-kvf16/` | s231: KV-f16 RSS halved exact ctx2k/4k; ctx4096 speed still owed — 4 memory-blocked honest no-runs (s273/s290/s328/s336, MemAvailable <1.59 GiB need); schedule idle VM/Colab |
 
 ### Memory, load, threads
 
@@ -171,7 +179,7 @@ levers. Design-only dirs contain no measurements of the target.
 |---|---|
 | `../perf-speculative/` | s169 **NO-GO**: prompt-lookup 1.20 tok/round vs verify ~15 decode steps [VM t1] |
 | `../perf-verify/` | s200 gate FAIL: batched verify c(k=4)≈4.2 steps vs ≤2.2 needed; speculation stays NO-GO |
-| `../perf-verify-vnni/` | s232: nibble-packed AVX512-VNNI verify c_step≈2.169 vs ≤2.2 gate — borderline, per-run medians straddle; quiet re-bench decisive, prompt-lookup still NO-GO |
+| `../perf-verify-vnni/` | s232+s302: vnni512nib verify c_step_est 2.174/2.177 vs ≤2.2 PASS reproducible [VM t1]; vs foreign VNNI decode (s329) re-gate c≈2.94, break-even α≈0.73 (s339), prompt-lookup NO-GO |
 | `../perf-vnni-decode/` | s317: foreign-C VNNI decode prototype exact, paired c_matvec median 0.670/0.637 [VM t1], layout 1.417×; s305 gate (1) met at prototype level, integration gated on Jon foreign-C trust / upstream surface |
 | `../perf-mtp/` | s170 MTP design only; gated on download authorisation |
 | `../perf-neon/`, `../perf-neon-repack/` | s134/s135 NEON SDOT design + ARM repack exact vs oracle; no phone numbers, compiler x86-only |
@@ -182,7 +190,8 @@ levers. Design-only dirs contain no measurements of the target.
 | Dir | What |
 |---|---|
 | `../bench-fair/`, `../bench-fair2/`, `../bench-fair3/`, `../bench-fair4/`, `../bench-fair5/` | Interleaved engine vs ggml; fair5 is the v17 baseline (52.8% pp / 75.1% dec [VM t1]) |
-| `../bench-quiet/` | s185+s214+s242+s250 sustained-loadavg-gated paired harness (per-run recheck/abort) incl. fullkv both modes; attempts s190+s227+s250+s259 honest no-runs, attempt5 COMPLETE s272 combine dec 1.033 f32 / 0.991 f16 [VM t1] |
+| `../bench-quiet/` | Sustained-loadavg-gated paired harness; attempts 5/6/8 COMPLETE [VM t1]: combine dec 1.033/0.991 (s272), optstrict 1.033/0.954 (s296), kvauto 1.040/0.960 (s332); attempt7 honest no-run (s320) |
+| `../bench-runpod/` | Manual-only Runpod CPU pod bench workflow (rattle v17 vs ggml, A/A noise check, pod always deleted); every run spends Jon's money, dispatch only on his ask |
 | `../bench-sampler/` | s193 temp/top-k sweep: paired 1.72–2.76×, controls ~1.0 [VM t1 contended] |
 | `../bench-perplexity/` | s83+s204: 8-text corpus, 2605 tokens; kvf16 no measurable degradation, not an improvement |
 | `../bench-llama-ref/` | llama.cpp reference outputs (out-vm) for s164–s166 diffs; restore pack in LLAMA-RESTORE.md |
@@ -190,7 +199,7 @@ levers. Design-only dirs contain no measurements of the target.
 | `../qa-bench/`, `../qa-final/`, `../qa-final-exact/`, `../qa-thinkfix/` | Earlier QA harnesses/runs (v12, think-mask fix) |
 | `../bench-llama-match/`, `../bench-logits-diff/` | s165/s166 our-side artifacts done; ggml diff **blocked** on llama.cpp binary (see LLAMA-RESTORE) |
 | `../fuzz-tokenizer/` | s207: 7,199 texts exact roundtrip, 0 failures; not HF/llama golden-verified |
-| `../fuzz-gguf/` | s206+s237: 125+50 mutated GGUFs, 0 crashes; consistent shapes load (metadata-driven); duplicate/overlap gaps closed by s240 ggufstrict candidate; opt_*/shape gaps remain |
+| `../fuzz-gguf/` | s206+s237: 125+50 mutated GGUFs, 0 crashes; consistent shapes load (metadata-driven); duplicate/overlap (s240), opt_* (s276), shape policy (s299) gaps closed in candidates, 21 probe flips; none shipped |
 | `../profile/`, `../profile2/` | Per-phase timers (engine-repack, v11) |
 
 ## Proofs and foundations
@@ -202,18 +211,34 @@ Proofs are never weakened; labels are honest about proved vs tested.
 | `../crates/` | 5 proved crates: q4k-asm, q4k-block, q6k-block, matvec-proved, matvec-q6-proved; `q8k-quantize/` is s239 skeleton only (not compiled/proved/CI-wired). Engine itself is unproved |
 | `../proof-repack/` | s173 equivalence *tested* exhaustive (1.38M+46k cases), not machine-proved |
 | `../proof-q8quant/` | s174 bounds proved on paper under hypothesis H; producer obligations remain |
+| `../proof-rmsnorm/` | s330 harness 407 cases PASS in CI, tested-not-proved; s175 proof unmerged/unverified (execution-risk worktree) |
 | `../proof-softmax/` | s176 bounds conditional on exp assumptions; silent-NaN extremes documented |
 | `../proof-f32/` | s238 f32 spec lemmas (to_bits/nearest_int/rounding/exp monotonicity): proved on paper + grid-tested, **not machine-checked**; upstream ask shapes |
 | `../kernels/`, `../loader/`, `../tokenizer/`, `../sampler/` | Kernel layouts, GGUF loader, byte-BPE tokenizer, sampler oracle |
 | `../transformer/`, `../transformer-s0/`, `../transformer-s1/` | Transformer design + synthetic forward/KV/decode steps |
-| `../tools/` | CI checks: `check_transforms.py` (s211, 25/25 transforms), `check_fuzz.py` (s220), `check_producers.py` (s233 memcmp gate, 14 cases), `check_qa.py` (s235) |
+| `../tools/` | CI checks: transforms/fuzz/producers/QA/dispatch/tokenizer-compare/links/notebook (s334)/proved-CI (s343)/promotion-prep (s335); `queue_hygiene_prep.py` dry-run only (s341, 11 retirements, Jon-gated) |
 
 ## Open gates (one line each)
 
-- Quiet paired re-bench (`bench-quiet/`, sustained gate s242; retry with no sibling workers) — gates full-kvflag promotion both `--kv` modes, guards cost, parload t1, kvf16 neutrality.
-- llama.cpp restore (LLAMA-RESTORE) — unblocks s164 ppl / s165 greedy / s166 logits ggml cross-checks.
-- Upstream Open Rattle (upstream/ drafts): vector f32→i32 cast, `advise_pages`, mixed-verdict linking, aarch64.
-- Speculation stays NO-GO: VNNI verify is borderline (s232 c≈2.169, not robust) and prompt-lookup acceptance fails regardless; needs quiet re-bench + draft model + Rattle reachability.
-- GGUF loader strictness: duplicate/overlap closed in s240/s251 candidates; opt_* wrong-type, unimplemented keys, shape policy still open (s236 audit items 2–3).
-- Final promotion stack merges s251 (strict) + s252 (score) into one dir, re-gated on identity suite, then quiet run both modes (ADOPTION s254).
-- Phone/NEON and larger/Qwen3.5+ models gated on device/download authorisation; s32 Q6 asm is commandcode's lane.
+- Promotion (PROMOTION-DECISION/EXECUTION): optstrict-kvguard
+  recommended, kvauto successor identity-exact + quiet-priced;
+  pointer flip + notebook rule-11 flip only on Jon's call.
+- Foreign VNNI decode trust (DISPATCH-FOREIGN-TRUST /
+  VNNI-INTEGRATION): gate-2 quiet c_matvec 0.694/0.690 [VM t1]
+  (s329); do not bundle with promotion.
+- Long-ctx KV-f16 ctx4096 speed: memory-blocked 4×; idle
+  VM/Colab AB/BA owed, RSS saving exact.
+- Colab notebook: validated in CI (s334/s347), never run
+  end-to-end in Colab; [Colab tN] numbers owed.
+- llama.cpp restore (LLAMA-RESTORE) — unblocks s164/s165/s166;
+  download authorisation Jon's.
+- Upstream filing (upstream/FILING-PACKET): order 01→06→03,
+  `advise_pages` demoted after s304 null; filing Jon's call.
+- Speculation: prompt-lookup NO-GO; draft break-even α≈0.73
+  against VNNI decode denominator (s339) — denominator first.
+- Queue hygiene execution + Gofile deletion: dry-run prep
+  ready (s341), Jon approves choices first.
+- Phone NEON pack final (s342): oracle suites PASS [VM],
+  realme run owed; no phone numbers claimed.
+- Execution-risk worktrees s155/s175/s196/s209: untouched
+  pending Jon go-ahead. s32/s136/s140 commandcode's lane.
