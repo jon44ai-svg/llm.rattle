@@ -128,3 +128,69 @@ hypothesis failed under severe contention** (loadavg_end
 ~5.5–6.0 vs ~13.5 — quota throttling compresses the
 ratio). Direction + exactness held; s352/s321 magnitudes
 stand, this rerun does not supersede them.
+
+## s450 sampler quiet absolute — hypotheses (before run)
+
+Rank47: top-k win is real but quiet-machine absolute temp
+tok/s evidence is thin (s193 contended absolutes not quotable;
+s274/s297/s352 pp64/gen32 low-load only). This run:
+`bench_s450.py` (raw `bench-s450.txt`), `engine-v19-kvauto`
+only, fresh unproved build (1 simplify note gated), pp128
+(`engine-v17/ids_pp128.txt`) gen128 seed42, `taskset -c 3`
+[VM t1], `--kv f32 --load-threads 1`, 3 rounds interleaved
+(config order rotates), loadavg recorded per round. Configs:
+greedy (temp 0), t0.7 k20, t0.7 k40, t1.0 k40, and t0.7 k0
+(full-softmax path, top-k disabled) as in-binary control.
+
+## Hypotheses
+
+- H1 gate: seeded-identical repeat PASS — gen_sha identical
+  across all 3 rounds per config [VM t1], and greedy
+  gen_sha == `6f9867799d6f` (shipped pp128/gen128 gate);
+  sampler is seeded-deterministic (s189/s352).
+- H2 absolute: greedy decode median **22–29 tok/s** [VM t1]
+  at quiet load (s274/s352 temp ~24 at pp64/gen32; longer
+  ctx here costs some decode).
+- H3 temp ≈ greedy: paired same-round decode ratio vs
+  greedy **0.97–1.03** for t0.7k20, t0.7k40, t1.0k40
+  [VM t1] — threshold-select top-k restored greedy-class
+  speed (perf-topk prediction, s274 absolutes ~24.0–24.3).
+- H4 control cost: t0.7k0 paired decode ratio vs greedy
+  **0.50–0.65** [VM t1] (v17 full-sort temp ~13.5 vs
+  greedy ~24–25 in s274/s297) — the top-k win quantified
+  in absolute tok/s inside one binary.
+- H5 prefill control: paired pp ratio vs greedy
+  **0.97–1.03** all configs [VM t1]; sampler touches only
+  the first generated token, diluted at pp128.
+- H6 quiet: loadavg1 stays **< 1.5** at every round start
+  [VM, 4 vCPU]; if exceeded, absolutes are labelled
+  contended and only paired ratios are claimed (s365 lesson).
+
+## Hypotheses checked (s450)
+
+Method note: temp configs stop early at im_end (t0.7k20
+gen=123, t1.0k40 gen=106, others 128); decode tok/s is over
+actual tokens, seeded gate compares full id lists. First
+attempt aborted on a gen==128 assert after greedy r1
+(dec 15.38, gen_sha `6f9867799d6f`); assert fixed, rerun is
+`bench-s450.txt`. **Contention severe throughout** (other
+wave workers benching, incl. a gen4096 run): loadavg1
+1.95 start → 3.92 peak → 2.38 end on 4 vCPU. Absolutes are
+**not quiet and not quotable**; quiet absolute rerun parked.
+
+| # | predicted [VM t1] | measured [VM t1, contended] | verdict |
+|---|---|---|---|
+| H1 | seeded-identical repeat PASS, greedy sha `6f9867799d6f` | PASS all 5 configs × 3 rounds; greedy sha exact; temp shas k20 `7c09491c1956`, k40 `0502eed405a8`, t1.0k40 `6b28e4514ae2`, k0 `ac594ef7738e` | **held** |
+| H2 | greedy dec median 22–29 tok/s quiet | median 14.76 (9.72/15.28/14.76) | **inconclusive** — no quiet window; absolutes ~40% under s274-class numbers |
+| H3 | temp paired dec vs greedy 0.97–1.03 | medians k20 0.833, k40 0.787, t1.0k40 0.871; least-contended r3: 1.021/1.047/1.039 | **inconclusive** — median failed, r3 supports; quota swings within rounds break pairing |
+| H4 | t0.7k0 paired dec 0.50–0.65 | median 0.580 (0.453/0.580/0.599), dec median 8.84 vs greedy 14.76 | **held** — full-softmax cost ~1.7× decode time in-binary, even contended |
+| H5 | paired pp 0.97–1.03 all configs | k0 0.979 held; k20 0.513, k40 0.694, t1.0k40 0.686 | **failed as measured** — pp is same code, so this is the contention signature (r1/r2 pp 13.6–19.7 vs r3 29.4–30.3), not a sampler effect; invalidates H3 medians |
+| H6 | loadavg1 < 1.5 every round start | 1.95 / 3.92 / 3.03 | **failed** — quiet precondition never met |
+
+What it changes: gate + H4 stand (seeded determinism at
+pp128/gen128, k0 control cost). The Rank47 quiet absolute
+temp tok/s is still owed — rerun `bench_s450.py` unchanged
+when loadavg1 < 1.5 sustained (script + hypotheses already
+committed; no new hypotheses needed for the rerun, append
+its checked table). Do not quote s450 absolutes
+(greedy 14.76 / t0.7k40 10.17 dec medians) as quiet numbers.

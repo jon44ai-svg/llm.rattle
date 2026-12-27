@@ -29,6 +29,7 @@ f16 cost real; promotion executed s428 by Jon's B+ call.
 | Doc | What it settles |
 |---|---|
 | [FINDINGS-2026-12-27.md](FINDINGS-2026-12-27.md) | Afternoon wins / nulls / blockers, wave by wave through wave 15 (s191+s215+s243) |
+| [DEAD-ENDS.md](DEAD-ENDS.md) | s431 dead-end registry: 20 closed levers with evidence dirs + reopen conditions; blocked/design/inconclusive items listed as not closed |
 | [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | **One decision for Jon**: B+ kvauto if opt-in `--kv auto` T=4096 accepted, else B optstrict-kvguard; quiet complete s272/s296/s332 [VM t1] (s345) |
 | [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 full candidate (full-kvflag) release notes + rollback (s213+s245); not shipped |
 | [PROMOTION-DECISION.md](PROMOTION-DECISION.md) / [PROMOTION-CHECKLIST.md](PROMOTION-CHECKLIST.md) / [PROMOTION-EXECUTION.md](PROMOTION-EXECUTION.md) | Promotion options (B optstrict-kvguard recommended; kvauto successor settles `--kv auto` T=4096 opt-in), identity checklist, pointer-flip runbook + rollback (s295/s308/s331/s335); nothing promoted |

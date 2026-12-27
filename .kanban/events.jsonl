@@ -780,3 +780,13 @@
 {"ts": "2026-12-28T01:40:00+02:00", "actor": "quill", "event": "claim", "id": "s450", "detail": "wave3"}
 {"ts": "2026-12-28T01:40:00+02:00", "actor": "quill", "event": "claim", "id": "s456", "detail": "wave3"}
 {"ts": "2026-12-28T01:40:00+02:00", "actor": "quill", "event": "claim", "id": "s458", "detail": "wave3"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "done", "id": "s431", "detail": "DONE docs/DEAD-ENDS.md 20 closed levers evidence+reopen; hypotheses+checked"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "done", "id": "s432", "detail": "DONE bench-longgen gate PASS 4096tok wall332.91s dec12.48 tok/s [VM t1] long-ctx degradation; hypotheses+checked run1+rerun"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "progress", "id": "s450", "detail": "PARKED bench-sampler seeded gate+control done absolutes contended not quotable; LEFT quiet absolute; hypotheses+checked"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "done", "id": "s456", "detail": "DONE candidate tokenizer-fix golden 578/578 mode A, not promoted; hypotheses+checked"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "progress", "id": "s458", "detail": "PARKED bench-loadmode-quiet quiet gate FAILED load to 3.81 paired pp1.1515 orig/repack, absolutes not quotable; LEFT idle-window rerun; hypo"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "claim", "id": "s422", "detail": "wave4"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "claim", "id": "s426", "detail": "wave4"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "claim", "id": "s437", "detail": "wave4"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "claim", "id": "s445", "detail": "wave4"}
+{"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "claim", "id": "s451", "detail": "wave4"}
