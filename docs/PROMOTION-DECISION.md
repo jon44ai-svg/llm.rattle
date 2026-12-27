@@ -1,10 +1,11 @@
-# Promotion decision packet — final3 (s295, s308, s331, 2026-12-27)
+# Promotion decision packet — final4 (s295, s308, s331, s344, 2026-12-27)
 
 One decision for Jon. Shipped engine stays **engine-v17** until
 he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
 `docs/RELEASE-v19-candidate.md`, `docs/PROMOTION-CHECKLIST.md`,
 `bench-quiet/runs-2026-12-27-attempt5.md`,
-`bench-quiet/runs-2026-12-27-attempt6.md` (s296).
+`bench-quiet/runs-2026-12-27-attempt6.md` (s296),
+`bench-quiet/runs-2026-12-27-attempt8.md` (s332).
 
 ## What changed since the s257 ask
 
@@ -42,10 +43,18 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
   byte-identical s316) and `engine-v19-kvauto/` (opt-in
   `--kv auto` T=4096 s301-B, exact boundary cap4095/4096/4097
   tiny probe, real auto == f32 pin, default unchanged).
-  Neither quiet-priced; load-time/O(1) changes only, identity
-  exact both modes. Promoting kvauto instead of B subsumes
-  shapepolicy+optstrict and settles `--kv auto` at T=4096
-  opt-in — Jon's call, not assumed.
+  Identity exact both modes. **Kvauto now quiet-priced**
+  (s332, attempt 8, exit 0, 7 rounds) [VM t1]: v17 pp 47.95 /
+  dec 22.75 tok/s; kvauto (`--kv auto`, cap<T4096 -> f32)
+  paired pp **1.014** [0.988, 1.139] / dec **1.040**
+  [1.008, 1.076]; kvautof16 pp **0.941** / dec **0.960**
+  [0.922, 1.024]; gen_sha PASS both modes. Read: no f32/auto
+  regression and this run's decode range clears 1.0, but one
+  quiet run still does not settle a general greedy speedup;
+  short-ctx f16 cost held. Load medians t1 0.909 / t2 0.719 /
+  t4 0.858 with wide warm-cache ranges. Promoting kvauto
+  instead of B subsumes shapepolicy+optstrict and settles
+  `--kv auto` at T=4096 opt-in — Jon's call, not assumed.
 - **Foreign VNNI decode gate-2 quiet (s329) [VM t1]**: paired
   c_matvec **0.694/0.690**, tight ranges, exact; ~1.45x matvec
   (~0.74 step ceiling), below s302 in-process 0.606. Separate
@@ -64,18 +73,22 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
 - **B. Promote `engine-v19-optstrict-kvguard/` now** (default
   `--kv f32`). Quiet rerun done (s296): f32 no regression,
   strictest loader + kv16 guard included, temp 1.79–1.82×.
-  **Recommended** — it strictly dominates A on loader/KV
-  safety at no measured f32 cost. (Successors shapepolicy
-  s299 / kvauto s314 are identity-exact but not quiet-priced;
-  promoting kvauto instead is Jon's call — see above.)
+  Dominates A on loader/KV safety at no measured f32 cost.
+- **B+. Promote `engine-v19-kvauto/` now** (default remains
+  f32; `--kv auto` opt-in T=4096). Quiet-priced s332 above,
+  identity/QA/ppl/sampler exact or retained, and subsumes B +
+  shapepolicy. **Recommended if Jon accepts opt-in auto
+  T=4096**; otherwise B is the recommendation. The remaining
+  choice is policy, not missing quiet evidence.
 - **C. Minimal-stack** (`engine-v19-topk/`): smallest diff,
   forfeits guards/strict/parload2/score.
-- `--kv auto`: implemented opt-in T=4096 in kvauto (s314) if
-  Jon promotes that successor; on A/B it stays a later choice.
-  f16 opt-in either way. Long-ctx f16 speed still unresolved
-  (s273/s290 memory-blocked no-runs); memory halving exact.
+- `--kv auto`: implemented and quiet-priced opt-in T=4096 in
+  kvauto (s314/s332) if Jon promotes B+; on A/B it stays a
+  later choice. f16 opt-in either way; short-ctx cost held
+  s332. Long-ctx f16 speed still unresolved (s273/s290/s328/
+  s336 memory-blocked no-runs); memory halving exact.
 
-## On promote (either A or B)
+## On promote (A, B, or B+)
 
 Follow `docs/PROMOTION-CHECKLIST.md` §2–3: notebook rule-11
 default flip + reference numbers same PR, docs pointers, kanban
