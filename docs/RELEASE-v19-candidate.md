@@ -1,4 +1,4 @@
-# Release notes — engine-v19 final candidate (s213, updated s245/s264, 2026-12-27)
+# Release notes — engine-v19 final candidate (s213, updated s245/s264, quiet s272/s286, 2026-12-27)
 
 **Status: candidate, not shipped.** Shipped engine remains
 **engine-v17** (Qwen3-0.6B Q4_K_M). The promotion-shaped
@@ -6,9 +6,9 @@ candidate is now **`engine-v19-full-combine-strict/`** (s255):
 v19-topk + parload2 + P0 guards + runtime `--kv f32|f16`
 (default f32) + `--score` + GGUF strict checks. Promotion is Jon's call — decision packet in
 `docs/ADOPTION-2026-12-27.md` (s194/s221; four decisions),
-recommendation there (s257 final ask): promote combine-strict
-after the quiet paired run both modes, promote now, or
-minimal-stack instead; `--kv auto` threshold is Jon's call.
+recommendation there (s284 quiet-complete ask): promote
+combine-strict on the completed quiet evidence, hold for
+more quiet rounds, or minimal-stack instead; `--kv auto` threshold is Jon's call.
 All bench numbers below are [VM t1] paired same-round ratios
 under sibling contention unless labelled; absolutes are not
 quotable and nothing compares across machines.
@@ -200,3 +200,22 @@ modes (4 honest no-runs, still owed), `kv16_load` inf/NaN,
 `--kv auto` threshold, notebook rule-11 on promotion.
 Reproduce: `cd engine-v19-full-combine-strict && python3 check.py`.
 Executable promotion steps: `docs/PROMOTION-CHECKLIST.md` (s283).
+
+## Quiet-complete update (s286)
+
+Quiet paired bench **complete** (s272, attempt 5, exit 0)
+[VM t1]: v17 pp 47.86 / dec 23.00 tok/s; combinef32 paired
+pp **1.012** [0.918, 1.120] / dec **1.033** [0.954, 1.068];
+combinef16 paired pp 0.971 [0.939, 1.061] / dec **0.991**
+[0.942, 1.024]; gen_sha gates PASS both modes. Read:
+**no quiet regression**; medians suggest neutrality-to-small
+gain (f32) and short-ctx neutrality (f16), but every range
+straddles 1.0 — no settled speedup claimed, and the s194
+min ≥ ~0.998 rule is not met on round minima, so promotion
+remains Jon's judgement on median + identity + temp win,
+not an automatic pass. Evidence:
+`bench-quiet/runs-2026-12-27-attempt5.md`.
+
+Remaining before/with promotion: `kv16_load` inf/NaN,
+`--kv auto` threshold, notebook rule-11 flip. Candidate
+still **not shipped**; promotion is Jon's call.
