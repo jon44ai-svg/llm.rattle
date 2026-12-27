@@ -1,0 +1,52 @@
+accepted     rc=0 24.47s consistent_emb512 :: done gen=1
+accepted     rc=0 32.79s consistent_emb768 :: done gen=1
+timeout      rc=None 60.27s consistent_emb1000 :: rss stage=after_prefill rss_kb=438396 hwm_kb=441044
+clean_reject rc=1  2.68s consistent_emb2048 :: error: GGUF header parse failed (corrupt or unsupported)
+accepted     rc=0 43.70s consistent_ff1536 :: done gen=1
+accepted     rc=0 27.70s consistent_ff1000 :: done gen=1
+clean_reject rc=1  2.27s consistent_ff6144 :: error: GGUF header parse failed (corrupt or unsupported)
+accepted     rc=0 29.56s consistent_heads8 :: done gen=1
+clean_reject rc=1  0.30s consistent_heads15 :: error: head_count 15 not a multiple of head_count_kv 8
+accepted     rc=0 26.60s consistent_heads32 :: done gen=1
+accepted     rc=0 30.70s consistent_kvheads4 :: done gen=1
+accepted     rc=0 21.00s consistent_kvheads16 :: done gen=1
+clean_reject rc=1  0.21s consistent_kvheads32 :: error: head_count 16 not a multiple of head_count_kv 32
+accepted     rc=0 22.01s consistent_keyval64 :: done gen=1
+accepted     rc=0 35.98s consistent_keyval256 :: done gen=1
+clean_reject rc=1  0.31s consistent_key129 :: error: key_length 129 is odd (RoPE pairs need even head_dim)
+clean_reject rc=1  0.24s consistent_value64only :: error: value_length 64 != key_length 128 (unsupported)
+accepted     rc=0 30.30s consistent_block27_dup26 :: done gen=1
+accepted     rc=0 27.57s swap_k_v_names_blk0 :: done gen=1
+clean_reject rc=1  0.24s swap_q_k_names_blk0 :: error: tensor blk.0.attn_q.weight has n_dims=2 dims=(1024,1024) expected n_dims=2 dims=(1024,2048)
+accepted     rc=0 19.82s swap_gate_up_offsets_blk0 :: done gen=1
+accepted     rc=0 12.06s swap_k_v_offsets_blk0 :: done gen=1
+clean_reject rc=1  0.19s dup_name_blk1q_as_blk0q :: error: missing tensor blk.1.attn_q.weight
+clean_reject rc=1  0.13s rename_blk27q_as_blk28q :: error: missing tensor blk.27.attn_q.weight
+accepted     rc=0 15.26s all_offsets_zero :: done gen=1
+clean_reject rc=1  2.09s all_offsets_plus32 :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  0.24s embd_dim1_minus1 :: error: tokenizer.ggml.tokens elem=8 len=151936 vs vocab 151935
+accepted     rc=0 12.70s embd_type_q4k :: done gen=1
+accepted     rc=0 16.56s embd_offset_plus32 :: done gen=1
+clean_reject rc=1  2.08s embd_ndims1 :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  0.15s blk0q_dims_swap :: error: tensor blk.0.attn_q.weight has n_dims=2 dims=(2048,1024) expected n_dims=2 dims=(1024,2048)
+accepted     rc=0 22.62s blk0q_type_q6k :: done gen=1
+accepted     rc=0 24.19s blk0q_offset_alias_k :: done gen=1
+clean_reject rc=1  1.80s blk0q_offset_plus1 :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  0.22s blk13down_dims_swap :: error: tensor blk.13.ffn_down.weight has n_dims=2 dims=(1024,3072) expected n_dims=2 dims=(3072,1024)
+accepted     rc=0 30.58s blk13down_type_q4k :: done gen=1
+clean_reject rc=1  0.38s blk13down_dim0_half :: error: tensor blk.13.ffn_down.weight has n_dims=2 dims=(1536,1024) expected n_dims=2 dims=(3072,1024)
+clean_reject rc=1  1.88s blk13down_offset_beyond_eof :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  0.21s blk27up_dims_swap :: error: tensor blk.27.ffn_up.weight has n_dims=2 dims=(3072,1024) expected n_dims=2 dims=(1024,3072)
+clean_reject rc=1  1.70s blk27up_type_q6k :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  1.90s blk27up_offset_at_eof :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  1.68s blk27up_offset_huge :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  0.23s blk27qnorm_dim64 :: error: tensor blk.27.attn_q_norm.weight has n_dims=1 dims=(64,1) expected n_dims=1 dims=(128,0)
+clean_reject rc=1  0.21s blk27qnorm_dim256 :: error: tensor blk.27.attn_q_norm.weight has n_dims=1 dims=(256,1) expected n_dims=1 dims=(128,0)
+clean_reject rc=1  1.87s blk27qnorm_type_q4k :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  1.90s blk27qnorm_offset_plus4 :: error: GGUF header parse failed (corrupt or unsupported)
+clean_reject rc=1  0.21s rope_freq_1e30 :: error: qwen3.rope.freq_base missing or not in (0,1e30)
+accepted     rc=0 23.47s rope_freq_tiny :: done gen=1
+accepted     rc=0 20.71s rms_eps_0.999 :: done gen=1
+clean_reject rc=1  0.20s rms_eps_1.0 :: error: qwen3.attention.layer_norm_rms_epsilon missing or not in (0,1)
+Counter({'clean_reject': 27, 'accepted': 22, 'timeout': 1}) total 50
+accepted     rc=0 18.77s consistent_emb1000 (retest, 240s cap; initial 60s timeout was contention) :: done gen=1

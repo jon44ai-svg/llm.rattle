@@ -74,3 +74,51 @@ optional-key wrong type, shape fallbacks). Audit + recommended
 fix: `docs/GGUF-METADATA-AUDIT.md`. Needs a built engine
 (`--engine PATH` / `$ENGINE`, default
 `~/workspace/llm.rattle-build/engine_v17`); not in CI.
+
+## Round 2 (s237): consistent-but-wrong shapes + tensor-info beyond tensor0
+
+`fuzz2.py`, same sparse-file method/verdicts, 60 s timeout [VM t1],
+loadavg ~3–14 (accepted-case wall 12–44 s, not quotable).
+**50 cases: 23 accepted, 27 clean reject, 0 crash, 0 timeout**
+(one initial 60 s timeout, `consistent_emb1000`, accepted in 18.8 s on
+240 s-cap retest — contention, recorded in `results2.json`/`run2.txt`).
+
+Consistent shape sets (metadata + every affected tensor dim mutated
+together, so dims-vs-metadata passes by construction):
+
+- Accepted as different-but-loadable configs (engine is genuinely
+  metadata-driven): emb 512/768/1000, ff 1536/1000, heads 8/32,
+  kv-heads 4/16, key=value=64/256. Non-multiple-of-256 emb/ff
+  (1000) loads — no quant-block divisibility gate on shape metadata.
+- Clean reject with named errors: heads15 and kv-heads32
+  (`head_count … not a multiple of head_count_kv …`, no div-by-zero),
+  key_length=129 (`odd (RoPE pairs need even head_dim)`),
+  value64≠key128 (`unsupported`).
+- emb2048 / ff6144 / all-offsets+32: header-parse reject — grown
+  tensor extents exceed EOF (last tensor ends exactly at EOF).
+- `consistent_block27_dup26` (block_count=27, blk.27 renamed onto
+  blk.26): **accepted — no duplicate-name check**; duplicates are
+  only caught indirectly when they also cause a missing tensor
+  (`dup_name_blk1q_as_blk0q` rejects as missing blk.1). Last copy
+  presumably wins. Semantically wrong, not unsafe per se.
+
+Semantic swaps / aliasing (all accepted, as expected — undetectable
+without checksums): k↔v name swap, gate↔up and k↔v offset swaps,
+q offset aliased to k, **all 310 offsets = 0** (no overlap/alias
+validation). q↔k name swap rejects on dims mismatch.
+
+Tensor-info beyond tensor0 (token_embd, blk.0 attn_q, blk.13
+ffn_down Q6_K, blk.27 ffn_up last, blk.27 attn_q_norm): same checks
+as tensor0 — dims swap/halve, ndims, vocab-vs-tokenizer length,
+misaligned offset (+1/+4), at/beyond-EOF and huge offsets all clean
+reject (named dims errors or header-parse). Per-tensor quant type is
+trusted: Q4_K↔Q6_K flips accepted (mixed-quant is legitimate) except
+where the larger type's extent exceeds EOF (blk.27 ffn_up→Q6_K) or
+dims aren't a quant-block multiple (q_norm F32→Q4_K, dim 128).
+
+Metadata boundaries: rope.freq_base=1e30 and rms_epsilon=1.0 reject
+(exclusive bounds); 1e-30 / 0.999 accepted.
+
+Remaining gaps: corrupt tensor *data* numerics (zeroed here),
+huge-context KV sizing at gen>1, duplicate-name/alias acceptance is
+documented behaviour to decide on, not a crash.
