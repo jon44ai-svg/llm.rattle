@@ -86,3 +86,36 @@ If triggered, exact shape:
 |---|---|---|---|
 | H1 | zero gate change, download saving on hit | static: pins byte-identical, YAML parses, check_links/proved-ci green locally [VM t1]; no [GH Actions] run yet (no push in this row) | held statically; speed inconclusive until PR runs read |
 | H2 | split pays only if python is critical-path | no [GH Actions] job timings pulled in this row | inconclusive by design — trigger above decides |
+
+## s398/s399 measured [GH Actions] + trigger fired
+
+Hypotheses (rule 12, before pulling timings): H3 pip-cache
+saving would be <5s net (setup-python cache restore eats the
+download); H4 python job is critical-path in most runs and
+the s387 trigger is met, but the proof step alone is far
+below the 60s alternative clause.
+
+Measured: last 25 completed runs 2026-12-27 20:31–20:49Z
+via Actions jobs API (1s resolution). Python job median
+67s [51..84] vs unproved 41s [32..49]; python longer in
+25/25 runs, median ratio 1.61. Proof-suites step median
+15s [11..21]; commandcode refs step (pip install bundled)
+median 29s — now the python job's largest step.
+
+Pip cache (15 pre-cache vs 8 cache runs, lean43 branch run
++ post-merge; 2 transitional excluded): setup-python
+(+post) median 0s→3s in both jobs (cache restore/save);
+python commandcode step 32s→24s and job 75s→64.5s, but
+runner variance is bimodal (proof step also 16s→12s with no
+code change), so the saving is **not isolable**; unproved
+pip step 4s→3s against +3s setup = net noise. Per s386:
+keep (zero maintenance), stop citing a saving. H3 held.
+
+Trigger: s387 first clause met (median python > unproved
+over ~20 runs); 60s clause not (proof 15s). H4 held.
+Implemented s399 exactly as designed above: new
+`proof-suites` job, suites verbatim, removed from python.
+Expected [GH Actions]: python ~67s→~52s median, proof job
+~25s (checkout+setup+pip+15s suites), wall set by python
+still (commandcode refs 29s is next lever, not split here).
+Verify on this PR's run; coverage identical either way.

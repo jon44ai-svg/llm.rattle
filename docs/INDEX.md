@@ -1,10 +1,10 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s389, final6 s401)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s389, final6 s400/s401)
 
 Snapshot: main `30caaf7` (2026-12-27 evening, lean waves 1–11
 merged s260–s391; quiet attempts 5/6/8 complete, 7 honest
 no-run; board 359 done/26 todo/0 doing/6 blocked, 391 total;
-prefill B16 quiet s380–s382, VNNI/EVEX s383–s385, pip cache
-s386, queue final4 s402).
+prefill B16 quiet s380–s382, VNNI/EVEX s383–s385, CI pip/proof
+s386–s387+s398–s399, queue final4 s402).
 Covers all 136 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
@@ -52,7 +52,7 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [RUN-SUMMARY-2026-12-27.md](RUN-SUMMARY-2026-12-27.md) | Run summary: 120→359 done at lean11, wins/nulls, prefill B16 quiet, 7 decisions owed by Jon (s367, final2 s403) |
 | [DECODE-ATTENTION-KV-AUDIT.md](DECODE-ATTENTION-KV-AUDIT.md) | s371–s373 audit: decode kernel-bound, top-k/VNNI priced not integrated; KV-f16 opt-in, per-row Q8 closed, B+ vs B owed |
 | [CI-SPEED-AUDIT-2026-12-27.md](CI-SPEED-AUDIT-2026-12-27.md) | CI wall-clock audit: hypotheses + local step timings [VM t1], ranked no-weakening levers, no workflow change (s377) |
-| [CI-PIP-CACHE-PROOF-PARALLEL.md](CI-PIP-CACHE-PROOF-PARALLEL.md) | Pip cache implemented both jobs, pins single-sourced (s386); parallel proof-job design gated on [GH Actions] critical-path timings (s387) |
+| [CI-PIP-CACHE-PROOF-PARALLEL.md](CI-PIP-CACHE-PROOF-PARALLEL.md) | Pip cache implemented both jobs, pins single-sourced (s386); pip saving not isolable [GH Actions], proof trigger met 25/25 + parallel proof job implemented (s398–s399) |
 | [PROOF-HARNESS-AUDIT.md](PROOF-HARNESS-AUDIT.md) | Proof harnesses wired into CI (repack/softmax/rmsnorm/q8quant/f32), tested-not-proved labels honest (s353) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
