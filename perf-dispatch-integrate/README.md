@@ -77,3 +77,13 @@ change here, so notebook rule 11 is not triggered.
 Caveats: probe is dot-only ceiling (no unpack/epilogue); trust
 gate 2.5× assumes clean ratios ≤~1.5×; quiet-machine overhead and
 pick stability still owed (bench-quiet conditions).
+
+## s278 CI forced rungs
+
+`tools/check_dispatch.py` (CI python job) builds this library and
+runs `test_dispatch` once: every host-supported rung is forced via
+`RATTLE_DISPATCH` (both regimes, override, 0 overhead), exactness vs
+scalar oracle, ladder/pick tests, static + auto×5 checksum-gated.
+Unsupported rungs SKIP, so any x86-64 runner passes; locally
+**[VM t1]** all 3 SIMD rungs exact, auto 5/5 decode=avx-vnni-256 /
+prefill=avx512-vnni-512, RESULT PASS.

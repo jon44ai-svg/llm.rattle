@@ -81,3 +81,13 @@ VM's quota throttling (sibling load, ~1.5-CPU quota):
 - Rattle side still needs CPUID/XCR0 detection and a `vpdpbusd`
   body (DESIGN.md unknowns); this prototype is the policy shape
   and its measured failure modes, in C.
+
+## s279 stability rerun (2026-12-27)
+
+10 consecutive runs **[VM t1]** (`taskset -c 3`, loadavg ~4.0/3.6/2.9,
+`run-stability.txt`): decode=avx-vnni-256 **10/10**; prefill=
+avx512-vnni-512 **8/10**, other 2 trust-gate distrust (spread
+2.5–2.6×) → static avx-vnni-256 (safe side, never a wrong-wide or
+avx2 pick). Checksum OK 10/10, overhead 29.0–36.6 ms. The s230
+library's drop-implausible-path refinement targets exactly these
+2/10 prefill distrusts; quiet-machine stability still owed.
