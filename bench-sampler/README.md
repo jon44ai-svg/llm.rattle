@@ -74,3 +74,16 @@ t1.0 k20 1.781; controls k0 1.019, k300 1.026.
 Combine temp decode ~24.0-24.3 tok/s vs v17 ~13.5
 [VM t1] — top-k gain in final candidate confirmed at
 low load, consistent with s193 contended ratios.
+
+## s297 optstrict rerun (2026-12-27) [VM t1]
+
+`bench_optstrict.py` (raw `bench-optstrict.txt`): v17 vs
+`engine-v19-optstrict-kvguard --kv f32 --load-threads 1`,
+pp64/gen32/seed42/3 rounds, binaries reused from bench-quiet
+attempt-6 builds. Loadavg end 1.08. **Seeded-identical PASS
+all configs.** Paired dec medians: greedy 1.046, t0.7
+k5 1.792 / k20 1.811 / k40 1.823 / k256 1.791, t1.0k20
+1.741; controls k0 1.039, k300 1.006. Optstrict temp
+decode ~23.6-24.7 tok/s vs v17 ~13.4-13.6 [VM t1] —
+top-k gain confirmed in optstrict candidate, consistent
+with s274 combine.
