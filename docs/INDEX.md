@@ -1,7 +1,12 @@
+<<<<<<< HEAD
 # llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, threadpool s136, false-sharing s140)
+=======
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360)
+>>>>>>> origin/main
 
-Snapshot: main `7387a39` (2026-12-27 evening, lean waves 1–7
-merged; quiet attempts 5/6/8 complete, 7 honest no-run).
+Snapshot: main `e3a5d12` (2026-12-27 evening, lean waves 1–8
+merged s260–s355; quiet attempts 5/6/8 complete, 7 honest
+no-run; docs audit s359, queue final s361).
 Covers all 134 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
@@ -26,7 +31,7 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | Doc | What it settles |
 |---|---|
 | [FINDINGS-2026-12-27.md](FINDINGS-2026-12-27.md) | Afternoon wins / nulls / blockers, wave by wave through wave 15 (s191+s215+s243) |
-| [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | **One decision for Jon**: promote combined parload2+score+strict form default `--kv f32`, gated on quiet run (s194+s221+s244, supersede s254) |
+| [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | **One decision for Jon**: B+ kvauto if opt-in `--kv auto` T=4096 accepted, else B optstrict-kvguard; quiet complete s272/s296/s332 [VM t1] (s345) |
 | [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 full candidate (full-kvflag) release notes + rollback (s213+s245); not shipped |
 | [PROMOTION-DECISION.md](PROMOTION-DECISION.md) / [PROMOTION-CHECKLIST.md](PROMOTION-CHECKLIST.md) / [PROMOTION-EXECUTION.md](PROMOTION-EXECUTION.md) | Promotion options (B optstrict-kvguard recommended; kvauto successor settles `--kv auto` T=4096 opt-in), identity checklist, pointer-flip runbook + rollback (s295/s308/s331/s335); nothing promoted |
 | [KV-AUTO-THRESHOLD.md](KV-AUTO-THRESHOLD.md) | `--kv auto` design: opt-in T=4096 recommended, default unchanged, Jon picks (s301; implemented s314) |
@@ -40,11 +45,13 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [upstream/](upstream/README.md) | Six ready-to-file drafts + [FILING-PACKET.md](upstream/FILING-PACKET.md) order 01→06→03 (s212/s282/s338; nothing filed, Jon's call) |
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
-| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
+| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) / [QUEUE-FINAL.md](QUEUE-FINAL.md) | Kanban audits + refill tiers; final: 321 done/26 todo (mostly gated), next work all gate-ordered, refill rule not fired (s361) |
+| [DOCS-AUDIT-2026-12-27.md](DOCS-AUDIT-2026-12-27.md) | Docs audit: 134/134 dirs indexed, 0 broken links, stale quiet-gate rows fixed, doc debt listed (s359) |
+| [PROOF-HARNESS-AUDIT.md](PROOF-HARNESS-AUDIT.md) | Proof harnesses wired into CI (repack/softmax/rmsnorm/q8quant/f32), tested-not-proved labels honest (s353) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
 | [OVERNIGHT-2026-12-26.md](OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
-| [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [CI-AUDIT-FINAL2-2026-12-27.md](CI-AUDIT-FINAL2-2026-12-27.md) (s319 gaps since closed: candidate CI build s333, notebook check s334; proved dispatch-only remains) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
+| [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [CI-AUDIT-FINAL2-2026-12-27.md](CI-AUDIT-FINAL2-2026-12-27.md) / [CI-AUDIT-FINAL3-2026-12-27.md](CI-AUDIT-FINAL3-2026-12-27.md) (s354: every `tools/check_*.py` wired exactly once; proved dispatch-only + Colab execution remain accepted gaps) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
 | [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 34 candidate specs incl. kvauto default/`-auto`/`-f16` + shapepolicy + optstrict-kvguard + combine-strict `--kv` modes (s323); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
@@ -108,10 +115,10 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | `../engine-v19/` | s184 i16fix+fusedrope+argmax+simdquant | Identical; redundant if full-kvflag promotes |
 | [`../engine-v19-topk/`](../engine-v19-topk/README.md) | s189 five transforms + topk | Bit-identical stack; temp paired 1.667× contended; superseded as candidate by full-kvflag |
 | `../engine-v19-kvf16/` | s192 v19-topk + kvf16 | Numerics changed, ppl 21.9530 exact; flag-gated as kvf16 |
-| `../engine-v19-guards/` | s217 v19-topk + guards | Identical, 13/13 guard cases; quiet bench must price finite loop |
+| `../engine-v19-guards/` | s217 v19-topk + guards | Identical, 13/13 guard cases; priced inside combine/optstrict/kvauto quiet runs (s272/s296/s332) |
 | `../engine-v19-parload/` | s218 v19-topk + parload | Identical load-threads 1/2/4; load paired 0.69× t2 / 0.60× t4 contended |
-| `../engine-v19-full/` | s222 topk + parload + guards | Every bit-identical component in one dir; gen_sha identical load-threads 1/2/4, guards 13/13; quiet run must price guard loop + t1 concat |
-| [`../engine-v19-full-kvflag/`](../engine-v19-full-kvflag/README.md) | s234 full + `--kv f32|f16` | **Promotion-shaped candidate.** Default bit-identical, f16 exactly kvf16 numerics, transforms 21/21; gated on quiet run both modes + Jon's call |
+| `../engine-v19-full/` | s222 topk + parload + guards | Every bit-identical component in one dir; gen_sha identical load-threads 1/2/4, guards 13/13; superseded stack, priced via successors' quiet runs |
+| [`../engine-v19-full-kvflag/`](../engine-v19-full-kvflag/README.md) | s234 full + `--kv f32|f16` | **Promotion-shaped candidate.** Default bit-identical, f16 exactly kvf16 numerics, transforms 21/21; superseded by combine-strict/optstrict/kvauto, all quiet-priced [VM t1] |
 | `../engine-v19-ppl/` | s224 v19-topk + `--score` | Score lines byte-identical to v17 (ppl 23.2243); closes ppl leg of adoption gate |
 | `../engine-v19-full-kvflag-parload2/` | s246 full-kvflag on parload2 | Exact both modes load-threads 1/2/4; t1 concat gone; supersedes s234 |
 | `../engine-v19-full-kvflag-score/` | s247 full-kvflag + `--score` | Score 315/315 lines byte-identical both modes (ppl 23.2243 / 21.9530) |
@@ -223,9 +230,10 @@ Proofs are never weakened; labels are honest about proved vs tested.
 
 ## Open gates (one line each)
 
-- Promotion (PROMOTION-DECISION/EXECUTION): optstrict-kvguard
-  recommended, kvauto successor identity-exact + quiet-priced;
-  pointer flip + notebook rule-11 flip only on Jon's call.
+- Promotion (PROMOTION-DECISION/EXECUTION): B+ kvauto
+  recommended if opt-in `--kv auto` T=4096 accepted, else
+  B optstrict-kvguard (s344); pointer flip + notebook
+  rule-11 flip only on Jon's call.
 - Foreign VNNI decode trust (DISPATCH-FOREIGN-TRUST /
   VNNI-INTEGRATION): gate-2 quiet c_matvec 0.694/0.690 [VM t1]
   (s329); do not bundle with promotion.

@@ -159,12 +159,15 @@ jobs:
           python3 -m unittest discover -s sampler -p 'test_*.py' -v
           python3 -m unittest discover -s perf-attention -p 'test_*.py' -v
       # s353: proof-q8quant (s174) + proof-f32 (s238) suites were
-      # unwired; both need numpy, so they run after the step above
-      # installs it. Tested-not-proved; ~34s total [VM t1].
-      - name: proof q8quant + f32 lemma suites (tested, not proved)
+      # unwired; s363 adds the full proof-softmax props (s176, the
+      # stdlib harness above is its reduced subset). All need numpy,
+      # so they run after the step above installs it.
+      # Tested-not-proved; ~38s total [VM t1].
+      - name: proof q8quant + f32 + softmax suites (tested, not proved)
         run: |
           python3 proof-q8quant/test_q8quant_props.py
           python3 proof-f32/test_f32_lemmas.py
+          python3 -I proof-softmax/test_softmax_props.py
 
   unproved:
     name: unproved Rattle builds + diffs
