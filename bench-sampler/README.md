@@ -60,3 +60,17 @@ Quiet-machine absolute temp tok/s still owed (bench-quiet
 harness, s185/s190); nothing here changes the adoption
 case — seeded-identical, controls ~1.0, gain 1.7×+ at
 every measured k/temp.
+
+## s274 combine rerun (2026-12-27) [VM t1]
+
+`bench_combine.py` (raw `bench-combine.txt`): v17 vs
+`engine-v19-full-combine-strict --kv f32 --load-threads 1`,
+same pp64/gen32/seed42/3 rounds, binaries reused from
+bench-quiet attempt-5 builds (v17 zero simplify, combine 1
+known note). Loadavg low (~0.3-1.3). **Seeded-identical
+PASS all configs.** Paired dec medians: greedy 1.016,
+t0.7 k5 1.782 / k20 1.789 / k40 1.769 / k256 1.760,
+t1.0 k20 1.781; controls k0 1.019, k300 1.026.
+Combine temp decode ~24.0-24.3 tok/s vs v17 ~13.5
+[VM t1] — top-k gain in final candidate confirmed at
+low load, consistent with s193 contended ratios.

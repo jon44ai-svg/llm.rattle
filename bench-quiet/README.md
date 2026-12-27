@@ -81,9 +81,9 @@ s214 dry-run under loadavg ~8.5 correctly refused (exit 3)
 with all 10 candidates in plan;
 `--dry-run` under loadavg ~4.9 correctly refused (exit 3) —
 see `test.txt`. Attempts 1–4 (s190/s227/s250/s259,
-`runs-2026-12-27*.md`) are honest no-runs: sibling contention
-in attempts 1–3, boundary background load (loadavg1 ~1.5)
-in attempt 4; attempts 3–4 aborted by the per-run recheck
-with numbers discarded. A full quiet run is still owed: run with
-`--wait` when sibling workers are done, paste the summary table
-into the adopting PR, label [VM t1].
+`runs-2026-12-27*.md`) are honest no-runs. **Attempt 5
+(s272) completed quiet** [VM t1]: v17 pp 47.86/dec 23.00,
+combinef32 paired pp 1.012/dec 1.033 (ranges straddle 1.0:
+no regression, gain unsettled), combinef16 paired dec
+0.991 (short-ctx neutrality within noise); gen_sha gates
+PASS. See `runs-2026-12-27-attempt5.md`.

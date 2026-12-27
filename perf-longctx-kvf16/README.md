@@ -89,3 +89,14 @@ PP=4096 GEN=32 ROUNDS=2 python3 bench.py
 Files: `bench.py` (paired harness + memory guard),
 `bench_pp2048.txt`, `bench_pp4096.txt`, raw `run_*.txt`
 (smoke + 4× ctx2048 + 2× ctx4096).
+
+## s273 rerun attempt (2026-12-27) [VM t1] — memory-blocked
+
+Combine binary both modes (`--kv f32` vs `--kv f16`,
+`--load-threads 1`, via new `V17_EXTRA`/`KVF16_EXTRA` env
+in `bench.py`), PP=4096 GEN=32 ROUNDS=2. CPU was quiet
+(loadavg1 0.1-1.0) but MemAvailable stayed 0.2-1.23 GB,
+below the memguard need 1.67 GB for ctx4096 f32; waited
+~25 min, no run started, no numbers. Raw wait log
+`bench_pp4096_s273.txt`. Quiet ctx4096 AB/BA still owed
+when memory frees; s231 verdict unchanged.

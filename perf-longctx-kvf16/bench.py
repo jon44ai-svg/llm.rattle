@@ -31,6 +31,8 @@ PP = int(os.environ.get("PP", "2048"))
 GEN = os.environ.get("GEN", "32")
 ROUNDS = int(os.environ.get("ROUNDS", "3"))
 LOGTAG = os.environ.get("LOGTAG", "")
+EXTRA = {"v17f32": os.environ.get("V17_EXTRA", "").split(),
+         "kvf16": os.environ.get("KVF16_EXTRA", "").split()}
 
 
 def mem_available_kb():
@@ -92,7 +94,7 @@ def main():
             cmd = [sys.executable, os.path.abspath(__file__), "--one",
                    out, "taskset", "-c", CPU, CONTENDERS[name],
                    MODEL, "--ids", csv, "--gen", GEN,
-                   "--chunk", "128"]
+                   "--chunk", "128"] + EXTRA[name]
             print(f"[pp{PP} round{rnd} {name}] start "
                   f"loadavg={os.getloadavg()} "
                   f"memavail_kb={mem_available_kb()}", flush=True)
