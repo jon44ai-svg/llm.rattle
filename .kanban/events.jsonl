@@ -232,3 +232,11 @@
 {"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s170", "detail": "wave5"}
 {"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s174", "detail": "wave5"}
 {"ts": "2026-12-27T16:04:29+02:00", "actor": "jewel", "event": "claim", "id": "s175", "detail": "wave5"}
+{"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s134", "detail": "done PR #29 NEON design modeled"}
+{"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s173", "detail": "done PR #28 equivalence tested exhaustive"}
+{"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s176", "detail": "done PR #30 softmax bounds conditional"}
+{"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s122", "detail": "done PR #34 q6 spike same blocker"}
+{"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s135", "detail": "done PR #35 neon repack exact"}
+{"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s170", "detail": "done PR #32 MTP design gated"}
+{"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "done", "id": "s174", "detail": "done PR #36 q8 bounds under H"}
+{"ts": "2026-12-27T16:09:31+02:00", "actor": "jewel", "event": "blocked", "id": "s164", "detail": "no llama binary"}
