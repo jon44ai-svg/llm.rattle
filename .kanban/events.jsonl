@@ -756,3 +756,10 @@
 {"ts": "2026-12-28T01:00:00+02:00", "actor": "quill", "event": "claim", "id": "s419", "detail": "wave1 overnight"}
 {"ts": "2026-12-28T01:00:00+02:00", "actor": "quill", "event": "claim", "id": "s425", "detail": "wave1 overnight"}
 {"ts": "2026-12-28T01:00:00+02:00", "actor": "quill", "event": "claim", "id": "s435", "detail": "wave1 overnight"}
+{"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "progress", "id": "s407", "detail": "PARKED wave1: exactness order pinned bitwise, engine g bound excludes ggml crossing, quiet gate failed 3/3 quota [VM t1]; evidence perf-prefill4/s407-quiet-lane"}
+{"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "done", "id": "s411", "detail": "DONE bench-pp512 [VM t1]: A kvauto pp512 58.48/tg28.56, C ggml 111.32/41.84 medians, paired A/C pp0.5227 tg0.6695; hypotheses+checked bench-pp512/README.md"}
+{"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "done", "id": "s419", "detail": "DONE as null: KV-slab reuse bit-identical but 0.64-0.81x paired [VM t1], gate 1.3 NOT met, lever parked; perf-attn-s419 hypotheses+checked"}
+{"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "done", "id": "s425", "detail": "DONE perf-verify-curve [VM t1]: c(N) near-linear c2=1.547 c5=4.091 c8=7.067, no knee, speculation NO-GO confirmed; hypotheses+checked"}
+{"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "done", "id": "s435", "detail": "DONE tokenizer-golden: 577/578 mode A vs llama-tokenize b13368, row51 user_defined think divergence, gate narrow fail; follow-up s456; hypotheses+checked"}
+{"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "progress", "id": "s456", "detail": "created wave1 follow-up"}
+{"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "progress", "id": "s457", "detail": "created wave1 follow-up"}
