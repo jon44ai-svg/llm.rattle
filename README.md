@@ -39,7 +39,12 @@ windows, about 52-54% of ggml [VM t1] (not same-window).
 epilogue: **repack pp128 paired +14.4%** vs v14 (probe
 medians ~60.0 tok/s [VM t1]), bit-identical. Decode slice
 `perf-decode-next/` (Q4 slice-meta16-u8, stream paired
-1.026) projects decode +1.4%, integration pending.
+1.026 [VM t1]) integrated as `engine-v16` is **HOLD**:
+bit-identical but paired decode pooled 0.996 [VM t1] for
++45.5 MiB RSS. `perf-attention-next/` pair_fused decode
+attention (GQA pair-share, bit-identical, paired 1.193
+ctx128 [VM t1], projected decode +1.7%) is the next
+integration candidate (engine-v17, with think-mask fix).
 
 Threaded [VM t2] (never compare to [VM t1] ggml):
 engine-threaded2 orig-drop pp128 79.08 / decode 37.14 vs

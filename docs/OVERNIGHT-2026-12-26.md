@@ -635,3 +635,24 @@ Repo main f4347f6.
 - perf-decode-next SHIP slice-meta16-u8: Q4 stream paired
   1.026 [VM t1], projected decode +1.4%, bit-exact.
 - Spawned engine-v16 (decode meta16) + perf-attention-next.
+- Published main 1d1360be8982eefc12b7a8567304822a5a9fa0a3e148b42efc1743b2d8b0b15d
+  (engine-v15 + perf-decode-next). [GH Actions] push run
+  52049710085 success (python+unproved gates; proved is
+  dispatch/schedule gate, last dispatch 52048741935 green).
+- perf-attention-next SHIP prototype pair_fused: decode attn
+  GQA pair-share bit-identical paired 1.193 ctx128 / 1.204
+  ctx512 / 1.169 ctx2048 [VM t1], projected decode +1.7%
+  ctx~191. FMA variant +4-6% more but numerics change,
+  gated, not shipped. Online softmax/vexp no gain.
+- engine-v16 HOLD (do not ship as-is): slice-meta16-u8
+  integrated bit-identical, simplify PASS, gen_sha
+  6f9867799d6f, but paired decode pooled 0.996 all-mode
+  (rep 1.004 n=31, orig 0.988 n=21) [VM t1] and RSS
+  +47,710,208 B (+45.5 MiB, keep-u8+add-i16; perf README
+  +23.9 MB assumed i16 replacing u8). Options: drop u8
+  (+23.9 MB) + quiet re-bench, or slice-u8 fallback.
+  engine-v16/ copied to repo as HOLD record (no binary).
+- Spawned engine-v17 = v15 + pair_fused decode attention +
+  think-token mask fix (canonical integration), gates:
+  simplify clean, gen_sha 6f9867799d6f, Q3 --think first
+  token 151667, paired decode vs v15 [VM t1].
