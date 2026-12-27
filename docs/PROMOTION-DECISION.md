@@ -1,4 +1,4 @@
-# Promotion decision packet — final (s295, optstrict-quiet update s308, 2026-12-27)
+# Promotion decision packet — final3 (s295, s308, s331, 2026-12-27)
 
 One decision for Jon. Shipped engine stays **engine-v17** until
 he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
@@ -36,6 +36,24 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
   t1 0.888 / t2 **0.547** / t4 0.779, warm-cache, cold owed.
 - CI checks re-audited (s293): all `tools/check_*.py` PASS and
   wired; docs links 0 broken (s294 gate).
+- **Shape-policy + kv-auto successors (s299/s314) [VM t1]**:
+  `engine-v19-shapepolicy/` (quantized `ne0 % 256` enforced,
+  21 probe flips, QA 28/30 identical v17 s315, ppl spot
+  byte-identical s316) and `engine-v19-kvauto/` (opt-in
+  `--kv auto` T=4096 s301-B, exact boundary cap4095/4096/4097
+  tiny probe, real auto == f32 pin, default unchanged).
+  Neither quiet-priced; load-time/O(1) changes only, identity
+  exact both modes. Promoting kvauto instead of B subsumes
+  shapepolicy+optstrict and settles `--kv auto` at T=4096
+  opt-in — Jon's call, not assumed.
+- **Foreign VNNI decode gate-2 quiet (s329) [VM t1]**: paired
+  c_matvec **0.694/0.690**, tight ranges, exact; ~1.45x matvec
+  (~0.74 step ceiling), below s302 in-process 0.606. Separate
+  trust decision (docs/DISPATCH-FOREIGN-TRUST.md), not part of
+  promotion A/B; do not bundle the two decisions.
+- Proof harnesses in CI: repack (s306), softmax (s318),
+  rmsnorm (s330) — tested, not proved; s175 proof itself
+  still unmerged/unverified.
 
 ## Options
 
@@ -47,14 +65,15 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
   `--kv f32`). Quiet rerun done (s296): f32 no regression,
   strictest loader + kv16 guard included, temp 1.79–1.82×.
   **Recommended** — it strictly dominates A on loader/KV
-  safety at no measured f32 cost. (Shape-policy successor
-  `engine-v19-shapepolicy/` s299 is identity-exact but not
-  quiet-priced; promoting it instead is Jon's call.)
+  safety at no measured f32 cost. (Successors shapepolicy
+  s299 / kvauto s314 are identity-exact but not quiet-priced;
+  promoting kvauto instead is Jon's call — see above.)
 - **C. Minimal-stack** (`engine-v19-topk/`): smallest diff,
   forfeits guards/strict/parload2/score.
-- `--kv auto` threshold: set now (state ctx) or later; f16 stays
-  opt-in either way. Long-ctx f16 speed still unresolved
-  (s273 memory-blocked no-run); memory halving is exact.
+- `--kv auto`: implemented opt-in T=4096 in kvauto (s314) if
+  Jon promotes that successor; on A/B it stays a later choice.
+  f16 opt-in either way. Long-ctx f16 speed still unresolved
+  (s273/s290 memory-blocked no-runs); memory halving exact.
 
 ## On promote (either A or B)
 

@@ -104,6 +104,9 @@ jobs:
       # s318: proof-softmax (s176) fast subset + engine needles.
       - name: proof-softmax harness (tested, not proved)
         run: python3 proof-softmax/harness.py
+      # s330: proof-rmsnorm (s175 findings) fast subset + needles.
+      - name: proof-rmsnorm harness (tested, not proved)
+        run: python3 proof-rmsnorm/harness.py
       # s317: foreign VNNI decode prototype exactness; SKIP-clean
       # on runners without AVX512-VNNI, bench stays local [VM t1].
       - name: foreign vnni decode exactness (unproved prototype)
