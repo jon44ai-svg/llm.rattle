@@ -1,4 +1,4 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, threadpool s136, false-sharing s140)
 
 Snapshot: main `7387a39` (2026-12-27 evening, lean waves 1–7
 merged; quiet attempts 5/6/8 complete, 7 honest no-run).
@@ -30,6 +30,8 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 full candidate (full-kvflag) release notes + rollback (s213+s245); not shipped |
 | [PROMOTION-DECISION.md](PROMOTION-DECISION.md) / [PROMOTION-CHECKLIST.md](PROMOTION-CHECKLIST.md) / [PROMOTION-EXECUTION.md](PROMOTION-EXECUTION.md) | Promotion options (B optstrict-kvguard recommended; kvauto successor settles `--kv auto` T=4096 opt-in), identity checklist, pointer-flip runbook + rollback (s295/s308/s331/s335); nothing promoted |
 | [KV-AUTO-THRESHOLD.md](KV-AUTO-THRESHOLD.md) | `--kv auto` design: opt-in T=4096 recommended, default unchanged, Jon picks (s301; implemented s314) |
+| [THREADPOOL-DESIGN.md](THREADPOOL-DESIGN.md) | s136 persistent-worker row-partition pool design for the v19 lineage: 1-thread fast path, job-kind/unit table, spin-then-park protocol, port plan + pre-registered bench hypotheses; design only, nothing integrated |
+| [FALSE-SHARING-AUDIT.md](FALSE-SHARING-AUDIT.md) | s140 static audit: pool control lines (FS-1..FS-3), activation outputs (FS-4/5), scratch (FS-6), KV caches (FS-8), load-thread repack (FS-9); exact 64 B line arithmetic + fixes, no VM numbers |
 | [VNNI-INTEGRATION.md](VNNI-INTEGRATION.md) | Foreign VNNI decode integration design (s337); trust decision Jon's, nothing integrated |
 | [PROVED-CI-AUDIT.md](PROVED-CI-AUDIT.md) | Proved-crate CI audit: 5 crates staged/built/run, dispatch/schedule-only (s343) |
 | [UPSTREAM-ASKS.md](UPSTREAM-ASKS.md) | Consolidated Open Rattle asks, ranked (s186) |
@@ -46,6 +48,7 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
 | [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 34 candidate specs incl. kvauto default/`-auto`/`-f16` + shapepolicy + optstrict-kvguard + combine-strict `--kv` modes (s323); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
+| [`../handoffs/`](../handoffs/handoff-commandcode-2026-12-27.md) | Session handoff notes (commandcode 2026-12-27: board state, open lane, tooling gotchas) |
 
 Adoption summary (detail + gates in ADOPTION): the four earlier
 decisions collapsed into one — promote the combined form
@@ -241,4 +244,6 @@ Proofs are never weakened; labels are honest about proved vs tested.
 - Phone NEON pack final (s342): oracle suites PASS [VM],
   realme run owed; no phone numbers claimed.
 - Execution-risk worktrees s155/s175/s196/s209: untouched
-  pending Jon go-ahead. s32/s136/s140 commandcode's lane.
+  pending Jon go-ahead. commandcode's lane: s136/s140 design
+  docs landed (`THREADPOOL-DESIGN.md`, `FALSE-SHARING-AUDIT.md`,
+  `tools/check_threadpool_audit.py`); s32 still todo.

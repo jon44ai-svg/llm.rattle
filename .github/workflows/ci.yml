@@ -98,6 +98,11 @@ jobs:
       # s294: relative markdown links resolve (docs rot gate).
       - name: docs link audit
         run: python3 tools/check_links.py
+      # s136/s140: threadpool design + false-sharing audit drift gate
+      # (static, stdlib; temporary branch step - coordinator owns this
+      # file, permanent wiring proposed in docs/THREADPOOL-DESIGN.md).
+      - name: threadpool audit drift gate
+        run: python3 tools/check_threadpool_audit.py
       # s334: Colab notebook prep gate (outputs cleared, params
       # exec, candidate specs/dirs/pins). Validates only; the
       # notebook itself is still never run in Colab by CI.
