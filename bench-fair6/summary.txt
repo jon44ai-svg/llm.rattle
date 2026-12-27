@@ -1,0 +1,14 @@
+[VM t1] A_kvauto pp: vals=[60.83, 65.75, 66.02, 66.99, 65.0] median=65.75
+[VM t1] A_kvauto tg: vals=[30.55, 31.2, 28.42, 30.65, 28.25] median=30.55
+[VM t1] B_v19 pp: vals=[65.31, 65.84, 66.38, 67.31, 62.86] median=65.84
+[VM t1] B_v19 tg: vals=[30.68, 31.18, 29.41, 28.96, 28.67] median=29.41
+[VM t1] C_ggml pp: vals=[119.43, 124.61, 120.17, 124.47, 118.55] median=120.17
+[VM t1] C_ggml tg: vals=[39.5, 39.04, 39.56, 36.72, 39.91] median=39.50
+[VM t1] ratio A_kvauto/C_ggml pp: median=0.5471 paired=[0.5093, 0.5276, 0.5494, 0.5382, 0.5483] paired_median=0.5382
+[VM t1] ratio A_kvauto/C_ggml tg: median=0.7734 paired=[0.7734, 0.7992, 0.7184, 0.8347, 0.7078] paired_median=0.7734
+[VM t1] ratio B_v19/C_ggml pp: median=0.5479 paired=[0.5468, 0.5284, 0.5524, 0.5408, 0.5302] paired_median=0.5408
+[VM t1] ratio B_v19/C_ggml tg: median=0.7446 paired=[0.7767, 0.7987, 0.7434, 0.7887, 0.7184] paired_median=0.7767
+[VM t1] ratio A_kvauto/B_v19 pp: median=0.9986 paired=[0.9314, 0.9986, 0.9946, 0.9952, 1.034] paired_median=0.9952
+[VM t1] ratio A_kvauto/B_v19 tg: median=1.0388 paired=[0.9958, 1.0006, 0.9663, 1.0584, 0.9854] paired_median=0.9958
+gen_sha A/B: ['6f9867799d6f'] paris_verify=[True, True]
+load_before_1m: ['2.54', '2.37', '2.46', '2.34', '2.13', '2.04', '1.96', '1.81', '1.75', '1.63', '1.58', '1.57', '1.52', '1.52', '1.48']
