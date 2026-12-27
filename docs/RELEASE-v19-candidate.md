@@ -1,12 +1,14 @@
-# Release notes — engine-v19 full candidate (s213, updated s245, 2026-12-27)
+# Release notes — engine-v19 final candidate (s213, updated s245/s264, 2026-12-27)
 
 **Status: candidate, not shipped.** Shipped engine remains
 **engine-v17** (Qwen3-0.6B Q4_K_M). The promotion-shaped
-candidate is now **`engine-v19-full-kvflag/`** (s234):
-v19-topk + parallel load + P0 guards + runtime `--kv f32|f16`
-(default f32). Promotion is Jon's call — decision packet in
+candidate is now **`engine-v19-full-combine-strict/`** (s255):
+v19-topk + parload2 + P0 guards + runtime `--kv f32|f16`
+(default f32) + `--score` + GGUF strict checks. Promotion is Jon's call — decision packet in
 `docs/ADOPTION-2026-12-27.md` (s194/s221; four decisions),
-recommendation there: promote, gated on one quiet paired run.
+recommendation there (s257 final ask): promote combine-strict
+after the quiet paired run both modes, promote now, or
+minimal-stack instead; `--kv auto` threshold is Jon's call.
 All bench numbers below are [VM t1] paired same-round ratios
 under sibling contention unless labelled; absolutes are not
 quotable and nothing compares across machines.
@@ -181,3 +183,19 @@ Model `~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf` (sha256
 `engine-v19-full/README.md`, `engine-v19-topk/{README,gates.txt,bench.txt}`,
 `bench-sampler/README.md`, `bench-quiet/runs-2026-12-27{,-attempt2}.md`,
 `docs/ADOPTION-2026-12-27.md`, `docs/FINDINGS-2026-12-27.md`.
+
+## Final-candidate update (s264)
+
+s255 stacks s240 strictness on s252 combine (parload2+kvflag+
+`--score`): `engine.rt` 8,011 lines sha256 `a690accd…59dc`,
+867,200 B, one known `simplify` note, transforms 27/27.
+Identity gates exact [VM t1/t2/t4 load]: gen_sha both modes
+at load-threads 1/2/4, score 316/316 lines byte-identical
+both modes, guards 13/13, six duplicate/overlap probes flip
+to reject, Paris identical, bad `--kv` rejected. This closes
+the s245 known issues: `--score` is in the candidate (argmax
+disabled under `--score`) and duplicate/overlap GGUF drift
+is rejected. Remaining gates: quiet paired re-bench both
+modes (4 honest no-runs, still owed), `kv16_load` inf/NaN,
+`--kv auto` threshold, notebook rule-11 on promotion.
+Reproduce: `cd engine-v19-full-combine-strict && python3 check.py`.
