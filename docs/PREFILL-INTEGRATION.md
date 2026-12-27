@@ -28,10 +28,15 @@ second copy; if incompatible, prefill keeps portable path
 until a unified layout is measured). Runtime checks:
 rows/cols multiples, T range, finite scales; any failure →
 portable path for that tensor/call, never fail the load.
-Tails: T%16 handled by B=8/B=4/B=1 rungs in the same TU,
-exactness identical per rung. Small T (below a measured
-threshold, start T<8) stays on the decode/portable path —
-blocking only pays when weight reuse is real.
+Tails (s395, exact, canary-checked): greedy B16/B8/B4/B2/B1
+decomposition, except remainder T%16 in {3,5,6,7} pads to the
+next rung (dummy act rows, scratch+copy) — one weight pass
+beats B2/B1 tail passes [VM t1 contended]; remainder 9–15
+stays greedy (padded T=12 lost). Small T: threshold measured
+s396, blocked from **T≥4** (`PF_PREFILL_BLOCKED_MIN_T` in
+`perf-prefill4/dispatch.h`, selector spec s397); T<4 stays
+per-token/portable, T=2/3 likely wins but range-low rule not
+met under contention — quiet rerun may lower to 2.
 
 ## Engine wiring
 
