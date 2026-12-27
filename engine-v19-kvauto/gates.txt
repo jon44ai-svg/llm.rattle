@@ -1,0 +1,25 @@
+loadavg_start=(1.5166015625, 1.05029296875, 0.8544921875) [VM t1]
+[tiny auto gen=4094] rc=0 wall_s=0.7 banner=v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=2096640 kv=f32 kv_auto=cap4095<T4096 kv_bytes_token=1024
+  PASS tiny cap4095 rc 
+  PASS tiny cap4095 resolves f32 v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=2096640 kv=f32 kv_auto=cap4095<T4096 kv_bytes_token=1024
+[tiny auto gen=4095] rc=0 wall_s=1.2 banner=v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=2097152 kv=f16 kv_auto=cap4096>=T4096 kv_bytes_token=512
+  PASS tiny cap4096 rc 
+  PASS tiny cap4096 resolves f16 v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=2097152 kv=f16 kv_auto=cap4096>=T4096 kv_bytes_token=512
+[tiny auto gen=4096] rc=0 wall_s=1.2 banner=v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=2097664 kv=f16 kv_auto=cap4097>=T4096 kv_bytes_token=512
+  PASS tiny cap4097 rc 
+  PASS tiny cap4097 resolves f16 v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=2097664 kv=f16 kv_auto=cap4097>=T4096 kv_bytes_token=512
+  PASS tiny cap4095 auto ids == explicit f32 auto_sha=6ba332ee429c explicit_sha=6ba332ee429c n=4094
+  PASS tiny cap4096 auto ids == explicit f16 auto_sha=f185eaf24e67 explicit_sha=f185eaf24e67 n=4095
+  PASS override auto then f16 v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=1024 kv=f16 kv_auto=off kv_bytes_token=512
+  PASS override f16 then auto (cap2) v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=1024 kv=f32 kv_auto=cap2<T4096 kv_bytes_token=1024
+  PASS bad --kv auto2 rejects rc=1
+[pp128gen128 kv=auto] rc=0 wall_s=9.6 gen_sha=6f9867799d6f banner=v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=131072 kv=f32 kv_auto=cap256<T4096 kv_bytes_token=229376
+  PASS real kv=auto rc 
+  PASS real kv=auto gen_sha 6f9867799d6f
+  PASS real kv=auto banner auto field v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=131072 kv=f32 kv_auto=cap256<T4096 kv_bytes_token=229376
+[pp128gen128 kv=f16] rc=0 wall_s=10.3 gen_sha=4a9dee8c4031 banner=v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=131072 kv=f16 kv_auto=off kv_bytes_token=114688
+  PASS real kv=f16 rc 
+  PASS real kv=f16 gen_sha 4a9dee8c4031
+  PASS real kv=f16 banner auto field v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=131072 kv=f16 kv_auto=off kv_bytes_token=114688
+  PASS real score auto == f32 corpus lines lines=316 ppl=ppl tokens_scored=315 mean_nll=3.145201 ppl=23.2243 top1=129/315
+ALL PASS

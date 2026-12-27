@@ -107,6 +107,7 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | [`../engine-v19-full-combine-strict/`](../engine-v19-full-combine-strict/README.md) | s255 s252 + GGUF-strict | Final candidate; quiet paired dec 1.033 f32 / 0.991 f16 [VM t1] (s272), promotion Jon's call |
 | [`../engine-v19-optstrict-kvguard/`](../engine-v19-optstrict-kvguard/README.md) | s276+s277 s255 + opt_* strict + kv16 inf/NaN guard | Exact both modes, 17 probe flips, transforms 28/28; quiet dec 1.033 f32 / 0.954 f16 [VM t1] (s296) |
 | [`../engine-v19-shapepolicy/`](../engine-v19-shapepolicy/README.md) | s299 optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy | Exact both modes load-threads 1/2/4, 21 probe flips, score byte-identical; load-time check only, no speed claim; not promoted |
+| [`../engine-v19-kvauto/`](../engine-v19-kvauto/README.md) | s314 shapepolicy + opt-in `--kv auto` T=4096 (s301 B) | Exact boundary cap4095/4096/4097 tiny probe, real auto == f32 pin; default unchanged, promotion Jon's call |
 
 ## Perf experiments
 

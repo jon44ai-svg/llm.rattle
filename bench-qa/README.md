@@ -99,3 +99,18 @@ not a bench): **28/30 = 93.3%**, all 30 gen_sha + answers
 identical to committed v17 baseline (707 generated tokens),
 same 2 fails (cap-australia, js-vs-ts).
 `results-optstrict.txt`. Bit-identical on QA prompts.
+
+## Candidate shapepolicy s315 — hypotheses (before run)
+
+`engine-v19-shapepolicy` default `--kv f32`, greedy gen48
+[VM t1]. H: **28/30**, all 30 gen_sha + answers identical
+to v17 baseline (707 tokens), same 2 fails
+(cap-australia, js-vs-ts) — s299 is load-time-only, real
+model ne0 1024/3072 passes policy, pp128 pin already
+exact. Timings not a bench.
+
+Result s315 [VM t1]: **28/30 = 93.3%** (geography 5/6,
+science 10/10, math 7/7, history-lit 5/5, code 1/2),
+all 30 gen_sha + answers identical to v17 baseline
+(707 tokens), same 2 fails. `results-shapepolicy.txt`.
+Hypothesis held; bit-identical on QA prompts.
