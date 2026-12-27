@@ -255,3 +255,14 @@
 {"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s189", "detail": "wave7"}
 {"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s190", "detail": "wave7"}
 {"ts": "2026-12-27T16:20:04+02:00", "actor": "jewel", "event": "claim", "id": "s191", "detail": "wave7"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s130", "detail": "done PR #48 prefetch null"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s138", "detail": "done PR #46 spin dispatch ceiling"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s149", "detail": "done PR #44 kvf16 half bytes quality gate s188"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s169", "detail": "done PR #53 speculative NO-GO"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s182", "detail": "done PR #45 topk integrated 1.7-2.1x temp"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s183", "detail": "done PR #38 simdquant cast-blocked"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s184", "detail": "done PR #52 v19 combined bit-identical"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s185", "detail": "done PR #43 quiet harness"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s186", "detail": "done PR #40 upstream asks"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s187", "detail": "done PR #41 notebook refresh"}
+{"ts": "2026-12-27T16:27:37+02:00", "actor": "jewel", "event": "done", "id": "s191", "detail": "done PR #49 findings index"}
