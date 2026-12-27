@@ -1,0 +1,57 @@
+# notebooks — Colab benchmarking
+
+## llm-rattle-bench-colab.ipynb
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jon44ai-svg/llm.rattle/blob/main/notebooks/llm-rattle-bench-colab.ipynb)
+
+Open it in Colab (badge above, or File → Open notebook → GitHub →
+`jon44ai-svg/llm.rattle` → `notebooks/llm-rattle-bench-colab.ipynb`),
+then Runtime → Run all. Free-tier CPU runtime is enough (~2 cores);
+no GPU, no secrets, no Drive needed.
+
+What it does, in order:
+
+1. **Parameters** — engine dir, release tag, pinned commits/hashes,
+   expected `gen_sha`, threads, rounds. This cell is the update surface.
+2. **Environment report** — CPU model, SIMD flags, RAM, loadavg.
+   Record it with any numbers you quote.
+3. **Download + verify** — compiler zip and Qwen3-0.6B Q4_K_M GGUF from
+   the llm.rattle GitHub release; sha256 checked before anything runs.
+   Idempotent: re-running skips assets whose hashes already match.
+4. **Clone + install** — llm.rattle (`main`) and Open Rattle at the
+   pinned commit; compiler placed at `rattle/build/rattle`, re-verified.
+5. **Build engine (unproved)** — `--unproved -O3`; gate is zero
+   `simplify` notes in the build log.
+6. **QA gate** — "What is the capital of France?" must answer Paris.
+7. **Bench pp128/gen128** — orig-drop vs repack, interleaved rounds
+   (default 5, order rotated), `taskset`-pinned, median tok/s,
+   `gen_sha` checked against the pinned expectation. If you set
+   `LLAMA_BENCH` to a `llama-bench` binary built/downloaded **in the
+   same session**, ggml runs interleaved in the same rounds and ratios
+   are reported; otherwise the run is engine-only and no ggml ratio
+   may be quoted.
+8. **Micro-benches** — `perf-roofline/` (s118) and `perf-dispatch/`
+   (s133) if present on the cloned ref; skipped cleanly if not.
+9. **Proved crates (optional, off by default)** — pointer to the
+   `proved` job in `.github/workflows/ci.yml`; `jobs=2` on free tier.
+10. **Results summary** — a markdown table labelled `[Colab t1]` /
+    `[Colab t2]`, ready to paste into a kanban note or report.
+
+## Labelling rules
+
+Every number carries machine + threads: `[Colab t1]` here. **Never
+compare Colab absolutes to [VM], [GH Actions], or phone numbers.**
+Reference, different machine: engine-v17 orig pp128 64.39 / decode
+28.45 tok/s vs ggml b13368 pp 122.01 / tg 37.89 (52.8% / 75.1%)
+**[VM t1]** (`bench-fair5/`).
+
+## Update checklist (CLAUDE.md rule 11)
+
+Update the notebook **in the same PR** whenever any of these change:
+
+- [ ] Engine version (`ENGINE_DIR`, `ENGINE_BIN`, expected `gen_sha`)
+- [ ] Compiler pin (release tag, zip/binary sha256, Open Rattle commit)
+- [ ] Model (file name, sha256, release asset)
+- [ ] Bench method (ids file, chunk sizes, rounds, contender flags)
+- [ ] Reference numbers quoted in the notebook intro and this README
+- [ ] Outputs cleared before commit (no baked-in results, no secrets)

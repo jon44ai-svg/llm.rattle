@@ -37,3 +37,10 @@ shared source of truth all agents write.
    *.prod.r.colab.dev runtime proxy + googleapis.com endpoints.
 10. Arch params metadata-driven (Jon 23:38 IST): dims/layers/heads/rope/
     norms from GGUF; later Qwen 3.5/3.8/4 support is s105-s115.
+11. Colab bench notebook stays current (Jon 2026-12-27): keep
+    `notebooks/llm-rattle-bench-colab.ipynb` up to date whenever the
+    engine version, compiler pin, model, release assets, or bench
+    method changes — update its parameters cell and the reference
+    numbers in `notebooks/README.md` in the same PR, outputs cleared.
+    Colab numbers are labelled [Colab tN] and never compared across
+    machines; ggml ratios only from a same-session interleaved run.
