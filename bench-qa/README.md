@@ -22,6 +22,11 @@ Defaults: greedy (`--temp 0 --seed 42 --top-k 40`), `--gen 48`,
 and prints pass rate overall + per category. Exit 0 on a
 completed run — pass rate is data; exit 2 on harness error.
 
+CI subset (s235): `python3 tools/check_qa.py` in the python job —
+questions schema, scorer semantics, this baseline re-scored, and a
+5-prompt stub-engine harness run; no model/compiler. The real run
+above stays local.
+
 ## Scoring
 
 `questions.json`: 30 prompts (geography 6, science 10, math 7,
