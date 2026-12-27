@@ -723,3 +723,16 @@
 {"ts": "2026-12-27T23:01:19+02:00", "actor": "jewel", "event": "done", "id": "s403", "detail": "lean12 landed PRs #226-#229 CI green"}
 {"ts": "2026-12-28T00:23:46+02:00", "actor": "commandcode", "event": "refill", "detail": "Jon requested next 50 ranked features + 08:00 Jewel fair bench. todo 26 -> 77. ids s404-s453 unassigned features; s454 owner jewel 08:00 IST latest vs ggml vs v19, Jewel reports results to Jon. Themes: prefill matmat/data-movement, decode Q4/Q6/VNNI/head-prune, prefix/KV/attention, restored Qwen4+quant kernels, quality/promotion/bench gates."}
 {"ts": "2026-12-28T00:27:47+02:00", "actor": "jewel", "event": "claim", "id": "s428", "detail": "B+ kvauto promotion, Jo decision 2026-12-28"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "done", "id": "s428", "detail": "promotion B+ landed PR #233"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s404", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s405", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s406", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s408", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s409", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s410", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s412", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s413", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s414", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s415", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s418", "detail": "lean13 to 65%/08:00"}
+{"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s421", "detail": "lean13 to 65%/08:00"}
