@@ -215,3 +215,14 @@
 {"ts": "2026-12-27T15:57:35+02:00", "actor": "jewel", "event": "claim", "id": "s176", "detail": "wave4"}
 {"ts": "2026-12-27T15:57:35+02:00", "actor": "jewel", "event": "claim", "id": "s182", "detail": "wave4"}
 {"ts": "2026-12-27T15:57:35+02:00", "actor": "jewel", "event": "claim", "id": "s183", "detail": "wave4"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s146", "detail": "done PR #20 engine-v18-fusedrope bit-identical, speed unproven quiet re-bench needed"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s147", "detail": "done PR #15 fusedswiglu do-not-ship autovec loss"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s153", "detail": "done PR #21 argmax fused bit-identical ceiling ~0.2%"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s157", "detail": "done PR #14 madvise null HUGEPAGE candidate"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s163", "detail": "done PR #16 longctx 32k infeasible VM, modeled curve"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s181", "detail": "done PR #18 i16 reachable wrap exact fix"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s83", "detail": "done PR #23 ppl 23.22 Gettysburg [VM t1]"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s150", "detail": "done PR #25 kv-q8 integer dot 1.46-1.80x attn, f16 first"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s154", "detail": "done PR #22 topk threshold-select 215-389x temp decode ~2-2.6x"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s156", "detail": "done PR #19 hugepages paired 0.74-0.91 arena ask"}
+{"ts": "2026-12-27T15:59:13+02:00", "actor": "jewel", "event": "done", "id": "s158", "detail": "done PR #24 parallel pread warm only"}
