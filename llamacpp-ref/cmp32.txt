@@ -1,0 +1,20 @@
+SUMMARY engine vs llama.cpp: {'prompts': 8, 'full_matches': 1, 'matched_tokens': 148, 'top1_agree': 148, 'steps': 153, 'max_abs_dlogit': 1.9123000000000019, 'median_max_abs_dlogit': 1.0013000000000005}
+SUMMARY llama.cpp vs itself (flash off, f32 KV): {'prompts': 8, 'full_matches': 3, 'matched_tokens': 176, 'top1_agree': 176, 'steps': 181, 'max_abs_dlogit': 1.3873000000000033, 'median_max_abs_dlogit': 0.9132999999999996}
+-- engine vs llama.cpp default
+   10/10 match  top1 10/10  overlap5 4.80  max|dlogit| 0.835  | What is the capital of France?
+   20/32 match  top1 20/21  overlap5 4.81  max|dlogit| 0.940  diverge step 20 eng 1260 ref 151645 ref_margin 0.468  | Who is the current president of the United States?
+   32/32 match  top1 32/32  overlap5 4.69  max|dlogit| 1.001  | What is the difference between JavaScript and TypeScript?
+    3/21 match  top1 3/4  overlap5 5.00  max|dlogit| 0.732  diverge step 3 eng 11 ref 594 ref_margin 0.619  | What is today's date in dd-mm-yyyy format?
+   28/32 match  top1 28/29  overlap5 4.66  max|dlogit| 1.912  diverge step 28 eng 198 ref 61 ref_margin 0.326  | What is the square root of i?
+    8/19 match  top1 8/9  overlap5 4.67  max|dlogit| 0.640  diverge step 8 eng 11486 ref 15254 ref_margin 0.032  | Write a haiku about winter.
+   17/29 match  top1 17/18  overlap5 4.61  max|dlogit| 1.148  diverge step 17 eng 10693 ref 27362 ref_margin 0.001  | Explain how a hash table works in two sentences.
+   30/30 match  top1 30/30  overlap5 4.93  max|dlogit| 1.194  | List three prime numbers greater than 100.
+-- llama.cpp alt vs llama.cpp default
+   24/32 match  top1 24/25  overlap5 4.60  max|dlogit| 0.950  diverge step 24 eng 12095 ref 576 ref_margin 0.269  | What is the capital of France?
+   20/32 match  top1 20/21  overlap5 4.76  max|dlogit| 0.881  diverge step 20 eng 1260 ref 151645 ref_margin 0.468  | Who is the current president of the United States?
+   32/32 match  top1 32/32  overlap5 4.81  max|dlogit| 0.708  | What is the difference between JavaScript and TypeScript?
+   32/32 match  top1 32/32  overlap5 4.75  max|dlogit| 1.056  | What is today's date in dd-mm-yyyy format?
+   14/32 match  top1 14/15  overlap5 4.73  max|dlogit| 0.704  diverge step 14 eng 1477 ref 12564 ref_margin 0.252  | What is the square root of i?
+    1/32 match  top1 1/2  overlap5 5.00  max|dlogit| 0.674  diverge step 1 eng 17066 ref 64612 ref_margin 0.261  | Write a haiku about winter.
+   21/32 match  top1 21/22  overlap5 4.73  max|dlogit| 0.913  diverge step 21 eng 35927 ref 5819 ref_margin 0.293  | Explain how a hash table works in two sentences.
+   32/32 match  top1 32/32  overlap5 4.88  max|dlogit| 1.387  | List three prime numbers greater than 100.
