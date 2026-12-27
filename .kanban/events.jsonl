@@ -530,3 +530,9 @@
 {"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s317", "detail": "lean5"}
 {"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s318", "detail": "lean5"}
 {"ts": "2026-12-27T20:55:06+02:00", "actor": "jewel", "event": "claim", "id": "s319", "detail": "lean5"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "add", "id": "s320", "detail": "re-filed Qwen3.5 hybrid-layer row from s308 (id reused by jewel lean5 claim 20:55 IST); jewel's s308 untouched"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "add", "id": "s321", "detail": "per Jon 2026-12-27 20:58 IST 'Support 4 major quants'"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "add", "id": "s322", "detail": "per Jon 2026-12-27 20:58 IST 'Support 4 major quants'"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "note", "id": "s114", "detail": "four quants (Q4_K_M, Q5_K_M, Q6_K, Q8_0) per Jon 2026-12-27 20:58 IST"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "note", "id": "s115", "detail": "four quants (Q4_K_M, Q5_K_M, Q6_K, Q8_0) per Jon 2026-12-27 20:58 IST"}
+{"ts": "2026-12-27T21:10:00+02:00", "actor": "claude", "event": "note", "id": "s113", "detail": "four quants (Q4_K_M, Q5_K_M, Q6_K, Q8_0) per Jon 2026-12-27 20:58 IST"}

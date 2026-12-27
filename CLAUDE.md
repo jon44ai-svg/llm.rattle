@@ -33,7 +33,7 @@ shared source of truth all agents write.
    - Board truth is `.kanban/items.jsonl` on main (last line per id
      wins), events append-only in `.kanban/events.jsonl`. Pull main
      first, count current statuses, append new rows with fresh ids
-     continuing from the highest existing n (s309+ as of 2026-12-27),
+     continuing from the highest existing n (s323+ as of 2026-12-27),
      status todo, owner unassigned, and append a "refill" event.
      Push to main; never rewrite or delete existing lines, never
      edit other agents' claimed rows.
@@ -68,12 +68,14 @@ shared source of truth all agents write.
    *.prod.r.colab.dev runtime proxy + googleapis.com endpoints.
 10. Arch params metadata-driven (Jon 23:38 IST): dims/layers/heads/rope/
     norms from GGUF; later Qwen 3.5/3.8/4 support is s105-s115.
-    Qwen4 priority raised (Jon 2026-12-27 20:37 IST): s308 and s113-s115
+    Qwen4 priority raised (Jon 2026-12-27 20:37 IST): s320 and s113-s115
     are in group "Qwen4 support (priority)" and come before other
-    post-MVP Qwen rows; s308 (the Qwen3.5 hybrid layers Qwen4 reuses,
+    post-MVP Qwen rows; s320 (the Qwen3.5 hybrid layers Qwen4 reuses,
     added per Jon 20:48 IST) comes before s115. Jon OK'd downloading a
     real Qwen4 35B-A3B GGUF (2026-12-27 20:48 IST, size
-    picked 20:52 IST, recorded on s114); Qwen 3.5
+    picked 20:52 IST, recorded on s114) in four quants: Q4_K_M,
+    Q5_K_M, Q6_K and Q8_0 (Jon 20:58 IST "Support 4 major quants";
+    Q5_K and Q8_0 kernels are s321/s322, same group); Qwen 3.5
     and 3.8 downloads still need his authorisation.
 11. Colab bench notebook stays current (Jon 2026-12-27): keep
     `notebooks/llm-rattle-bench-colab.ipynb` up to date whenever the
