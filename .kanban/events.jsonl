@@ -769,3 +769,8 @@
 {"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s449", "detail": "wave2"}
 {"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s452", "detail": "wave2"}
 {"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s457", "detail": "wave2"}
+{"ts": "2026-12-28T01:30:00+02:00", "actor": "quill", "event": "progress", "id": "s423", "detail": "PARKED wave2: SIMD f16 kv_write candidate exact gen_sha pins 2.04M-pattern model, paired decode >=1.005 gate NOT established under load; perf-kvwrite-"}
+{"ts": "2026-12-28T01:30:00+02:00", "actor": "quill", "event": "done", "id": "s424", "detail": "DONE candidate perf-session-s424: prefix reuse identical ids, turn2 prefill 4.97x paired [VM t1] contended ratios only; hypotheses+checked; not promot"}
+{"ts": "2026-12-28T01:30:00+02:00", "actor": "quill", "event": "done", "id": "s430", "detail": "DONE quality-kl: exact KL mean 0.0498 ov20 17.78 vs ggml, divergence above accumulation noise, worst pos30 KL0.318; hypotheses+checked"}
+{"ts": "2026-12-28T01:30:00+02:00", "actor": "quill", "event": "done", "id": "s449", "detail": "DONE arch-audit: 26/26 synthetic non-0.6B run-or-clean-reject [VM t1]; hypotheses+checked"}
+{"ts": "2026-12-28T01:30:00+02:00", "actor": "quill", "event": "done", "id": "s452", "detail": "DONE bench-loadmode [VM t1] contended absolutes: orig RSS 872936KB vs repack 513424KB, no mmap mode exists, gen_sha unchanged; hypotheses+checked; qui"}
