@@ -63,8 +63,9 @@ What it does, in order:
    `gen_sha` must match the spec pin (`6f9867799d6f` bit-identical
    incl. kvflag default `--kv f32`, `4a9dee8c4031` kvf16 numerics
    incl. `--kv f16`). `engine-v17` remains the shipped
-   default until a quiet paired bench + Jon's call promotes a
-   candidate.
+   default until Jon's call promotes a candidate (quiet paired
+   benches complete [VM t1]: combine s272, optstrict s296,
+   kvauto dec 1.040 s332).
 10. **Findings summary** — 2026-12-27 wave results (v19 stack
     s184/s189/s192/s222/s234, top-k s154/s182/s193, i16 s181, KV
     s149/s150/s163/s188/s203, parload s202, roofline/dispatch, asm
@@ -140,3 +141,14 @@ cells `py_compile`-checked, candidate skip + spec paths executed
 locally with stub engines. Not yet run end-to-end in Colab.
 (Previous refreshes: s219 v19 stack candidates, s187 candidate
 section + findings.)
+
+## Final audit (s347, 2026-12-27)
+
+`python3 tools/check_notebook.py` PASS: 25 cells, 0 outputs,
+34 candidate specs, dirs+pins OK, shipped pointer still
+`engine-v17`, candidates off by default; `check_links` 0
+broken. CI python job runs the notebook check (s334) and the
+unproved job builds `engine-v19-kvauto` build-only (s333).
+**Still not run end-to-end in Colab** — no [Colab tN] numbers
+exist; that run (kvauto trio first, gen_sha pins, same-session
+ggml only for ratios) is the remaining notebook gate.
