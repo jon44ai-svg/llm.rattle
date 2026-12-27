@@ -80,6 +80,11 @@ jobs:
         run: python3 loader/gguf/test_gguf_ref.py
       - name: tokenizer toy BPE tests
         run: python3 -m unittest discover -s tokenizer -p 'test_*.py' -v
+      # s220: fast subsets of fuzz-tokenizer (s207, synthetic vocab)
+      # + GGUF parser mutations (s206 class, tiny synthetic file).
+      # Full real-vocab/engine fuzz stays a local run.
+      - name: fuzz smoke (tokenizer + GGUF parser subsets)
+        run: python3 tools/check_fuzz.py
       - name: kernel oracle self-tests (exact-integer references)
         run: |
           python3 kernels/q4k-block/oracle.py > /tmp/q4k-oracle.txt
