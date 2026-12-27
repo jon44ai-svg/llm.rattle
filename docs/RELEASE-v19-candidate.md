@@ -1,19 +1,27 @@
-# Release notes — engine-v19 candidate (s213, 2026-12-27)
+# Release notes — engine-v19 full candidate (s213, updated s245, 2026-12-27)
 
 **Status: candidate, not shipped.** Shipped engine remains
-**engine-v17** (Qwen3-0.6B Q4_K_M). The candidate is
-`engine-v19-topk/` (s189); promotion is Jon's call — decision
-packet in `docs/ADOPTION-2026-12-27.md` (s194), recommendation
-there: promote, gated on one quiet paired run. All bench numbers
-below are [VM t1] paired same-round ratios under sibling
-contention; absolutes are not quotable and nothing compares
-across machines.
+**engine-v17** (Qwen3-0.6B Q4_K_M). The promotion-shaped
+candidate is now **`engine-v19-full-kvflag/`** (s234):
+v19-topk + parallel load + P0 guards + runtime `--kv f32|f16`
+(default f32). Promotion is Jon's call — decision packet in
+`docs/ADOPTION-2026-12-27.md` (s194/s221; four decisions),
+recommendation there: promote, gated on one quiet paired run.
+All bench numbers below are [VM t1] paired same-round ratios
+under sibling contention unless labelled; absolutes are not
+quotable and nothing compares across machines.
+
+This update supersedes the s213 framing (candidate =
+`engine-v19-topk/` alone). Two s213 claims are now stale and
+corrected here: runtime KV flag-gating **is** feasible
+(s228/s234, dual storage + call-site dispatch), and the
+quiet run has a second honest no-run attempt (s227).
 
 ## What's in
 
-Five stacked anchor transforms on v17, each anchor-asserted by
-its own `transform.py` stage (labels normalised between stages,
-no functional text touched):
+Seven stacked stages on v17, each anchor-asserted; the kvflag
+stage takes the committed `engine-v19-full/engine.rt`
+sha256-pinned (`b47d25ec…`) as input:
 
 | stage | task | change |
 |---|---|---|
@@ -22,108 +30,154 @@ no functional text touched):
 | engine-v18-argmax | s153 | fused greedy argmax on the Q6 repack path; sampling/`--debug` keep full logits |
 | engine-v18-simdquant | s183 | SIMD `quantize_block`, bit-identical (micro memcmp); only 1.11× — Rattle has no vector f32→i32 cast, see `docs/UPSTREAM-ASKS.md` |
 | engine-v18-topk | s182 | threshold-select top-k sampler for `temp>0, 0<k≤256`, replacing a full sort of ~151.6k candidates/step |
+| engine-v18-parload | s202 | parallel `repack_stream`, `--load-threads` (auto = min(parallelism, 4)) |
+| guards (`apply_guards`) | s208/s217 | P0 #1–#5 extreme guards: quantizer hypothesis H, softmax denom, RMSNorm ss, stale-acts poison, NaN temp — fail loudly instead of silent corruption |
+| `--kv f32\|f16` | s228/s234 | runtime KV storage flag, default f32; only the selected cache pair allocated (229,376 vs 114,688 B/token, banner-printed); fixed per run, bad value rejected |
 
-`engine.rt` 6770 lines, sha256 `52bee7fe…`; binary 755,944 B
-(v17 ref 747,656 B as built in s189). Still an unproved build
+`engine.rt` 7,766 lines, sha256 `1cc90e00…`; binary 862,656 B
+(v19-full 808,376 B, +6.7% for carrying both attention paths;
+v17 ref 747,656 B as built in s222). Still an unproved build
 (`--unproved -O3`, pinned compiler); promotion changes the
 default, not the proof status. No proof weakened anywhere.
+`tools/check_transforms.py` 20/20 including this dir (s211).
 
 Variants, not this candidate:
 
-- `engine-v19/` (s184) — same stack minus topk. Redundant if
-  v19-topk promotes; keep as record or delete, cosmetic.
-- `engine-v19-kvf16/` (s192) — v19-topk + f16 KV storage.
-  **Numerics change, not bit-identical** (`gen_sha 4a9dee8c4031`
-  vs `6f9867799d6f`); KV 114,688 vs 229,376 B/token, quality
-  gate s188 verdict FLAG. Separate decision, separate notes;
-  runtime flag-gating is infeasible (cache element type is
-  static), so it ships as its own dir or not at all.
+- `engine-v19-topk/` (s189) — the s213 candidate; minimal
+  bit-identical stack, fallback if guards/parload/kvflag
+  pricing in the quiet run disappoints.
+- `engine-v19-full/` (s222) — same minus `--kv`; bit-identical
+  in all modes, zero `simplify` notes.
+- `engine-v19-kvf16/` (s192) — f16-only KV. Superseded as a
+  shipping shape by `--kv f16`; keep as record.
+- `engine-v19/` (s184) — stack minus topk. Redundant; record.
+- `engine-v18-parload2/` (s229) — disjoint-slice parload
+  removing s202's fragment-concat copy (t1 penalty gone by
+  construction; paired load t1 0.888, t2 0.450, t4 0.376
+  [VM contended]). **Not yet re-stacked** into the full
+  candidate — re-stack at adoption, or accept s202's t1
+  ~1.15× concat cost in-stack (s218).
 
 Not stacked, deliberately: fusedgateup (no measurable gain),
 fusedswiglu (do-not-ship, kills autovectorisation), ppl
-(`--score` is a tool, s83).
+(`--score` is a tool, s83; v19 stack verified against it in
+s224), per-row Q8 KV (fails real-KV quality gate, s203 —
+do not integrate; kchan128 is bytes-only, s216).
 
 ## Headline results
 
 - **Temp/top-k decode ~1.7×**: v19-topk paired **1.667×**
-  [1.602, 2.333, 1.667] temp0.7/k40 pp128/gen64 [VM t1
-  contended]. Sampler alone (s193, v18-topk): paired decode
-  **1.72–2.76×** across k5–k256, temp 0.7–1.0, controls
-  (greedy/k0/k300) 0.98–1.01. Short-prompt temp>0 TTFT also
-  benefits (k5 paired prefill 2.025× at pp64 — first-token
-  sampling is inside prefill timing).
+  temp0.7/k40 pp128/gen64 [VM t1 contended]. Sampler alone
+  (s193): paired decode **1.72–2.76×** across k5–k256,
+  controls (greedy/k0/k300) 0.98–1.01.
+- **Parallel load**: paired warm load **0.60–0.69×** in-stack
+  at t2/t4 (s218); t1 ~1.15× concat penalty until parload2
+  (s229) is re-stacked. Cold load unproven.
+- **KV-f16 behind flag**: half KV bytes exact; quality gate
+  FLAG with no measurable degradation — ppl 21.9530 vs
+  23.2243 Gettysburg (s188, not an improvement claim),
+  2,605-token corpus aggregate 29.9003 vs 30.3212, Δ −0.0140
+  NLL (s204); real-KV cos_min 0.99999 (s203). Default stays
+  f32; `--kv auto` threshold is Jon's policy call, not
+  implemented.
+- **Guards**: behaviour change only on extreme inputs
+  (silent NaN/zero-norm → loud `error: guard: …`); cost
+  unmeasured — the finite-check loop in SIMD `quantize_block`
+  is the one place guards may cost more than on v17 (s217).
 - **Greedy speed: unresolved.** Paired dec 0.932
-  [0.831–1.011], pp control 1.074 — straddles 1.0; stage
-  ceilings each ≲1.6% are below the contended noise floor.
-  No greedy speedup is claimed in these notes.
-- **Correctness fix**: the i16 wrap above is reachable in
-  shipped v17 and exact-fixed here at ~0 cost.
+  [0.831–1.011] for v19-topk straddles 1.0; stage ceilings
+  each ≲1.6% are below the contended noise floor. No greedy
+  speedup is claimed.
+- **Correctness fix**: the i16 wrap is reachable in shipped
+  v17 and exact-fixed here at ~0 cost.
 
 ## Gates passed [VM t1]
 
-- Zero `simplify` notes, v19-topk and v17 ref builds.
-- Greedy bit-identical: pp128/gen128 `gen_sha 6f9867799d6f`,
-  ids identical; Paris identical ("The capital of France is
-  **Paris**."), gen ids identical in every bench run.
-- Seeded sampling identical to v17: 3 prompts ×
-  (0.7,k20,s42)/(0.7,k40,s7)/(1.0,k5,s123) gen24; edges k=1,
-  k=300 fallback, k=0 full-softmax; `--debug` k=3 top5+gen
-  identical. s193 re-confirmed seeded-identical across its
-  8-config sweep.
-- Per-stage gates in each `engine-v18-*/README.md` (memcmp,
-  oracle, and regression tests per stage).
+- Default mode bit-identical: pp128/gen128
+  `gen_sha 6f9867799d6f`, banner `kv=f32 …229376`; explicit
+  `--kv f32` ids == default; seeded (0.7/k20/s42) default ==
+  explicit f32; Paris ids identical both modes.
+- `--kv f16`: `gen_sha 4a9dee8c4031`, banner
+  `kv=f16 …114688` — exactly s149/s192 kvf16 numerics in the
+  full stack; `--attn w`/`exact` under f16 complete;
+  `--kv q8` rejected exit 1.
+- Guard tests 13/13 extracted from generated `engine.rt` +
+  CLI `--temp nan` rejects (s222/s234).
+- Seeded sampling identical to v17 across the stack's gates
+  (3 prompts × 3 configs, edges k=1/k=300/k=0, `--debug`
+  top5+gen); gen_sha identical at `--load-threads` 1/2/4
+  (s222).
+- Perplexity leg: `engine-v19-ppl/` (s224) `--score` output
+  byte-identical to v17, ppl 23.2243 — full-vocab logsumexp
+  path exercised, not just generation identity.
+- QA baseline for candidate comparison: bench-qa v17
+  28/30 (s205); candidate QA run is separate evidence, not
+  claimed here.
+- Exactly one `simplify` note,
+  `attn_head_prefill_simd_f16` — the same note
+  s149/s192/s228 carry; f32 originals clean.
 
 ## Gates owed before/with promotion
 
-1. **Quiet paired run** (the adoption gate): add v19-topk to
-   `bench-quiet/` candidates and run 7 rounds pp128/gen128
-   [VM t1]. Harness refuses at loadavg1 > 1.5; the 2026-12-27
-   attempt (s190) never got a quiet window — no numbers were
-   forced. Adoption rule: paired median > 1.000, min ≥ ~0.998;
-   i16fix adopted on correctness regardless; a median in
-   [0.998, 1.000] against the temp win is Jon's judgement call.
-   Promotion without it is defensible (bit-identical output;
-   exposure is a possible sub-1% greedy regression) — see s194.
-   Minimal-stack alternative if preferred: i16fix+topk only.
+1. **Quiet paired run** (the adoption gate): bench-quiet
+   candidates incl. this dir, both `--kv` modes, vs
+   v17/v19-topk, 7 rounds pp128/gen128 [VM t1]. Two honest
+   no-runs so far (s190, s227): load gate passed transiently
+   in attempt 2, contention returned mid-round, aborted —
+   no numbers forced. Before retry, fix the gate (re-check
+   per run / sustained ≤1.5) and run with no sibling workers
+   active. The run must price: guard finite loop, parload t1
+   concat (or re-stack parload2 first), f16 short-ctx
+   neutrality. Adoption rule per s194: paired median
+   > 1.000, min ≥ ~0.998; i16fix adopted on correctness
+   regardless. Promotion without it is defensible
+   (bit-identical default output; exposure is a possible
+   sub-1% greedy regression) — Jon's judgement.
 2. **Rule 11 notebook update** in the promotion PR:
-   `ENGINE_DIR` → `engine-v19-topk`, candidate list refreshed;
-   expected `gen_sha` value unchanged (`6f9867799d6f`).
-3. Rebase future engine work onto the promoted `engine.rt` as
-   the new base — do not stack a sixth transform.
+   `ENGINE_DIR` → `engine-v19-full-kvflag`, candidate list
+   refreshed; expected default `gen_sha` unchanged
+   (`6f9867799d6f`), `--kv f16` expects `4a9dee8c4031`.
+3. `kv16_load` inf/NaN non-preservation: assert or document
+   (s188/s234 open item; f16 mode only).
+4. Rebase future engine work onto the promoted `engine.rt`
+   as the new base — do not stack an eighth transform.
 
 ## Known issues / notes
 
 - Fused argmax (s153) skips logits, which silently breaks
-  s83 `--score` in any v19-class stack; whoever merges
-  `--score` in must disable fused argmax under `--score`
-  (as under `--debug`) — found in s192, documented there.
-- Greedy/seeded output is bit-identical to v17, so there is
-  no output-format, save, or KV migration in either direction.
-- KV-f16 open items (quiet short-ctx speed, one `simplify`
-  note, `kv16_load` inf/NaN non-preservation) belong to the
-  s192 candidate, not this one; listed in s194 Decision 2.
+  `--score` in any v19-class stack unless disabled under
+  `--score` (found s192; s224 does exactly that).
+- Default-mode greedy/seeded output is bit-identical to v17:
+  no output-format, save, or KV migration in either
+  direction. `--kv f16` output differs by design.
+- GGUF loader accepts duplicate keys/tensor names and
+  overlapping tensor extents (s236/s237 audits) — pre-existing
+  v17 behaviour, not introduced here; strict-loader fix is
+  separate work.
 
 ## Rollback
 
 Promotion is a default-pointer change (notebook `ENGINE_DIR`,
 docs, release notes). Rollback = point back to `engine-v17/`;
-the v17 dir is untouched and `gen_sha` is identical either
-way. Caveat: rolling back re-exposes the i16 wrap — if a
-greedy regression ever forces rollback, prefer the
-i16fix+topk minimal stack over plain v17.
+the v17 dir is untouched and default `gen_sha` is identical
+either way. Caveats: rolling back re-exposes the i16 wrap and
+the silent-corruption failure modes the guards close — if a
+regression forces rollback, prefer `engine-v19-topk/` (or
+i16fix+topk minimal) over plain v17. `--kv f16` users lose
+the flag on rollback; f32 remains exact.
 
 ## Reproduce
 
 ```sh
-cd engine-v19-topk
-bash build.sh        # transform + build v19-topk and v17 ref
-python3 check.py     # gates vs v17 ref
-python3 bench.py     # paired bench [VM t1], ROUNDS env
+cd engine-v19-full-kvflag
+bash build.sh     # transform + guard tests, bins to /tmp/s234
+python3 check.py  # both-mode identity gates [VM t1]
 ```
 
 Model `~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf` (sha256
 `ac2d9771…`), compiler
 `~/workspace/openrattle-01736db1/rattle/build/rattle`
-(unproved -O3). Evidence: `engine-v19-topk/{README,gates.txt,bench.txt}`,
-`bench-sampler/README.md`, `bench-quiet/runs-2026-12-27.md`,
+(unproved -O3). Evidence: `engine-v19-full-kvflag/{README,gates.txt}`,
+`engine-v19-full/README.md`, `engine-v19-topk/{README,gates.txt,bench.txt}`,
+`bench-sampler/README.md`, `bench-quiet/runs-2026-12-27{,-attempt2}.md`,
 `docs/ADOPTION-2026-12-27.md`, `docs/FINDINGS-2026-12-27.md`.
