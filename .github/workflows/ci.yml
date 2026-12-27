@@ -182,6 +182,13 @@ jobs:
           python3 proof-q8quant/test_q8quant_props.py
           python3 proof-f32/test_f32_lemmas.py
           python3 -I proof-softmax/test_softmax_props.py
+          # s445: q8k-quantize known-vector harness (s281), stdlib
+          # only; the extracted src/main.rt is oracle-checked in
+          # the unproved job below. Tested, not proved: the f32
+          # spec lemmas (s238) are still paper-only, so this crate
+          # stays out of the proved job (see crates/q8k-quantize/
+          # S445.md).
+          python3 -I crates/q8k-quantize/harness.py
 
   unproved:
     name: unproved Rattle builds + diffs
@@ -309,6 +316,14 @@ jobs:
           build q6k_block "$SRC/crates/q6k-block/src/main.rt" /tmp/ci-bin/q6k_block ""
           /tmp/ci-bin/q6k_block > /tmp/q6k.out
           python3 crates/q6k-block/oracle.py --check < /tmp/q6k.out
+          # s445: q8k-quantize extracted verbatim from engine-v17;
+          # unproved build + exact oracle diff of the 7 s281 known
+          # vectors (d bits/qs/bsums). NOT a proved crate yet: no
+          # contract is claimed until the f32 spec lemmas land
+          # (crates/q8k-quantize/S445.md, README gate 1).
+          build q8k_quantize "$SRC/crates/q8k-quantize/src/main.rt" /tmp/ci-bin/q8k_quantize ""
+          /tmp/ci-bin/q8k_quantize > /tmp/q8k.out
+          python3 -I crates/q8k-quantize/harness.py --check < /tmp/q8k.out
           build engine "$SRC/engine-synth/engine.rt" "$SRC/engine-synth/engine" mapped \
             mapped=library/mapped/src/lib.rt,core
           python3 engine-synth/check.py

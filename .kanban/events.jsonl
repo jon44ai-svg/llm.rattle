@@ -790,3 +790,12 @@
 {"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "claim", "id": "s437", "detail": "wave4"}
 {"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "claim", "id": "s445", "detail": "wave4"}
 {"ts": "2026-12-28T01:50:00+02:00", "actor": "quill", "event": "claim", "id": "s451", "detail": "wave4"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "done", "id": "s422", "detail": "DONE perf-kvq8tail per-dim q8+f16 tail real-KV proxy, bytes/token+quality in README; hypotheses+checked"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "done", "id": "s437", "detail": "DONE kernels-q5k dequant bit-identical gguf-py synthetic, matvec+dispatch bench [VM t1]; hypotheses+checked; no download"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "progress", "id": "s445", "detail": "PARKED q8k-quantize extracted+unproved CI+oracle, proved gate NOT met (missing ensures/lemmas); LEFT proved build; hypotheses+checked"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "done", "id": "s451", "detail": "DONE perf-f16-norm-rope-s451 error+paired bench [VM t1]; hypotheses+checked"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s438", "detail": "wave5"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s439", "detail": "wave5"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s440", "detail": "wave5"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s441", "detail": "wave5"}
+{"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s447", "detail": "wave5"}

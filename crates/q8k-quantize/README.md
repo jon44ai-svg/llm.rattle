@@ -1,7 +1,16 @@
-# q8k-quantize — extraction plan (s239, skeleton only)
+# q8k-quantize — extracted, unproved, CI-wired (s239 plan, s445)
 
-**Status: plan + skeleton specs. Nothing here is compiled, proved,
-or wired into CI.** The proved crates (`q4k-block`, `q6k-block`,
+**Status (s445): extracted and compiled, NOT proved.** `src/main.rt`
+carries `Q8K`/`q8k_zero`/`nearest_int`/`quantize_block` verbatim
+from engine-v17 (one `#[derive(Clone, Copy)]` added outside the
+bodies; the harness owns a `Q8K` by value) plus a
+`check_correctness` harness over the 7 s281 known vectors. CI
+builds it in the *unproved* job and diffs d-bits/qs/bsums exactly
+against `harness.py --check`; `harness.py` also runs in the
+proof-suites job. It is deliberately absent from the proved job:
+the f32 spec blocker below is unchanged, no contract is claimed,
+and a vacuous green would be worse than the gap (gate 1 below,
+`S445.md` hypotheses + checked). The proved crates (`q4k-block`, `q6k-block`,
 matvec-*) *assume* `AllQ8 × BsumsOf` of every activation block;
 `proof-q8quant/` (s174) discharges that on paper under hypothesis H
 for engine-v17 `quantize_block` (`engine-v17/engine.rt:936`), and
@@ -80,21 +89,29 @@ a local float model that can drift from codegen semantics.
   7 known vectors (zero, ties both signs, `2^-121` boundary,
   FLT_MAX, bsum 2032 attained, ramp), AllQ8/BsumsOf exact,
   checksums pinned, cross-checked identical vs the s174 numpy
-  oracle, source needles asserted against engine-v17. The proved
-  `check_correctness` must reproduce these checksums; an asserted
-  concrete checksum over generated data remains an unprovable goal
-  in-crate (q4k-block pattern).
+  oracle, source needles asserted against engine-v17. s445:
+  `src/main.rt` `check_correctness` reproduces all 7 vectors and
+  `harness.py --check` diffs d-bits/qs/bsums exactly in CI's
+  unproved job; needles now also asserted against the extracted
+  crate. An asserted concrete checksum over generated data remains
+  an unprovable goal in-crate (q4k-block pattern).
 
 ## Gates for calling it done
 
 1. Proved build green in CI (add `q8k-quantize` to the explicit
    crate list in `.github/workflows/ci.yml` + `BUILD.bazel`
-   `name = "q8k_quantize"`, q4k-block shape) — not before; a
-   skeleton in the proved list would either fail CI or, worse,
-   pass vacuously.
+   `name = "q8k_quantize"`, q4k-block shape, `proofs/` discharging
+   the real ensures) — not before; a skeleton in the proved list
+   would either fail CI or, worse, pass vacuously. s445 parked
+   this gate honestly: extraction + unproved CI wiring landed, the
+   proved flip still needs the f32 lemmas and, mechanically, a
+   `tools/check_proved_ci.py` update (it asserts this crate is
+   absent from the proved job) in the same change.
 2. Extracted body byte-diffed against `engine-v17/engine.rt`
    `quantize_block`/`nearest_int` (extraction must not silently
    become a rewrite); any deliberate divergence reopens s174.
+   DONE s445: 55-line block verbatim in `src/main.rt`, sole
+   deviation the `#[derive(Clone, Copy)]` line above `struct Q8K`.
 3. Engine still `--unproved`: this crate discharges the *producer*
    assumption for the proved kernels; it does not make the engine
    proved, and promotion/adoption is unchanged (Jon's call).
