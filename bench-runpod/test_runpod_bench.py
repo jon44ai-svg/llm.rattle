@@ -276,14 +276,40 @@ class ReportTest(unittest.TestCase):
         wf = open(os.path.join(HERE, "..", ".github", "workflows",
                                "runpod-bench.yml")).read()
         d = {}
-        for k in ("cpu_flavor", "vcpu", "threads", "hypotheses"):
+        for k in ("cpu_flavor", "vcpu", "threads", "hypotheses", "data_center"):
             m = __import__("re").search(k + r":\n(?:\s+\w+:.*\n)*?\s+default: \"?([^\"\n]+)", wf)
             d[k] = m.group(1)
         self.assertEqual(d["threads"], "1")
         r = self.run_report("check", "--hypotheses", os.path.join(HERE, "..", d["hypotheses"]),
                             "--cpu", d["cpu_flavor"], "--vcpu", d["vcpu"],
-                            "--threads", d["threads"])
+                            "--threads", d["threads"], "--dc", d["data_center"])
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(d["data_center"], "EU-RO-1")
+        # a file pinned to a data center refuses a run elsewhere
+        r = self.run_report("check", "--hypotheses", os.path.join(HERE, "..", d["hypotheses"]),
+                            "--cpu", d["cpu_flavor"], "--vcpu", d["vcpu"],
+                            "--threads", d["threads"], "--dc", "US-CA-2")
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_cpu_mismatch_warns(self):
+        rp = load("report")
+        self.assertIsNone(rp.cpu_check("EPYC 9655", "AMD EPYC 9655P 96-Core Processor"))
+        self.assertIn("not comparable", rp.cpu_check("EPYC 9655", "AMD EPYC 7713 64-Core Processor"))
+        self.assertIsNone(rp.cpu_check(None, "anything"))
+        hyp = os.path.join(HERE, "hypotheses", "cpu3c-8-t1-eu-ro-1.md")
+        with tempfile.TemporaryDirectory() as d:
+            res = os.path.join(d, "results.json")
+            json.dump({"machine": {"cpu_model": "AMD EPYC 7713 64-Core Processor",
+                                   "avx512f": False},
+                       "gates": {"ggml_backends": ["libggml-cpu-haswell.so"]},
+                       "sections": {}}, open(res, "w"))
+            out = os.path.join(d, "report.md")
+            r = self.run_report("report", "--hypotheses", hyp, "--results", res, "--out", out)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue(r.stdout.startswith("::warning::pod CPU"), r.stdout[:200])
+            md = open(out).read()
+        self.assertIn("**CPU check:**", md)
+        self.assertIn("AVX-512F False; ggml backend libggml-cpu-haswell.so", md)
 
     def test_report_fills_hypotheses_checked(self):
         res = {"label": "runpod-cpu3c-8", "verdict": "QUOTABLE", "gates": {

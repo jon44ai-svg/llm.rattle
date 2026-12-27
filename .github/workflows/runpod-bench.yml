@@ -58,7 +58,7 @@ on:
       hypotheses:
         description: "Hypotheses file committed BEFORE this run (CLAUDE.md rule 12); its config line must match these inputs"
         type: string
-        default: bench-runpod/hypotheses/cpu3c-8-t1.md
+        default: bench-runpod/hypotheses/cpu3c-8-t1-eu-ro-1.md
       max_minutes:
         description: "Hard cap on pod lifetime for the bench, 15-90 minutes"
         type: string
@@ -68,9 +68,9 @@ on:
         type: string
         default: "0.60"
       data_center:
-        description: "Optional Runpod data center id (probes used EU-RO-1); empty = scheduler picks"
+        description: "Runpod data center id. Default EU-RO-1 (Jon 2026-12-27): both probes got AVX-512 EPYCs there, and the ratio only compares on the same CPU type. Empty = scheduler picks"
         type: string
-        default: ""
+        default: EU-RO-1
 
 permissions:
   contents: read
@@ -126,7 +126,7 @@ jobs:
           [[ -z "$IN_DC" || "$IN_DC" =~ ^[A-Z0-9-]+$ ]] || { echo "::error::data_center must look like EU-RO-1"; exit 1; }
           [[ "$IN_HYP" =~ ^bench-runpod/hypotheses/[A-Za-z0-9._-]+\.md$ ]] || { echo "::error::hypotheses must be a file under bench-runpod/hypotheses/"; exit 1; }
           python3 -I bench-runpod/report.py check --hypotheses "$IN_HYP" \
-            --cpu "$IN_CPU" --vcpu "$IN_VCPU" --threads "$IN_THREADS"
+            --cpu "$IN_CPU" --vcpu "$IN_VCPU" --threads "$IN_THREADS" --dc "$IN_DC"
           {
             echo "## runpod-bench: $IN_CPU x$IN_VCPU vCPU, threads $IN_THREADS, $IN_ROUNDS rounds"
             echo "- hypotheses: \`$IN_HYP\` (committed in ${GITHUB_SHA})"
@@ -221,7 +221,8 @@ jobs:
           python3 -I bench-runpod/report.py report --hypotheses "$IN_HYP" \
             --results "$RUNNER_TEMP/results/out/results.json" \
             --pod-meta "$RUNNER_TEMP/pod.json" --label "runpod-${IN_CPU}-${IN_VCPU}" \
-            --run-url "$RUN_URL" --out "$RUNNER_TEMP/results/out/report.md" > /dev/null
+            --run-url "$RUN_URL" --out "$RUNNER_TEMP/results/out/report.md" \
+            | { grep '^::warning::' || true; }
           cat "$RUNNER_TEMP/results/out/report.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results artifact
