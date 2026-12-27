@@ -15,3 +15,6 @@ engine-v17 attention + sampler softmax and the s45 reference.
   override). Output in `run.txt`.
 - `test_softmax_props.py` — independent libm-`expf` mirror tests:
   `python3 -I proof-softmax/test_softmax_props.py`.
+- `harness.py` — s318 stdlib-only fast subset (1054 cases) + engine
+  source needles, wired into CI python job. Tested, not proved;
+  full numpy suite above stays the local run.
