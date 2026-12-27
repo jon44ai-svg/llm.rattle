@@ -522,3 +522,10 @@ Repo main f4347f6.
 - [Colab 2-core] matvec-proved PROVED round6: BAZEL_EXIT:0
   row_checksum -2168985 correctness ok. Q4 row S/M exact.
 - Kanban reconciled: todo84 doing9 done86 blocked1.
+- 02:00 IST Colab OAuth persistence PROVEN: MCP list_runtimes
+  via googleapis succeeded without re-consent, runtime alive.
+- Repo main 9a00f48. [VM t1] engine-v5 pp128 39.5 decode 28.2.
+- matvec-q6-proved round1 3 errors, fixer spawned.
+- [VM t1] engine-v6 prefill attn SIMD pp128 49.1 decode 27.7.
+- [VM t1] perf-decode2 r64-nib-x16-u4 attn_q 14.7 GB/s orig.
+- [GH Actions] dispatch 52028500895 ALL GREEN python+unproved+proved.

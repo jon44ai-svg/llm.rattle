@@ -1,0 +1,893 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- `maddubs_dot_u6`'s code meets its contract.
+--
+-- Adapted from q4k-block's proved `maddubs_dot` proof (same asm body,
+-- specs/Maddubs.antt verbatim): only the numeric bound lemmas change
+-- -- AllU4/15 -> AllU6/63, term bound 1905 -> 8001 (= 63*127), pair
+-- bound 3810 -> 16002 (= 2*8001, still << 32767 so `vpmaddubsw`
+-- cannot saturate), chunk-lane bound 7620 -> 32004, length bound
+-- 1048576 -> 262144 (8001*262144 = 2097414144 < 2^31; the Q4_K
+-- length bound would overflow i32 at u <= 63). The round history
+-- below is the Q4_K proof's; this adaptation has not been checked
+-- by a proved build yet (see PROOF-GOALS.md).
+--
+-- No explicit holes remain. Round 1 of the proved build on Colab
+-- (q4k-round1-full.log) refused two `grind` calls at their limits:
+-- the eight-lane join in `chunk-lanes-total` and the horizontal-sum
+-- `Returns` in `by-chunks`. Both are now typed lemmas proved by
+-- `rw` with explicit equations (`join-eight`, `horizontal-modulo`,
+-- `lane-high-half`), so no `grind` sees eight integers, the whole
+-- lane tree, or the hypotheses in scope. The remaining `grind`
+-- calls are the small ones round 1 accepted, plus
+-- `grind only total-bits` after `simp` rewrites the lane tree.
+-- Round 3 (q4k-round3-full.log) refused the `acc_sum` `grind`
+-- over sixteen lanes at its case-split depth limit, and the
+-- nested `bounds.1.1…` projections: `bounds` is a flat tuple
+-- (.0 same length, .1 multiple of 32, .2 length bound, .3 AllU6,
+-- .4 AllQ8, .5/.6 pointer bounds). `acc_sum` is now the typed
+-- `acc-sum-step` lemma, proved by an explicit `rw` chain.
+-- Round 4 (q4k-round4-full.log) refused the `acc_bits` `grind`
+-- at its comparison limit: it saw the whole threaded register
+-- state (three `set_vector`s, both loaded chunks) plus every
+-- hypothesis in scope. Now `simp` with `lane-joined`/`lane-lane`
+-- and each premise as a typed fact rewrites the lane tree down
+-- to the four elements of lane k (the pattern that closed the
+-- horizontal sum in round 2), the maddubs pair algebra is the
+-- typed `pair-bits` lemma (saturation and sign extension split
+-- into `nearest-pair`, `sign-extended-pair-bits`,
+-- `sign-extended-byte`, each a two-case `grind only`), and the
+-- last step is `grind only` over the named facts alone.
+-- Round 7 (q4k-round7-full.log) showed that `simp` still left
+-- `lane size16 0/1 (lane size32 k …)` (the maddubs join and the
+-- ones vector), the loaded bytes, and the old accumulator lane
+-- unrewritten, so the final `grind only` saw none of the shapes
+-- `pair-bits`/`now.ones`/`now.has_u`/`now.has_q`/`now.acc_bits`
+-- speak about. The cause: bare `lane-lane` in the `simp` list
+-- never fires, because its `bits large ≡ bits small * parts`
+-- premise is not in the list, and it cannot be: as a rewrite
+-- rule it computes to `32 ≡ 32` / `16 ≡ 16` and `simp` refuses
+-- it as a loop (rounds 5-6). Now the two lane-in-lane steps are
+-- the typed lemmas `lane16-in-32`/`lane8-in-16` with the `bits`
+-- premise discharged by `refl` inside them, `loaded-byte`
+-- names the loaded chunks' byte lanes, and the ones, old
+-- accumulator, and loaded-byte equations themselves (at the
+-- `i + 4 * k + t` indices `pair-bits` uses) are in the `simp`
+-- list, not only in the final `grind only`.
+-- Round 8 (q4k-round8-full.log) left exactly the two initial
+-- register facts: `simp lane-joined` reduced `ones` to
+-- `lane size16 k (joined size8 32 are_equal-self bytes) / 32768
+-- % 65536 ≡ 1` and `acc_bits` to `bit_xor x x % 2 ^ 32 ≡ 0`,
+-- neither of which `omega` can see through. Now the byte value
+-- is the typed `are-equal-self` lemma (`eqb-eq-true_iff`), the
+-- word lane is `ones-lane` (its two bytes by instantiated
+-- `lane-joined`, joined by `lane-halves`), the accumulator is
+-- `native.Bits.bit_xor_self`, and each field ends in
+-- `grind only` over that one fact.
+-- No AnTT/Bazel checker is available on the VM where this was
+-- written, so the next proved build on Colab is the check. Do not
+-- weaken the contract to make it pass.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌^◌, ◌/◌
+from Rattle.matvec_q6_proved.specs use AllQ8, AllU6, at_q, at_u, dot
+from Rattle.matvec_q6_proved.specs.Maddubs use body, code, done, loop
+from RattleAssembly.Body use
+    Argument, Implements, IsValid, passed, shared_slice, signed, unsigned
+from RattleAssembly.Calls use Entry, registers_at, saved, word
+from RattleAssembly.Operands use sign_extended
+from RattleAssembly.Proofs.Lanes use joined-lanes, lane-joined, lane-lane, lane-lt
+from RattleAssembly.Proofs.Running use Contents, From, Job, begin, job, loaded, run, within
+from RattleAssembly.State use
+    Registers, Size, bits, bytes, joined, lane, rax, rcx, rdi, rdx, rsi, size16, size32, size8
+from RattleAssembly.Vector use
+    are_equal, bits256, byte_count, lane_count, nearest, on_integers, twice
+from RattleIntegers.Integer use
+    magnitude, modulo, negative, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+from RattleIntegers.Proofs.Modulo use modulo-add, modulo-lt, modulo-mul
+from native.Bits use bit_xor_self
+from native.Bool use eqb-eq-true_iff
+from native.List use drop, get_or, length, length-take, take, take-add, take-length
+from native.Nat use
+    add-mul-mod_self_left, add-zero, mod-eq_of_lt, mod-mod, mul-le-mul, mul-le-mul_left,
+    mul-one, mul-zero, mul_assoc
+from std.Bool use true
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use some
+from std.Path use refl, sym, ◌∙◌, ◌≡◌
+
+-- One term: |x * y| <= 63 * 127. Split on y so *ℤ computes; the
+-- only nonlinear step is supplied explicitly.
+term-bound : (x : ℕ) (y : ℤ) → x ≤ 63
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127
+    → (negative 8001 ≤ℤ pos x *ℤ y) × (pos x *ℤ y ≤ℤ pos 8001)
+term-bound x (pos m) hx _ hy =
+    let hm : m ≤ 127 = omega only hy.by_parts in
+    (grind integers, grind only (integers, mul-le-mul hx hm))
+term-bound x (negsuc m) hx hy _ =
+    let hm : suc m ≤ 127 = omega only hy.by_parts in
+    (grind only (integers, mul-le-mul hx hm), grind integers)
+
+-- The exact dot is bounded by 63 * 127 per element. This keeps the
+-- result inside i32 under the length bound; the same per-element
+-- bound keeps `vpmaddubsw` pair sums unsaturated in `computes`.
+dot-bound : (u : List ℕ) (q : List ℤ)
+    → length u ≡ length q → AllU6 u → AllQ8 q
+    → (negative (8001 * length u) ≤ℤ dot u q)
+      × (dot u q ≤ℤ pos (8001 * length u))
+dot-bound [] [] _ _ _ = (grind integers, grind integers)
+dot-bound [] (_ ∷ _) same _ _ = absurd omega
+dot-bound (_ ∷ _) [] same _ _ = absurd omega
+dot-bound (x ∷ xs) (y ∷ ys) same all_u6 all_q8 =
+    let hx : x ≤ 63 = all_u6 0 omega in
+    let hy = all_q8 0 omega in
+    let ih = dot-bound xs ys (omega only same)
+        (λ i is_in. all_u6 (suc i) omega)
+        (λ i is_in. all_q8 (suc i) omega) in
+    let term = term-bound x y hx hy.0 hy.1 in
+    (grind only (integers, term.0, ih.0),
+     grind only (integers, term.1, ih.1))
+
+dot-valid : (u : List ℕ) (q : List ℤ)
+    → length u ≡ length q → length u ≤ 262144 → AllU6 u → AllQ8 q
+    → IsValid (signed size32) (dot u q)
+dot-valid u q same bounded all_u6 all_q8 =
+    let bound = dot-bound u q same all_u6 all_q8 in
+    (grind only (integers, bound.0, mul-le-mul_left 8001 bounded),
+     grind only (integers, bound.1, mul-le-mul_left 8001 bounded))
+
+
+-- Sum of the first `count` terms.
+abbrev sum-terms : (count : ℕ) → (ℕ → ℤ) → ℤ
+sum-terms zero _ = pos 0
+sum-terms (suc count) term = term 0 +ℤ sum-terms count λ j. term (suc j)
+
+-- Lane k of one 32-element chunk: elements o + 4k .. o + 4k + 3.
+abbrev chunk-lane : (u : List ℕ) (q : List ℤ) (o k : ℕ) → ℤ
+chunk-lane u q o k =
+    sum-terms 4 λ t. pos (at_u u (o + 4 * k + t)) *ℤ at_q q (o + 4 * k + t)
+
+-- One whole chunk, and the eight lanes reassembled.
+abbrev chunk-total : (u : List ℕ) (q : List ℤ) (o : ℕ) → ℤ
+chunk-total u q o =
+    sum-terms 32 λ j. pos (at_u u (o + j)) *ℤ at_q q (o + j)
+
+-- Splitting a term sum, so reassociation never needs one deep grind.
+sum-terms-add : (a b : ℕ) (term : ℕ → ℤ)
+    → sum-terms (a + b) term
+      ≡ sum-terms a term +ℤ sum-terms b (λ j. term (a + j))
+sum-terms-add zero b term = grind integers
+sum-terms-add (suc a) b term =
+    grind (integers, sum-terms-add a b (λ j. term (suc j)))
+
+-- Two adjacent lanes are eight consecutive terms.
+chunk-lanes-pair : (u : List ℕ) (q : List ℤ) (o k : ℕ)
+    → chunk-lane u q o (2 * k) +ℤ chunk-lane u q o (2 * k + 1)
+      ≡ sum-terms 8 (λ t. pos (at_u u (o + 8 * k + t))
+          *ℤ at_q q (o + 8 * k + t))
+chunk-lanes-pair u q o k =
+    grind (integers,
+      sum-terms-add 4 4
+        (λ t. pos (at_u u (o + 8 * k + t)) *ℤ at_q q (o + 8 * k + t)))
+
+-- Reassociation of integer sums, by `rw` with these two equations
+-- only. A `grind` over eight integers (each split into positive
+-- and negative parts by `integers`) hit its step limit in round 1;
+-- three integers is the size the accepted `grind` calls already
+-- handle.
+add-assocℤ : (a b c : ℤ) → a +ℤ b +ℤ c ≡ a +ℤ (b +ℤ c)
+add-assocℤ a b c = grind only integers
+
+add-swapℤ : (x a b : ℤ) → x +ℤ a +ℤ b ≡ x +ℤ b +ℤ a
+add-swapℤ x a b = grind only integers
+
+-- Join two halves of four: reassociate the left-nested sum of
+-- eight into `(first four) +ℤ (last four)`, then rewrite by the
+-- three given equations. No tactic search.
+join-eight : (a b c d e f g h s t total : ℤ)
+    → a +ℤ b +ℤ c +ℤ d ≡ s
+    → e +ℤ f +ℤ g +ℤ h ≡ t
+    → s +ℤ t ≡ total
+    → a +ℤ b +ℤ c +ℤ d +ℤ e +ℤ f +ℤ g +ℤ h ≡ total
+join-eight a b c d e f g h s t total low high whole =
+    rw (add-assocℤ (a +ℤ b +ℤ c +ℤ d) e f,
+        add-assocℤ (a +ℤ b +ℤ c +ℤ d) (e +ℤ f) g,
+        add-assocℤ (a +ℤ b +ℤ c +ℤ d) (e +ℤ f +ℤ g) h,
+        low, high, whole)
+
+chunk-lanes-total : (u : List ℕ) (q : List ℤ) (o : ℕ)
+    → chunk-lane u q o 0 +ℤ chunk-lane u q o 1 +ℤ chunk-lane u q o 2
+      +ℤ chunk-lane u q o 3 +ℤ chunk-lane u q o 4 +ℤ chunk-lane u q o 5
+      +ℤ chunk-lane u q o 6 +ℤ chunk-lane u q o 7
+      ≡ chunk-total u q o
+chunk-lanes-total u q o =
+    let pair0 = chunk-lanes-pair u q o 0 in
+    let pair1 = chunk-lanes-pair u q o 1 in
+    let pair2 = chunk-lanes-pair u q o 2 in
+    let pair3 = chunk-lanes-pair u q o 3 in
+    let half0 : sum-terms 8 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))
+          +ℤ sum-terms 8 (λ t. pos (at_u u (o + 8 + t))
+              *ℤ at_q q (o + 8 + t))
+        ≡ sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t)) =
+        grind (integers, sum-terms-add 8 8
+          (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))) in
+    let half1 : sum-terms 8 (λ t. pos (at_u u (o + 16 + t))
+              *ℤ at_q q (o + 16 + t))
+          +ℤ sum-terms 8 (λ t. pos (at_u u (o + 24 + t))
+              *ℤ at_q q (o + 24 + t))
+        ≡ sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
+            *ℤ at_q q (o + 16 + t)) =
+        grind (integers, sum-terms-add 8 8
+          (λ t. pos (at_u u (o + 16 + t)) *ℤ at_q q (o + 16 + t))) in
+    let whole : sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))
+          +ℤ sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
+              *ℤ at_q q (o + 16 + t))
+        ≡ chunk-total u q o =
+        grind (integers, sum-terms-add 16 16
+          (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t))) in
+    -- Join four lanes at a time, with `only`, so no single `grind`
+    -- sees all seven equations (that hit its case-split limit in
+    -- round 1, even split into `low`/`high`: the final join over
+    -- eight chunk lanes is `join-eight` by `rw`, not a `grind`).
+    let low : chunk-lane u q o 0 +ℤ chunk-lane u q o 1
+          +ℤ chunk-lane u q o 2 +ℤ chunk-lane u q o 3
+        ≡ sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t)) =
+        grind only (integers, pair0, pair1, half0) in
+    let high : chunk-lane u q o 4 +ℤ chunk-lane u q o 5
+          +ℤ chunk-lane u q o 6 +ℤ chunk-lane u q o 7
+        ≡ sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
+            *ℤ at_q q (o + 16 + t)) =
+        grind only (integers, pair2, pair3, half1) in
+    join-eight (chunk-lane u q o 0) (chunk-lane u q o 1)
+      (chunk-lane u q o 2) (chunk-lane u q o 3)
+      (chunk-lane u q o 4) (chunk-lane u q o 5)
+      (chunk-lane u q o 6) (chunk-lane u q o 7)
+      (sum-terms 16 (λ t. pos (at_u u (o + t)) *ℤ at_q q (o + t)))
+      (sum-terms 16 (λ t. pos (at_u u (o + 16 + t))
+          *ℤ at_q q (o + 16 + t)))
+      (chunk-total u q o) low high whole
+
+-- Each chunk lane is four terms of at most 8001.
+chunk-lane-bound : (u : List ℕ) (q : List ℤ) (o k : ℕ)
+    → o + 4 * k + 4 ≤ length u
+    → length u ≡ length q
+    → AllU6 u → AllQ8 q
+    → magnitude (chunk-lane u q o k) ≤ 32004
+chunk-lane-bound u q o k fits same all_u6 all_q8 =
+    grind (integers,
+      term-bound (at_u u (o + 4 * k + 0)) (at_q q (o + 4 * k + 0))
+        (all_u6 _ omega) (all_q8 _ omega).0 (all_q8 _ omega).1,
+      term-bound (at_u u (o + 4 * k + 1)) (at_q q (o + 4 * k + 1))
+        (all_u6 _ omega) (all_q8 _ omega).0 (all_q8 _ omega).1,
+      term-bound (at_u u (o + 4 * k + 2)) (at_q q (o + 4 * k + 2))
+        (all_u6 _ omega) (all_q8 _ omega).0 (all_q8 _ omega).1,
+      term-bound (at_u u (o + 4 * k + 3)) (at_q q (o + 4 * k + 3))
+        (all_u6 _ omega) (all_q8 _ omega).0 (all_q8 _ omega).1)
+
+-- Dot over appended lists, when the first parts match in length.
+dot-append : (xs ys : List ℕ) (zs ws : List ℤ)
+    → length xs ≡ length zs
+    → dot (xs ++ ys) (zs ++ ws) ≡ dot xs zs +ℤ dot ys ws
+dot-append [] ys [] ws _ = grind integers
+dot-append [] ys (_ ∷ _) ws same = absurd omega
+dot-append (_ ∷ _) ys [] ws same = absurd omega
+dot-append (x ∷ xs) ys (z ∷ zs) ws same =
+    grind (integers, dot-append xs ys zs ws (omega only same))
+
+-- The head of a taken suffix is the element at the offset.
+take-drop-cons : {A : Type 0} (l : List A) (o n : ℕ) (d : A)
+    → o < length l
+    → take (suc n) (drop o l) ≡ get_or l o d ∷ take n (drop (suc o) l)
+take-drop-cons [] o n d is_in = absurd omega
+take-drop-cons (x ∷ xs) zero n d is_in = refl
+take-drop-cons (x ∷ xs) (suc o) n d is_in =
+    take-drop-cons xs o n d omega
+
+-- A taken suffix's dot is the sum of its terms.
+dot-take-terms : (n : ℕ) (u : List ℕ) (q : List ℤ) (o : ℕ)
+    → length u ≡ length q
+    → o + n ≤ length u
+    → dot (take n (drop o u)) (take n (drop o q))
+      ≡ sum-terms n λ j. pos (at_u u (o + j)) *ℤ at_q q (o + j)
+dot-take-terms zero u q o same fits = refl
+dot-take-terms (suc n) u q o same fits =
+    rw (take-drop-cons u o n 0 omega,
+        take-drop-cons q o n (pos 0) omega)
+      (grind (integers, dot-take-terms n u q (suc o) same omega))
+
+-- Extending the taken prefix by one chunk adds the chunk total.
+dot-take-chunk : (u : List ℕ) (q : List ℤ) (i : ℕ)
+    → length u ≡ length q
+    → i + 32 ≤ length u
+    → dot (take (i + 32) u) (take (i + 32) q)
+      ≡ dot (take i u) (take i q) +ℤ chunk-total u q i
+dot-take-chunk u q i same fits =
+    rw (take-add i 32 u, take-add i 32 q)
+      (grind (integers,
+        dot-append (take i u) (take 32 (drop i u))
+          (take i q) (take 32 (drop i q))
+            (grind only (same, length-take i u, length-take i q)),
+        dot-take-terms 32 u q i same fits))
+
+-- Lane k of the high half of a 256-bit vector (`vextract`):
+-- lanes 4 + k of the whole. `joined-lanes` says the high half is
+-- exactly lanes 4..7 rejoined; `lane-joined` then picks lane k.
+lane-high-half : (v k : ℕ) → k < 4
+    → lane size32 k (v / 2 ^ 128 % 2 ^ 128) ≡ lane size32 (4 + k) v
+lane-high-half v k is_in =
+    rw (← (joined-lanes size32 4 4 v), lane-joined size32 k 4 _ is_in)
+      (mod-eq_of_lt (lane-lt size32 (4 + k) v))
+
+-- A 16-bit half of a 32-bit lane is a 16-bit lane of the whole
+-- vector (`vpmaddwd` reading the maddubs join and the ones
+-- vector), and a byte of a 16-bit lane is a byte lane of the
+-- whole (`vpmaddubsw` reading the loaded chunks). These are
+-- `lane-lane` with its `bits` premise discharged by `refl`
+-- here: bare `lane-lane` in a `simp` list never fires, since
+-- that premise is not in the list and cannot be listed -- as a
+-- rewrite rule it computes to `32 ≡ 32` / `16 ≡ 16`, which
+-- `simp` refuses as a loop (rounds 5-7).
+lane16-in-32 : (t k v : ℕ) → t < 2
+    → lane size16 t (lane size32 k v) ≡ lane size16 (2 * k + t) v
+lane16-in-32 t k v is_in = lane-lane size16 size32 2 t k v refl is_in
+
+lane8-in-16 : (t k v : ℕ) → t < 2
+    → lane size8 t (lane size16 k v) ≡ lane size8 (2 * k + t) v
+lane8-in-16 t k v is_in = lane-lane size8 size16 2 t k v refl is_in
+
+-- Byte j of a loaded 32-byte chunk is element i + j, wrapped to
+-- a byte. Stated on `loaded` itself, so `simp` need not unfold
+-- it to the `joined` form `lane-joined` speaks about (the goal
+-- carries it as `loaded (area_at …).size i (byte_count bits256
+-- / bytes (area_at …).size) (c …)`, which is this by computation).
+loaded-byte : (elements : ℕ → ℕ) (i j : ℕ) → j < 32
+    → lane size8 j (loaded size8 i 32 elements)
+      ≡ elements (i + j) % 256
+loaded-byte elements i j is_in =
+    lane-joined size8 j 32 (λ t. elements (i + t)) is_in
+
+-- `vpcmpeqb ymm3, ymm3, ymm3`: a byte compared with itself is
+-- the all-ones byte. `on_integers are_equal` is `mask` of the
+-- `eqb` test, and the test of a number against itself holds.
+are-equal-self : (a : ℕ) → on_integers are_equal size8 a a ≡ 255
+are-equal-self a = rw ((eqb-eq-true_iff a a).1 refl)
+
+-- A lane of twice the size is its two half lanes joined (the
+-- `halves` lemma of the zlib assembly proofs, restated here:
+-- that crate is not a dependency of this one).
+lane-halves : (s : Size) (k a : ℕ)
+    → bits (twice s) ≡ bits s * 2
+    → lane (twice s) k a
+      ≡ lane s (2 * k) a + 2 ^ bits s * lane s (2 * k + 1) a
+unfolding lane joined
+lane-halves s k a double =
+    rw (double, mul_assoc (bits s) 2 k, ← joined-lanes s (2 * k) 2 a)
+      (simp (mul-zero, mul-one, add-zero, mod-mod) omega)
+
+-- Byte j of the `vpcmpeqb` result is 255, by `lane-joined` at
+-- that byte and `are-equal-self`.
+ones-byte : (v j : ℕ) → j < 32
+    → lane size8 j
+        (joined size8 32
+          (λ t. on_integers are_equal size8
+            (lane size8 t v) (lane size8 t v)))
+      ≡ 255
+ones-byte v j is_in =
+    lane-joined size8 j 32
+        (λ t. on_integers are_equal size8
+          (lane size8 t v) (lane size8 t v)) is_in
+      ∙ rw (are-equal-self (lane size8 j v))
+
+-- Word lane k of the `vpcmpeqb` result is 0xffff, so the
+-- `vpsrlw 15` that follows leaves 1 in it: its two bytes are
+-- both 255.
+ones-lane : (v k : ℕ) → k < 16
+    → lane size16 k
+        (joined size8 32
+          (λ t. on_integers are_equal size8
+            (lane size8 t v) (lane size8 t v)))
+      ≡ 65535
+ones-lane v k is_in =
+    grind only (lane-halves size8 k
+        (joined size8 32
+          (λ t. on_integers are_equal size8
+            (lane size8 t v) (lane size8 t v))) refl,
+      ones-byte v (2 * k) (omega only is_in),
+      ones-byte v (2 * k + 1) (omega only is_in))
+
+-- The horizontal-sum tree over the eight accumulator lanes, at
+-- the level of exact integers: pairs (0,4) (2,6) (1,5) (3,7),
+-- each sum taken modulo 2 ^ 32, is the total modulo 2 ^ 32.
+-- Proved by `rw` with `modulo-add` backwards, so the only
+-- `grind` calls see four integers (`even`, `odd`) and the
+-- eight-integer reorder is explicit adjacent swaps.
+horizontal-modulo : (a0 a1 a2 a3 a4 a5 a6 a7 total : ℤ)
+    → a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4 +ℤ a5 +ℤ a6 +ℤ a7 ≡ total
+    → ((((modulo a0 (2 ^ 32) + modulo a4 (2 ^ 32)) % (2 ^ 32)
+          + (modulo a2 (2 ^ 32) + modulo a6 (2 ^ 32)) % (2 ^ 32))
+          % (2 ^ 32))
+        + (((modulo a1 (2 ^ 32) + modulo a5 (2 ^ 32)) % (2 ^ 32)
+          + (modulo a3 (2 ^ 32) + modulo a7 (2 ^ 32)) % (2 ^ 32))
+          % (2 ^ 32))) % (2 ^ 32)
+      ≡ modulo total (2 ^ 32)
+horizontal-modulo a0 a1 a2 a3 a4 a5 a6 a7 total sum =
+    let even : (a0 +ℤ a4) +ℤ (a2 +ℤ a6)
+          ≡ a0 +ℤ a2 +ℤ a4 +ℤ a6 =
+        grind only integers in
+    let odd : (a1 +ℤ a5) +ℤ (a3 +ℤ a7)
+          ≡ a1 +ℤ a3 +ℤ a5 +ℤ a7 =
+        grind only integers in
+    -- (a0+a2+a4+a6) +ℤ (a1+a3+a5+a7), flattened by `join-eight`
+    -- read backwards, then a1, a3, a5 swapped left past the even
+    -- lanes they follow: 0 2 4 6 1 3 5 7 → 0 1 2 3 4 5 6 7.
+    let reorder : (a0 +ℤ a2 +ℤ a4 +ℤ a6) +ℤ (a1 +ℤ a3 +ℤ a5 +ℤ a7)
+          ≡ total =
+        rw (sym (join-eight a0 a2 a4 a6 a1 a3 a5 a7
+              (a0 +ℤ a2 +ℤ a4 +ℤ a6) (a1 +ℤ a3 +ℤ a5 +ℤ a7)
+              ((a0 +ℤ a2 +ℤ a4 +ℤ a6) +ℤ (a1 +ℤ a3 +ℤ a5 +ℤ a7))
+              refl refl refl),
+            add-swapℤ (a0 +ℤ a2 +ℤ a4) a6 a1,
+            add-swapℤ (a0 +ℤ a2) a4 a1,
+            add-swapℤ a0 a2 a1,
+            add-swapℤ (a0 +ℤ a1 +ℤ a2 +ℤ a4) a6 a3,
+            add-swapℤ (a0 +ℤ a1 +ℤ a2) a4 a3,
+            add-swapℤ (a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4) a6 a5,
+            sum) in
+    rw (← (modulo-add (2 ^ 32) omega a0 a4),
+        ← (modulo-add (2 ^ 32) omega a2 a6),
+        ← (modulo-add (2 ^ 32) omega (a0 +ℤ a4) (a2 +ℤ a6)),
+        ← (modulo-add (2 ^ 32) omega a1 a5),
+        ← (modulo-add (2 ^ 32) omega a3 a7),
+        ← (modulo-add (2 ^ 32) omega (a1 +ℤ a5) (a3 +ℤ a7)),
+        ← (modulo-add (2 ^ 32) omega
+            ((a0 +ℤ a4) +ℤ (a2 +ℤ a6)) ((a1 +ℤ a5) +ℤ (a3 +ℤ a7))),
+        even, odd, reorder)
+
+-- One more lane pair joins two running sums: the accumulated
+-- lanes and chunk lanes stay separate. Four integers, the size
+-- `grind only integers` already handles (`even`/`odd` above).
+merge-pair : (lanes chunks a c : ℤ)
+    → lanes +ℤ chunks +ℤ (a +ℤ c) ≡ lanes +ℤ a +ℤ (chunks +ℤ c)
+merge-pair lanes chunks a c = grind only integers
+
+-- The accumulator sum after one chunk: each lane gains its chunk
+-- lane, so the interleaved sum is the old sum plus the chunk
+-- total. Round 3's single `grind` over all sixteen lanes hit its
+-- case-split depth limit; this is `rw` with seven `merge-pair`
+-- steps (one per lane after the first), then the three given
+-- equations. No tactic search.
+acc-sum-step : (a0 a1 a2 a3 a4 a5 a6 a7 : ℤ)
+    (c0 c1 c2 c3 c4 c5 c6 c7 before added after : ℤ)
+    → a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4 +ℤ a5 +ℤ a6 +ℤ a7 ≡ before
+    → c0 +ℤ c1 +ℤ c2 +ℤ c3 +ℤ c4 +ℤ c5 +ℤ c6 +ℤ c7 ≡ added
+    → before +ℤ added ≡ after
+    → a0 +ℤ c0 +ℤ (a1 +ℤ c1) +ℤ (a2 +ℤ c2) +ℤ (a3 +ℤ c3)
+      +ℤ (a4 +ℤ c4) +ℤ (a5 +ℤ c5) +ℤ (a6 +ℤ c6) +ℤ (a7 +ℤ c7)
+      ≡ after
+acc-sum-step a0 a1 a2 a3 a4 a5 a6 a7 c0 c1 c2 c3 c4 c5 c6 c7
+    before added after old chunk step =
+    rw (merge-pair a0 c0 a1 c1,
+        merge-pair (a0 +ℤ a1) (c0 +ℤ c1) a2 c2,
+        merge-pair (a0 +ℤ a1 +ℤ a2) (c0 +ℤ c1 +ℤ c2) a3 c3,
+        merge-pair (a0 +ℤ a1 +ℤ a2 +ℤ a3)
+          (c0 +ℤ c1 +ℤ c2 +ℤ c3) a4 c4,
+        merge-pair (a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4)
+          (c0 +ℤ c1 +ℤ c2 +ℤ c3 +ℤ c4) a5 c5,
+        merge-pair (a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4 +ℤ a5)
+          (c0 +ℤ c1 +ℤ c2 +ℤ c3 +ℤ c4 +ℤ c5) a6 c6,
+        merge-pair (a0 +ℤ a1 +ℤ a2 +ℤ a3 +ℤ a4 +ℤ a5 +ℤ a6)
+          (c0 +ℤ c1 +ℤ c2 +ℤ c3 +ℤ c4 +ℤ c5 +ℤ c6) a7 c7,
+        old, chunk, step)
+
+-- A Q8 byte sign-extends to the exact value's 32-bit pattern.
+-- Split on the sign so `modulo` and the `leb` test compute.
+sign-extended-byte : (x : ℤ)
+    → negative 127 ≤ℤ x → x ≤ℤ pos 127
+    → sign_extended size8 size32 (modulo x 256) ≡ modulo x (2 ^ 32)
+sign-extended-byte (pos m) _ high = grind only (integers, high)
+sign-extended-byte (negsuc m) low _ = grind only (integers, low)
+
+-- A maddubs pair sum is at most 16002 in magnitude, far inside
+-- i16, so the saturating clamp `nearest` is the identity on its
+-- 32-bit pattern.
+nearest-pair : (p : ℤ) → magnitude p ≤ 16002
+    → nearest true size16 (modulo p (2 ^ 32)) ≡ modulo p (2 ^ 32)
+nearest-pair (pos m) bound = grind only (integers, bound)
+nearest-pair (negsuc m) bound = grind only (integers, bound)
+
+-- The pair sum's low 16 bits (what the joined i16 lane keeps),
+-- sign-extended back to 32 bits by `vpmaddwd`, are its 32-bit
+-- pattern again.
+sign-extended-pair-bits : (p : ℤ) → magnitude p ≤ 16002
+    → sign_extended size16 size32 (modulo p (2 ^ 32) % 65536)
+      ≡ modulo p (2 ^ 32)
+sign-extended-pair-bits (pos m) bound = grind only (integers, bound)
+sign-extended-pair-bits (negsuc m) bound =
+    grind only (integers, bound,
+      add-mul-mod_self_left (65536 - suc m) 65536 65535)
+
+-- One maddubs pair, after `vpmaddwd` against the ones lane:
+-- the two products' exact sum, as a 32-bit pattern. This is the
+-- algebra `simp` leaves in `acc_bits` once `lane-joined` and
+-- `lane-lane` have pushed lane k down to its four elements;
+-- stated on the elements alone so no `grind` sees a register.
+pair-bits : (a0 a1 : ℕ) (x0 x1 : ℤ)
+    → a0 ≤ 63 → a1 ≤ 63
+    → negative 127 ≤ℤ x0 → x0 ≤ℤ pos 127
+    → negative 127 ≤ℤ x1 → x1 ≤ℤ pos 127
+    → sign_extended size16 size32
+        ((nearest true size16
+            ((a0 * sign_extended size8 size32 (modulo x0 256)
+              + a1 * sign_extended size8 size32 (modulo x1 256))
+              % (2 ^ 32))) % 65536)
+      ≡ modulo (pos a0 *ℤ x0 +ℤ pos a1 *ℤ x1) (2 ^ 32)
+pair-bits a0 a1 x0 x1 bound-a0 bound-a1 low-x0 high-x0 low-x1 high-x1 =
+    let pair-bound : magnitude (pos a0 *ℤ x0 +ℤ pos a1 *ℤ x1) ≤ 16002 =
+        grind only (integers,
+          term-bound a0 x0 bound-a0 low-x0 high-x0,
+          term-bound a1 x1 bound-a1 low-x1 high-x1) in
+    grind only (integers, bound-a0, bound-a1,
+      sign-extended-byte x0 low-x0 high-x0,
+      sign-extended-byte x1 low-x1 high-x1,
+      nearest-pair (pos a0 *ℤ x0 +ℤ pos a1 *ℤ x1) pair-bound,
+      sign-extended-pair-bits (pos a0 *ℤ x0 +ℤ pos a1 *ℤ x1) pair-bound,
+      modulo-mul (2 ^ 32) omega (pos a0) x0,
+      modulo-mul (2 ^ 32) omega (pos a1) x1,
+      modulo-add (2 ^ 32) omega (pos a0 *ℤ x0) (pos a1 *ℤ x1))
+
+mod _ (u : List ℕ) (q : List ℤ) where
+  abbrev pub arguments : List Argument
+  arguments = [ shared_slice (unsigned size8) u, shared_slice (signed size8) q ]
+
+  -- It holds at the head of the loop. `acc k` is the exact signed
+  -- value of accumulator lane k; its bits are in ymm0.
+  record Progress (entry : Entry) (i : ℕ) (s : Registers) (c : Contents) : Type 0 where
+    kept : saved s ≡ saved (registers_at entry)
+    registers :
+        (s.general rdi ≡ entry.general rdi)
+        × (s.general rdx ≡ entry.general rdx)
+        × (s.general rsi ≡ length u)
+        × (s.general rax ≡ i)
+        × i ≤ length u
+    ones : (k : ℕ) → k < 16 → lane size16 k (s.vector 3) ≡ 1
+    has_u : (j : ℕ) → c 0 j ≡ get_or u j 0
+    has_q : (j : ℕ) → c 1 j ≡ modulo (get_or q j (pos 0)) 256
+    acc : ℕ → ℤ
+    acc_bits : (k : ℕ) → k < 8
+        → lane size32 k (s.vector 0) ≡ modulo (acc k) (2 ^ 32)
+    acc_bound : (k : ℕ) → k < 8 → magnitude (acc k) ≤ 32004 * (i / 32)
+    acc_sum :
+        acc 0 +ℤ acc 1 +ℤ acc 2 +ℤ acc 3 +ℤ acc 4 +ℤ acc 5 +ℤ acc 6
+        +ℤ acc 7
+        ≡ dot (take i u) (take i q)
+
+  mod _ (entry : Entry)
+      (bounds : (length u ≡ length q)
+        × length u % 32 ≡ 0
+        × length u ≤ 262144
+        × AllU6 u
+        × AllQ8 q
+        × entry.general rdi + length u < 2 ^ 64
+        × entry.general rdx + length q < 2 ^ 64) where
+    abbrev this : Job
+    this = job code (passed arguments tt)
+        (some (word size32 (modulo (dot u q) (2 ^ 32)))) entry
+
+    by-chunks : (left i : ℕ) (s : Registers) (c : Contents)
+        → i + 32 * left ≡ length u
+        → Progress entry i s c
+        → From this loop s c
+    by-chunks zero i s c count now =
+        let registers = now.registers in
+        -- The accumulator sum is the whole dot: `count` gives
+        -- i ≡ length u, and `bounds.0` length u ≡ length q.
+        let sum-is-dot : now.acc 0 +ℤ now.acc 1 +ℤ now.acc 2
+              +ℤ now.acc 3 +ℤ now.acc 4 +ℤ now.acc 5 +ℤ now.acc 6
+              +ℤ now.acc 7
+            ≡ dot u q =
+            let i-is-length : i ≡ length u = omega only count in
+            rw (i-is-length, take-length u, bounds.0, take-length q)
+              at now.acc_sum in
+        -- The horizontal-sum tree over the lane bits in ymm0, as
+        -- `horizontal-modulo` states it over the exact lanes.
+        let total-bits :
+            ((((lane size32 0 (s.vector 0)
+                  + lane size32 4 (s.vector 0)) % (2 ^ 32)
+                + (lane size32 2 (s.vector 0)
+                  + lane size32 6 (s.vector 0)) % (2 ^ 32))
+                % (2 ^ 32))
+              + (((lane size32 1 (s.vector 0)
+                  + lane size32 5 (s.vector 0)) % (2 ^ 32)
+                + (lane size32 3 (s.vector 0)
+                  + lane size32 7 (s.vector 0)) % (2 ^ 32))
+                % (2 ^ 32))) % (2 ^ 32)
+            ≡ modulo (dot u q) (2 ^ 32) =
+            rw (now.acc_bits 0 omega, now.acc_bits 1 omega,
+                now.acc_bits 2 omega, now.acc_bits 3 omega,
+                now.acc_bits 4 omega, now.acc_bits 5 omega,
+                now.acc_bits 6 omega, now.acc_bits 7 omega)
+              (horizontal-modulo (now.acc 0) (now.acc 1) (now.acc 2)
+                (now.acc 3) (now.acc 4) (now.acc 5) (now.acc 6)
+                (now.acc 7) (dot u q) sum-is-dot) in
+        -- The lane equations' `k < count` / `k < 4` premises are
+        -- not settled by matching their left-hand sides, and no
+        -- hypothesis in scope has those types (round 2 refused
+        -- the bare `simp` for exactly that), so each premise the
+        -- tree needs -- lanes 0..3 of the eight-lane joins, lanes
+        -- 0..3 of the extracted high half -- is listed in the
+        -- `simp` call below as a term of exactly that type.
+        let in-eight-0 : 0 < 8 = omega in
+        let in-eight-1 : 1 < 8 = omega in
+        let in-eight-2 : 2 < 8 = omega in
+        let in-eight-3 : 3 < 8 = omega in
+        let in-four-0 : 0 < 4 = omega in
+        let in-four-1 : 1 < 4 = omega in
+        let in-four-2 : 2 < 4 = omega in
+        let in-four-3 : 3 < 4 = omega in
+        run
+          -- The taken branch is `From this done …`, the `Finishes`
+          -- record, not the exit tuple: the inner `run` executes
+          -- the horizontal-sum block after `done` down to `ret`,
+          -- where the tuple is `IsExit` (kept, result, leaves).
+          -- Round 1's single `grind` over the lane tree plus every
+          -- hypothesis in scope hit its comparison limit; now
+          -- `simp` rewrites the tree by the lane equations alone
+          -- (`lane-joined` per `vpadd`/`vpshufd`, `lane-high-half`
+          -- for `vextract`, `mod-mod` for the shuffle re-reads)
+          -- and the only fact left to check is `total-bits`.
+          (λ is_done. run (now.kept,
+              simp (lane-joined, lane-high-half, mod-mod,
+                  in-eight-0, in-eight-1, in-eight-2, in-eight-3,
+                  in-four-0, in-four-1, in-four-2, in-four-3)
+                (grind only total-bits),
+              tt),
+            λ has_more. absurd (grind_qf only (registers, count, has_more)))
+    by-chunks (suc left) i s c count now =
+        let registers = now.registers in
+        run
+          (λ is_done. absurd (grind_qf only (registers, count, is_done)),
+            λ has_more.
+              within 0 i omega (
+                within 1 i omega (
+                  by-chunks left (i + 32) _ _ omega (record {
+                    kept = now.kept;
+                    registers = omega;
+                    ones = λ k is_in. grind_qf only (now.ones k is_in);
+                    has_u = now.has_u;
+                    has_q = now.has_q;
+                    acc = λ k. now.acc k +ℤ chunk-lane u q i k;
+                    -- Round 4's single `grind` here saw the whole
+                    -- threaded state and every hypothesis, and hit
+                    -- its comparison limit. `simp` first rewrites
+                    -- the lane tree (`vpaddd` join, `vpmaddwd`
+                    -- join and its i16 halves by `lane16-in-32`,
+                    -- `vpmaddubsw` join and its bytes by
+                    -- `lane8-in-16`/`loaded-byte`, the ones lanes,
+                    -- the old accumulator lane) down to lane
+                    -- k's four elements; each premise those
+                    -- rewrites need is listed as a typed fact, in
+                    -- the literal and the `lane_count`/`byte_count`
+                    -- forms the goal carries. What is left is the
+                    -- two maddubs pairs (`pair-bits`) and
+                    -- `modulo-add` joining the pairs to the old
+                    -- accumulator: `grind only` over exactly those.
+                    acc_bits = λ k is_in.
+                      let in-sixteen-0 : 2 * k + 0 < 16 =
+                          omega only is_in in
+                      let in-sixteen-1 : 2 * k + 1 < 16 =
+                          omega only is_in in
+                      let in-maddubs-0 :
+                          2 * k + 0 < lane_count bits256 size16 =
+                          in-sixteen-0 in
+                      let in-maddubs-1 :
+                          2 * k + 1 < lane_count bits256 size16 =
+                          in-sixteen-1 in
+                      let in-maddwd : k < lane_count bits256 size32 =
+                          is_in in
+                      let in-thirtytwo-00 : 2 * (2 * k + 0) + 0 < 32 =
+                          omega only is_in in
+                      let in-thirtytwo-01 : 2 * (2 * k + 0) + 1 < 32 =
+                          omega only is_in in
+                      let in-thirtytwo-10 : 2 * (2 * k + 1) + 0 < 32 =
+                          omega only is_in in
+                      let in-thirtytwo-11 : 2 * (2 * k + 1) + 1 < 32 =
+                          omega only is_in in
+                      let in-loaded-00 :
+                          2 * (2 * k + 0) + 0
+                            < byte_count bits256 / bytes size8 =
+                          in-thirtytwo-00 in
+                      let in-loaded-01 :
+                          2 * (2 * k + 0) + 1
+                            < byte_count bits256 / bytes size8 =
+                          in-thirtytwo-01 in
+                      let in-loaded-10 :
+                          2 * (2 * k + 1) + 0
+                            < byte_count bits256 / bytes size8 =
+                          in-thirtytwo-10 in
+                      let in-loaded-11 :
+                          2 * (2 * k + 1) + 1
+                            < byte_count bits256 / bytes size8 =
+                          in-thirtytwo-11 in
+                      let in-two-0 : 0 < 2 = omega in
+                      let in-two-1 : 1 < 2 = omega in
+                      -- The equations `simp` must apply itself,
+                      -- at the indices the goal carries after
+                      -- `lane16-in-32`/`lane8-in-16`/`loaded-byte`
+                      -- (round 7: listing them only in the final
+                      -- `grind only` left the ones lanes, loaded
+                      -- bytes, and old accumulator lane in shapes
+                      -- no listed fact matched). The byte
+                      -- equations are restated at `i + 4 * k + t`,
+                      -- the indices `pair-bits` and `chunk-split`
+                      -- use, so no index arithmetic is left to
+                      -- `grind` inside `at_u`/`at_q`.
+                      let ones-0 : lane size16 (2 * k + 0) (s.vector 3)
+                          ≡ 1 = now.ones _ omega in
+                      let ones-1 : lane size16 (2 * k + 1) (s.vector 3)
+                          ≡ 1 = now.ones _ omega in
+                      let acc-0 : lane size32 k (s.vector 0)
+                          ≡ modulo (now.acc k) (2 ^ 32) =
+                          now.acc_bits k is_in in
+                      let u-byte-00 : c 0 (i + (2 * (2 * k + 0) + 0))
+                          ≡ at_u u (i + 4 * k + 0) =
+                          let same : i + (2 * (2 * k + 0) + 0)
+                              ≡ i + 4 * k + 0 = omega in
+                          rw same (now.has_u (i + 4 * k + 0)) in
+                      let u-byte-01 : c 0 (i + (2 * (2 * k + 0) + 1))
+                          ≡ at_u u (i + 4 * k + 1) =
+                          let same : i + (2 * (2 * k + 0) + 1)
+                              ≡ i + 4 * k + 1 = omega in
+                          rw same (now.has_u (i + 4 * k + 1)) in
+                      let u-byte-10 : c 0 (i + (2 * (2 * k + 1) + 0))
+                          ≡ at_u u (i + 4 * k + 2) =
+                          let same : i + (2 * (2 * k + 1) + 0)
+                              ≡ i + 4 * k + 2 = omega in
+                          rw same (now.has_u (i + 4 * k + 2)) in
+                      let u-byte-11 : c 0 (i + (2 * (2 * k + 1) + 1))
+                          ≡ at_u u (i + 4 * k + 3) =
+                          let same : i + (2 * (2 * k + 1) + 1)
+                              ≡ i + 4 * k + 3 = omega in
+                          rw same (now.has_u (i + 4 * k + 3)) in
+                      let q-byte-00 : c 1 (i + (2 * (2 * k + 0) + 0))
+                          ≡ modulo (at_q q (i + 4 * k + 0)) 256 =
+                          let same : i + (2 * (2 * k + 0) + 0)
+                              ≡ i + 4 * k + 0 = omega in
+                          rw same (now.has_q (i + 4 * k + 0)) in
+                      let q-byte-01 : c 1 (i + (2 * (2 * k + 0) + 1))
+                          ≡ modulo (at_q q (i + 4 * k + 1)) 256 =
+                          let same : i + (2 * (2 * k + 0) + 1)
+                              ≡ i + 4 * k + 1 = omega in
+                          rw same (now.has_q (i + 4 * k + 1)) in
+                      let q-byte-10 : c 1 (i + (2 * (2 * k + 1) + 0))
+                          ≡ modulo (at_q q (i + 4 * k + 2)) 256 =
+                          let same : i + (2 * (2 * k + 1) + 0)
+                              ≡ i + 4 * k + 2 = omega in
+                          rw same (now.has_q (i + 4 * k + 2)) in
+                      let q-byte-11 : c 1 (i + (2 * (2 * k + 1) + 1))
+                          ≡ modulo (at_q q (i + 4 * k + 3)) 256 =
+                          let same : i + (2 * (2 * k + 1) + 1)
+                              ≡ i + 4 * k + 3 = omega in
+                          rw same (now.has_q (i + 4 * k + 3)) in
+                      let chunk-split : chunk-lane u q i k
+                          ≡ (pos (at_u u (i + 4 * k + 0))
+                              *ℤ at_q q (i + 4 * k + 0)
+                            +ℤ pos (at_u u (i + 4 * k + 1))
+                              *ℤ at_q q (i + 4 * k + 1))
+                          +ℤ (pos (at_u u (i + 4 * k + 2))
+                              *ℤ at_q q (i + 4 * k + 2)
+                            +ℤ pos (at_u u (i + 4 * k + 3))
+                              *ℤ at_q q (i + 4 * k + 3)) =
+                          grind only integers in
+                      simp (lane-joined, lane16-in-32, lane8-in-16,
+                          loaded-byte, mod-mod, is_in,
+                          in-maddwd, in-sixteen-0, in-sixteen-1,
+                          in-maddubs-0, in-maddubs-1,
+                          in-thirtytwo-00, in-thirtytwo-01,
+                          in-thirtytwo-10, in-thirtytwo-11,
+                          in-loaded-00, in-loaded-01,
+                          in-loaded-10, in-loaded-11,
+                          in-two-0, in-two-1,
+                          ones-0, ones-1, acc-0,
+                          u-byte-00, u-byte-01, u-byte-10, u-byte-11,
+                          q-byte-00, q-byte-01, q-byte-10, q-byte-11)
+                        (grind only (integers, chunk-split,
+                          now.acc_bits k is_in,
+                          now.ones (2 * k + 0) omega,
+                          now.ones (2 * k + 1) omega,
+                          now.has_u (i + (2 * (2 * k + 0) + 0)),
+                          now.has_u (i + (2 * (2 * k + 0) + 1)),
+                          now.has_u (i + (2 * (2 * k + 1) + 0)),
+                          now.has_u (i + (2 * (2 * k + 1) + 1)),
+                          now.has_q (i + (2 * (2 * k + 0) + 0)),
+                          now.has_q (i + (2 * (2 * k + 0) + 1)),
+                          now.has_q (i + (2 * (2 * k + 1) + 0)),
+                          now.has_q (i + (2 * (2 * k + 1) + 1)),
+                          bounds.3 (i + 4 * k + 0) omega,
+                          bounds.3 (i + 4 * k + 1) omega,
+                          bounds.3 (i + 4 * k + 2) omega,
+                          bounds.3 (i + 4 * k + 3) omega,
+                          -- The q bytes reach `grind` as
+                          -- `(modulo (at_q …) 256) % 256` (the
+                          -- loaded byte's wrap around `has_q`'s
+                          -- pattern); these drop the outer `%`.
+                          modulo-lt 256 omega (at_q q (i + 4 * k + 0)),
+                          modulo-lt 256 omega (at_q q (i + 4 * k + 1)),
+                          modulo-lt 256 omega (at_q q (i + 4 * k + 2)),
+                          modulo-lt 256 omega (at_q q (i + 4 * k + 3)),
+                          pair-bits (at_u u (i + 4 * k + 0))
+                            (at_u u (i + 4 * k + 1))
+                            (at_q q (i + 4 * k + 0))
+                            (at_q q (i + 4 * k + 1))
+                            (bounds.3 _ omega) (bounds.3 _ omega)
+                            (bounds.4 _ omega).0 (bounds.4 _ omega).1
+                            (bounds.4 _ omega).0 (bounds.4 _ omega).1,
+                          pair-bits (at_u u (i + 4 * k + 2))
+                            (at_u u (i + 4 * k + 3))
+                            (at_q q (i + 4 * k + 2))
+                            (at_q q (i + 4 * k + 3))
+                            (bounds.3 _ omega) (bounds.3 _ omega)
+                            (bounds.4 _ omega).0 (bounds.4 _ omega).1
+                            (bounds.4 _ omega).0 (bounds.4 _ omega).1,
+                          modulo-add (2 ^ 32) omega
+                            (pos (at_u u (i + 4 * k + 0))
+                              *ℤ at_q q (i + 4 * k + 0)
+                            +ℤ pos (at_u u (i + 4 * k + 1))
+                              *ℤ at_q q (i + 4 * k + 1))
+                            (pos (at_u u (i + 4 * k + 2))
+                              *ℤ at_q q (i + 4 * k + 2)
+                            +ℤ pos (at_u u (i + 4 * k + 3))
+                              *ℤ at_q q (i + 4 * k + 3)),
+                          modulo-add (2 ^ 32) omega (now.acc k)
+                            (chunk-lane u q i k)));
+                    acc_bound = λ k is_in. grind (integers,
+                      now.acc_bound k is_in,
+                      chunk-lane-bound u q i k omega bounds.0
+                        bounds.3 bounds.4);
+                    acc_sum = acc-sum-step
+                      (now.acc 0) (now.acc 1) (now.acc 2) (now.acc 3)
+                      (now.acc 4) (now.acc 5) (now.acc 6) (now.acc 7)
+                      (chunk-lane u q i 0) (chunk-lane u q i 1)
+                      (chunk-lane u q i 2) (chunk-lane u q i 3)
+                      (chunk-lane u q i 4) (chunk-lane u q i 5)
+                      (chunk-lane u q i 6) (chunk-lane u q i 7)
+                      (dot (take i u) (take i q)) (chunk-total u q i)
+                      (dot (take (i + 32) u) (take (i + 32) q))
+                      now.acc_sum (chunk-lanes-total u q i)
+                      (sym (dot-take-chunk u q i bounds.0 omega));
+                  }))))
+
+  pub implements :
+      (length u ≡ length q)
+      → length u % 32 ≡ 0
+      → length u ≤ 262144
+      → AllU6 u
+      → AllQ8 q
+      → Implements body arguments (some (signed size32))
+          λ result left. result ≡ dot u q
+  implements same_length multiple bounded all_u6 all_q8 = record {
+    result = dot u q;
+    left = tt;
+    is_valid = (dot-valid u q same_length bounded all_u6 all_q8, tt);
+    is_allowed = refl;
+    is_only = λ _ _ _ allowed. (allowed, refl);
+    computes = begin omega λ entry known.
+        let passes = known.passes in
+        by-chunks entry (same_length, multiple, bounded, all_u6, all_q8,
+            omega, omega)
+          (length u / 32) 0 _ _ omega (record {
+            kept = refl;
+            registers = omega;
+            ones = λ k is_in. simp lane-joined
+              (grind only (ones-lane ((registers_at entry).vector 3)
+                k is_in));
+            has_u = λ j. refl;
+            has_q = λ j. refl;
+            acc = λ _. pos 0;
+            acc_bits = λ k is_in. simp lane-joined
+              (grind only (bit_xor_self (lane size32 k
+                (entry.vector 0))));
+            acc_bound = λ k is_in. omega;
+            acc_sum = refl;
+          });
+  }

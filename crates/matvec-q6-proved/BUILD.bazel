@@ -1,0 +1,18 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_binary")
+
+# Stage C llm.rattle kernel: Q6_K row matvec over n blocks, as n
+# calls to the Stage B block dot (16 subblock calls to the proved
+# Stage A `maddubs_dot_u6` each, plus the bsums centering term);
+# exact integer per-block T_b = S_b - 32 * M_b, trusted f32
+# epilogue outside (DESIGN.md).
+# Build proved with `bazel build //examples/matvec-q6-proved` so the asm fn
+# runs machine code; an unproved build runs the Rattle reference
+# body instead.
+rattle_binary(
+    name = "matvec_q6_proved",
+    deps = ["//library/std"],
+    o3 = True,
+)
