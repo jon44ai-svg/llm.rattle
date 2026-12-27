@@ -452,3 +452,15 @@
 {"ts": "2026-12-27T19:20:44+02:00", "actor": "jewel", "event": "claim", "id": "s283", "detail": "lean2"}
 {"ts": "2026-12-27T19:52:23+02:00", "actor": "jewel", "event": "progress", "id": "s284", "detail": "added at Jo request 2026-12-27: 4-acc proved kernel + CI proved bench (lang-speed asm-vs-intrinsics evidence)"}
 {"ts": "2026-12-27T19:52:23+02:00", "actor": "jewel", "event": "progress", "id": "s285", "detail": "added at Jo request 2026-12-27: 4-acc proved kernel + CI proved bench (lang-speed asm-vs-intrinsics evidence)"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s272", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s273", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s274", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s275", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s276", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s277", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s278", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s279", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s280", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s281", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s282", "detail": "lean2"}
+{"ts": "2026-12-27T20:13:09+02:00", "actor": "jewel", "event": "done", "id": "s283", "detail": "lean2"}
