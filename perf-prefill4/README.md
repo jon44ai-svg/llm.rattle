@@ -117,3 +117,87 @@ What it changes: prefill kernel target is now vnni512 B=16
 token-blocked (B=8 fallback for tails/small T); quiet magnitude
 for the dot loop is ~3.18× per-token stream [VM t1], before
 unpack/scales/epilogue. Integration design: s382 doc.
+
+## s392–s394 follow-up (2026-12-27): unpack + epilogue pricing, end-to-end model
+
+`bench_epi.c` prices what s368–s381 excluded, same shape
+(2048×1024, T=128, stream 28 tensors [VM t1]): Q4_K-style
+per-32-col subblock scales/mins (32 subblocks/row), per-256
+block `d`/`dmin`, act scales `ad[t][block]` and act bsums
+precomputed (act Q8 quant is Rattle-side, shared with the
+portable path, excluded). Variants: `dot16` (s380 ceiling,
+int out), `epi16`/`epi8`/`epi1` (pre-unpacked `u` + scales +
+f32 epilogue; 64-col dpbusd split into two 32-col hsums),
+`unpack` (packed nibbles → `u` scratch, per tensor), `full16`
+(unpack + epi16). Exactness: epi16/epi8/full16 bitwise vs
+epi1, unpack memcmp vs `u`, subset vs f64 oracle.
+
+### Hypotheses (written before the s392–s394 runs, rule 12)
+
+- H8 (s392 unpack): `unpack` stream time ≤ 5% of `epi16`
+  time [VM t1 paired] — 1 MiB read + 2 MiB write per tensor
+  vs 268M dot elems; and if load-time repack (s317) is used
+  it is 0 per prefill anyway.
+- H9 (s393 epilogue): `epi16`/`dot16` time ratio 1.3–2.0×
+  stream [VM t1 paired] — 8.4M hsums + scalar scale/min
+  accumulation per tensor is real work the dot loop hid;
+  epi16 still beats epi8, by less than the dot-only ~1.10×.
+- H10 (s394 model): `full16` vs `epi1` paired ≥ 2.0× stream
+  [VM t1], i.e. ≥ ~63% of the quiet dot-only 3.175× ceiling
+  survives unpack+epilogue. Denominator is foreign per-token,
+  not engine portable — engine pp gain stays conditional on
+  matmat fraction, modelled not claimed.
+- H11 (s393, added after run5 naive-epilogue result, before
+  the lane run): lane=row epilogue (s337 repack layout,
+  scales vectorized across 16 rows, no hsum) `lane16` time
+  ≤ 1.5× `dot16` and ≥ 2.0× vs `epi1` paired stream
+  [VM t1] — the 6.4× naive cost is hsum/scalar-S/M, not
+  intrinsic to scales.
+
+### Results s392–s394 [VM t1] (run5.txt rounds=5, run6/run7.txt rounds=3; loadavg 2.7–3.9, siblings)
+
+Exactness: epi8/epi16/full16 bitwise vs epi1, unpack memcmp
+vs `u`, epi1 vs f64 oracle max_abs_diff 1.02e-4. Lane
+variants integer-exact (S/M) but f32 epilogue not bitwise vs
+scalar form: max_abs_diff 3.66e-4 at |out|~1e2 (f32 rounding;
+FMA-matched form in run7 did not close it — integration must
+pin epilogue arithmetic order, gate 2 in s382 doc).
+Absolutes contended/unquotable; paired same-round only.
+Stream paired medians vs `epi1`: dot16 6.96/8.01/8.12,
+epi8 0.89/0.94/1.12, epi16 1.09/1.06/0.88, full16
+1.00/1.03/1.02, lane8 —/5.67/5.92, lane16 —/5.89/5.86.
+Derived paired time ratios: epi16/dot16 6.40/7.55/8.48,
+unpack/epi16 0.004/0.006/0.005, full16/epi16
+1.04/1.03/0.92, lane16/dot16 —/1.30/1.53,
+lane16/epi16 —/0.173/0.180. Unpack vs lane16 by medians
+~2.8–3.7% if paid per prefill; 0 with load-time repack.
+
+### Hypotheses checked (s392–s394)
+
+| # | Predicted | Measured [VM t1] | Verdict |
+|---|---|---|---|
+| H8 | unpack ≤5% of epi16 | 0.4–0.6% paired | held — unpack is noise; repack-at-load makes it 0 |
+| H9 | epi16/dot16 1.3–2.0×, epi16>epi8 | 6.4–8.5×; epi16/epi8 direction only | **failed** — naive row-major epilogue (8.4M hsum + scalar S/M per tensor) eats the whole blocking gain: epi16 ≈ epi1. Row-major form is dead |
+| H10 | full16 ≥2.0× vs epi1 | 1.00–1.03× | **failed** for row-major form; superseded by H11 lane form |
+| H11 | lane16 ≤1.5× dot16 time, ≥2.0× vs epi1 | 1.30/1.53× dot16; 5.89/5.86× vs epi1 | held (1.53 marginal, contended) — lane=row epilogue retains ~65–77% of dot-loop rate |
+
+### s394 end-to-end model (conditional, not an engine claim)
+
+- Priced kernel: lane16 (s337 repack layout shared with
+  decode, B=16 tokens, vector scales, act broadcast on fly)
+  at 1.30–1.53× the dot-only ceiling time [VM t1 paired];
+  unpack ~3% if per-prefill, 0 if repacked at load (but
+  repack is the 1.417× layout, s317 — memory gate stands).
+- Denominator warning: 5.9× is vs foreign per-token with
+  naive epilogue, **not** vs engine portable prefill and
+  not vs ggml. Engine pp gain = 1/((1−f)+f/g), f = matmat
+  fraction of pp128, g = lane16 vs current engine matmat
+  (unmeasured). Illustrative only: f=0.8, g=2/3/5.9 →
+  pp ×1.67/2.14/2.98; × the 52.8% ggml baseline →
+  0.88/1.13/1.57 of ggml. Crossing ggml needs g ≳ 2.5 at
+  f=0.8 — plausible, unproven.
+- Not priced: Q6_K (16 subblocks, no min term — lane scale
+  ops double, still vector), act Q8 quant + bsums
+  (Rattle-side, shared), tails/small-T, threading.
+  Next: quiet lane16 rerun + engine-side g measurement
+  behind s382 gates; trust still Jon's, nothing integrated.

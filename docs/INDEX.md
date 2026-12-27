@@ -152,7 +152,7 @@ levers. Design-only dirs contain no measurements of the target.
 | `../perf-q8quant/` | s120: SIMD Q8 quantizer identical to scalar, ~2.5× micro [VM t1] |
 | `../perf-decode2/`, `../perf-decode-next/`, `../perf-decode-q6/` | Q4/Q6 decode kernel iterations feeding v7–v15 |
 | `../perf-intdot/` | Integer Q8×Q4/Q6 matvec prototype |
-| `../perf-prefill/`, `../perf-prefill2/`, `../perf-prefill3/`, `../perf-prefill4/`, `../perf-next/` | Batched prefill matmat prototypes; perf-prefill4 (s368–s370): foreign VNNI token-blocked, exact, stream paired blocked-8 3.25/2.51× vs per-token [VM t1 contended], B=8>B=4, EVEX-VL encoding probe finding, not integrated |
+| `../perf-prefill/`, `../perf-prefill2/`, `../perf-prefill3/`, `../perf-prefill4/`, `../perf-next/` | Batched prefill matmat prototypes; perf-prefill4 (s368–s382, s392–s394): foreign VNNI token-blocked, exact, B=16 quiet dot-loop 3.175× [VM t1]; unpack noise, naive row-major epilogue dead (6.4–8.5× dot time), lane=row epilogue 1.30–1.53× dot ceiling / 5.9× vs foreign per-token [VM t1 contended], EVEX-VL probe finding, not integrated |
 | `../perf-repack/`, `../perf-repack-q6n8/` | Repacked decode/prefill layouts |
 | `../perf-slimq6/` | s198 **negative**: slim Q6 layouts 0.41–0.78×; traffic saving doesn't pay unpack |
 | `../perf-logits/` | token_embd Q6→Q4 requant eval |
