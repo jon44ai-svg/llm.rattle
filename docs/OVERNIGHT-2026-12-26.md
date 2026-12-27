@@ -656,3 +656,18 @@ Repo main f4347f6.
   think-token mask fix (canonical integration), gates:
   simplify clean, gen_sha 6f9867799d6f, Q3 --think first
   token 151667, paired decode vs v15 [VM t1].
+- Published main 5dc051fcd44d0663415fe8d2aee8a5e700a09b07f06f51e742d9f6eae0a294d6
+  (engine-v16 HOLD + perf-attention-next + log/README).
+- [GH Actions] push 52051694553 + dispatch 52051710734
+  (unproved+proved) on 5dc051f ALL GREEN/success.
+- engine-v17 SHIP (v15 + pair_fused decode attention +
+  think-token mask fix, v16 HOLD excluded): simplify PASS
+  zero notes, CHECK PASS bit-identical vs v15 (Q1 Paris,
+  pp128 gen_sha 6f9867799d6f, --attn w checksum unchanged),
+  Q3 --think gen[0]=151667. Paired decode repack pp128
+  gen128 pooled median 1.013 (n=14, cpu3 1.014/cpu2 0.987)
+  [VM t1], prefill control ~1.000, RSS flat. Long-ctx gain
+  unpinned (gen256 pooled ~1.006; pp512 EOS-short).
+  engine-v17/ copied to repo (no binary), publish pending.
+- Spawned bench-fair5: v17 orig/repack vs ggml b13368
+  interleaved [VM t1] final fair ratio.

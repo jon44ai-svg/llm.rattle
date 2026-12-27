@@ -3,8 +3,8 @@
 Verified Rattle LLM engine: Qwen-class inference with proved AVX2
 quantized kernels (`asm fn`), built overnight 2026-12-26/27.
 
-**The model works.** `engine-v15` (v12 + Q6/Q4 prefill tiles/epilogues, orig+repack;
-QA mask fix in `qa-thinkfix/`) runs Qwen3-0.6B Q4_K_M end to end
+**The model works.** `engine-v17` (v15 + GQA pair_fused decode attention +
+think-token mask fix; `engine-v16` decode-meta16 is HOLD) runs Qwen3-0.6B Q4_K_M end to end
 in Rattle — GGUF loader, byte-BPE tokenizer (encode + decode),
 28-layer transformer (QK-norm, RoPE, GQA, SwiGLU, tied embeddings),
 KV cache, sampler — and answers basic questions, e.g. greedy
@@ -44,7 +44,10 @@ bit-identical but paired decode pooled 0.996 [VM t1] for
 +45.5 MiB RSS. `perf-attention-next/` pair_fused decode
 attention (GQA pair-share, bit-identical, paired 1.193
 ctx128 [VM t1], projected decode +1.7%) is the next
-integration candidate (engine-v17, with think-mask fix).
+integration candidate. `engine-v17` ships it plus the
+think-mask fix: bit-identical, paired decode pooled
+**+1.3%** repack pp128 gen128 (n=14) [VM t1], RSS flat;
+final same-window v17-vs-ggml fair bench pending.
 
 Threaded [VM t2] (never compare to [VM t1] ggml):
 engine-threaded2 orig-drop pp128 79.08 / decode 37.14 vs
@@ -75,7 +78,8 @@ JS vs TS, today's date dd-mm-yyyy, sqrt(i)):
   root cause found 2026-12-27: `generatable()` masked the
   `<think>`/`</think>` special tokens (kind=4), so thinking
   mode could never start. Prompt ids were correct.
-- With the mask fix (`qa-thinkfix/`, unmask think pair only,
+- With the mask fix (now integrated in `engine-v17/`;
+  originally `qa-thinkfix/`, unmask think pair only,
   empty-think + pp128 gen_sha unchanged): **scorer 5/5 and
   fit/human 5/5 at gen512; strict complete finals 5/5 at
   gen1024** (Q5 think alone is 828 tokens) [VM t1]. Answers:
@@ -110,7 +114,7 @@ is currently checked by bit-identical ids/checksums against the
 previous engine version and Python oracles (`check.py` per
 engine dir).
 
-## Run engine-v12
+## Run engine-v17
 
 Needs: Open Rattle compiler checkout and the model file
 `Qwen3-0.6B-Q4_K_M.gguf` (unsloth/Qwen3-0.6B-GGUF,
@@ -121,13 +125,13 @@ Needs: Open Rattle compiler checkout and the model file
 adjust `ROOT`/`HERE` for other machines.
 
 ```bash
-cd engine-v12
+cd engine-v17
 bash build.sh
-taskset -c 1 ./engine_v12 ~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf \
+taskset -c 1 ./engine_v17 ~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf \
   --prompt "What is the capital of France?" --gen 32 \
   --prefill orig-drop
 python3 bench.py   # pp128 gen128, orig/repack
-python3 check.py   # bit-identical ids/checksums vs v11
+bash run_checks.sh   # bit-identical vs v15 + think regression
 ```
 
 `--prefill orig-drop` is fastest prefill (~873 MiB peak RSS);
@@ -159,9 +163,10 @@ numbers are labelled [GH Actions] and not compared to [VM].
 ## Layout
 
 - `crates/` — proved kernel crates (above)
-- `engine-v12/` — current engine (earlier `engine-*` dirs are the
-  overnight iteration history: scalar → intdot → repack →
-  prefill → v2…v12, each with bench/check logs)
+- `engine-v17/` — current shipped engine (`engine-v16/` is a
+  HOLD record; earlier `engine-*` dirs are the overnight
+  iteration history: scalar → intdot → repack → prefill →
+  v2…v17, each with bench/check logs)
 - `loader/` — GGUF loader (Python reference + Rattle parser,
   typed getters, `validate_qwen3`; validated on the real file:
   H1024 L28 I3072 nq16 nkv8 D128, vocab 151936, tied, 310 tensors)
