@@ -70,6 +70,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          # s386: pip download cache keyed by the pinned
+          # requirements file; zero gate change (same pins).
+          cache: pip
+          cache-dependency-path: .github/requirements-python.txt
       - name: qa-bench scorer tests + bench self-test
         run: |
           python3 -m unittest discover -s qa-bench -p 'test_*.py' -v
@@ -146,7 +150,7 @@ jobs:
       # (gguf-py dequantizer oracle) pinned.
       - name: commandcode kernel/sampler/attention reference tests
         run: |
-          python3 -m pip install --disable-pip-version-check "numpy==1.26.4" "gguf==0.19.0"
+          python3 -m pip install --disable-pip-version-check -r .github/requirements-python.txt
           python3 -I kernels/q6k/test_q6k_ref.py
           python3 -I kernels/layout/test_layout.py
           python3 -I kernels/ref/test_elementwise.py
@@ -197,8 +201,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+          # s386: same pip cache mechanism, numpy-only pins.
+          cache: pip
+          cache-dependency-path: .github/requirements-unproved.txt
       - name: Install numpy (engine-synth oracle only)
-        run: python3 -m pip install --disable-pip-version-check "numpy==1.26.4"
+        run: python3 -m pip install --disable-pip-version-check -r .github/requirements-unproved.txt
       - name: Runner shape + AVX2 (compiler requires it)
         run: |
           nproc; free -h | head -n 2
