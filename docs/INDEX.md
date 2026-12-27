@@ -43,6 +43,7 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
 | [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) / [QUEUE-FINAL.md](QUEUE-FINAL.md) | Kanban audits + refill tiers; final: 321 done/26 todo (mostly gated), next work all gate-ordered, refill rule not fired (s361) |
 | [DOCS-AUDIT-2026-12-27.md](DOCS-AUDIT-2026-12-27.md) | Docs audit: 134/134 dirs indexed, 0 broken links, stale quiet-gate rows fixed, doc debt listed (s359) |
+| [AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md](AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md) | s374–s376 audit: sampler exact but no engine CI gate; loader check_fuzz ALL PASS, 21 flips unshipped; tokenizer compare ALL PASS, external golden open |
 | [PROOF-HARNESS-AUDIT.md](PROOF-HARNESS-AUDIT.md) | Proof harnesses wired into CI (repack/softmax/rmsnorm/q8quant/f32), tested-not-proved labels honest (s353) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
