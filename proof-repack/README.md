@@ -1,6 +1,8 @@
 # proof-repack — s173: repacked kernel ≡ block S/M
 
-**Status: TESTED, NOT PROVED.** No Rattle proof was added and no
+**Status: TESTED, NOT PROVED.** CI runs `harness.py` (s306: exhaustive
+components + reduced property subset + engine-v17 source needles,
+~2.6 s [VM t1]); full `equiv_test.py` stays the local record. No Rattle proof was added and no
 existing proof was touched. `equiv_test.py` (seed 173, ~40 s wall on
 this VM [VM t1]) passes:
 
