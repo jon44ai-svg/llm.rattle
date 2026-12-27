@@ -562,3 +562,4 @@
 {"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s330", "detail": "lean6"}
 {"ts": "2026-12-27T21:05:33+02:00", "actor": "jewel", "event": "claim", "id": "s331", "detail": "lean6"}
 {"ts": "2026-12-27T19:25:00Z", "actor": "claude", "event": "done", "id": "s332", "detail": "PR #187 merged; CI 52158508231 green incl. runpod-bench mock tests 12/12"}
+{"ts": "2026-12-27T19:35:00Z", "actor": "claude", "event": "progress", "id": "s332", "detail": "runpod-bench default threads -> 1 (Jon 2026-12-27 21:24 IST); new hypotheses bench-runpod/hypotheses/cpu3c-8-t1.md"}
