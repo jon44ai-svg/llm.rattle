@@ -157,11 +157,26 @@ jobs:
           python3 -I kernels/ref/test_matvec.py
           python3 -m unittest discover -s sampler -p 'test_*.py' -v
           python3 -m unittest discover -s perf-attention -p 'test_*.py' -v
-      # s353: proof-q8quant (s174) + proof-f32 (s238) suites were
-      # unwired; s363 adds the full proof-softmax props (s176, the
-      # stdlib harness above is its reduced subset). All need numpy,
-      # so they run after the step above installs it.
-      # Tested-not-proved; ~38s total [VM t1].
+
+  # s399: s387 trigger measured met [GH Actions] (25 runs:
+  # python median 67s vs unproved 41s, python critical 25/25;
+  # proof step median 15s). Same suites verbatim, parallel job;
+  # coverage identical, tested-not-proved.
+  proof-suites:
+    name: proof suites (tested, not proved)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: .github/requirements-python.txt
+      - name: Install pinned numpy + gguf
+        run: python3 -m pip install --disable-pip-version-check -r .github/requirements-python.txt
       - name: proof q8quant + f32 + softmax suites (tested, not proved)
         run: |
           python3 proof-q8quant/test_q8quant_props.py
