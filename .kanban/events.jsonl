@@ -661,3 +661,13 @@
 {"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s377", "detail": "lean10"}
 {"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s378", "detail": "lean10"}
 {"ts": "2026-12-27T22:29:50+02:00", "actor": "jewel", "event": "claim", "id": "s379", "detail": "lean10"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s32", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s32"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s106", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s106"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s107", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s107"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s108", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s108"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s109", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s109"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s110", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s110"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s111", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s111"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s113", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s113"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s114", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s114"}
+{"ts": "2026-12-27T22:55:00+02:00", "actor": "commandcode", "event": "claim", "id": "s115", "detail": "batch claim (s32 + Qwen rows); branch commandcode/s115"}
