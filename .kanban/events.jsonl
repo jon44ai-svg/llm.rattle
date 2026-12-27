@@ -165,3 +165,5 @@
 {"ts": "2026-12-27T06:15:00+02:00", "actor": "quill", "event": "progress", "id": "s92", "detail": "[VM t1] Prefill pp128 bench-fair5 v17 orig 64.39 / repack 57.29 vs ggml 122.01 (52.8%/47.0%); v13-v15 paired gains bit-identical"}
 {"ts": "2026-12-27T06:15:00+02:00", "actor": "quill", "event": "progress", "id": "s93", "detail": "[VM t1] Decode bench-fair5 v17 orig 28.45 / repack 28.22 vs ggml tg 37.89 (75.1%/74.5%); v17 pair_fused +1.3% paired; v16 HOLD"}
 {"ts": "2026-12-27T06:15:00+02:00", "actor": "quill", "event": "progress", "id": "s94", "detail": "[VM t1] bench-fair5 v17 orig vs ggml b13368 pp52.8% decode75.1% (paired 53.0/76.7); repack 47.0/74.5; [VM t2] threaded2 46.8/86.7 (fair4); north star not reache"}
+{"ts": "2026-12-27T08:47:36+02:00", "actor": "claude", "event": "claim", "id": "s69", "detail": "claimed on branch claude/kernels-q6k"}
+{"ts": "2026-12-27T08:47:36+02:00", "actor": "claude", "event": "claim", "id": "s105", "detail": "claimed on branch claude/kernels-q6k"}
