@@ -85,6 +85,11 @@ jobs:
       # Full real-vocab/engine fuzz stays a local run.
       - name: fuzz smoke (tokenizer + GGUF parser subsets)
         run: python3 tools/check_fuzz.py
+      # s235: bench-qa (s205) subset -- questions schema, scorer
+      # semantics, committed v17 baseline re-score, stub-engine
+      # harness run. Real 30-prompt run needs model+binary, local.
+      - name: QA subset (bench-qa schema/scorer/baseline/stub)
+        run: python3 tools/check_qa.py
       - name: kernel oracle self-tests (exact-integer references)
         run: |
           python3 kernels/q4k-block/oracle.py > /tmp/q4k-oracle.txt
