@@ -12,13 +12,18 @@ import scorer
 from scorer import Facts, grade_all, parse_answers, parse_facts, render_report
 
 HERE = Path(__file__).parent
+# In qa-bench the fixtures sit beside this file; in the qa-fix staging copy
+# they are read from the repo (coordinator applies scorer+tests together).
+FIXTURES = HERE / "fixtures"
+if not FIXTURES.is_dir():
+    FIXTURES = HERE / ".." / ".." / "llm.rattle" / "qa-bench" / "fixtures"
 FACTS = Facts(potus_name="Ada Exampleton", date_dd_mm_yyyy="02-01-2030",
               source="synthetic", timezone="Asia/Jerusalem",
               date_injected_into_prompt=True)
 
 
 def load(name):
-    return json.loads((HERE / "fixtures" / name).read_text())
+    return json.loads((FIXTURES / name).read_text())
 
 
 class TestGraders(unittest.TestCase):
@@ -58,6 +63,31 @@ class TestGraders(unittest.TestCase):
             self.assertEqual(scorer.grade_sqrt_i(ok).status, "pass", ok)
         self.assertEqual(scorer.grade_sqrt_i("about 0.707").status, "partial")
         for bad in ["i", "-1", "1", "the square root of i is i"]:
+            self.assertEqual(scorer.grade_sqrt_i(bad).status, "fail", bad)
+
+    def test_sqrt_i_parenthesized_coefficient_forms(self):
+        # Regression (qa-final-exact Q5, 2026-12-27): the model derived
+        # "(1/√2) + (1/√2)i" inside think; the old patterns missed it.
+        for ok in ["(1/√2) + (1/√2)i",
+                   "the square root of i is either (1/√2) + (1/√2)i or "
+                   "-(1/√2) + (1/√2)i",  # first root correct -> pass
+                   "(1/sqrt(2)) + (1/sqrt(2))i",
+                   r"$\frac{1}{\sqrt{2}} + \frac{1}{\sqrt{2}}i$",
+                   "1/√2 + (1/√2)i", "(1/√2) + i/√2", "1/√2 + i(1/√2)",
+                   "(√2/2) + i(√2/2)", "(√2/2) + (√2/2)i",
+                   "√(1/2) + √(1/2)i",
+                   # negative root, every sign flipped: also a root
+                   "-(1/√2) - (1/√2)i", "-1/√2 - i/√2",
+                   "-0.7071 - 0.7071i"]:
+            self.assertEqual(scorer.grade_sqrt_i(ok).status, "pass", ok)
+
+    def test_sqrt_i_sign_flipped_forms_fail(self):
+        # These square to -i (or are plain wrong); a substring match on the
+        # positive pattern must not rescue them.
+        for bad in ["-1 + i", "-(1/√2) + (1/√2)i", "(1/√2) - (1/√2)i",
+                    "(-1+i)/sqrt(2)", "(1-i)/sqrt(2)", "1/√2 - i/√2",
+                    "-0.707 + 0.707i", "0.707 - 0.707i",
+                    "The square root of i is equal to -1 + i."]:
             self.assertEqual(scorer.grade_sqrt_i(bad).status, "fail", bad)
 
 
@@ -120,8 +150,8 @@ class TestCLI(unittest.TestCase):
     def run_cli(self, answers, *extra):
         return subprocess.run(
             [sys.executable, str(HERE / "scorer.py"),
-             str(HERE / "fixtures" / answers),
-             str(HERE / "fixtures" / "current_facts.synthetic.json"), *extra],
+             str(FIXTURES / answers),
+             str(FIXTURES / "current_facts.synthetic.json"), *extra],
             capture_output=True, text=True)
 
     def test_cli_exit_codes_and_json(self):

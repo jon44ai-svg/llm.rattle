@@ -573,3 +573,23 @@ Repo main f4347f6.
   verified locally [VM] all three pass); proved FAILED 4/5
   targets, matvec-q6 t-sum-step grind no-proof (distributivity
   link missing, Lib.antt:549-550) — proof fixer spawned.
+- Published main 667e28747ea6f85ec0cbb5182674b3644748a8583c31cb54002803aea819d4cf
+  (CI gguf pin). [GH Actions] push run 52045127821: python +
+  unproved GREEN (commandcode kernel/sampler/attention refs now
+  in python gate). Proved verdict awaits matvec-q6 proof fix.
+- Subagent results integrated locally (publish pending):
+  * perf-next q6_n8v4 Q6 prefill matmat paired 1.70-1.87x vs
+    tlane [VM t1], bit-identical; proj pp128 ~58->~61.3 (+5.8%).
+    engine-v13 integrator spawned (simplify-refusal gate).
+  * qa-fix: scorer sqrt pattern fixed (14/14 tests; qa-final-exact
+    rescores 4/5+1 partial); think bug = generatable() masks
+    <think>151667/</think>151668 kind=4, prompt ids identical to
+    intdot. qa-thinkfix spawned (unmask think pair only).
+  * ci-audit: proved job now runs matvec binaries+oracles;
+    unproved flipped to gate (continue-on-error removed);
+    proved flip after 5-crate green + warm repeat.
+  * kanban reconcile applied: 182 ids todo62 doing6 done113
+    blocked1 (append-only latest-row counts; s121/s122/s173 todo).
+- matvec-q6 t-sum-step fix v2: mul-centered-parts distributivity
+  per part of c (centered-step-abstract pattern), synced repo +
+  openrattle checkout. Publishing + [GH Actions] redispatch.

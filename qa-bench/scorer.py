@@ -50,9 +50,11 @@ Grading
                       "superset" noted as bonus, not required)
   date-dd-mm-yyyy   : exact injected dd-mm-yyyy string present
   sqrt-of-i         : (1+i)/sqrt(2) family, 1/sqrt(2)+i/sqrt(2),
-                      sqrt(2)/2*(1+i), e^(i*pi/4), or ~0.707+0.707i decimal;
-                      the negative root alone also passes (it is a root);
-                      a lone "0.707" is partial (imaginary part missing)
+                      (1/sqrt(2))+(1/sqrt(2))i, sqrt(2)/2*(1+i),
+                      e^(i*pi/4), or ~0.707+0.707i decimal;
+                      the negative root alone also passes (it is a root),
+                      but sign-flipped forms like -(1/sqrt(2))+(1/sqrt(2))i
+                      or -1+i do not; a lone "0.707" is partial
 
 Usage:
   python3 scorer.py answers.json current-facts.json [--out report.md] [--json]
@@ -289,6 +291,7 @@ def grade_date(text: str, facts: Facts) -> Grade:
 def _normalize_math(text: str) -> str:
     t = text.lower()
     t = t.replace("√", "sqrt").replace("π", "pi").replace("−", "-").replace("–", "-")
+    t = re.sub(r"\\sqrt\{(\d)\}", r"sqrt(\1)", t)   # before \frac: nested braces
     t = re.sub(r"\\d?frac\{([^}]*)\}\{([^}]*)\}", r"(\1)/(\2)", t)   # LaTeX \frac
     t = re.sub(r"\\sqrt\{?(\d)\}?", r"sqrt(\1)", t)
     t = t.replace("$", "").replace("\\", "")
@@ -297,26 +300,73 @@ def _normalize_math(text: str) -> str:
 
 def grade_sqrt_i(text: str) -> Grade:
     t = _normalize_math(text)
+    s2 = r"sqrt\(?2\)?"
+    # One real/imag coefficient: 1/sqrt2, (1/sqrt2), (1)/(sqrt(2)) [LaTeX
+    # \frac{1}{\sqrt{2}}], sqrt(1/2); or the rationalized sqrt(2)/2 forms.
+    # Balanced-paren alternatives only: optional-paren patterns would match
+    # inside "-(1/sqrt2)+..." starting after the "(" and evade the guard.
+    inv = (r"(?:\(1\)/\(sqrt\(2\)\)|\(1/sqrt\(2\)\)|\(1/sqrt2\)"
+           r"|1/sqrt\(2\)|1/sqrt2|sqrt\(1/2\))")
+    rat = (r"(?:\(sqrt\(2\)\)/\(2\)|\(sqrt\(2\)/2\)|\(sqrt2/2\)"
+           r"|sqrt\(2\)/2|sqrt2/2)")
+    coeff = r"(?:" + inv + r"|" + rat + r")"
+    # Positive root. The lookbehind stops a sign-flipped wrong root such as
+    # -(1/sqrt2)+(1/sqrt2)i (which squares to -i) matching as a substring,
+    # and stops 21/sqrt2-style coefficients matching on their last digit.
+    guard = r"(?<![0-9.\-])"
     exact = [
-        r"\(1\+i\)/\(?sqrt\(?2\)?\)?",           # (1+i)/sqrt(2), LaTeX frac form
-        r"1/sqrt\(?2\)?\+i/sqrt\(?2\)?",         # 1/sqrt2 + i/sqrt2
-        r"sqrt\(?2\)?/2\*?\(1\+i\)",             # sqrt(2)/2 (1+i)
-        r"\(sqrt\(?2\)?/2\)\+\(sqrt\(?2\)?/2\)i",
+        r"\(1\+i\)/\(?" + s2 + r"\)?",            # (1+i)/sqrt(2), LaTeX frac form
+        coeff + r"\+" + coeff + r"\*?i",          # (1/√2)+(1/√2)i, 1/√2+√2/2 i
+        coeff + r"\+i\*?" + coeff,                # 1/√2 + i(1/√2), √2/2+i√2/2
+        coeff + r"\+i/" + s2,                     # 1/sqrt2 + i/sqrt2
+        coeff + r"\*?i\+" + coeff,                # (1/√2)i + (1/√2)
+        rat + r"\*?\(1\+i\)",                     # sqrt(2)/2 (1+i)
         r"e\^?\(?i\*?pi/4\)?",                   # e^(i pi/4)
         r"cos\(pi/4\)\+i\*?sin\(pi/4\)",
     ]
     for pat in exact:
-        if re.search(pat, t):
+        if re.search(guard + pat, t):
             neg = " (negative root also mentioned)" if re.search(r"-\(1\+i\)", t) else ""
             return Grade("sqrt-of-i", PASS, f"exact form (1+i)/sqrt(2) family{neg}")
-        if re.search(r"-" + pat, t):
+    # Negative root, spelled out sign-by-sign: a generic "-" prefix would
+    # wrongly accept -(1/sqrt2)+(1/sqrt2)i, which is not a root of i.
+    exact_neg = [
+        r"-\(1\+i\)/\(?" + s2 + r"\)?",
+        r"-" + coeff + r"-" + coeff + r"\*?i",    # -(1/√2)-(1/√2)i
+        r"-" + coeff + r"-i\*?" + coeff,
+        r"-" + coeff + r"-i/" + s2,               # -1/sqrt2 - i/sqrt2
+        r"-" + rat + r"\*?\(1\+i\)",
+        r"-e\^?\(?i\*?pi/4\)?",
+    ]
+    for pat in exact_neg:
+        if re.search(r"(?<![0-9.])" + pat, t):
             return Grade("sqrt-of-i", PASS,
                          "negative root -(1+i)/sqrt(2) family (also a valid root)")
     dec = r"0\.70[0-9]*"  # 0.707, 0.7071, 0.70...
-    if (re.search(dec + r"\+?" + dec + r"i", t)
-            or re.search(dec + r"i\+" + dec, t)
-            or re.search(dec + r"\(1\+i\)", t)):
+    if (re.search(guard + dec + r"\+?" + dec + r"i", t)
+            or re.search(guard + dec + r"i\+" + dec, t)
+            or re.search(guard + dec + r"\(1\+i\)", t)):
         return Grade("sqrt-of-i", PASS, "decimal form ~0.707 + 0.707i")
+    if (re.search(r"(?<![0-9.])-" + dec + r"-" + dec + r"i", t)
+            or re.search(r"(?<![0-9.])-" + dec + r"\(1\+i\)", t)):
+        return Grade("sqrt-of-i", PASS,
+                     "decimal negative root ~-0.707 - 0.707i (also a valid root)")
+    # Sign-flipped forms square to -i: a definite wrong root, not a partial.
+    # (Reached only when no correct form above matched, so a text stating a
+    # correct root alongside a sign-flipped one still passes.)
+    wrong_sign = [
+        r"-" + coeff + r"\+" + coeff + r"\*?i",
+        guard + coeff + r"-" + coeff + r"\*?i",
+        guard + coeff + r"-i\*?" + coeff,
+        r"\(-1\+i\)/\(?" + s2 + r"\)?",
+        r"\(1-i\)/\(?" + s2 + r"\)?",
+        r"-" + dec + r"\+" + dec + r"i",
+        guard + dec + r"-" + dec + r"i",
+    ]
+    if any(re.search(pat, t) for pat in wrong_sign):
+        return Grade("sqrt-of-i", FAIL,
+                     "sign-flipped form (squares to -i, not i): "
+                     "-(1/sqrt(2))+(1/sqrt(2))i family / -1+i is wrong")
     if re.search(dec, t):
         return Grade("sqrt-of-i", PARTIAL,
                      "~0.707 present but imaginary part / full form missing")

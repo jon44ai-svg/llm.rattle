@@ -24,7 +24,7 @@ from native.List use
     take-length
 from native.Nat use
     div-add-mod, mod-lt, mul-add, mul-le-mul, mul-le-mul_left, mul-sub,
-    mul_comm
+    mul_assoc, mul_comm
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
@@ -540,14 +540,75 @@ centered-from-bound block q i (suc n) all fits =
 -- maximum) leaves headroom over the default budget; the
 -- application below matches the goal by the abbrev clauses
 -- of s_sum/m_sum alone. Statement and bound unchanged.
+-- That still failed (dispatch 52044469431, Lib.antt:549-550):
+-- integers expands term to products of parts of c with parts
+-- of (d - 32 * q), and grind does not look into those, so it
+-- cannot link them to the goal's c * d / c * q part products
+-- -- the distributivity c * (d - 32 * q) = c * d - 32 * (c * q)
+-- is nonlinear in the parts. As in centered-step-abstract,
+-- supply the missing link as one equation per part of c:
+-- with e = d - 32 * q, a * positive_part e - a * negative_part e
+-- = a * positive_part d - a * negative_part d
+--   + 32 * (a * negative_part q - a * positive_part q),
+-- stated additively so both sides are naturals. Given those
+-- two equations (a = each part of c), both bounds are linear
+-- arithmetic over the part products in ih/term/the goal.
+mul-32-comm : (a u : ℕ) → a * (32 * u) ≡ 32 * (a * u)
+mul-32-comm a u =
+    omega only (mul_comm a (32 * u), mul_assoc 32 u a,
+      mul_comm u a)
+
+mul-centered-parts : (a : ℕ) (d q : ℤ)
+    → a * positive_part (d +ℤ negative 32 *ℤ q)
+        + (a * negative_part d + 32 * (a * positive_part q))
+      ≡ (a * positive_part d + 32 * (a * negative_part q))
+        + a * negative_part (d +ℤ negative 32 *ℤ q)
+mul-centered-parts a d q =
+    grind only (integers,
+      mul-sub a (positive_part d + 32 * negative_part q)
+        (negative_part d + 32 * positive_part q),
+      mul-sub a (negative_part d + 32 * positive_part q)
+        (positive_part d + 32 * negative_part q),
+      mul-add a (positive_part d) (32 * negative_part q),
+      mul-add a (negative_part d) (32 * positive_part q),
+      mul-32-comm a (negative_part q),
+      mul-32-comm a (positive_part q),
+      mul_comm a (positive_part d + 32 * negative_part q
+        - (negative_part d + 32 * positive_part q)),
+      mul_comm a (negative_part d + 32 * positive_part q
+        - (positive_part d + 32 * negative_part q)),
+      mul_comm a (positive_part d + 32 * negative_part q),
+      mul_comm a (negative_part d + 32 * positive_part q),
+      mul_comm a (positive_part d), mul_comm a (negative_part d),
+      mul_comm a (32 * negative_part q),
+      mul_comm a (32 * positive_part q))
+
 t-sum-step : (s m c d q : ℤ) (n : ℕ)
     → Within (s +ℤ negative 32 *ℤ m) (8323072 * n)
     → Within (c *ℤ (d +ℤ negative 32 *ℤ q)) 8323072
     → Within ((s +ℤ c *ℤ d) +ℤ negative 32 *ℤ (m +ℤ c *ℤ q))
         (8323072 * suc n)
 t-sum-step s m c d q n ih term =
-    (grind only (integers, ih.0, term.0) steps 12800000,
-     grind only (integers, ih.1, term.1) steps 12800000)
+    let dist_pos = mul-centered-parts (positive_part c) d q in
+    let dist_neg = mul-centered-parts (negative_part c) d q in
+    (grind only (integers, ih.0, term.0, dist_pos, dist_neg,
+       mul_comm (positive_part c) (positive_part d),
+       mul_comm (negative_part c) (negative_part d),
+       mul_comm (positive_part c) (negative_part d),
+       mul_comm (negative_part c) (positive_part d),
+       mul_comm (positive_part c) (positive_part q),
+       mul_comm (negative_part c) (negative_part q),
+       mul_comm (positive_part c) (negative_part q),
+       mul_comm (negative_part c) (positive_part q)) steps 12800000,
+     grind only (integers, ih.1, term.1, dist_pos, dist_neg,
+       mul_comm (positive_part c) (positive_part d),
+       mul_comm (negative_part c) (negative_part d),
+       mul_comm (positive_part c) (negative_part d),
+       mul_comm (negative_part c) (positive_part d),
+       mul_comm (positive_part c) (positive_part q),
+       mul_comm (negative_part c) (negative_part q),
+       mul_comm (positive_part c) (negative_part q),
+       mul_comm (negative_part c) (positive_part q)) steps 12800000)
 
 pub t-sum-bound : (block : List ℕ) (q : List ℤ) (n : ℕ)
     → length q ≡ 256 → AllQ8 q → n ≤ 16

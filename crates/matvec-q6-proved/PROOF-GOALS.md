@@ -143,3 +143,25 @@ s/m/c/d/q, each Within side proved by its own
 matching the goal by the s_sum/m_sum abbrev clauses. No
 contract, invariant, rule-set, spec or bound change; no axioms
 or holes. Awaiting the next proved build for the verdict.
+
+GH Actions proved dispatch 52044469431 left exactly 2 errors,
+both in `t-sum-step` (proofs/Lib.antt:549-550): the abstract
+step's per-side `grind only (integers, ih.side, term.side)`
+found no proof, because `integers` expands `c * (d - 32 * q)`
+to products of parts of `c` with parts of `(d - 32 * q)`,
+which grind does not look into, so distributivity
+`c * (d - 32 * q) = c * d - 32 * (c * q)` was invisible to it.
+Fixed as in `centered-step-abstract`: new `mul-centered-parts`
+supplies, per part `a` of `c`, the additive equation
+`a * positive_part (d - 32q) + (a * negative_part d
++ 32 * (a * positive_part q)) = (a * positive_part d
++ 32 * (a * negative_part q)) + a * negative_part (d - 32q)`
+(proved by grind integers + mul-sub/mul-add + new
+`mul-32-comm`), and each side's grind now also gets both
+instances plus `mul_comm` for the eight c-by-d/q part
+products, so both bounds are linear arithmetic over the part
+products in ih/term/the goal. `mul_assoc` added to the
+native.Nat imports. No contract, invariant, rule-set, spec,
+statement or bound change; no axioms or holes. Not checked
+locally (VM RAM/Bazel limits); awaiting the coordinator's
+proved redispatch for the verdict.

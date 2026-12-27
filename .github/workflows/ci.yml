@@ -5,9 +5,9 @@
 #
 # Jobs:
 #   python   - required gate, every push/PR. No model, no compiler.
-#   unproved - EXPERIMENTAL (continue-on-error) until its first green
-#              run; then delete the continue-on-error line to make it
-#              a gate. (The cross-repo compiler-artifact download with
+#   unproved - required gate since 2026-12-27 (green push
+#              52024579885 + dispatches; flip per ci-audit).
+#              (The cross-repo compiler-artifact download with
 #              GITHUB_TOKEN alone is already proven: push run
 #              52024579885 downloaded + sha-verified + cached it, and
 #              dispatch run 52024642733 restored that cache.)
@@ -99,11 +99,11 @@ jobs:
           python3 -m unittest discover -s perf-attention -p 'test_*.py' -v
 
   unproved:
-    name: unproved Rattle builds + diffs (experimental)
+    name: unproved Rattle builds + diffs
     if: github.event_name != 'workflow_dispatch' || inputs.unproved
-    # Non-blocking until the first green run; see
+    # Gate since 2026-12-27: green on push run 52024579885 and in
+    # dispatches 52028500895 / 52033598290 / 52036858425; see
     # docs/GITHUB-ACTIONS.md "Flip to gate".
-    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -372,6 +372,13 @@ jobs:
           python3 kernels/q4k-block/oracle.py --check /tmp/q4k-proved.out
           "$BIN/q6k-block/q6k_block" > /tmp/q6k-proved.out
           python3 crates/q6k-block/oracle.py --check < /tmp/q6k-proved.out
+          # matvec binaries: main() runs check_correctness (no argv);
+          # oracle.py lives in the repo copy (staging copies only
+          # BUILD.bazel/src/specs/proofs into the openrattle tree).
+          "$BIN/matvec-proved/matvec_proved" > /tmp/matvec-proved.out
+          python3 crates/matvec-proved/oracle.py --check < /tmp/matvec-proved.out
+          "$BIN/matvec-q6-proved/matvec_q6_proved" > /tmp/matvec-q6-proved.out
+          python3 crates/matvec-q6-proved/oracle.py --check < /tmp/matvec-q6-proved.out
           echo "## proved: binaries + oracle checks passed" >> "$GITHUB_STEP_SUMMARY"
       # Success only: saving after a failed/partial build would lock
       # that partial cache in under the exact key (see v2 note above).
