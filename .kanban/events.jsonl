@@ -763,3 +763,9 @@
 {"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "done", "id": "s435", "detail": "DONE tokenizer-golden: 577/578 mode A vs llama-tokenize b13368, row51 user_defined think divergence, gate narrow fail; follow-up s456; hypotheses+checked"}
 {"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "progress", "id": "s456", "detail": "created wave1 follow-up"}
 {"ts": "2026-12-28T01:15:00+02:00", "actor": "quill", "event": "progress", "id": "s457", "detail": "created wave1 follow-up"}
+{"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s423", "detail": "wave2"}
+{"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s424", "detail": "wave2"}
+{"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s430", "detail": "wave2"}
+{"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s449", "detail": "wave2"}
+{"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s452", "detail": "wave2"}
+{"ts": "2026-12-28T01:20:00+02:00", "actor": "quill", "event": "claim", "id": "s457", "detail": "wave2"}
