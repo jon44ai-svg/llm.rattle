@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, threadpool s136, false-sharing s140)
-=======
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360)
->>>>>>> origin/main
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140)
 
 Snapshot: main `e3a5d12` (2026-12-27 evening, lean waves 1–8
 merged s260–s355; quiet attempts 5/6/8 complete, 7 honest

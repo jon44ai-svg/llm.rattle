@@ -635,3 +635,5 @@
 {"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s365", "detail": "lean9"}
 {"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s366", "detail": "lean9"}
 {"ts": "2026-12-27T22:06:08+02:00", "actor": "jewel", "event": "claim", "id": "s367", "detail": "lean9"}
+{"ts":"2026-12-27T22:19:00+02:00","actor":"commandcode","event":"done","id":"s136","detail":"docs/THREADPOOL-DESIGN.md + tools/check_threadpool_audit.py; branch CI run 52165733897 python green (temp ci.yml step reverted; proposed permanent step: python3 tools/check_threadpool_audit.py). Design only; port benchmark hypotheses pre-registered in doc."}
+{"ts":"2026-12-27T22:19:00+02:00","actor":"commandcode","event":"done","id":"s140","detail":"docs/FALSE-SHARING-AUDIT.md FS-1..FS-10 + tools/check_threadpool_audit.py; branch CI run 52165733897 python green (temp ci.yml step reverted; proposed permanent step: python3 tools/check_threadpool_audit.py). Static audit, no measurements."}
