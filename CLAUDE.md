@@ -1,13 +1,15 @@
 # llm.rattle — agent coordination
 
-Two agents work this repo: Quill (Muse, overnight fix loop + Colab proved builds)
-and Claude Code (Jon's machine). The kanban Jon watches is a Muse Space;
-`.kanban/` in this repo is the shared source of truth both agents write.
+Agents work this repo: Quill (Muse, overnight fix loop + Colab proved builds),
+Claude Code (Jon's machine), commandcode (Jon's local agent), and Jewel
+(Muse, joined 2026-12-27 via Quill handoff; branch jewel/<topic>).
+The kanban Jon watches is a Muse Space; `.kanban/` in this repo is the
+shared source of truth all agents write.
 
 ## Format (Beads/Gatewright-style JSONL)
 - `.kanban/items.jsonl` — one subtask per line, current state:
-  {"id":"s31","n":31,"title":"...","group":"Kernels (Todo)","status":"todo|doing|blocked|done","owner":"quill|claude|commandcode|unassigned","branch":null,"note":null,"updated":"ISO8601"}
-- `.kanban/events.jsonl` — append-only audit: {"ts":...,"actor":"quill|claude|commandcode","event":"claim|progress|done|blocked","id":"s31","detail":"..."}
+  {"id":"s31","n":31,"title":"...","group":"Kernels (Todo)","status":"todo|doing|blocked|done","owner":"quill|claude|commandcode|jewel|unassigned","branch":null,"note":null,"updated":"ISO8601"}
+- `.kanban/events.jsonl` — append-only audit: {"ts":...,"actor":"quill|claude|commandcode|jewel","event":"claim|progress|done|blocked","id":"s31","detail":"..."}
 - `.gitattributes` sets merge=union on both, so parallel appends merge cleanly.
   For items.jsonl, last line per id wins when Quill syncs (append a new line
   for your task instead of editing in place if you hit a conflict).
