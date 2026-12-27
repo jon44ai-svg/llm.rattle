@@ -683,3 +683,41 @@ Repo main f4347f6.
   orig [VM t1]); vs fair4 v12 46.6%/72.7% improved.
   Caveats: tg depth-0 vs engine ctx128-254; ggml zen4
   AVX-512/VNNI vs portable SIMD; round5 mild steal kept.
+- Published main 8d24f2fb260d2c928a13b6de89a0552cf220a3f99cf07e6ae66846020747b959
+  (bench-fair5 + README/log/kanban). Final [GH Actions]
+  dispatch (unproved+proved) + push CI check next.
+
+## 06:35 IST 2026-12-27 — overnight wrap-up (deadline 07:00)
+- Model works: engine-v17 Qwen3-0.6B Q4_K_M answers basic
+  questions. QA fit prompting + think mask fix: scorer/fit
+  5/5 gen512, strict complete finals 5/5 gen1024 [VM t1];
+  empty-think alone 1/5 (0.6B limits). Answers: Paris;
+  Donald Trump (wrong "since 2017" gloss); TypeScript is a
+  superset of JavaScript, type checking, compiles to JS;
+  26-12-2026 (date injected); sqrt(i)=sqrt2/2 + i sqrt2/2.
+- Proved crates 5/5, no weakened contracts/axioms/holes:
+  q4k-asm, q4k-block, q6k-block, matvec-proved,
+  matvec-q6-proved. Engine itself is unproved build.
+  Kernel [Colab 2-core] asm 5.529 Gelem/s (11.059 GB/s
+  unpacked) vs scalar 4.932 (9.863), 1.12x, ~27% ggml-equiv.
+- Speed final bench-fair5 [VM t1]: v17 orig pp64.39/
+  dec28.45 vs ggml b13368 pp122.01/tg37.89 = 52.8%/75.1%
+  (paired 53.0/76.7); repack 57.29/28.22 = 47.0/74.5.
+  [VM t2] threaded2 (v12-era) 79.08/37.14 vs ggml
+  168.96/42.84 = 46.8%/86.7%. North star NOT reached.
+- Repo main 8d24f2fb260d2c928a13b6de89a0552cf220a3f99cf07e6ae66846020747b959
+  before this wrap-up log publish. [GH Actions] push
+  52053674992 success; dispatch 52053682231 ALL GREEN
+  (python+unproved+proved gates).
+- Kanban repo: 182 ids, done114 todo62 doing5 blocked1
+  (latest-row counts; refill not triggered, todo>10).
+  Space applysync s92/s93/s94/s95 applied. s136/s140
+  commandcode thread-pool still doing; s121/s122/s173
+  deliberately not done.
+- Blockers/next: prefill matmat gap (ggml 1.89x [VM t1]),
+  decode logits Q6 22.66% + kernel bandwidth, threading
+  unmeasured on unquota'd 3450U, Colab OAuth refresh
+  broken (401 02:30 IST; GH Actions is proved route),
+  Gofile public cache copies still to delete (Jon
+  approval), Qwen 3.5/3.8/4 s105-s115 gated on download
+  authorisation. v16 meta16 HOLD; FMA attention gated.
