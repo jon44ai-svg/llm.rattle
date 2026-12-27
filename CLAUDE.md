@@ -72,7 +72,8 @@ shared source of truth all agents write.
     are in group "Qwen4 support (priority)" and come before other
     post-MVP Qwen rows; s308 (the Qwen3.5 hybrid layers Qwen4 reuses,
     added per Jon 20:48 IST) comes before s115. Jon OK'd downloading a
-    real Qwen4 GGUF (2026-12-27 20:48 IST, recorded on s114); Qwen 3.5
+    real Qwen4 35B-A3B GGUF (2026-12-27 20:48 IST, size
+    picked 20:52 IST, recorded on s114); Qwen 3.5
     and 3.8 downloads still need his authorisation.
 11. Colab bench notebook stays current (Jon 2026-12-27): keep
     `notebooks/llm-rattle-bench-colab.ipynb` up to date whenever the
