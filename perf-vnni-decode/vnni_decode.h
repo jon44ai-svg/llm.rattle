@@ -1,0 +1,34 @@
+/* s317 foreign VNNI decode prototype ABI. UNPROVED foreign C:
+ * correctness rests on exactness gates, not proof (s305 option B).
+ * No engine call exists; integration + trust decision are Jon's. */
+#ifndef VNNI_DECODE_H
+#define VNNI_DECODE_H
+#include <stddef.h>
+#include <stdint.h>
+
+typedef struct VnniMat VnniMat;
+
+/* 1 if CPU+OS support AVX512F/BW/VL/VNNI, else 0. */
+int vnni_decode_supported(void);
+
+/* Repack decoded source into lane=row VNNI layout.
+ * type 4 (Q4_K: u 0..15, sc/mn 0..63) or 6 (Q6_K: u=c+32 0..63,
+ * sc int8 bits, mn/dmin ignored, may be NULL).
+ * u[rows][cols], sc[rows][blocks][16], mn[rows][blocks][8],
+ * d/dmin[rows][blocks], blocks=cols/256.
+ * Requires (runtime-checked): rows%16==0, cols%256==0, ranges as
+ * above, d/dmin finite. Returns NULL on any violation / no support. */
+VnniMat *vnni_mat_create(int type, int rows, int cols,
+                         const uint8_t *u, const uint8_t *sc,
+                         const uint8_t *mn, const float *d,
+                         const float *dmin);
+
+/* One decode token: qs[cols] int8 activations (Q8K per 256-block),
+ * ad[blocks] activation scales (finite, checked), out[rows].
+ * Returns 0 ok, -1 bad argument. Bitwise = engine-v17 epilogue. */
+int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
+                float *out);
+
+size_t vnni_mat_bytes(const VnniMat *m);
+void vnni_mat_free(VnniMat *m);
+#endif

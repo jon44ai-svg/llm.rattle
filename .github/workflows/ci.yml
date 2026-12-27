@@ -101,6 +101,17 @@ jobs:
       # s306: proof-repack (s173) fast subset + engine source needles.
       - name: proof-repack harness (tested, not proved)
         run: python3 proof-repack/harness.py
+      # s318: proof-softmax (s176) fast subset + engine needles.
+      - name: proof-softmax harness (tested, not proved)
+        run: python3 proof-softmax/harness.py
+      # s317: foreign VNNI decode prototype exactness; SKIP-clean
+      # on runners without AVX512-VNNI, bench stays local [VM t1].
+      - name: foreign vnni decode exactness (unproved prototype)
+        run: |
+          gcc -O3 -march=x86-64-v2 -ffp-contract=off -Wall -Wextra \
+            -o /tmp/vnni_bench perf-vnni-decode/bench.c \
+            perf-vnni-decode/vnni_decode.c -lm
+          /tmp/vnni_bench 1 --exact-only
       # s300: golden --compare plumbing (s275); synthetic, no model.
       # External llama/HF ids still pending; corrupt golden must fail.
       - name: tokenizer golden compare plumbing
