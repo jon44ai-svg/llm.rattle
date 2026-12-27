@@ -57,3 +57,13 @@ generated is committed). `run.txt` is the recorded Python pass.
   (DESIGN §8 golden vectors still outstanding; `\s` definition and
   Unicode table version are the divergence risks). A tokenizer can
   roundtrip perfectly and still tokenize differently from HF.
+
+## Golden prep (s275)
+`golden_prep.py` pins our side for the outstanding llama.cpp/HF
+golden diff: 578 rows (78 curated + 500 fuzz seed 207) JSONL
+`{id, source, text_hex, our_ids}` + manifest (model/corpus
+sha256 in `golden-prep.txt`), self-checks roundtrip/determinism/
+no-special-ids = 0 fails. `--compare golden.jsonl` (`{id, ids}`)
+diffs external ids id-for-id (self-compare 578/578 exact as
+plumbing proof). External golden ids still pending — none
+invented here.
