@@ -323,7 +323,7 @@ jobs:
           # exist - that failed run 52024642733 at target parsing.
           # Stage this repo's copy over whatever the checkout has, so
           # CI proves llm.rattle's crates, not a stale sync.
-          for c in q4k-asm q4k-block q6k-block; do
+          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved; do
             rm -rf "openrattle/rattle/examples/$c"
             mkdir -p "openrattle/rattle/examples/$c"
             cp -r "crates/$c/BUILD.bazel" "crates/$c/src" \

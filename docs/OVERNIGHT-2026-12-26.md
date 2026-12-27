@@ -529,3 +529,8 @@ Repo main f4347f6.
 - [VM t1] engine-v6 prefill attn SIMD pp128 49.1 decode 27.7.
 - [VM t1] perf-decode2 r64-nib-x16-u4 attn_q 14.7 GB/s orig.
 - [GH Actions] dispatch 52028500895 ALL GREEN python+unproved+proved.
+- Repo main 0969cb4. [GH Actions] proved cold 11m41s all green.
+- [VM t1] engine-v7 decode 27.8 pp128 45.9, bit-identical.
+- 02:30 IST Colab OAuth 401 again (1h token, refresh not working).
+  Switching proved rounds to [GH Actions] (cold 11m41s green).
+- [VM t1] fair v7 vs ggml: pp48.4/124=39%, decode28.1/38.7=73%.

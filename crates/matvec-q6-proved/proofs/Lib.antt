@@ -14,14 +14,17 @@ from Rattle.matvec_q6_proved.specs use
     padded_qs, padded_u6s, q6k_T, qs_from, qsum_from, row_T, s_sum,
     scale_of, u6_at, u6s_from
 from RattleIntegers.Integer use
-    neg_ℤ, negative, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+    neg_ℤ, negative, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌,
+    ◌+ℤ◌, ◌≤ℤ◌
 from RattleIntegers.Proofs.Integer use integers
 from native.List use
     elements, get_elem?, get_elem?-eq-get_or, get_or, get_or-set-ne,
     get_or-set_same, length, length-drop, length-replicate, length-set,
     length-take, length-take_of_le, lengths, replicate, set, take,
     take-length
-from native.Nat use div-add-mod, mod-lt, mul-le-mul, mul-le-mul_left
+from native.Nat use
+    div-add-mod, mod-lt, mul-add, mul-le-mul, mul-le-mul_left, mul-sub,
+    mul_comm
 from std.List use List, [], ◌++◌, ◌∷◌
 from std.Logic use inl, inr
 from std.Path use refl, ◌≡◌
@@ -445,19 +448,56 @@ centered-term-bound u (negsuc m) hu hy =
 -- truncated naturals u - 32 and 32 - u; the ring identity then
 -- needs truncated products like (u - 32) * positive_part y,
 -- which grind does not look into. So the ring step is stated
--- over an abstract integer coefficient c (pure ℤ distributivity,
--- as in t-sum-bound below, which proves), and centered-step
+-- over an abstract integer coefficient c, and centered-step
 -- rewrites pos u to (pos u - 32) + 32 first; that equation is
 -- linear in the truncated parts, with no products, so grind
 -- integers discharges it via eq_of_parts.
+-- Round 3: abstract c alone still failed (Lib.antt:459-460):
+-- integers expands (c + 32) * y to products of parts, and
+-- grind does not look into negative_part c * positive_part y
+-- or negative_part (c + 32) * positive_part y, so it cannot
+-- link the goal to term. The missing link is one truncated
+-- distributivity equation per part of y: with a = positive
+-- part of c and b = negative part, (a + 32 - b) * p + b * p
+-- = a * p + 32 * p + (b - (a + 32)) * p. Given those two
+-- equations (p = each part of y), both bounds are linear
+-- arithmetic over the part products in term/ih/the goal.
+trunc-mul-shift : (a b p : ℕ)
+    → (a + 32 - b) * p + b * p
+      ≡ a * p + 32 * p + (b - (a + 32)) * p
+trunc-mul-shift a b p =
+    omega only (mul-sub p (a + 32) b, mul-sub p b (a + 32),
+      mul-add p a 32, mul_comm (a + 32 - b) p, mul_comm b p,
+      mul_comm a p, mul_comm 32 p, mul_comm (b - (a + 32)) p)
+
 centered-step-abstract : (c y d s : ℤ) (n : ℕ)
     → Within (c *ℤ y) 4064
     → Within (d +ℤ negative 32 *ℤ s) (4064 * n)
     → Within ((c +ℤ pos 32) *ℤ y +ℤ d
         +ℤ negative 32 *ℤ (y +ℤ s)) (4064 * suc n)
 centered-step-abstract c y d s n term ih =
-    (grind only (integers, term.0, ih.0),
-     grind only (integers, term.1, ih.1))
+    let shift_pos = trunc-mul-shift (positive_part c)
+        (negative_part c) (positive_part y) in
+    let shift_neg = trunc-mul-shift (positive_part c)
+        (negative_part c) (negative_part y) in
+    (grind only (integers, term.0, ih.0, shift_pos, shift_neg,
+       mul_comm (negative_part c) (positive_part y),
+       mul_comm (positive_part c) (positive_part y),
+       mul_comm (negative_part c) (negative_part y),
+       mul_comm (positive_part c) (negative_part y),
+       mul_comm (positive_part (c +ℤ pos 32)) (positive_part y),
+       mul_comm (negative_part (c +ℤ pos 32)) (positive_part y),
+       mul_comm (positive_part (c +ℤ pos 32)) (negative_part y),
+       mul_comm (negative_part (c +ℤ pos 32)) (negative_part y)),
+     grind only (integers, term.1, ih.1, shift_pos, shift_neg,
+       mul_comm (negative_part c) (positive_part y),
+       mul_comm (positive_part c) (positive_part y),
+       mul_comm (negative_part c) (negative_part y),
+       mul_comm (positive_part c) (negative_part y),
+       mul_comm (positive_part (c +ℤ pos 32)) (positive_part y),
+       mul_comm (negative_part (c +ℤ pos 32)) (positive_part y),
+       mul_comm (positive_part (c +ℤ pos 32)) (negative_part y),
+       mul_comm (negative_part (c +ℤ pos 32)) (negative_part y)))
 
 centered-step : (u : ℕ) (y d s : ℤ) (n : ℕ)
     → Within ((pos u +ℤ negative 32) *ℤ y) 4064
