@@ -1,0 +1,6 @@
+source guard: engine-v17 nearest_int lines present
+to_bits decomposition: 52854 cases exact; L1.1 integer window + wrap at 2^24
+nearest_int: 363684 cases = round-half-even on [-128,128]; sharp domain endpoints + asymmetry as stated
+div/mul/add/sub rounding L4: {'normal': 83170, 'subnormal': 29397, 'overflow': 7433} (relative 2^-24 normal, absolute 2^-150 subnormal)
+exp monotonicity A2 (libm expf): grid 491521 pts + 220000 adjacent patterns near 0, 0 violations; range [0,1], specials ok, strict form false as stated
+ALL OK
