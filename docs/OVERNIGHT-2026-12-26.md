@@ -627,3 +627,11 @@ Repo main f4347f6.
   R8 Q4 NO-SHIP pooled 0.961.
 - Spawned engine-v15 (repack Q6 n8 + repack Q4 epilogue) +
   perf-decode-next.
+- Published main ba9fe66633b0ff51eb252b3aaaf6f9cf2516f0fc49375620f4907dbec3b63374.
+  [GH Actions] dispatch 52048741935 ALL GREEN with proved as
+  required gate (python+unproved+proved success).
+- engine-v15 SHIP both repack slices: repack pp paired
+  +14.4% pooled probes n=14 [VM t1], bit-identical.
+- perf-decode-next SHIP slice-meta16-u8: Q4 stream paired
+  1.026 [VM t1], projected decode +1.4%, bit-exact.
+- Spawned engine-v16 (decode meta16) + perf-attention-next.

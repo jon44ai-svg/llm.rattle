@@ -3,7 +3,7 @@
 Verified Rattle LLM engine: Qwen-class inference with proved AVX2
 quantized kernels (`asm fn`), built overnight 2026-12-26/27.
 
-**The model works.** `engine-v14` (v12 + Q6 n8 tile + Q4 vector epilogue;
+**The model works.** `engine-v15` (v12 + Q6/Q4 prefill tiles/epilogues, orig+repack;
 QA mask fix in `qa-thinkfix/`) runs Qwen3-0.6B Q4_K_M end to end
 in Rattle — GGUF loader, byte-BPE tokenizer (encode + decode),
 28-layer transformer (QK-norm, RoPE, GQA, SwiGLU, tied embeddings),
@@ -35,8 +35,11 @@ decode** [VM t1] (paired medians 47.1% / 75.9%).
 further **+4.3% paired** (probes pooled n=12, repack control
 0.999), i.e. orig-drop prefill roughly 64-66 tok/s in probe
 windows, about 52-54% of ggml [VM t1] (not same-window).
-Repack Q6 n8 prototype (`perf-repack-q6n8/`) is 1.78x kernel
-paired, projected repack pp +~6%, integration pending.
+`engine-v15` integrates repack Q6 n8 + repack Q4 vector
+epilogue: **repack pp128 paired +14.4%** vs v14 (probe
+medians ~60.0 tok/s [VM t1]), bit-identical. Decode slice
+`perf-decode-next/` (Q4 slice-meta16-u8, stream paired
+1.026) projects decode +1.4%, integration pending.
 
 Threaded [VM t2] (never compare to [VM t1] ggml):
 engine-threaded2 orig-drop pp128 79.08 / decode 37.14 vs
