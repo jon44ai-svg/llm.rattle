@@ -11,9 +11,8 @@
 #              GITHUB_TOKEN alone is already proven: push run
 #              52024579885 downloaded + sha-verified + cached it, and
 #              dispatch run 52024642733 restored that cache.)
-#   proved   - EXPERIMENTAL, workflow_dispatch/schedule only (never on
-#              push) until a cold run is measured; see the doc for the
-#              <30 min cold criterion.
+#   proved   - gate, workflow_dispatch/schedule only (never on
+#              push; cold 11m41s, warm ~1-4 min measured).
 name: ci
 
 on:
@@ -236,11 +235,13 @@ jobs:
           echo "## unproved: all builds + diffs passed" >> "$GITHUB_STEP_SUMMARY"
 
   proved:
-    name: proved Bazel builds (experimental, dispatch/schedule only)
+    name: proved Bazel builds (dispatch/schedule only)
     if: >-
       github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && inputs.proved)
-    continue-on-error: true
+    # Gate since 2026-12-27: dispatch 52046339271 all-green with
+    # all 5 crates + binaries/oracles, warm repeat 52047270350
+    # green; see docs/CI-AUDIT-2026-12-27.md flip criteria.
     runs-on: ubuntu-24.04
     # Generous for the measurement run; the doc's criterion for
     # keeping this job is a cold run under 30 min.

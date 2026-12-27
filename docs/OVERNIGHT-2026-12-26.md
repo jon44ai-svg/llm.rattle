@@ -615,3 +615,15 @@ Repo main f4347f6.
 - engine-v13 SHIP: Q6 n8 orig pp paired +7.3% pooled n=11,
   probe2 61.43 vs 58.72 [VM t1], bit-identical, simplify PASS.
 - Spawned engine-v14 (Q4 vector epilogue) + perf-repack-q6n8.
+- Published main 67f1722f70b173c0e51d083031f9202e694d8e0738468d113febd538a8168d73.
+  [GH Actions] dispatch 52047270350 warm repeat ALL GREEN
+  python+unproved+proved; proved flipped to gate locally
+  (continue-on-error removed), publish pending batch.
+- Kanban Space applysync applied 12 updates + log note.
+- perf-repack-q6n8 SHIP prototype: rep_q6_n8v paired 1.78x
+  vs matmat_rep_q6 [VM t1], bit-exact, proj repack pp +~6%.
+- engine-v14 SHIP: Q4 vector epilogue orig pp paired +4.3%
+  probes pooled n=12 [VM t1], bit-identical, simplify PASS.
+  R8 Q4 NO-SHIP pooled 0.961.
+- Spawned engine-v15 (repack Q6 n8 + repack Q4 epilogue) +
+  perf-decode-next.

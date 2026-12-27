@@ -3,7 +3,7 @@
 Verified Rattle LLM engine: Qwen-class inference with proved AVX2
 quantized kernels (`asm fn`), built overnight 2026-12-26/27.
 
-**The model works.** `engine-v13` (v12 + Q6 prefill tile;
+**The model works.** `engine-v14` (v12 + Q6 n8 tile + Q4 vector epilogue;
 QA mask fix in `qa-thinkfix/`) runs Qwen3-0.6B Q4_K_M end to end
 in Rattle — GGUF loader, byte-BPE tokenizer (encode + decode),
 28-layer transformer (QK-norm, RoPE, GQA, SwiGLU, tied embeddings),
@@ -31,8 +31,12 @@ So engine-v12 is **46.6% of ggml prefill, 72.7% of ggml
 decode** [VM t1] (paired medians 47.1% / 75.9%).
 `engine-v13` (Q6 prefill n8 tile, bit-identical) adds
 **+7.3% orig-drop prefill paired** (probe median 61.43 vs
-58.72 [VM t1]), i.e. roughly half of ggml prefill; repack
-prefill unchanged until its own n8 analogue lands.
+58.72 [VM t1]); `engine-v14` (Q4 vector epilogue) adds a
+further **+4.3% paired** (probes pooled n=12, repack control
+0.999), i.e. orig-drop prefill roughly 64-66 tok/s in probe
+windows, about 52-54% of ggml [VM t1] (not same-window).
+Repack Q6 n8 prototype (`perf-repack-q6n8/`) is 1.78x kernel
+paired, projected repack pp +~6%, integration pending.
 
 Threaded [VM t2] (never compare to [VM t1] ggml):
 engine-threaded2 orig-drop pp128 79.08 / decode 37.14 vs
@@ -140,7 +144,7 @@ Dispatch 52046339271 [GH Actions] went **all green (python +
 unproved + proved, all 5 proved crates built, binaries run,
 oracle checks pass)**; proved cold run measured 11m41s
 earlier, warm ~1-4 min. `unproved` is a required gate;
-`proved` flips after one warm-cache repeat green.
+`proved` is a gate since warm repeat 52047270350 green.
 CI is a correctness/proof gate, never a perf source — runner
 numbers are labelled [GH Actions] and not compared to [VM].
 
