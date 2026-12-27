@@ -1,15 +1,10 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s388)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s389, final6 s401)
 
-Snapshot: main `5073ed9` (2026-12-27 evening, lean waves 1–10
-merged s260–s379; quiet attempts 5/6/8 complete, 7 honest
-no-run; docs audit s359, queue final2 s379, CI speed s377,
-prefill matmat spike s368–s370, pip cache s386).
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s389)
-
-Snapshot: main `5073ed9` (2026-12-27 evening, lean waves 1–10
-merged s260–s379; quiet attempts 5/6/8 complete, 7 honest
-no-run; board 347 done/26 todo/0 doing/6 blocked, 379 total;
-prefill matmat s368–s370, audits s371–s376, queue final3 s390).
+Snapshot: main `30caaf7` (2026-12-27 evening, lean waves 1–11
+merged s260–s391; quiet attempts 5/6/8 complete, 7 honest
+no-run; board 359 done/26 todo/0 doing/6 blocked, 391 total;
+prefill B16 quiet s380–s382, VNNI/EVEX s383–s385, pip cache
+s386, queue final4 s402).
 Covers all 136 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
@@ -51,14 +46,13 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
 | [AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md](AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md) | s374–s376 audit: sampler exact but no engine CI gate; loader check_fuzz ALL PASS, 21 flips unshipped; tokenizer compare ALL PASS, external golden open |
-| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) / [QUEUE-FINAL.md](QUEUE-FINAL.md) / [QUEUE-FINAL2.md](QUEUE-FINAL2.md) / [QUEUE-FINAL3.md](QUEUE-FINAL3.md) | Kanban audits + refill tiers; final3: 347 done/26 todo/0 doing/6 blocked (mostly gated), next work all gate-ordered, refill rule not fired (s390) |
-| [DOCS-AUDIT-2026-12-27.md](DOCS-AUDIT-2026-12-27.md) | Docs audit: 134/134 dirs indexed at s359, 0 broken links, stale quiet-gate rows fixed, doc debt listed; final5 s389: 136/136 dirs, 40/41 docs indexed (only INDEX self-omitted), DECODE-ATTENTION-KV-AUDIT + QUEUE-FINAL3 indexed, duplicate rows deduped |
+| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) / [QUEUE-FINAL.md](QUEUE-FINAL.md) / [QUEUE-FINAL2.md](QUEUE-FINAL2.md) / [QUEUE-FINAL3.md](QUEUE-FINAL3.md) / [QUEUE-FINAL4.md](QUEUE-FINAL4.md) | Kanban audits + refill tiers; final4: 359 done/26 todo/0 doing/6 blocked (mostly gated), next work all gate-ordered, refill rule not fired (s402) |
+| [DOCS-AUDIT-2026-12-27.md](DOCS-AUDIT-2026-12-27.md) | Docs audit: 134/134 dirs indexed at s359, 0 broken links, stale quiet-gate rows fixed, doc debt listed; final6 s401: 136/136 dirs, 44/45 docs indexed (only INDEX self-omitted), duplicated header/DECODE rows deduped |
 | [FINAL-GATES-2026-12-27.md](FINAL-GATES-2026-12-27.md) | Final gates: CI inventory, proof-softmax full suite wired, notebook prep PASS, Colab still never run (s362–s364) |
-| [RUN-SUMMARY-2026-12-27.md](RUN-SUMMARY-2026-12-27.md) | Run summary: 120→347 done at lean10, wins/nulls, prefill-matmat spike, 7 decisions owed by Jon (s367, final s391) |
+| [RUN-SUMMARY-2026-12-27.md](RUN-SUMMARY-2026-12-27.md) | Run summary: 120→359 done at lean11, wins/nulls, prefill B16 quiet, 7 decisions owed by Jon (s367, final2 s403) |
 | [DECODE-ATTENTION-KV-AUDIT.md](DECODE-ATTENTION-KV-AUDIT.md) | s371–s373 audit: decode kernel-bound, top-k/VNNI priced not integrated; KV-f16 opt-in, per-row Q8 closed, B+ vs B owed |
 | [CI-SPEED-AUDIT-2026-12-27.md](CI-SPEED-AUDIT-2026-12-27.md) | CI wall-clock audit: hypotheses + local step timings [VM t1], ranked no-weakening levers, no workflow change (s377) |
 | [CI-PIP-CACHE-PROOF-PARALLEL.md](CI-PIP-CACHE-PROOF-PARALLEL.md) | Pip cache implemented both jobs, pins single-sourced (s386); parallel proof-job design gated on [GH Actions] critical-path timings (s387) |
-| [DECODE-ATTENTION-KV-AUDIT.md](DECODE-ATTENTION-KV-AUDIT.md) | Decode/attention/KV audit: kernel-bound, top-k + kvauto quiet numbers, per-row Q8 closed, B+ vs B owed (s371–s373) |
 | [PROOF-HARNESS-AUDIT.md](PROOF-HARNESS-AUDIT.md) | Proof harnesses wired into CI (repack/softmax/rmsnorm/q8quant/f32), tested-not-proved labels honest (s353) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |

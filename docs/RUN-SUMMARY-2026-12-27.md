@@ -111,3 +111,34 @@ promoted, no decision above taken or bundled.
 
 Decisions owed by Jon: unchanged, the 7 above — B+
 kvauto vs B optstrict first.
+
+## Final update 2 — lean wave 11 (s403, 2026-12-27)
+
+Board at main `30caaf7`: **359 done / 26 todo (mostly
+gated) / 0 doing / 6 blocked, 391 total** (was 347 done
+above). Shipped engine still **engine-v17**; nothing
+promoted, no decision above taken or bundled.
+
+- **Prefill B16 + quiet** (s380–s382): `vnni512_16` exact
+  vs oracle + full memcmp; quiet-clean run4 stream paired
+  vs per-token B4 2.390, B8 2.913, **B16 3.175
+  [2.973..3.305] [VM t1]** — dot-loop ceiling only,
+  unpack/scales/epilogue still excluded and next to price.
+  Integration design ready (same foreign TU, B16 with
+  tails, regime-split dispatch); trust still Jon's.
+- **VNNI/dispatch final** (s383–s385): prefill trust
+  packet (six gates), decode consolidation (foreign quiet
+  0.694/0.690 [VM t1], speculation α≈0.73 NO-GO), EVEX
+  probe: EVEX ymm/zmm `vpdpbusd` exact, VEX SIGILL —
+  dispatch must probe encodings separately.
+- **CI** (s386–s387): pip cache implemented both jobs,
+  pins single-sourced, savings unclaimed until
+  [GH Actions] timings; parallel proof-job design gated
+  on critical-path evidence. No gate weakened.
+- Index/docs/queue refreshed (s388–s391, s401–s402):
+  136/136 dirs, duplicated INDEX header/rows deduped,
+  Colab still never run, long-ctx KV-f16 speed still
+  owed idle VM/Colab.
+
+Decisions owed by Jon: unchanged, the 7 above — B+
+kvauto vs B optstrict first.
