@@ -31,8 +31,8 @@ summary) instead of waiting mid-round and breaking pairing.
 `gen_sha` must be single-valued
 across its runs and, at gen128, exactly its expected sha (4) —
 `6f9867799d6f` for bit-identical candidates, `4a9dee8c4031`
-for v19kvf16 (numerics changed); builds require zero
-`simplify` notes (2), except v19kvf16's one known s149 note
+for the kvf16 modes (numerics changed); builds require zero
+`simplify` notes (2), except the kvf16 dirs' one known s149 note
 (`attn_head_prefill_simd`). Summary also reports `load_s`
 median + paired load ratio vs v17 (parload's claim). `--force` bypasses the load gate for
 harness testing only — forced numbers are not quotable.
@@ -60,6 +60,8 @@ stale hardcoded path). `--build` forces rebuild.
 | v19topk | `engine-v19-topk` | stack of five; greedy ceil ~sum of parts (temp 1.7–2.1× paired contended is *not* measured by this greedy harness) |
 | v19kvf16 | `engine-v19-kvf16` | v19topk + KV f16, numerics changed; claim is short-ctx dec neutrality + half KV bytes (114,688 B/tok) |
 | parload | `engine-v18-parload` | parallel load `--load-threads 4`, pinned `3,1,2,0`; paired `load_s` ratio is the claim [VM t4 load], pp/dec context only |
+| fullkvf32 | `engine-v19-full-kvflag` | promotion candidate `--kv f32 --load-threads 1`, bit-identical; guards + parload-t1 cost is the claim (s250) |
+| fullkvf16 | `engine-v19-full-kvflag` | same dir `--kv f16 --load-threads 1`, numerics changed; short-ctx dec neutrality + half KV bytes is the claim (s250) |
 
 Excluded: `engine-v18-ppl` (scoring mode, not a perf candidate).
 Adoption rule of thumb: a candidate earns its complexity only if
@@ -76,6 +78,9 @@ window, wait+sustain admission, timeout exit 3 — and per-run
 s214 dry-run under loadavg ~8.5 correctly refused (exit 3)
 with all 10 candidates in plan;
 `--dry-run` under loadavg ~4.9 correctly refused (exit 3) —
-see `test.txt`. A full quiet run is still owed: run with
+see `test.txt`. Attempts 1–3 (s190/s227/s250,
+`runs-2026-12-27*.md`) are honest no-runs: sibling contention
+each time, attempt 3 aborted by the per-run recheck with
+numbers discarded. A full quiet run is still owed: run with
 `--wait` when sibling workers are done, paste the summary table
 into the adopting PR, label [VM t1].

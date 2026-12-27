@@ -95,6 +95,23 @@ CANDIDATES = {
                      "parallel load t4, load_s ratio is claim "
                      "[VM t4 load]; pp/dec context only",
                      cpus="3,1,2,0", args=["--load-threads", "4"]),
+    # s250: promotion-shaped candidate, both --kv modes.
+    # --load-threads 1 keeps pp/dec a clean [VM t1] claim and
+    # prices the parload t1 concat path in load_s.
+    "fullkvf32": _spec("engine-v19-full-kvflag",
+                       "v19-full + --kv f32 (default numerics, "
+                       "bit-identical); guards+parload-t1 cost "
+                       "is the claim",
+                       simplify_max=1,
+                       args=["--kv", "f32",
+                             "--load-threads", "1"]),
+    "fullkvf16": _spec("engine-v19-full-kvflag",
+                       "v19-full + --kv f16, numerics changed; "
+                       "short-ctx dec neutrality + half KV "
+                       "bytes (114688 B/tok) is the claim",
+                       sha="4a9dee8c4031", simplify_max=1,
+                       args=["--kv", "f16",
+                             "--load-threads", "1"]),
 }
 MODES = {"rep": ["--chunk", "128"],
          "orig": ["--prefill", "orig-drop", "--chunk", "64"]}
@@ -248,6 +265,10 @@ def selftest():
     assert CANDIDATES["v19kvf16"]["sha"] == "4a9dee8c4031"
     assert CANDIDATES["v19kvf16"]["simplify_max"] == 1
     assert CANDIDATES["parload"]["args"] == ["--load-threads", "4"]
+    assert CANDIDATES["fullkvf32"]["sha"] == EXPECTED_GEN_SHA
+    assert CANDIDATES["fullkvf16"]["sha"] == "4a9dee8c4031"
+    assert CANDIDATES["fullkvf32"]["simplify_max"] == 1
+    assert CANDIDATES["fullkvf16"]["simplify_max"] == 1
     res = {("v17", "rep", 1): (60.0, 30.0, 2.0),
            ("v17", "rep", 2): (62.0, 29.0, 2.0),
            ("x", "rep", 1): (66.0, 30.0, 1.0),
