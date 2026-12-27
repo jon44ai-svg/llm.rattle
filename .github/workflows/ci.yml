@@ -101,6 +101,10 @@ jobs:
       # s306: proof-repack (s173) fast subset + engine source needles.
       - name: proof-repack harness (tested, not proved)
         run: python3 proof-repack/harness.py
+      # s300: golden --compare plumbing (s275); synthetic, no model.
+      # External llama/HF ids still pending; corrupt golden must fail.
+      - name: tokenizer golden compare plumbing
+        run: python3 tools/check_tokenizer_compare.py
       - name: kernel oracle self-tests (exact-integer references)
         run: |
           python3 kernels/q4k-block/oracle.py > /tmp/q4k-oracle.txt

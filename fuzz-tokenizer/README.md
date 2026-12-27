@@ -67,3 +67,8 @@ no-special-ids = 0 fails. `--compare golden.jsonl` (`{id, ids}`)
 diffs external ids id-for-id (self-compare 578/578 exact as
 plumbing proof). External golden ids still pending — none
 invented here.
+
+s300: `--compare` golden loading is strict (duplicate/malformed/
+wrong-schema/bool-or-negative ids reject; missing/extra/mismatch
+exit 1) and CI-pinned by `tools/check_tokenizer_compare.py`
+(synthetic, no model). External golden ids still pending.
