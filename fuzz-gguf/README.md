@@ -62,3 +62,15 @@ hang = timeout.
 Reproduce: `python3 fuzz.py [substring-filter]` (writes
 `results.json`; full run ~10 min under contention, mostly
 accepted-case loads).
+
+## metadata_probes.py — metadata validation characterization (s236)
+
+Tiny synthetic Qwen3 GGUFs (no model file) run end-to-end
+through the engine: 106 cases (8 control / 59 must-reject /
+25 gap-accepted / 14 decide-accepted), ~5 s [VM t1]. Pins the
+shipped loader's current verdicts, including the gaps where it
+has drifted from the reference loaders (duplicates, overlap,
+optional-key wrong type, shape fallbacks). Audit + recommended
+fix: `docs/GGUF-METADATA-AUDIT.md`. Needs a built engine
+(`--engine PATH` / `$ENGINE`, default
+`~/workspace/llm.rattle-build/engine_v17`); not in CI.
