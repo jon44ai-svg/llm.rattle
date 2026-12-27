@@ -1,0 +1,519 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! Stage C llm.rattle kernel: a Q4_K row matvec over n blocks, as
+//! n calls to the Stage B `block_sm` (itself 8 subblock calls to the
+//! proved Stage A `maddubs_dot`, plus the bsums min term).
+//!
+//! `blocks` is n 144-byte ggml `block_q4_K`s (d/dmin f16, 12 packed
+//! scale bytes, 128 qs bytes = 256 nibbles each), `qs`/`bsums` are
+//! the n Q8_K activation blocks and their flat 16-wide sums. There
+//! is no exact integer row sum -- block b carries its own f16
+//! d_b/dmin_b and activation scale d8_b -- so `row_sm` returns the
+//! exact per-block pairs interleaved [S_0, M_0, S_1, M_1, ...] and
+//! the float epilogue
+//!   out = sum_b d8_b * (f16(d_b) * S_b - f16(dmin_b) * M_b)
+//! is trusted code outside the kernel, specified in DESIGN.md
+//! (sequential f32, no FMA, no reassociation). A proved build runs
+//! the asm machine code for each subblock dot; an unproved build
+//! runs the reference body, so timings only mean anything from a
+//! proved build. This reuse shape prices scalar unpack + 8 asm
+//! calls/horizontal sums per block; it is the correctness stepping
+//! stone, not the fused speed path.
+
+#![targets("x86_64-linux")]
+
+use core::num::MaybeNan;
+use core::num::casts::FloatCast;
+
+/// Exact integer dot `sum u[i] * q[i]` (Stage A, copied from q4k-asm).
+///
+/// The bounds are load-bearing: `vpmaddubsw` saturates its i16 pair sums,
+/// and |pair| <= 2 * 15 * 127 = 3810 << 32767 only under `AllU4`/`AllQ8`.
+/// The length bound keeps the exact dot inside i32:
+/// |dot| <= 15 * 127 * 1048576 = 1997537280 < 2^31.
+#[total]
+asm fn maddubs_dot(u: &[u8], q: &[i8]) -> i32
+    requires {
+        (length u.now ≡ length q.now)
+        × (length u.now % 32 ≡ 0)
+        × (length u.now ≤ 1048576)
+        × specs.AllU4 u.now
+        × specs.AllQ8 q.now
+    }
+    ensures { result ≡ specs.dot u.now q.now }
+    for "x86-64-v3" { specs.maddubs_body }
+{
+    let mut acc: i32 = 0;
+    let mut i = 0;
+    while i < u.len() {
+        acc += (u[i] as i32) * (q[i] as i32);
+        i += 1;
+    }
+    acc
+}
+
+/// 6-bit (scale, min) of subblock `j`, ggml `get_scale_min_k4` on the
+/// packed bytes at block[4..16]. Written branchlessly in arithmetic,
+/// mirroring `specs.scale_of`/`specs.min_of` term for term (t selects
+/// the j < 4 / j >= 4 cases); identical to the mask/shift form for
+/// byte inputs, checked against the Python oracle.
+#[total]
+fn scale_min(block: &[u8], j: usize) -> (i32, i32)
+    requires {
+        (length block.now ≡ 144)
+        × (j < 8)
+    }
+    ensures {
+        (result.0 ≡ pos (specs.scale_of block.now j))
+        × (result.1 ≡ pos (specs.min_of block.now j))
+        × specs.Within result.0 63
+        × specs.Within result.1 63
+    }
+{
+    let t = (j / 4) % 2;
+    let scale = ((1 - t) * ((block[4 + j] as usize) % 64)
+        + t * ((block[8 + j] as usize) % 16
+            + 16 * ((block[4 + j.saturating_sub(4)] as usize) / 64)))
+        % 64;
+    let min = ((1 - t) * ((block[8 + j] as usize) % 64)
+        + t * ((block[8 + j] as usize) / 16
+            + 16 * ((block[4 + j] as usize) / 64)))
+        % 64;
+    (scale as i32, min as i32)
+}
+
+/// Unpacked nibble `u[i]` (0..=15), i in 0..256. Group g = i/64 owns
+/// qs bytes [32g..32g+32] at offset 16; even subblocks take low
+/// nibbles (divisor 1), odd subblocks high nibbles (divisor 16).
+/// Mirrors `specs.nibble_at` term for term.
+#[total]
+fn u_at(block: &[u8], i: usize) -> u8
+    requires {
+        (length block.now ≡ 144)
+        × (i < 256)
+    }
+    ensures { result ≡ specs.nibble_at block.now i }
+{
+    let byte = block[16 + 32 * (i / 64) + (i % 32)] as usize;
+    let divisor = 1 + 15 * ((i / 32) % 2);
+    (byte / divisor % 16) as u8
+}
+
+/// The 32 unpacked nibbles of subblock `j`: exactly the input shape
+/// `maddubs_dot` requires (length 32, `AllU4` by nibble construction).
+#[total]
+fn unpack_subblock(block: &[u8], j: usize) -> Vec<u8>
+    requires {
+        (length block.now ≡ 144)
+        × (j < 8)
+    }
+    ensures {
+        (length result ≡ 32)
+        × specs.AllU4 result
+        × (result ≡ specs.nibbles_from block.now (32 * j) 32)
+    }
+{
+    let mut u = vec![0u8; 32];
+    let mut lane = 0;
+    while lane < 32 {
+        u[lane] = u_at(block, 32 * j + lane);
+        lane += 1;
+    }
+    u
+}
+
+/// Sum of q[16j..16j+16], one Q8_K bsum (|sum| <= 16 * 127 = 2032).
+#[total]
+fn qsum16(q: &[i8], j: usize) -> i32
+    requires {
+        (length q.now ≡ 256)
+        × (j < 16)
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (result ≡ specs.qsum_from q.now (16 * j) 16)
+        × specs.Within result 2032
+    }
+{
+    let mut acc: i32 = 0;
+    let mut lane = 0;
+    while lane < 16 {
+        acc += q[16 * j + lane] as i32;
+        lane += 1;
+    }
+    acc
+}
+
+/// Q8_K bsums of `q`, with the `BsumsOf` relation `block_sm`
+/// requires: bsums are not trusted, they are proved sums of `q`.
+#[total]
+fn bsums_of(q: &[i8]) -> Vec<i16>
+    requires {
+        (length q.now ≡ 256)
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (length result ≡ 16)
+        × specs.BsumsOf q.now result
+    }
+{
+    let mut bsums = vec![0i16; 16];
+    let mut j = 0;
+    while j < 16 {
+        bsums[j] = qsum16(q, j) as i16;
+        j += 1;
+    }
+    bsums
+}
+
+/// Block integer (S, M): S = sum_j scale_j * D_j with D_j one proved
+/// `maddubs_dot` per 32-weight subblock, M = sum_j min_j * B_j with
+/// B_j = bsums[2j] + bsums[2j+1]. Exact in i32: |S| <= 30723840,
+/// |M| <= 2048256 (tight; see specs). Per-block only: S must not
+/// accumulate in i32 across a row (overflows at 70 blocks).
+#[total]
+fn block_sm(block: &[u8], q: &[i8], bsums: &[i16]) -> (i32, i32)
+    requires {
+        (length block.now ≡ 144)
+        × (length q.now ≡ 256)
+        × (length bsums.now ≡ 16)
+        × specs.AllQ8 q.now
+        × specs.BsumsOf q.now bsums.now
+    }
+    ensures {
+        (result.0 ≡ specs.q4k_S block.now q.now)
+        × (result.1 ≡ specs.q4k_M block.now q.now)
+        × specs.Within result.0 30723840
+        × specs.Within result.1 2048256
+    }
+{
+    let mut s: i32 = 0;
+    let mut m: i32 = 0;
+    let mut j = 0;
+    while j < 8 {
+        let (scale, min) = scale_min(block, j);
+        let u = unpack_subblock(block, j);
+        let d_j = maddubs_dot(&u, &q[32 * j..32 * j + 32]);
+        let b_j = bsums[2 * j] as i32 + bsums[2 * j + 1] as i32;
+        s += scale * d_j;
+        m += min * b_j;
+        j += 1;
+    }
+    (s, m)
+}
+
+/// Flat bsums for a whole row of activations: entry k is the
+/// 16-wide sum of qs[16k..16k+16], proved as `RowBsumsOf` so
+/// `row_sm` never trusts them. Computed once per activation row
+/// and reused across weight rows, as in ggml's Q8_K layout.
+/// The n cap bounds index arithmetic (16 * n <= 2^24); it is not
+/// an overflow bound on the sums, which are per-entry i16-exact.
+#[total]
+fn row_bsums_of(qs: &[i8], n: usize) -> Vec<i16>
+    requires {
+        (length qs.now ≡ 256 * n)
+        × specs.AllQ8 qs.now
+        × (n ≤ 1048576)
+    }
+    ensures { specs.RowBsumsOf qs.now result n }
+{
+    let mut bsums = vec![0i16; 16 * n];
+    let mut k = 0;
+    while k < 16 * n {
+        bsums[k] = qsum16(&qs[256 * (k / 16)..256 * (k / 16) + 256], k % 16)
+            as i16;
+        k += 1;
+    }
+    bsums
+}
+
+/// Row integer pairs: out[2b] = S_b, out[2b+1] = M_b, each exact
+/// by `block_sm` on the block slices, each within the tight
+/// per-block bounds (see `specs.RowSM`). No accumulation crosses a
+/// block boundary, so i32 overflow is impossible at any n; the
+/// n cap bounds slice indices (144 * n <= 150994944) and the
+/// 2n allocation. The f32 epilogue over these pairs is trusted
+/// and specified in DESIGN.md.
+#[total]
+fn row_sm(blocks: &[u8], qs: &[i8], bsums: &[i16], n: usize) -> Vec<i32>
+    requires {
+        (length blocks.now ≡ 144 * n)
+        × (length qs.now ≡ 256 * n)
+        × specs.AllQ8 qs.now
+        × specs.RowBsumsOf qs.now bsums.now n
+        × (n ≤ 1048576)
+    }
+    ensures { specs.RowSM blocks.now qs.now result n }
+{
+    let mut out = vec![0i32; 2 * n];
+    let mut b = 0;
+    while b < n {
+        let (s, m) = block_sm(
+            &blocks[144 * b..144 * b + 144],
+            &qs[256 * b..256 * b + 256],
+            &bsums[16 * b..16 * b + 16],
+        );
+        out[2 * b] = s;
+        out[2 * b + 1] = m;
+        b += 1;
+    }
+    out
+}
+
+/// Trusted f32 epilogue, DESIGN.md's spec exactly: sequential
+/// over b, round-to-nearest-even after each op, no FMA, no
+/// reassociation. Unconfined and unproved by design -- the proved
+/// boundary is the (S_b, M_b) pairs; this exists in the harness so
+/// the spec is executable and oracle-checked bit for bit.
+///
+/// The arithmetic is on `MaybeNan<f32>`, not plain `f32`: a plain
+/// float operator carries a proof goal that its result is not a
+/// NaN, and a plain `as f32` cast carries a goal that the integer
+/// is exactly representable. Both are false here in general
+/// (|S_b| up to 30723840 > 2^24, so `S_b as f32` rounds; finite
+/// scales can still overflow to infinities whose difference is a
+/// NaN), which is exactly the round-4 epilogue goals
+/// (cast-acc / not_nan_*). `MaybeNan` operators and the rounding
+/// `FloatCast` from i32 have no precondition and are the same
+/// IEEE-754 binary32 operations, so the bits are unchanged
+/// whenever the result is not a NaN (a NaN's payload is the only
+/// thing `MaybeNan` leaves unspecified).
+#[unconfined]
+fn epilogue_f32(
+    sm: &[i32],
+    d: &[f32],
+    dmin: &[f32],
+    d8: &[f32],
+) -> MaybeNan<f32>
+    requires {
+        (length sm.now ≡ 2 * length d.now)
+        × (length dmin.now ≡ length d.now)
+        × (length d8.now ≡ length d.now)
+    }
+{
+    let mut acc: MaybeNan<f32> = 0.0;
+    let mut pb = 0;
+    while pb < d.len() {
+        acc += MaybeNan::<f32>::new(d8[pb])
+            * (MaybeNan::<f32>::new(d[pb])
+                * <i32 as FloatCast<MaybeNan<f32>>>::cast(sm[2 * pb])
+                - MaybeNan::<f32>::new(dmin[pb])
+                    * <i32 as FloatCast<MaybeNan<f32>>>::cast(
+                        sm[2 * pb + 1],
+                    ));
+        pb += 1;
+    }
+    acc
+}
+
+#[unconfined]
+fn next_u64(seed: &mut u64) -> u64 {
+    *seed = seed
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    *seed ^ (*seed >> 33)
+}
+
+/// One deterministic test block + activation, mirroring
+/// matvec_proved_ref.rt / oracle.py generation exactly: 144 block bytes
+/// (% 256), then 256 q values (% 255 - 127), one LCG stream.
+#[unconfined]
+fn make_block_q(seed: &mut u64) -> (Vec<u8>, Vec<i8>)
+    ensures {
+        (length result.0 ≡ 144)
+        × (length result.1 ≡ 256)
+        × specs.AllQ8 result.1
+    }
+{
+    let mut block = vec![0u8; 144];
+    let mut q = vec![0i8; 256];
+    let mut bi = 0;
+    while bi < 144 {
+        block[bi] = (next_u64(seed) % 256) as u8;
+        bi += 1;
+    }
+    let mut qi = 0;
+    while qi < 256 {
+        q[qi] = ((next_u64(seed) % 255) as i32 - 127) as i8;
+        qi += 1;
+    }
+    (block, q)
+}
+
+/// Correctness harness. Exact known vectors and the 257-block
+/// checksum are printed, not asserted: an assert of a concrete
+/// checksum over generated data is not provable from the contracts,
+/// so stdout is checked against the independent Python oracle
+/// (`oracle.py --check`) instead, in unproved and proved runs alike.
+/// Asserts here are only what the contracts prove: the Stage A known
+/// vectors (as in q4k-asm) and the tight (S, M) bounds.
+#[unconfined]
+fn check_correctness() {
+    let u15 = [15u8; 32];
+    let qneg = [-127i8; 32];
+    assert!(maddubs_dot(&u15, &qneg) == -60960);
+    let u0 = [0u8; 64];
+    let qpos = [127i8; 64];
+    assert!(maddubs_dot(&u0, &qpos) == 0);
+
+    // Scale/min packing vector: packed bytes 0..11 at block[4..16]
+    // give (0,4)(1,5)(2,6)(3,7)(8,0)(9,0)(10,0)(11,0).
+    let mut block_seq = [0u8; 144];
+    block_seq[4] = 0;
+    block_seq[5] = 1;
+    block_seq[6] = 2;
+    block_seq[7] = 3;
+    block_seq[8] = 4;
+    block_seq[9] = 5;
+    block_seq[10] = 6;
+    block_seq[11] = 7;
+    block_seq[12] = 8;
+    block_seq[13] = 9;
+    block_seq[14] = 10;
+    block_seq[15] = 11;
+    let mut j = 0;
+    while j < 8 {
+        let (scale, min) = scale_min(&block_seq, j);
+        println!("scale_min j={} scale={} min={}", j, scale, min);
+        j += 1;
+    }
+
+    // Nibble order: qs[0]=0x21 -> u[0]=1 (low), u[32]=2 (high);
+    // qs[32]=0x43 -> u[64]=3, u[96]=4.
+    let mut nib = [0u8; 144];
+    nib[16] = 0x21;
+    nib[16 + 32] = 0x43;
+    println!(
+        "nibbles u0={} u32={} u64={} u96={}",
+        u_at(&nib, 0),
+        u_at(&nib, 32),
+        u_at(&nib, 64),
+        u_at(&nib, 96)
+    );
+
+    // Extremes at the exact bounds: all-0xFF block (u=15,
+    // scale=min=63), q=+/-127 -> (S, M) = +/-(30723840, 2048256);
+    // u=0 with scale=min=63 -> (0, 2048256).
+    let block_hi = [0xffu8; 144];
+    let q127 = [127i8; 256];
+    let qneg256 = [-127i8; 256];
+    let (s, m) = block_sm(&block_hi, &q127, &bsums_of(&q127));
+    assert!(s >= -30723840 && s <= 30723840);
+    assert!(m >= -2048256 && m <= 2048256);
+    println!("known_hi s={} m={}", s, m);
+    let (s, m) = block_sm(&block_hi, &qneg256, &bsums_of(&qneg256));
+    assert!(s >= -30723840 && s <= 30723840);
+    assert!(m >= -2048256 && m <= 2048256);
+    println!("known_neg s={} m={}", s, m);
+    let mut block_lo = [0u8; 144];
+    let mut k = 4;
+    while k < 16 {
+        block_lo[k] = 0xff;
+        k += 1;
+    }
+    let (s, m) = block_sm(&block_lo, &q127, &bsums_of(&q127));
+    assert!(s >= -30723840 && s <= 30723840);
+    assert!(m >= -2048256 && m <= 2048256);
+    println!("known_lo s={} m={}", s, m);
+
+    // 257 deterministic blocks (oracle-mirrored): bounds asserted,
+    // first 8 (S, M) and checksum sum(S + 3M) printed for
+    // `oracle.py --check` (expected checksum -5480483).
+    let mut seed = 0x1234_5678_9abc_def0u64;
+    let mut checksum: i64 = 0;
+    let mut b = 0usize;
+    while b < 257 {
+        let (block, q) = make_block_q(&mut seed);
+        let (s, m) = block_sm(&block, &q, &bsums_of(&q));
+        assert!(s >= -30723840 && s <= 30723840);
+        assert!(m >= -2048256 && m <= 2048256);
+        checksum = checksum
+            .wrapping_add((s as i64).wrapping_add((m as i64).wrapping_mul(3)));
+        if b < 8 {
+            println!("block {} s={} m={}", b, s, m);
+        }
+        b += 1;
+    }
+    println!("checksum={}", checksum);
+    println!("check blocks=257 bounds ok");
+
+    // Row of 3 extreme blocks: (hi, q127), (hi, q-127), (lo, q127)
+    // as flat arrays, through row_bsums_of + row_sm, then the
+    // trusted epilogue at exact f16-representable scales. Printed
+    // pairs and epilogue bits are oracle-checked.
+    let mut eblocks = vec![0u8; 432];
+    let mut eb = 0;
+    while eb < 432 {
+        eblocks[eb] = if eb < 288 || (eb % 144 >= 4 && eb % 144 < 16) {
+            0xff
+        } else {
+            0
+        };
+        eb += 1;
+    }
+    let mut eqs = vec![0i8; 768];
+    let mut eq = 0;
+    while eq < 768 {
+        eqs[eq] = if eq >= 256 && eq < 512 { -127 } else { 127 };
+        eq += 1;
+    }
+    let ebsums = row_bsums_of(&eqs, 3);
+    let esm = row_sm(&eblocks, &eqs, &ebsums, 3);
+    let mut xb = 0;
+    while xb < 3 {
+        println!("extreme b={} s={} m={}", xb, esm[2 * xb], esm[2 * xb + 1]);
+        xb += 1;
+    }
+    let epi = epilogue_f32(
+        &esm,
+        &[0.5f32, 0.25, 0.125],
+        &[0.0625f32, 0.03125, 0.015625],
+        &[2.0f32, 1.0, 0.5],
+    );
+    println!("epilogue_bits={}", epi.to_bits());
+
+    // Generated row, n = 37 blocks from the same LCG stream (so
+    // row pairs 0..8 equal block pairs 0..8 above): bounds
+    // asserted, first 8 pairs and checksum sum(S + 3M) printed
+    // for `oracle.py --check` (expected row_checksum -2168985).
+    let mut rblocks = vec![0u8; 144 * 37];
+    let mut rqs = vec![0i8; 256 * 37];
+    let mut rseed = 0x1234_5678_9abc_def0u64;
+    let mut gb = 0;
+    while gb < 37 {
+        let (block, q) = make_block_q(&mut rseed);
+        let mut gi = 0;
+        while gi < 144 {
+            rblocks[144 * gb + gi] = block[gi];
+            gi += 1;
+        }
+        let mut gj = 0;
+        while gj < 256 {
+            rqs[256 * gb + gj] = q[gj];
+            gj += 1;
+        }
+        gb += 1;
+    }
+    let rbsums = row_bsums_of(&rqs, 37);
+    let rsm = row_sm(&rblocks, &rqs, &rbsums, 37);
+    let mut rchecksum: i64 = 0;
+    let mut rb = 0;
+    while rb < 37 {
+        rchecksum = rchecksum.wrapping_add(
+            (rsm[2 * rb] as i64).wrapping_add((rsm[2 * rb + 1] as i64).wrapping_mul(3)),
+        );
+        if rb < 8 {
+            println!("row b={} s={} m={}", rb, rsm[2 * rb], rsm[2 * rb + 1]);
+        }
+        rb += 1;
+    }
+    println!("row_checksum={}", rchecksum);
+    println!("check row blocks=37 bounds ok");
+    println!("correctness ok");
+}
+
+#[unconfined]
+fn main() {
+    check_correctness();
+}

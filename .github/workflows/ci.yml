@@ -1,0 +1,397 @@
+# [GH Actions] CI for llm.rattle. Evaluation + operating notes:
+# docs/GITHUB-ACTIONS.md. No secrets anywhere in this file: the only
+# token used is the workflow's own GITHUB_TOKEN (contents:read +
+# actions:read on this repo).
+#
+# Jobs:
+#   python   - required gate, every push/PR. No model, no compiler.
+#   unproved - required gate since 2026-12-27 (green push
+#              52024579885 + dispatches; flip per ci-audit).
+#              (The cross-repo compiler-artifact download with
+#              GITHUB_TOKEN alone is already proven: push run
+#              52024579885 downloaded + sha-verified + cached it, and
+#              dispatch run 52024642733 restored that cache.)
+#   proved   - gate, workflow_dispatch/schedule only (never on
+#              push; cold 11m41s, warm ~1-4 min measured).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly: keeps the compiler/Bazel caches inside their 7-day
+    # no-access eviction window and re-checks the pinned compiler
+    # artifact before it expires (2027-03-24).
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      unproved:
+        description: "Run the unproved Rattle builds job"
+        type: boolean
+        default: true
+      proved:
+        description: "Run the proved Bazel builds job (cold run measures feasibility)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Open Rattle compiler pin. Provenance: openrattleorg/rattle
+  # bootstrap.yml run 51664004893 uploaded artifact
+  # rattle-01736db1beb1a38876fbae7bb98eecb1c5528c08 (47,030,547 B zip,
+  # expires 2027-03-24); the binary inside is the one verified on the
+  # VM (~/workspace/tools/openrattle-ci-01736db1, two downloads
+  # byte-identical). Bump all three values together, and only to a
+  # compiler whose sha256 has been verified the same way.
+  OPENRATTLE_COMMIT: 01736db1beb1a38876fbae7bb98eecb1c5528c08
+  COMPILER_RUN_ID: "51664004893"
+  COMPILER_SHA256: 42eebc1404734ae66549a4876db684bc986e8d9477edba310efeea11983106bf
+
+jobs:
+  python:
+    name: python tests (no model, no compiler)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 3.12 exactly: matches the VM (3.12.3) and the unicodedata 15.0
+      # tables embedded in tokenizer/encode; a newer Python's
+      # unicodedata can legitimately differ and would fail that diff
+      # for a non-code reason.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: qa-bench scorer tests + bench self-test
+        run: |
+          python3 -m unittest discover -s qa-bench -p 'test_*.py' -v
+          python3 qa-bench/bench.py --self-test
+      - name: GGUF reference parser tests (synthetic file)
+        run: python3 loader/gguf/test_gguf_ref.py
+      - name: tokenizer toy BPE tests
+        run: python3 -m unittest discover -s tokenizer -p 'test_*.py' -v
+      - name: kernel oracle self-tests (exact-integer references)
+        run: |
+          python3 kernels/q4k-block/oracle.py > /tmp/q4k-oracle.txt
+          tail -n 2 /tmp/q4k-oracle.txt
+          python3 crates/q6k-block/oracle.py --selftest
+      # commandcode Python refs (s31/s35-s50 kernels, s161/s162
+      # sampler, s148/s151 attention), each verified green on
+      # branch GH Actions runs before merge; numpy + gguf
+      # (gguf-py dequantizer oracle) pinned.
+      - name: commandcode kernel/sampler/attention reference tests
+        run: |
+          python3 -m pip install --disable-pip-version-check "numpy==1.26.4" "gguf==0.19.0"
+          python3 -I kernels/q6k/test_q6k_ref.py
+          python3 -I kernels/layout/test_layout.py
+          python3 -I kernels/ref/test_elementwise.py
+          python3 -I kernels/ref/test_matvec.py
+          python3 -m unittest discover -s sampler -p 'test_*.py' -v
+          python3 -m unittest discover -s perf-attention -p 'test_*.py' -v
+
+  unproved:
+    name: unproved Rattle builds + diffs
+    if: github.event_name != 'workflow_dispatch' || inputs.unproved
+    # Gate since 2026-12-27: green on push run 52024579885 and in
+    # dispatches 52028500895 / 52033598290 / 52036858425; see
+    # docs/GITHUB-ACTIONS.md "Flip to gate".
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Public repo, pinned commit: source of the Rattle stdlib the
+      # unproved builds compile against. No token needed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openrattleorg/rattle
+          ref: ${{ env.OPENRATTLE_COMMIT }}
+          path: openrattle
+          persist-credentials: false
+      # 3.12 exactly, same reason as the python job (unicodedata
+      # tables in the tokenizer diff). numpy is needed by exactly one
+      # check: engine-synth/oracle.py (the f64 reference); the runner's
+      # system python3 has none, which failed runs 52024579885 and
+      # 52024642733 with ModuleNotFoundError after the engine build.
+      # Pinned to the VM's numpy (1.26.4) so the oracle's float
+      # behaviour matches the locally validated run.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install numpy (engine-synth oracle only)
+        run: python3 -m pip install --disable-pip-version-check "numpy==1.26.4"
+      - name: Runner shape + AVX2 (compiler requires it)
+        run: |
+          nproc; free -h | head -n 2
+          grep -q avx2 /proc/cpuinfo || { echo "::error::runner lacks AVX2"; exit 1; }
+      - name: Restore cached compiler
+        id: compiler-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/rattle
+          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      # Proven 2026-12-26 (push run 52024579885): GITHUB_TOKEN scoped
+      # to llm.rattle CAN download this workflow artifact from the
+      # public openrattleorg/rattle, despite download-artifact docs
+      # suggesting a PAT with actions:read on the target repo. No PAT
+      # secret or release-asset mirror needed; the cache below means
+      # this only runs on a cache miss (compiler bump / eviction).
+      - name: Download pinned compiler artifact (cross-repo, GITHUB_TOKEN only)
+        id: compiler-download
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rattle-${{ env.OPENRATTLE_COMMIT }}
+          path: .ci
+          repository: openrattleorg/rattle
+          run-id: ${{ env.COMPILER_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Verify compiler sha256 + install into the checkout
+        env:
+          CACHE_HIT: ${{ steps.compiler-cache.outputs.cache-hit }}
+          DOWNLOAD: ${{ steps.compiler-download.outcome }}
+        run: |
+          if [ "$CACHE_HIT" != "true" ] && [ "$DOWNLOAD" != "success" ]; then
+            echo "::error::compiler artifact download failed (cache-hit=$CACHE_HIT download=$DOWNLOAD); GITHUB_TOKEN alone may not read another repo's artifacts - see docs/GITHUB-ACTIONS.md"
+            echo "## unproved: compiler download FAILED (GITHUB_TOKEN cross-repo)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "$COMPILER_SHA256  .ci/rattle" | sha256sum -c -
+          mkdir -p openrattle/rattle/build
+          cp .ci/rattle openrattle/rattle/build/rattle
+          chmod +x openrattle/rattle/build/rattle
+          echo "## unproved: compiler ok (cache-hit=$CACHE_HIT)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save compiler to cache
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/rattle
+          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      # Same build shape as the local build.sh files, but repo-relative
+      # (the local ones hardcode ~/workspace paths). Every program
+      # here is self-checking against a Python oracle/reference and
+      # needs no model file. Validated locally on the VM 2026-12-27.
+      - name: Build + check (crates, engine-synth, tokenizer, GGUF parser)
+        env:
+          # tokenizer/encode/check_diff.py locates toy_bpe via a
+          # tier0-layout relative path; PYTHONPATH makes it robust.
+          PYTHONPATH: ${{ github.workspace }}/tokenizer
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/openrattle/rattle"
+          SRC="$GITHUB_WORKSPACE"
+          build() { # name source.rt output extra-lib-crates [extra crate specs...]
+            local name="$1" src="$2" out="$3" extra="$4"; shift 4
+            local libs="core,os,access,heap,global,alloc,std${extra:+,$extra}"
+            echo "::group::build $name"
+            ( cd "$ROOT" && time build/rattle build --unproved -O3 --threads 4 \
+              --crate-name "$name" --output "$out" \
+              --library-crates "$libs" \
+              core=library/core/src/lib.rt \
+              os=library/os/src/lib.rt,core \
+              access=library/access/src/lib.rt,core,os \
+              heap=library/heap/src/lib.rt,core,access,os \
+              global=library/global/src/lib.rt,core \
+              alloc=library/alloc/src/lib.rt,core,global \
+              std=library/std/src/lib.rt,core,access,alloc,global,heap,os \
+              "$@" \
+              "$name=$src,core,std${extra:+,$extra}" )
+            echo "::endgroup::"
+          }
+          mkdir -p /tmp/ci-bin
+          build q4k_asm   "$SRC/crates/q4k-asm/src/main.rt"   /tmp/ci-bin/q4k_asm ""
+          /tmp/ci-bin/q4k_asm check
+          build q4k_block "$SRC/crates/q4k-block/src/main.rt" /tmp/ci-bin/q4k_block ""
+          /tmp/ci-bin/q4k_block > /tmp/q4k.out
+          python3 kernels/q4k-block/oracle.py --check /tmp/q4k.out
+          build q6k_block "$SRC/crates/q6k-block/src/main.rt" /tmp/ci-bin/q6k_block ""
+          /tmp/ci-bin/q6k_block > /tmp/q6k.out
+          python3 crates/q6k-block/oracle.py --check < /tmp/q6k.out
+          build engine "$SRC/engine-synth/engine.rt" "$SRC/engine-synth/engine" mapped \
+            mapped=library/mapped/src/lib.rt,core
+          python3 engine-synth/check.py
+          build tokenizer_encode "$SRC/tokenizer/encode/tokenizer_encode.rt" \
+            "$SRC/tokenizer/encode/tokenizer_encode" ""
+          python3 tokenizer/encode/check_diff.py
+          build tokenizer_decode "$SRC/tokenizer/decode/tokenizer_decode.rt" \
+            "$SRC/tokenizer/decode/tokenizer_decode" ""
+          python3 tokenizer/decode/check_diff.py
+          build gguf_parse "$SRC/loader/gguf-rattle/gguf_parse.rt" \
+            "$SRC/loader/gguf-rattle/gguf_parse" ""
+          python3 loader/gguf-rattle/check_diff.py
+          echo "## unproved: all builds + diffs passed" >> "$GITHUB_STEP_SUMMARY"
+
+  proved:
+    name: proved Bazel builds (dispatch/schedule only)
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.proved)
+    # Gate since 2026-12-27: dispatch 52046339271 all-green with
+    # all 5 crates + binaries/oracles, warm repeat 52047270350
+    # green; see docs/CI-AUDIT-2026-12-27.md flip criteria.
+    runs-on: ubuntu-24.04
+    # Generous for the measurement run; the doc's criterion for
+    # keeping this job is a cold run under 30 min.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openrattleorg/rattle
+          ref: ${{ env.OPENRATTLE_COMMIT }}
+          path: openrattle
+          persist-credentials: false
+      - name: Runner shape + AVX2 + disk room
+        run: |
+          nproc; free -h | head -n 2; df -h . | tail -n 1
+          grep -q avx2 /proc/cpuinfo || { echo "::error::runner lacks AVX2"; exit 1; }
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - name: Restore cached compiler
+        id: compiler-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/rattle
+          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      - name: Download pinned compiler artifact (cross-repo, GITHUB_TOKEN only)
+        id: compiler-download
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rattle-${{ env.OPENRATTLE_COMMIT }}
+          path: .ci
+          repository: openrattleorg/rattle
+          run-id: ${{ env.COMPILER_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Verify compiler sha256 + install into the checkout
+        env:
+          CACHE_HIT: ${{ steps.compiler-cache.outputs.cache-hit }}
+          DOWNLOAD: ${{ steps.compiler-download.outcome }}
+        run: |
+          if [ "$CACHE_HIT" != "true" ] && [ "$DOWNLOAD" != "success" ]; then
+            echo "::error::compiler artifact download failed (cache-hit=$CACHE_HIT download=$DOWNLOAD); see docs/GITHUB-ACTIONS.md"
+            echo "## proved: compiler download FAILED (GITHUB_TOKEN cross-repo)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "$COMPILER_SHA256  .ci/rattle" | sha256sum -c -
+          mkdir -p openrattle/rattle/build
+          cp .ci/rattle openrattle/rattle/build/rattle
+          chmod +x openrattle/rattle/build/rattle
+      - name: Save compiler to cache
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/rattle
+          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      - uses: bazelbuild/setup-bazelisk@b39c379c82683a5f25d34f0d062761f62693e0b2 # v3.0.0
+      # Bazel disk + repository caches, keyed by compiler commit and
+      # crate contents; restore-keys falls back to the newest cache
+      # for the same compiler, so a crate-only change reuses the
+      # stdlib/logic proof artifacts (the expensive part).
+      # v2 prefix: run 52024642733 failed at target parsing but its
+      # save step still stored a ~210 MB near-empty cache (mostly the
+      # bazelisk binary) under the v1 exact key; an exact-key hit
+      # would then block the save step forever, so the populated
+      # proof cache could never be stored for unchanged crates.
+      - name: Restore Bazel caches
+        id: bazel-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/bazel-disk-cache
+            ${{ runner.temp }}/bazel-repo-cache
+            ~/.cache/bazelisk
+          key: bazel-v2-${{ env.OPENRATTLE_COMMIT }}-${{ hashFiles('crates/**') }}
+          restore-keys: |
+            bazel-v2-${{ env.OPENRATTLE_COMMIT }}-
+      - name: Stage crates into the Open Rattle tree + proved build
+        env:
+          CACHE_HIT: ${{ steps.bazel-cache.outputs.cache-hit }}
+          CACHE_MATCHED: ${{ steps.bazel-cache.outputs.cache-matched-key }}
+        run: |
+          set -euo pipefail
+          echo "bazel cache-hit=$CACHE_HIT matched=$CACHE_MATCHED"
+          # The proved build runs inside the Open Rattle workspace.
+          # Target labels need the explicit underscore name from
+          # crates/*/BUILD.bazel (name = "q4k_asm" etc.): the bare
+          # //examples/q4k-asm implies target :q4k-asm, which does not
+          # exist - that failed run 52024642733 at target parsing.
+          # Stage this repo's copy over whatever the checkout has, so
+          # CI proves llm.rattle's crates, not a stale sync.
+          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved; do
+            rm -rf "openrattle/rattle/examples/$c"
+            mkdir -p "openrattle/rattle/examples/$c"
+            cp -r "crates/$c/BUILD.bazel" "crates/$c/src" \
+                  "crates/$c/specs" "crates/$c/proofs" \
+                  "openrattle/rattle/examples/$c/"
+          done
+          cat > openrattle/rattle/user.bazelrc <<EOF
+          build --disk_cache=$RUNNER_TEMP/bazel-disk-cache
+          build --repository_cache=$RUNNER_TEMP/bazel-repo-cache
+          common --curses=no --show_progress_rate_limit=60
+          EOF
+          cd openrattle/rattle
+          # Bazel version is pinned by the repo's .bazelversion (9.3.1);
+          # bazelisk fetches it. --jobs=4 matches the runner's 4 vCPU
+          # (Colab proved runs used --jobs=2 on 2 vCPU).
+          time bazel --batch build --jobs=4 \
+            //examples/q4k-asm:q4k_asm \
+            //examples/q4k-block:q4k_block \
+            //examples/q6k-block:q6k_block \
+            //examples/matvec-proved:matvec_proved \
+            //examples/matvec-q6-proved:matvec_q6_proved
+          du -sh "$RUNNER_TEMP/bazel-disk-cache" "$RUNNER_TEMP/bazel-repo-cache" || true
+          {
+            echo "## proved: bazel build passed"
+            echo "- bazel cache-hit: $CACHE_HIT (matched: $CACHE_MATCHED)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Run proved binaries + oracle checks
+        run: |
+          set -euo pipefail
+          BIN=openrattle/rattle/bazel-bin/examples
+          "$BIN/q4k-asm/q4k_asm" check
+          "$BIN/q4k-block/q4k_block" > /tmp/q4k-proved.out
+          python3 kernels/q4k-block/oracle.py --check /tmp/q4k-proved.out
+          "$BIN/q6k-block/q6k_block" > /tmp/q6k-proved.out
+          python3 crates/q6k-block/oracle.py --check < /tmp/q6k-proved.out
+          # matvec binaries: main() runs check_correctness (no argv);
+          # oracle.py lives in the repo copy (staging copies only
+          # BUILD.bazel/src/specs/proofs into the openrattle tree).
+          "$BIN/matvec-proved/matvec_proved" > /tmp/matvec-proved.out
+          python3 crates/matvec-proved/oracle.py --check < /tmp/matvec-proved.out
+          "$BIN/matvec-q6-proved/matvec_q6_proved" > /tmp/matvec-q6-proved.out
+          python3 crates/matvec-q6-proved/oracle.py --check < /tmp/matvec-q6-proved.out
+          echo "## proved: binaries + oracle checks passed" >> "$GITHUB_STEP_SUMMARY"
+      # Success only: saving after a failed/partial build would lock
+      # that partial cache in under the exact key (see v2 note above).
+      # Tradeoff: a timed-out cold build loses its partial proofs;
+      # if that bites, switch to a per-run unique save key +
+      # restore-keys (rolling cache) instead.
+      - name: Save Bazel caches
+        if: "success() && steps.bazel-cache.outputs.cache-hit != 'true'"
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/bazel-disk-cache
+            ${{ runner.temp }}/bazel-repo-cache
+            ~/.cache/bazelisk
+          key: bazel-v2-${{ env.OPENRATTLE_COMMIT }}-${{ hashFiles('crates/**') }}

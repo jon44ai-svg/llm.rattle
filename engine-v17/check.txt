@@ -1,0 +1,12 @@
+simplify notes in build.log: 0 total
+PASS simplify gate: zero simplify notes
+PASS run_q1_text.txt vs engine-v15/run_q1_text.txt: lines 20v20 gen_n=10 gen_sha=1b5d1aac0789 checksum=0.0000000000
+PASS run_q1_origdefault.txt vs engine-v15/run_q1_origdefault.txt: lines 21v21 gen_n=10 gen_sha=1b5d1aac0789 checksum=0.0000000000
+PASS run_q1_wdebug_chunk128.txt vs engine-v15/run_q1_wdebug_chunk128.txt: lines 30v30 gen_n=10 gen_sha=1b5d1aac0789 checksum=-18227157389004.9257812500
+PASS run_q1_orig_wdebug.txt vs engine-v15/run_q1_orig_wdebug.txt: lines 31v31 gen_n=10 gen_sha=1b5d1aac0789 checksum=-18227157389004.9257812500
+PASS run_pp128gen128_wdebug_chunk128.txt vs engine-v15/run_pp128gen128_wdebug_chunk128.txt: lines 271v271 gen_n=128 gen_sha=dec864eb86fb checksum=-1477719662488382.5000000000
+PASS run_pp128gen128_orig_wdebug.txt vs engine-v15/run_pp128gen128_orig_wdebug.txt: lines 272v272 gen_n=128 gen_sha=dec864eb86fb checksum=-1477719662488382.5000000000
+PASS run_tail13_wdebug.txt vs engine-v15/run_tail13_wdebug.txt: lines 42v42 gen_n=16 gen_sha=3a362b0f6531 checksum=-8442352725495.5458984375
+PASS run_tail13_orig_wdebug.txt vs engine-v15/run_tail13_orig_wdebug.txt: lines 43v43 gen_n=16 gen_sha=3a362b0f6531 checksum=-8442352725495.5458984375
+PASS think regression Q3 --think --gen 8: gen=151667,198,32313,11,279,1196,374,10161 first=151667 (want 151667)
+CHECK PASS

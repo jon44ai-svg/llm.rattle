@@ -1,0 +1,1357 @@
+#![dialect(Rust)]
+
+// llm.rattle tokenizer, BPE encode slice (2026-12-26 overnight).
+// Implements DESIGN.md section 4 (encode) + sections 5/6 special
+// handling, on top of the decode slice in ../tokenizer-rattle/:
+//
+//   text bytes -> pre-tokenize (qwen2 pattern, hand scanner)
+//              -> UTF-8 bytes -> byte-unicode symbol ids
+//              -> lowest-rank-pair merges, all non-overlapping
+//                 occurrences of the winning pair per rank step
+//
+// Special tokens are NEVER parsed from text. encode() treats a
+// literal "<|im_end|>" in the input as ordinary bytes, so user
+// content cannot inject a control token. Template markers enter
+// only as caller-passed ids via push_special() / assemble_chatml()
+// (ids resolved from GGUF metadata at load, DESIGN section 5; the
+// ChatML ids are parameters, not constants, and are validated to
+// be control/user-defined tokens of this vocab).
+//
+// Data structures (DESIGN section 4c, no HashMap/String assumptions):
+//   symbol -> id : normal/unknown symbols sorted by symbol bytes,
+//                  binary search (load-time only, then dropped
+//                  except the derived tables below)
+//   pair -> merge: Vec<PairEntry> sorted by key = id_a<<32|id_b,
+//                  binary search; rank = merges[] array order
+//   byte_id[256] : byte -> id of its byte-unicode symbol, resolved
+//                  by lookup (never assumed id == byte)
+// Unicode classes for the pre-tokenizer are generated range tables
+// (gen_unicode_ranges.py, unicodedata 15.0): \p{L} / \p{N} exact
+// for that Unicode version, \s = White_Space property set.
+//
+// Input shape mirrors the GGUF loader hand-off (DESIGN section 10):
+// symbol byte-spans + token_type array, merge byte-spans ("A B"
+// each, rank = order). The only IO is the thin shell in main().
+//
+// Unproved build (checks no proof), tokenizer-rattle pattern:
+// ./build.sh. There is no specs crate in this slice, so no
+// requires/ensures are written; the future contracts are stated
+// here and runtime-asserted instead (q6k_ref.rt pattern):
+//   build_encoder Ok => pairs sorted strictly by key, every
+//     byte_id resolves to a normal/unknown token, every merge
+//     half/result is a normal/unknown symbol.
+//   pretokenize Ok => spans are non-empty, contiguous, and cover
+//     the whole input in order (a partition).
+//   encode Ok => every id < vocab with kind normal/unknown; no
+//     control/user-defined/unused/byte id is ever produced, and
+//     decode(encode(text)) == text for valid UTF-8 text (the
+//     roundtrip half is pinned by check_diff.py, not asserted).
+//   push_special Ok => the id was in-vocab and control-class.
+// Nothing here weakens or adds axioms/holes; there are none.
+
+use std::fs::File;
+use std::io::Read;
+
+// token_type values (GGUF tokenizer.ggml.token_type).
+const KIND_NORMAL: i32 = 1;
+const KIND_UNKNOWN: i32 = 2;
+const KIND_CONTROL: i32 = 3;
+const KIND_USER_DEFINED: i32 = 4;
+const KIND_UNUSED: i32 = 5;
+const KIND_BYTE: i32 = 6;
+
+#[derive(Clone, Copy)]
+struct Span {
+    start: usize,
+    len: usize,
+}
+
+#[derive(Clone, Copy)]
+struct SymEntry {
+    start: usize, // symbol bytes in the vocab buffer
+    len: usize,
+    id: u32,
+}
+
+#[derive(Clone, Copy)]
+struct PairEntry {
+    key: u64, // id_a << 32 | id_b
+    rank: u32,
+    result: u32,
+}
+
+struct Encoder {
+    buf: Vec<u8>,       // owned copy of the symbol buffer
+    symbols: Vec<Span>, // per id, spans into buf
+    kind: Vec<u8>,      // token_type per id
+    byte_id: [u32; 256],
+    pairs: Vec<PairEntry>, // sorted strictly by key
+}
+
+enum EncError {
+    CountMismatch,
+    BadTokenType(usize, i32),
+    SymbolOutOfBounds(usize),
+    DuplicateSymbol(usize),
+    MissingByteSymbol(u8),
+    BadMerge(usize),
+    MergeSymbolMissing(usize),
+    DuplicateMerge(usize),
+    InvalidUtf8,
+    BadSpecial(usize),
+}
+
+fn describe(err: &EncError) -> String {
+    match err {
+        EncError::CountMismatch => {
+            "symbols/token_type length mismatch".to_string()
+        }
+        EncError::BadTokenType(id, kind) => {
+            format!("token {} has bad token_type {}", id, kind)
+        }
+        EncError::SymbolOutOfBounds(id) => {
+            format!("token {} symbol span out of bounds", id)
+        }
+        EncError::DuplicateSymbol(id) => {
+            format!("token {} duplicates an earlier normal symbol", id)
+        }
+        EncError::MissingByteSymbol(b) => {
+            format!("no normal symbol for byte {}", b)
+        }
+        EncError::BadMerge(rank) => {
+            format!("merge {} is not exactly \"A B\"", rank)
+        }
+        EncError::MergeSymbolMissing(rank) => {
+            format!("merge {} half or merged symbol not in vocab", rank)
+        }
+        EncError::DuplicateMerge(rank) => {
+            format!("merge {} duplicates an earlier pair", rank)
+        }
+        EncError::InvalidUtf8 => "input text is not valid UTF-8".to_string(),
+        EncError::BadSpecial(id) => {
+            format!("token {} is not a control-class special", id)
+        }
+    }
+}
+
+fn span_bytes<'a>(buf: &'a [u8], span: Span) -> Option<&'a [u8]> {
+    buf.get(span.start..span.start + span.len)
+}
+
+fn copy_bytes(src: &[u8]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    let mut i = 0;
+    while i < src.len() {
+        out.push(src[i]);
+        i += 1;
+    }
+    out
+}
+
+// ---- Byte-unicode alphabet (DESIGN section 2) ----
+
+/// GPT-2 printable ranges: '!'..='~', '¡'..='¬', '®'..='ÿ' map to
+/// themselves; every other byte maps to 256, 257, ... in byte order.
+fn is_printable_byte(b: u32) -> bool {
+    (b >= 33 && b <= 126) || (b >= 161 && b <= 172) || (b >= 174 && b <= 255)
+}
+
+fn byte2uni_cp(byte: u8) -> u32 {
+    let b = byte as u32;
+    if is_printable_byte(b) {
+        return b;
+    }
+    // 256 + (number of non-printable bytes below b)
+    let mut cp: u32 = 256;
+    let mut x: u32 = 0;
+    while x < b {
+        if !is_printable_byte(x) {
+            cp += 1;
+        }
+        x += 1;
+    }
+    cp
+}
+
+/// UTF-8 encode one codepoint into out; returns the byte length.
+fn encode_cp(cp: u32, out: &mut [u8; 4]) -> usize {
+    if cp < 0x80 {
+        out[0] = cp as u8;
+        1
+    } else if cp < 0x800 {
+        out[0] = 0xC0 | (cp >> 6) as u8;
+        out[1] = 0x80 | (cp & 0x3F) as u8;
+        2
+    } else if cp < 0x10000 {
+        out[0] = 0xE0 | (cp >> 12) as u8;
+        out[1] = 0x80 | ((cp >> 6) & 0x3F) as u8;
+        out[2] = 0x80 | (cp & 0x3F) as u8;
+        3
+    } else {
+        out[0] = 0xF0 | (cp >> 18) as u8;
+        out[1] = 0x80 | ((cp >> 12) & 0x3F) as u8;
+        out[2] = 0x80 | ((cp >> 6) & 0x3F) as u8;
+        out[3] = 0x80 | (cp & 0x3F) as u8;
+        4
+    }
+}
+
+// ---- UTF-8 scanning (same classifier as the decode slice) ----
+
+enum Utf8Step {
+    Valid(usize),
+    Incomplete,
+    Invalid(usize),
+}
+
+/// Classify the UTF-8 sequence starting at b[0] (b must be non-empty).
+/// Rejects overlong forms, surrogates, and codepoints above U+10FFFF
+/// via the restricted second-byte ranges for E0/ED/F0/F4.
+fn utf8_step(b: &[u8]) -> Utf8Step {
+    let lead = b[0];
+    if lead < 0x80 {
+        return Utf8Step::Valid(1);
+    }
+    let (need, lo, hi): (usize, u8, u8) = if lead >= 0xC2 && lead <= 0xDF {
+        (2, 0x80, 0xBF)
+    } else if lead == 0xE0 {
+        (3, 0xA0, 0xBF)
+    } else if lead >= 0xE1 && lead <= 0xEC {
+        (3, 0x80, 0xBF)
+    } else if lead == 0xED {
+        (3, 0x80, 0x9F)
+    } else if lead >= 0xEE && lead <= 0xEF {
+        (3, 0x80, 0xBF)
+    } else if lead == 0xF0 {
+        (4, 0x90, 0xBF)
+    } else if lead >= 0xF1 && lead <= 0xF3 {
+        (4, 0x80, 0xBF)
+    } else if lead == 0xF4 {
+        (4, 0x80, 0x8F)
+    } else {
+        return Utf8Step::Invalid(1);
+    };
+    let mut j = 1;
+    while j < need {
+        if j >= b.len() {
+            return Utf8Step::Incomplete;
+        }
+        let (jlo, jhi) = if j == 1 { (lo, hi) } else { (0x80, 0xBF) };
+        if b[j] < jlo || b[j] > jhi {
+            return Utf8Step::Invalid(j);
+        }
+        j += 1;
+    }
+    Utf8Step::Valid(need)
+}
+
+/// Decode one codepoint from the front of b; None if the bytes are
+/// not one complete valid UTF-8 sequence.
+fn decode_cp(b: &[u8]) -> Option<(u32, usize)> {
+    let len = match utf8_step(b) {
+        Utf8Step::Valid(n) => n,
+        _ => return None,
+    };
+    let cp: u32 = if len == 1 {
+        b[0] as u32
+    } else if len == 2 {
+        ((b[0] as u32 & 0x1F) << 6) | (b[1] as u32 & 0x3F)
+    } else if len == 3 {
+        ((b[0] as u32 & 0x0F) << 12)
+            | ((b[1] as u32 & 0x3F) << 6)
+            | (b[2] as u32 & 0x3F)
+    } else {
+        ((b[0] as u32 & 0x07) << 18)
+            | ((b[1] as u32 & 0x3F) << 12)
+            | ((b[2] as u32 & 0x3F) << 6)
+            | (b[3] as u32 & 0x3F)
+    };
+    Some((cp, len))
+}
+
+// ---- Unicode classes for the pre-tokenizer ----
+
+// Generated by gen_unicode_ranges.py from unicodedata 15.0.0; do not hand-edit.
+const LETTER_RANGES: [(u32, u32); 659] = [
+    (0x41, 0x5A), (0x61, 0x7A), (0xAA, 0xAA), (0xB5, 0xB5), (0xBA, 0xBA), (0xC0, 0xD6),
+    (0xD8, 0xF6), (0xF8, 0x2C1), (0x2C6, 0x2D1), (0x2E0, 0x2E4), (0x2EC, 0x2EC), (0x2EE, 0x2EE),
+    (0x370, 0x374), (0x376, 0x377), (0x37A, 0x37D), (0x37F, 0x37F), (0x386, 0x386), (0x388, 0x38A),
+    (0x38C, 0x38C), (0x38E, 0x3A1), (0x3A3, 0x3F5), (0x3F7, 0x481), (0x48A, 0x52F), (0x531, 0x556),
+    (0x559, 0x559), (0x560, 0x588), (0x5D0, 0x5EA), (0x5EF, 0x5F2), (0x620, 0x64A), (0x66E, 0x66F),
+    (0x671, 0x6D3), (0x6D5, 0x6D5), (0x6E5, 0x6E6), (0x6EE, 0x6EF), (0x6FA, 0x6FC), (0x6FF, 0x6FF),
+    (0x710, 0x710), (0x712, 0x72F), (0x74D, 0x7A5), (0x7B1, 0x7B1), (0x7CA, 0x7EA), (0x7F4, 0x7F5),
+    (0x7FA, 0x7FA), (0x800, 0x815), (0x81A, 0x81A), (0x824, 0x824), (0x828, 0x828), (0x840, 0x858),
+    (0x860, 0x86A), (0x870, 0x887), (0x889, 0x88E), (0x8A0, 0x8C9), (0x904, 0x939), (0x93D, 0x93D),
+    (0x950, 0x950), (0x958, 0x961), (0x971, 0x980), (0x985, 0x98C), (0x98F, 0x990), (0x993, 0x9A8),
+    (0x9AA, 0x9B0), (0x9B2, 0x9B2), (0x9B6, 0x9B9), (0x9BD, 0x9BD), (0x9CE, 0x9CE), (0x9DC, 0x9DD),
+    (0x9DF, 0x9E1), (0x9F0, 0x9F1), (0x9FC, 0x9FC), (0xA05, 0xA0A), (0xA0F, 0xA10), (0xA13, 0xA28),
+    (0xA2A, 0xA30), (0xA32, 0xA33), (0xA35, 0xA36), (0xA38, 0xA39), (0xA59, 0xA5C), (0xA5E, 0xA5E),
+    (0xA72, 0xA74), (0xA85, 0xA8D), (0xA8F, 0xA91), (0xA93, 0xAA8), (0xAAA, 0xAB0), (0xAB2, 0xAB3),
+    (0xAB5, 0xAB9), (0xABD, 0xABD), (0xAD0, 0xAD0), (0xAE0, 0xAE1), (0xAF9, 0xAF9), (0xB05, 0xB0C),
+    (0xB0F, 0xB10), (0xB13, 0xB28), (0xB2A, 0xB30), (0xB32, 0xB33), (0xB35, 0xB39), (0xB3D, 0xB3D),
+    (0xB5C, 0xB5D), (0xB5F, 0xB61), (0xB71, 0xB71), (0xB83, 0xB83), (0xB85, 0xB8A), (0xB8E, 0xB90),
+    (0xB92, 0xB95), (0xB99, 0xB9A), (0xB9C, 0xB9C), (0xB9E, 0xB9F), (0xBA3, 0xBA4), (0xBA8, 0xBAA),
+    (0xBAE, 0xBB9), (0xBD0, 0xBD0), (0xC05, 0xC0C), (0xC0E, 0xC10), (0xC12, 0xC28), (0xC2A, 0xC39),
+    (0xC3D, 0xC3D), (0xC58, 0xC5A), (0xC5D, 0xC5D), (0xC60, 0xC61), (0xC80, 0xC80), (0xC85, 0xC8C),
+    (0xC8E, 0xC90), (0xC92, 0xCA8), (0xCAA, 0xCB3), (0xCB5, 0xCB9), (0xCBD, 0xCBD), (0xCDD, 0xCDE),
+    (0xCE0, 0xCE1), (0xCF1, 0xCF2), (0xD04, 0xD0C), (0xD0E, 0xD10), (0xD12, 0xD3A), (0xD3D, 0xD3D),
+    (0xD4E, 0xD4E), (0xD54, 0xD56), (0xD5F, 0xD61), (0xD7A, 0xD7F), (0xD85, 0xD96), (0xD9A, 0xDB1),
+    (0xDB3, 0xDBB), (0xDBD, 0xDBD), (0xDC0, 0xDC6), (0xE01, 0xE30), (0xE32, 0xE33), (0xE40, 0xE46),
+    (0xE81, 0xE82), (0xE84, 0xE84), (0xE86, 0xE8A), (0xE8C, 0xEA3), (0xEA5, 0xEA5), (0xEA7, 0xEB0),
+    (0xEB2, 0xEB3), (0xEBD, 0xEBD), (0xEC0, 0xEC4), (0xEC6, 0xEC6), (0xEDC, 0xEDF), (0xF00, 0xF00),
+    (0xF40, 0xF47), (0xF49, 0xF6C), (0xF88, 0xF8C), (0x1000, 0x102A), (0x103F, 0x103F), (0x1050, 0x1055),
+    (0x105A, 0x105D), (0x1061, 0x1061), (0x1065, 0x1066), (0x106E, 0x1070), (0x1075, 0x1081), (0x108E, 0x108E),
+    (0x10A0, 0x10C5), (0x10C7, 0x10C7), (0x10CD, 0x10CD), (0x10D0, 0x10FA), (0x10FC, 0x1248), (0x124A, 0x124D),
+    (0x1250, 0x1256), (0x1258, 0x1258), (0x125A, 0x125D), (0x1260, 0x1288), (0x128A, 0x128D), (0x1290, 0x12B0),
+    (0x12B2, 0x12B5), (0x12B8, 0x12BE), (0x12C0, 0x12C0), (0x12C2, 0x12C5), (0x12C8, 0x12D6), (0x12D8, 0x1310),
+    (0x1312, 0x1315), (0x1318, 0x135A), (0x1380, 0x138F), (0x13A0, 0x13F5), (0x13F8, 0x13FD), (0x1401, 0x166C),
+    (0x166F, 0x167F), (0x1681, 0x169A), (0x16A0, 0x16EA), (0x16F1, 0x16F8), (0x1700, 0x1711), (0x171F, 0x1731),
+    (0x1740, 0x1751), (0x1760, 0x176C), (0x176E, 0x1770), (0x1780, 0x17B3), (0x17D7, 0x17D7), (0x17DC, 0x17DC),
+    (0x1820, 0x1878), (0x1880, 0x1884), (0x1887, 0x18A8), (0x18AA, 0x18AA), (0x18B0, 0x18F5), (0x1900, 0x191E),
+    (0x1950, 0x196D), (0x1970, 0x1974), (0x1980, 0x19AB), (0x19B0, 0x19C9), (0x1A00, 0x1A16), (0x1A20, 0x1A54),
+    (0x1AA7, 0x1AA7), (0x1B05, 0x1B33), (0x1B45, 0x1B4C), (0x1B83, 0x1BA0), (0x1BAE, 0x1BAF), (0x1BBA, 0x1BE5),
+    (0x1C00, 0x1C23), (0x1C4D, 0x1C4F), (0x1C5A, 0x1C7D), (0x1C80, 0x1C88), (0x1C90, 0x1CBA), (0x1CBD, 0x1CBF),
+    (0x1CE9, 0x1CEC), (0x1CEE, 0x1CF3), (0x1CF5, 0x1CF6), (0x1CFA, 0x1CFA), (0x1D00, 0x1DBF), (0x1E00, 0x1F15),
+    (0x1F18, 0x1F1D), (0x1F20, 0x1F45), (0x1F48, 0x1F4D), (0x1F50, 0x1F57), (0x1F59, 0x1F59), (0x1F5B, 0x1F5B),
+    (0x1F5D, 0x1F5D), (0x1F5F, 0x1F7D), (0x1F80, 0x1FB4), (0x1FB6, 0x1FBC), (0x1FBE, 0x1FBE), (0x1FC2, 0x1FC4),
+    (0x1FC6, 0x1FCC), (0x1FD0, 0x1FD3), (0x1FD6, 0x1FDB), (0x1FE0, 0x1FEC), (0x1FF2, 0x1FF4), (0x1FF6, 0x1FFC),
+    (0x2071, 0x2071), (0x207F, 0x207F), (0x2090, 0x209C), (0x2102, 0x2102), (0x2107, 0x2107), (0x210A, 0x2113),
+    (0x2115, 0x2115), (0x2119, 0x211D), (0x2124, 0x2124), (0x2126, 0x2126), (0x2128, 0x2128), (0x212A, 0x212D),
+    (0x212F, 0x2139), (0x213C, 0x213F), (0x2145, 0x2149), (0x214E, 0x214E), (0x2183, 0x2184), (0x2C00, 0x2CE4),
+    (0x2CEB, 0x2CEE), (0x2CF2, 0x2CF3), (0x2D00, 0x2D25), (0x2D27, 0x2D27), (0x2D2D, 0x2D2D), (0x2D30, 0x2D67),
+    (0x2D6F, 0x2D6F), (0x2D80, 0x2D96), (0x2DA0, 0x2DA6), (0x2DA8, 0x2DAE), (0x2DB0, 0x2DB6), (0x2DB8, 0x2DBE),
+    (0x2DC0, 0x2DC6), (0x2DC8, 0x2DCE), (0x2DD0, 0x2DD6), (0x2DD8, 0x2DDE), (0x2E2F, 0x2E2F), (0x3005, 0x3006),
+    (0x3031, 0x3035), (0x303B, 0x303C), (0x3041, 0x3096), (0x309D, 0x309F), (0x30A1, 0x30FA), (0x30FC, 0x30FF),
+    (0x3105, 0x312F), (0x3131, 0x318E), (0x31A0, 0x31BF), (0x31F0, 0x31FF), (0x3400, 0x4DBF), (0x4E00, 0xA48C),
+    (0xA4D0, 0xA4FD), (0xA500, 0xA60C), (0xA610, 0xA61F), (0xA62A, 0xA62B), (0xA640, 0xA66E), (0xA67F, 0xA69D),
+    (0xA6A0, 0xA6E5), (0xA717, 0xA71F), (0xA722, 0xA788), (0xA78B, 0xA7CA), (0xA7D0, 0xA7D1), (0xA7D3, 0xA7D3),
+    (0xA7D5, 0xA7D9), (0xA7F2, 0xA801), (0xA803, 0xA805), (0xA807, 0xA80A), (0xA80C, 0xA822), (0xA840, 0xA873),
+    (0xA882, 0xA8B3), (0xA8F2, 0xA8F7), (0xA8FB, 0xA8FB), (0xA8FD, 0xA8FE), (0xA90A, 0xA925), (0xA930, 0xA946),
+    (0xA960, 0xA97C), (0xA984, 0xA9B2), (0xA9CF, 0xA9CF), (0xA9E0, 0xA9E4), (0xA9E6, 0xA9EF), (0xA9FA, 0xA9FE),
+    (0xAA00, 0xAA28), (0xAA40, 0xAA42), (0xAA44, 0xAA4B), (0xAA60, 0xAA76), (0xAA7A, 0xAA7A), (0xAA7E, 0xAAAF),
+    (0xAAB1, 0xAAB1), (0xAAB5, 0xAAB6), (0xAAB9, 0xAABD), (0xAAC0, 0xAAC0), (0xAAC2, 0xAAC2), (0xAADB, 0xAADD),
+    (0xAAE0, 0xAAEA), (0xAAF2, 0xAAF4), (0xAB01, 0xAB06), (0xAB09, 0xAB0E), (0xAB11, 0xAB16), (0xAB20, 0xAB26),
+    (0xAB28, 0xAB2E), (0xAB30, 0xAB5A), (0xAB5C, 0xAB69), (0xAB70, 0xABE2), (0xAC00, 0xD7A3), (0xD7B0, 0xD7C6),
+    (0xD7CB, 0xD7FB), (0xF900, 0xFA6D), (0xFA70, 0xFAD9), (0xFB00, 0xFB06), (0xFB13, 0xFB17), (0xFB1D, 0xFB1D),
+    (0xFB1F, 0xFB28), (0xFB2A, 0xFB36), (0xFB38, 0xFB3C), (0xFB3E, 0xFB3E), (0xFB40, 0xFB41), (0xFB43, 0xFB44),
+    (0xFB46, 0xFBB1), (0xFBD3, 0xFD3D), (0xFD50, 0xFD8F), (0xFD92, 0xFDC7), (0xFDF0, 0xFDFB), (0xFE70, 0xFE74),
+    (0xFE76, 0xFEFC), (0xFF21, 0xFF3A), (0xFF41, 0xFF5A), (0xFF66, 0xFFBE), (0xFFC2, 0xFFC7), (0xFFCA, 0xFFCF),
+    (0xFFD2, 0xFFD7), (0xFFDA, 0xFFDC), (0x10000, 0x1000B), (0x1000D, 0x10026), (0x10028, 0x1003A), (0x1003C, 0x1003D),
+    (0x1003F, 0x1004D), (0x10050, 0x1005D), (0x10080, 0x100FA), (0x10280, 0x1029C), (0x102A0, 0x102D0), (0x10300, 0x1031F),
+    (0x1032D, 0x10340), (0x10342, 0x10349), (0x10350, 0x10375), (0x10380, 0x1039D), (0x103A0, 0x103C3), (0x103C8, 0x103CF),
+    (0x10400, 0x1049D), (0x104B0, 0x104D3), (0x104D8, 0x104FB), (0x10500, 0x10527), (0x10530, 0x10563), (0x10570, 0x1057A),
+    (0x1057C, 0x1058A), (0x1058C, 0x10592), (0x10594, 0x10595), (0x10597, 0x105A1), (0x105A3, 0x105B1), (0x105B3, 0x105B9),
+    (0x105BB, 0x105BC), (0x10600, 0x10736), (0x10740, 0x10755), (0x10760, 0x10767), (0x10780, 0x10785), (0x10787, 0x107B0),
+    (0x107B2, 0x107BA), (0x10800, 0x10805), (0x10808, 0x10808), (0x1080A, 0x10835), (0x10837, 0x10838), (0x1083C, 0x1083C),
+    (0x1083F, 0x10855), (0x10860, 0x10876), (0x10880, 0x1089E), (0x108E0, 0x108F2), (0x108F4, 0x108F5), (0x10900, 0x10915),
+    (0x10920, 0x10939), (0x10980, 0x109B7), (0x109BE, 0x109BF), (0x10A00, 0x10A00), (0x10A10, 0x10A13), (0x10A15, 0x10A17),
+    (0x10A19, 0x10A35), (0x10A60, 0x10A7C), (0x10A80, 0x10A9C), (0x10AC0, 0x10AC7), (0x10AC9, 0x10AE4), (0x10B00, 0x10B35),
+    (0x10B40, 0x10B55), (0x10B60, 0x10B72), (0x10B80, 0x10B91), (0x10C00, 0x10C48), (0x10C80, 0x10CB2), (0x10CC0, 0x10CF2),
+    (0x10D00, 0x10D23), (0x10E80, 0x10EA9), (0x10EB0, 0x10EB1), (0x10F00, 0x10F1C), (0x10F27, 0x10F27), (0x10F30, 0x10F45),
+    (0x10F70, 0x10F81), (0x10FB0, 0x10FC4), (0x10FE0, 0x10FF6), (0x11003, 0x11037), (0x11071, 0x11072), (0x11075, 0x11075),
+    (0x11083, 0x110AF), (0x110D0, 0x110E8), (0x11103, 0x11126), (0x11144, 0x11144), (0x11147, 0x11147), (0x11150, 0x11172),
+    (0x11176, 0x11176), (0x11183, 0x111B2), (0x111C1, 0x111C4), (0x111DA, 0x111DA), (0x111DC, 0x111DC), (0x11200, 0x11211),
+    (0x11213, 0x1122B), (0x1123F, 0x11240), (0x11280, 0x11286), (0x11288, 0x11288), (0x1128A, 0x1128D), (0x1128F, 0x1129D),
+    (0x1129F, 0x112A8), (0x112B0, 0x112DE), (0x11305, 0x1130C), (0x1130F, 0x11310), (0x11313, 0x11328), (0x1132A, 0x11330),
+    (0x11332, 0x11333), (0x11335, 0x11339), (0x1133D, 0x1133D), (0x11350, 0x11350), (0x1135D, 0x11361), (0x11400, 0x11434),
+    (0x11447, 0x1144A), (0x1145F, 0x11461), (0x11480, 0x114AF), (0x114C4, 0x114C5), (0x114C7, 0x114C7), (0x11580, 0x115AE),
+    (0x115D8, 0x115DB), (0x11600, 0x1162F), (0x11644, 0x11644), (0x11680, 0x116AA), (0x116B8, 0x116B8), (0x11700, 0x1171A),
+    (0x11740, 0x11746), (0x11800, 0x1182B), (0x118A0, 0x118DF), (0x118FF, 0x11906), (0x11909, 0x11909), (0x1190C, 0x11913),
+    (0x11915, 0x11916), (0x11918, 0x1192F), (0x1193F, 0x1193F), (0x11941, 0x11941), (0x119A0, 0x119A7), (0x119AA, 0x119D0),
+    (0x119E1, 0x119E1), (0x119E3, 0x119E3), (0x11A00, 0x11A00), (0x11A0B, 0x11A32), (0x11A3A, 0x11A3A), (0x11A50, 0x11A50),
+    (0x11A5C, 0x11A89), (0x11A9D, 0x11A9D), (0x11AB0, 0x11AF8), (0x11C00, 0x11C08), (0x11C0A, 0x11C2E), (0x11C40, 0x11C40),
+    (0x11C72, 0x11C8F), (0x11D00, 0x11D06), (0x11D08, 0x11D09), (0x11D0B, 0x11D30), (0x11D46, 0x11D46), (0x11D60, 0x11D65),
+    (0x11D67, 0x11D68), (0x11D6A, 0x11D89), (0x11D98, 0x11D98), (0x11EE0, 0x11EF2), (0x11F02, 0x11F02), (0x11F04, 0x11F10),
+    (0x11F12, 0x11F33), (0x11FB0, 0x11FB0), (0x12000, 0x12399), (0x12480, 0x12543), (0x12F90, 0x12FF0), (0x13000, 0x1342F),
+    (0x13441, 0x13446), (0x14400, 0x14646), (0x16800, 0x16A38), (0x16A40, 0x16A5E), (0x16A70, 0x16ABE), (0x16AD0, 0x16AED),
+    (0x16B00, 0x16B2F), (0x16B40, 0x16B43), (0x16B63, 0x16B77), (0x16B7D, 0x16B8F), (0x16E40, 0x16E7F), (0x16F00, 0x16F4A),
+    (0x16F50, 0x16F50), (0x16F93, 0x16F9F), (0x16FE0, 0x16FE1), (0x16FE3, 0x16FE3), (0x17000, 0x187F7), (0x18800, 0x18CD5),
+    (0x18D00, 0x18D08), (0x1AFF0, 0x1AFF3), (0x1AFF5, 0x1AFFB), (0x1AFFD, 0x1AFFE), (0x1B000, 0x1B122), (0x1B132, 0x1B132),
+    (0x1B150, 0x1B152), (0x1B155, 0x1B155), (0x1B164, 0x1B167), (0x1B170, 0x1B2FB), (0x1BC00, 0x1BC6A), (0x1BC70, 0x1BC7C),
+    (0x1BC80, 0x1BC88), (0x1BC90, 0x1BC99), (0x1D400, 0x1D454), (0x1D456, 0x1D49C), (0x1D49E, 0x1D49F), (0x1D4A2, 0x1D4A2),
+    (0x1D4A5, 0x1D4A6), (0x1D4A9, 0x1D4AC), (0x1D4AE, 0x1D4B9), (0x1D4BB, 0x1D4BB), (0x1D4BD, 0x1D4C3), (0x1D4C5, 0x1D505),
+    (0x1D507, 0x1D50A), (0x1D50D, 0x1D514), (0x1D516, 0x1D51C), (0x1D51E, 0x1D539), (0x1D53B, 0x1D53E), (0x1D540, 0x1D544),
+    (0x1D546, 0x1D546), (0x1D54A, 0x1D550), (0x1D552, 0x1D6A5), (0x1D6A8, 0x1D6C0), (0x1D6C2, 0x1D6DA), (0x1D6DC, 0x1D6FA),
+    (0x1D6FC, 0x1D714), (0x1D716, 0x1D734), (0x1D736, 0x1D74E), (0x1D750, 0x1D76E), (0x1D770, 0x1D788), (0x1D78A, 0x1D7A8),
+    (0x1D7AA, 0x1D7C2), (0x1D7C4, 0x1D7CB), (0x1DF00, 0x1DF1E), (0x1DF25, 0x1DF2A), (0x1E030, 0x1E06D), (0x1E100, 0x1E12C),
+    (0x1E137, 0x1E13D), (0x1E14E, 0x1E14E), (0x1E290, 0x1E2AD), (0x1E2C0, 0x1E2EB), (0x1E4D0, 0x1E4EB), (0x1E7E0, 0x1E7E6),
+    (0x1E7E8, 0x1E7EB), (0x1E7ED, 0x1E7EE), (0x1E7F0, 0x1E7FE), (0x1E800, 0x1E8C4), (0x1E900, 0x1E943), (0x1E94B, 0x1E94B),
+    (0x1EE00, 0x1EE03), (0x1EE05, 0x1EE1F), (0x1EE21, 0x1EE22), (0x1EE24, 0x1EE24), (0x1EE27, 0x1EE27), (0x1EE29, 0x1EE32),
+    (0x1EE34, 0x1EE37), (0x1EE39, 0x1EE39), (0x1EE3B, 0x1EE3B), (0x1EE42, 0x1EE42), (0x1EE47, 0x1EE47), (0x1EE49, 0x1EE49),
+    (0x1EE4B, 0x1EE4B), (0x1EE4D, 0x1EE4F), (0x1EE51, 0x1EE52), (0x1EE54, 0x1EE54), (0x1EE57, 0x1EE57), (0x1EE59, 0x1EE59),
+    (0x1EE5B, 0x1EE5B), (0x1EE5D, 0x1EE5D), (0x1EE5F, 0x1EE5F), (0x1EE61, 0x1EE62), (0x1EE64, 0x1EE64), (0x1EE67, 0x1EE6A),
+    (0x1EE6C, 0x1EE72), (0x1EE74, 0x1EE77), (0x1EE79, 0x1EE7C), (0x1EE7E, 0x1EE7E), (0x1EE80, 0x1EE89), (0x1EE8B, 0x1EE9B),
+    (0x1EEA1, 0x1EEA3), (0x1EEA5, 0x1EEA9), (0x1EEAB, 0x1EEBB), (0x20000, 0x2A6DF), (0x2A700, 0x2B739), (0x2B740, 0x2B81D),
+    (0x2B820, 0x2CEA1), (0x2CEB0, 0x2EBE0), (0x2F800, 0x2FA1D), (0x30000, 0x3134A), (0x31350, 0x323AF),
+];
+const NUMBER_RANGES: [(u32, u32); 137] = [
+    (0x30, 0x39), (0xB2, 0xB3), (0xB9, 0xB9), (0xBC, 0xBE), (0x660, 0x669), (0x6F0, 0x6F9),
+    (0x7C0, 0x7C9), (0x966, 0x96F), (0x9E6, 0x9EF), (0x9F4, 0x9F9), (0xA66, 0xA6F), (0xAE6, 0xAEF),
+    (0xB66, 0xB6F), (0xB72, 0xB77), (0xBE6, 0xBF2), (0xC66, 0xC6F), (0xC78, 0xC7E), (0xCE6, 0xCEF),
+    (0xD58, 0xD5E), (0xD66, 0xD78), (0xDE6, 0xDEF), (0xE50, 0xE59), (0xED0, 0xED9), (0xF20, 0xF33),
+    (0x1040, 0x1049), (0x1090, 0x1099), (0x1369, 0x137C), (0x16EE, 0x16F0), (0x17E0, 0x17E9), (0x17F0, 0x17F9),
+    (0x1810, 0x1819), (0x1946, 0x194F), (0x19D0, 0x19DA), (0x1A80, 0x1A89), (0x1A90, 0x1A99), (0x1B50, 0x1B59),
+    (0x1BB0, 0x1BB9), (0x1C40, 0x1C49), (0x1C50, 0x1C59), (0x2070, 0x2070), (0x2074, 0x2079), (0x2080, 0x2089),
+    (0x2150, 0x2182), (0x2185, 0x2189), (0x2460, 0x249B), (0x24EA, 0x24FF), (0x2776, 0x2793), (0x2CFD, 0x2CFD),
+    (0x3007, 0x3007), (0x3021, 0x3029), (0x3038, 0x303A), (0x3192, 0x3195), (0x3220, 0x3229), (0x3248, 0x324F),
+    (0x3251, 0x325F), (0x3280, 0x3289), (0x32B1, 0x32BF), (0xA620, 0xA629), (0xA6E6, 0xA6EF), (0xA830, 0xA835),
+    (0xA8D0, 0xA8D9), (0xA900, 0xA909), (0xA9D0, 0xA9D9), (0xA9F0, 0xA9F9), (0xAA50, 0xAA59), (0xABF0, 0xABF9),
+    (0xFF10, 0xFF19), (0x10107, 0x10133), (0x10140, 0x10178), (0x1018A, 0x1018B), (0x102E1, 0x102FB), (0x10320, 0x10323),
+    (0x10341, 0x10341), (0x1034A, 0x1034A), (0x103D1, 0x103D5), (0x104A0, 0x104A9), (0x10858, 0x1085F), (0x10879, 0x1087F),
+    (0x108A7, 0x108AF), (0x108FB, 0x108FF), (0x10916, 0x1091B), (0x109BC, 0x109BD), (0x109C0, 0x109CF), (0x109D2, 0x109FF),
+    (0x10A40, 0x10A48), (0x10A7D, 0x10A7E), (0x10A9D, 0x10A9F), (0x10AEB, 0x10AEF), (0x10B58, 0x10B5F), (0x10B78, 0x10B7F),
+    (0x10BA9, 0x10BAF), (0x10CFA, 0x10CFF), (0x10D30, 0x10D39), (0x10E60, 0x10E7E), (0x10F1D, 0x10F26), (0x10F51, 0x10F54),
+    (0x10FC5, 0x10FCB), (0x11052, 0x1106F), (0x110F0, 0x110F9), (0x11136, 0x1113F), (0x111D0, 0x111D9), (0x111E1, 0x111F4),
+    (0x112F0, 0x112F9), (0x11450, 0x11459), (0x114D0, 0x114D9), (0x11650, 0x11659), (0x116C0, 0x116C9), (0x11730, 0x1173B),
+    (0x118E0, 0x118F2), (0x11950, 0x11959), (0x11C50, 0x11C6C), (0x11D50, 0x11D59), (0x11DA0, 0x11DA9), (0x11F50, 0x11F59),
+    (0x11FC0, 0x11FD4), (0x12400, 0x1246E), (0x16A60, 0x16A69), (0x16AC0, 0x16AC9), (0x16B50, 0x16B59), (0x16B5B, 0x16B61),
+    (0x16E80, 0x16E96), (0x1D2C0, 0x1D2D3), (0x1D2E0, 0x1D2F3), (0x1D360, 0x1D378), (0x1D7CE, 0x1D7FF), (0x1E140, 0x1E149),
+    (0x1E2F0, 0x1E2F9), (0x1E4F0, 0x1E4F9), (0x1E8C7, 0x1E8CF), (0x1E950, 0x1E959), (0x1EC71, 0x1ECAB), (0x1ECAD, 0x1ECAF),
+    (0x1ECB1, 0x1ECB4), (0x1ED01, 0x1ED2D), (0x1ED2F, 0x1ED3D), (0x1F100, 0x1F10C), (0x1FBF0, 0x1FBF9),
+];
+
+fn in_ranges(ranges: &[(u32, u32)], cp: u32) -> bool {
+    let mut lo = 0;
+    let mut hi = ranges.len();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        if cp < ranges[mid].0 {
+            hi = mid;
+        } else if cp > ranges[mid].1 {
+            lo = mid + 1;
+        } else {
+            return true;
+        }
+    }
+    false
+}
+
+fn is_letter(cp: u32) -> bool {
+    in_ranges(&LETTER_RANGES, cp)
+}
+
+fn is_number(cp: u32) -> bool {
+    in_ranges(&NUMBER_RANGES, cp)
+}
+
+/// \s in the qwen2 pattern: the Unicode White_Space property set.
+fn is_space(cp: u32) -> bool {
+    (cp >= 0x09 && cp <= 0x0D)
+        || cp == 0x20
+        || cp == 0x85
+        || cp == 0xA0
+        || cp == 0x1680
+        || (cp >= 0x2000 && cp <= 0x200A)
+        || cp == 0x2028
+        || cp == 0x2029
+        || cp == 0x202F
+        || cp == 0x205F
+        || cp == 0x3000
+}
+
+fn is_crlf(cp: u32) -> bool {
+    cp == 0x0A || cp == 0x0D
+}
+
+// ---- Pre-tokenizer: qwen2 pattern as a hand scanner ----
+//
+//   (?i:'s|'t|'re|'ve|'m|'ll|'d)
+//   |[^\r\n\p{L}\p{N}]?\p{L}+
+//   |\p{N}
+//   | ?[^\s\p{L}\p{N}]+[\r\n]*
+//   |\s*[\r\n]+
+//   |\s+(?!\S)
+//   |\s+
+//
+// Alternatives are tried in order at each position, with the
+// regex backtracking outcomes worked out per alternative:
+// - \s*[\r\n]+ consumes through the last \r/\n of the whitespace
+//   run (greedy \s* backtracks only far enough to let [\r\n]+
+//   match, which lands at the final \r/\n of the run).
+// - \s+(?!\S) on a run followed by non-whitespace consumes all
+//   but the last whitespace char (leaving e.g. one space to
+//   attach to the next word); on a trailing run it consumes all;
+//   on a single whitespace char before non-whitespace it fails
+//   and \s+ takes the char.
+// Digits/numbers are single pre-tokens, so "123" can never merge
+// into one token no matter what merges exist.
+
+fn ascii_lower(cp: u32) -> u32 {
+    if cp >= 65 && cp <= 90 {
+        cp + 32
+    } else {
+        cp
+    }
+}
+
+/// Length in codepoints of a contraction match at cps[i], else 0.
+/// The 1-letter (s t m d) and 2-letter (re ve ll) suffixes start
+/// with disjoint letters, so check order does not matter.
+fn contraction_len(cps: &[u32], i: usize) -> usize {
+    if cps[i] != 0x27 {
+        return 0;
+    }
+    if i + 2 < cps.len() {
+        let a = ascii_lower(cps[i + 1]);
+        let b = ascii_lower(cps[i + 2]);
+        // re, ve, ll
+        if (a == 114 && b == 101) || (a == 118 && b == 101) || (a == 108 && b == 108)
+        {
+            return 3;
+        }
+    }
+    if i + 1 < cps.len() {
+        let a = ascii_lower(cps[i + 1]);
+        // s, t, m, d
+        if a == 115 || a == 116 || a == 109 || a == 100 {
+            return 2;
+        }
+    }
+    0
+}
+
+/// Split valid UTF-8 text into pre-token byte spans. On Ok the
+/// spans partition the input (non-empty, contiguous, covering);
+/// invalid UTF-8 (including a truncated final sequence) is Err,
+/// never a silent replacement -- prompt bytes must be exact.
+fn pretokenize(text: &[u8]) -> Result<Vec<Span>, EncError> {
+    // Decode codepoints once, remembering each one's byte offset.
+    let mut cps: Vec<u32> = Vec::new();
+    let mut offs: Vec<usize> = Vec::new();
+    let mut pos = 0;
+    while pos < text.len() {
+        match decode_cp(&text[pos..]) {
+            Some((cp, len)) => {
+                cps.push(cp);
+                offs.push(pos);
+                pos += len;
+            }
+            None => return Err(EncError::InvalidUtf8),
+        }
+    }
+    offs.push(text.len());
+
+    let n = cps.len();
+    let mut spans: Vec<Span> = Vec::new();
+    let mut i = 0;
+    while i < n {
+        let start = i;
+        let clen = contraction_len(&cps, i);
+        if clen > 0 {
+            i += clen;
+        } else if is_letter(cps[i])
+            || (!is_crlf(cps[i])
+                && !is_number(cps[i])
+                && i + 1 < n
+                && is_letter(cps[i + 1]))
+        {
+            // [^\r\n\p{L}\p{N}]?\p{L}+
+            if !is_letter(cps[i]) {
+                i += 1; // the one optional prefix char
+            }
+            while i < n && is_letter(cps[i]) {
+                i += 1;
+            }
+        } else if is_number(cps[i]) {
+            i += 1; // \p{N}, single
+        } else if !is_space(cps[i])
+            || (cps[i] == 0x20
+                && i + 1 < n
+                && !is_space(cps[i + 1])
+                && !is_letter(cps[i + 1])
+                && !is_number(cps[i + 1]))
+        {
+            //  ?[^\s\p{L}\p{N}]+[\r\n]*
+            if cps[i] == 0x20 {
+                i += 1;
+            }
+            while i < n
+                && !is_space(cps[i])
+                && !is_letter(cps[i])
+                && !is_number(cps[i])
+            {
+                i += 1;
+            }
+            while i < n && is_crlf(cps[i]) {
+                i += 1;
+            }
+        } else {
+            // Whitespace alternatives; cps[i] is whitespace here
+            // (every non-whitespace char matched above).
+            assert!(is_space(cps[i]));
+            let mut run_end = i;
+            let mut last_crlf: i64 = -1;
+            while run_end < n && is_space(cps[run_end]) {
+                if is_crlf(cps[run_end]) {
+                    last_crlf = run_end as i64;
+                }
+                run_end += 1;
+            }
+            if last_crlf >= 0 {
+                i = (last_crlf + 1) as usize; // \s*[\r\n]+
+            } else if run_end == n {
+                i = run_end; // \s+(?!\S) at end of input
+            } else if run_end - i >= 2 {
+                i = run_end - 1; // \s+(?!\S) leaves the last char
+            } else {
+                i = run_end; // \s+
+            }
+        }
+        assert!(i > start); // the scan always advances
+        spans.push(Span {
+            start: offs[start],
+            len: offs[i] - offs[start],
+        });
+    }
+    // Partition invariant (the future ensures clause).
+    let mut covered = 0;
+    let mut s = 0;
+    while s < spans.len() {
+        assert!(spans[s].start == covered && spans[s].len > 0);
+        covered += spans[s].len;
+        s += 1;
+    }
+    assert!(covered == text.len());
+    Ok(spans)
+}
+
+// ---- Sorting (bottom-up merge sort; no std sort assumption) ----
+
+/// Lexicographic byte compare: -1, 0, or 1.
+fn cmp_bytes(a: &[u8], b: &[u8]) -> i32 {
+    let mut i = 0;
+    while i < a.len() && i < b.len() {
+        if a[i] != b[i] {
+            return if a[i] < b[i] { -1 } else { 1 };
+        }
+        i += 1;
+    }
+    if a.len() == b.len() {
+        0
+    } else if a.len() < b.len() {
+        -1
+    } else {
+        1
+    }
+}
+
+fn entry_bytes<'a>(buf: &'a [u8], e: SymEntry) -> &'a [u8] {
+    // Spans were bounds-checked at build; fall back to empty rather
+    // than panic if that invariant is ever broken.
+    match buf.get(e.start..e.start + e.len) {
+        Some(s) => s,
+        None => &[],
+    }
+}
+
+fn sort_sym_entries(buf: &[u8], entries: &mut Vec<SymEntry>) {
+    let n = entries.len();
+    if n < 2 {
+        return;
+    }
+    let mut aux: Vec<SymEntry> = Vec::new();
+    let mut k = 0;
+    while k < n {
+        aux.push(entries[k]);
+        k += 1;
+    }
+    let mut width = 1;
+    while width < n {
+        let mut lo = 0;
+        while lo < n {
+            let mid = if lo + width < n { lo + width } else { n };
+            let hi = if lo + 2 * width < n { lo + 2 * width } else { n };
+            let mut a = lo;
+            let mut b = mid;
+            let mut t = lo;
+            while t < hi {
+                if a < mid
+                    && (b >= hi
+                        || cmp_bytes(
+                            entry_bytes(buf, entries[a]),
+                            entry_bytes(buf, entries[b]),
+                        ) <= 0)
+                {
+                    aux[t] = entries[a];
+                    a += 1;
+                } else {
+                    aux[t] = entries[b];
+                    b += 1;
+                }
+                t += 1;
+            }
+            lo += 2 * width;
+        }
+        let mut k2 = 0;
+        while k2 < n {
+            entries[k2] = aux[k2];
+            k2 += 1;
+        }
+        width *= 2;
+    }
+}
+
+fn sort_pair_entries(entries: &mut Vec<PairEntry>) {
+    let n = entries.len();
+    if n < 2 {
+        return;
+    }
+    let mut aux: Vec<PairEntry> = Vec::new();
+    let mut k = 0;
+    while k < n {
+        aux.push(entries[k]);
+        k += 1;
+    }
+    let mut width = 1;
+    while width < n {
+        let mut lo = 0;
+        while lo < n {
+            let mid = if lo + width < n { lo + width } else { n };
+            let hi = if lo + 2 * width < n { lo + 2 * width } else { n };
+            let mut a = lo;
+            let mut b = mid;
+            let mut t = lo;
+            while t < hi {
+                if a < mid && (b >= hi || entries[a].key <= entries[b].key) {
+                    aux[t] = entries[a];
+                    a += 1;
+                } else {
+                    aux[t] = entries[b];
+                    b += 1;
+                }
+                t += 1;
+            }
+            lo += 2 * width;
+        }
+        let mut k2 = 0;
+        while k2 < n {
+            entries[k2] = aux[k2];
+            k2 += 1;
+        }
+        width *= 2;
+    }
+}
+
+/// Binary search the sorted symbol index; None if absent. Only
+/// normal/unknown symbols are indexed, so control-class symbols
+/// (literal "<|im_end|>" etc.) never resolve here.
+fn lookup_symbol(buf: &[u8], index: &[SymEntry], target: &[u8]) -> Option<u32> {
+    let mut lo = 0;
+    let mut hi = index.len();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let c = cmp_bytes(entry_bytes(buf, index[mid]), target);
+        if c < 0 {
+            lo = mid + 1;
+        } else if c > 0 {
+            hi = mid;
+        } else {
+            return Some(index[mid].id);
+        }
+    }
+    None
+}
+
+// ---- Encoder build ----
+
+/// Build the encoder from symbol spans + token_type + merge spans.
+/// Merge rank is the order of `merges`; each merge span is the
+/// GGUF string "A B" (exactly one literal space -- byte-unicode
+/// symbols never contain one, DESIGN section 2). A, B, and A+B
+/// must all resolve to normal/unknown symbols; a duplicate pair
+/// or duplicate normal symbol is a load error, not a guess.
+fn build_encoder(
+    buf: &[u8],
+    symbols: &[Span],
+    token_type: &[i32],
+    merges_buf: &[u8],
+    merges: &[Span],
+) -> Result<Encoder, EncError> {
+    if symbols.len() != token_type.len() {
+        return Err(EncError::CountMismatch);
+    }
+    let mut kind: Vec<u8> = Vec::new();
+    let mut index: Vec<SymEntry> = Vec::new();
+    let mut id = 0;
+    while id < symbols.len() {
+        let k = token_type[id];
+        if k < KIND_NORMAL || k > KIND_BYTE {
+            return Err(EncError::BadTokenType(id, k));
+        }
+        if span_bytes(buf, symbols[id]).is_none() {
+            return Err(EncError::SymbolOutOfBounds(id));
+        }
+        kind.push(k as u8);
+        if k == KIND_NORMAL || k == KIND_UNKNOWN {
+            index.push(SymEntry {
+                start: symbols[id].start,
+                len: symbols[id].len,
+                id: id as u32,
+            });
+        }
+        id += 1;
+    }
+    sort_sym_entries(buf, &mut index);
+    let mut s = 1;
+    while s < index.len() {
+        if cmp_bytes(entry_bytes(buf, index[s - 1]), entry_bytes(buf, index[s]))
+            == 0
+        {
+            return Err(EncError::DuplicateSymbol(index[s].id as usize));
+        }
+        s += 1;
+    }
+
+    // Every byte must have its byte-unicode symbol (no UNK path).
+    let mut byte_id = [0u32; 256];
+    let mut b = 0;
+    while b < 256 {
+        let mut tmp = [0u8; 4];
+        let len = encode_cp(byte2uni_cp(b as u8), &mut tmp);
+        match lookup_symbol(buf, &index, &tmp[..len]) {
+            Some(found) => byte_id[b] = found,
+            None => return Err(EncError::MissingByteSymbol(b as u8)),
+        }
+        b += 1;
+    }
+
+    let mut pairs: Vec<PairEntry> = Vec::new();
+    let mut rank = 0;
+    while rank < merges.len() {
+        let line = match span_bytes(merges_buf, merges[rank]) {
+            Some(l) => l,
+            None => return Err(EncError::BadMerge(rank)),
+        };
+        // Exactly one literal space, non-empty halves.
+        let mut space: i64 = -1;
+        let mut p = 0;
+        while p < line.len() {
+            if line[p] == b' ' {
+                if space >= 0 {
+                    return Err(EncError::BadMerge(rank));
+                }
+                space = p as i64;
+            }
+            p += 1;
+        }
+        if space <= 0 || space as usize + 1 >= line.len() {
+            return Err(EncError::BadMerge(rank));
+        }
+        let sp = space as usize;
+        let a = &line[..sp];
+        let bsym = &line[sp + 1..];
+        let mut ab: Vec<u8> = Vec::new();
+        let mut q = 0;
+        while q < a.len() {
+            ab.push(a[q]);
+            q += 1;
+        }
+        q = 0;
+        while q < bsym.len() {
+            ab.push(bsym[q]);
+            q += 1;
+        }
+        let id_a = match lookup_symbol(buf, &index, a) {
+            Some(v) => v,
+            None => return Err(EncError::MergeSymbolMissing(rank)),
+        };
+        let id_b = match lookup_symbol(buf, &index, bsym) {
+            Some(v) => v,
+            None => return Err(EncError::MergeSymbolMissing(rank)),
+        };
+        let id_ab = match lookup_symbol(buf, &index, &ab) {
+            Some(v) => v,
+            None => return Err(EncError::MergeSymbolMissing(rank)),
+        };
+        pairs.push(PairEntry {
+            key: ((id_a as u64) << 32) | (id_b as u64),
+            rank: rank as u32,
+            result: id_ab,
+        });
+        rank += 1;
+    }
+    sort_pair_entries(&mut pairs);
+    let mut p2 = 1;
+    while p2 < pairs.len() {
+        assert!(pairs[p2 - 1].key <= pairs[p2].key);
+        if pairs[p2 - 1].key == pairs[p2].key {
+            return Err(EncError::DuplicateMerge(pairs[p2].rank as usize));
+        }
+        p2 += 1;
+    }
+
+    let mut owned_symbols: Vec<Span> = Vec::new();
+    let mut t = 0;
+    while t < symbols.len() {
+        owned_symbols.push(symbols[t]);
+        t += 1;
+    }
+    Ok(Encoder {
+        buf: copy_bytes(buf),
+        symbols: owned_symbols,
+        kind,
+        byte_id,
+        pairs,
+    })
+}
+
+impl Encoder {
+    fn vocab(&self) -> usize {
+        self.kind.len()
+    }
+
+    fn pair_lookup(&self, a: u32, b: u32) -> Option<(u32, u32)> {
+        let key = ((a as u64) << 32) | (b as u64);
+        let mut lo = 0;
+        let mut hi = self.pairs.len();
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.pairs[mid].key < key {
+                lo = mid + 1;
+            } else if self.pairs[mid].key > key {
+                hi = mid;
+            } else {
+                return Some((self.pairs[mid].rank, self.pairs[mid].result));
+            }
+        }
+        None
+    }
+
+    /// Merge one pre-token's bytes. Rank order, not position,
+    /// decides: repeatedly merge every non-overlapping occurrence
+    /// (left to right) of the lowest-rank adjacent pair. Each
+    /// step shrinks the id list, so the loop terminates; the
+    /// O(n^2) pair scan is fine for word-sized pre-tokens
+    /// (DESIGN section 4b; pathological long runs are a known
+    /// complexity caveat, not a correctness one).
+    fn encode_pretoken(&self, bytes: &[u8], out: &mut Vec<u32>) {
+        let mut ids: Vec<u32> = Vec::new();
+        let mut i = 0;
+        while i < bytes.len() {
+            ids.push(self.byte_id[bytes[i] as usize]);
+            i += 1;
+        }
+        while ids.len() >= 2 {
+            let mut best_rank: u32 = u32::MAX;
+            let mut best_result: u32 = 0;
+            let mut win_a: u32 = 0;
+            let mut win_b: u32 = 0;
+            let mut found = false;
+            let mut j = 0;
+            while j + 1 < ids.len() {
+                if let Some((rank, result)) = self.pair_lookup(ids[j], ids[j + 1])
+                {
+                    if !found || rank < best_rank {
+                        found = true;
+                        best_rank = rank;
+                        best_result = result;
+                        win_a = ids[j];
+                        win_b = ids[j + 1];
+                    }
+                }
+                j += 1;
+            }
+            if !found {
+                break;
+            }
+            let mut next: Vec<u32> = Vec::new();
+            let mut k = 0;
+            while k < ids.len() {
+                if k + 1 < ids.len() && ids[k] == win_a && ids[k + 1] == win_b {
+                    next.push(best_result);
+                    k += 2;
+                } else {
+                    next.push(ids[k]);
+                    k += 1;
+                }
+            }
+            assert!(next.len() < ids.len());
+            ids = next;
+        }
+        let mut m = 0;
+        while m < ids.len() {
+            out.push(ids[m]);
+            m += 1;
+        }
+    }
+
+    /// Encode ordinary text. Specials are not parsed (see header):
+    /// every produced id is normal/unknown, asserted before return.
+    fn encode(&self, text: &[u8]) -> Result<Vec<u32>, EncError> {
+        let spans = pretokenize(text)?;
+        let mut out: Vec<u32> = Vec::new();
+        let mut s = 0;
+        while s < spans.len() {
+            let piece = match span_bytes(text, spans[s]) {
+                Some(p) => p,
+                None => return Err(EncError::InvalidUtf8),
+            };
+            self.encode_pretoken(piece, &mut out);
+            s += 1;
+        }
+        let mut i = 0;
+        while i < out.len() {
+            let id = out[i] as usize;
+            assert!(id < self.vocab());
+            let k = self.kind[id] as i32;
+            assert!(k == KIND_NORMAL || k == KIND_UNKNOWN);
+            i += 1;
+        }
+        Ok(out)
+    }
+
+    /// Insert a special token by caller-passed id. The id must be
+    /// in-vocab and control/user-defined in this vocab; anything
+    /// else (including unused/byte/normal) is an error, so a
+    /// wrong constant from metadata cannot silently enter a prompt.
+    fn push_special(
+        &self,
+        ids: &mut Vec<u32>,
+        special_id: usize,
+    ) -> Result<(), EncError> {
+        if special_id >= self.vocab() {
+            return Err(EncError::BadSpecial(special_id));
+        }
+        let k = self.kind[special_id] as i32;
+        if k != KIND_CONTROL && k != KIND_USER_DEFINED {
+            return Err(EncError::BadSpecial(special_id));
+        }
+        ids.push(special_id as u32);
+        Ok(())
+    }
+
+    /// Hardcoded ChatML assembly (DESIGN section 6), ids only.
+    /// im_start/im_end are passed in (resolved from GGUF metadata
+    /// at load, never hardcoded here and never parsed from text);
+    /// system/question are encoded as ordinary text. No BOS.
+    /// empty_think prefills "<think>\n\n</think>\n\n" after
+    /// "assistant\n" (non-thinking mode for basic QA bring-up);
+    /// those markers are encoded as text, matching Qwen3 where
+    /// they are ordinary tokens -- verify against the real file.
+    fn assemble_chatml(
+        &self,
+        im_start: usize,
+        im_end: usize,
+        system: &[u8],
+        has_system: bool,
+        question: &[u8],
+        empty_think: bool,
+    ) -> Result<Vec<u32>, EncError> {
+        let mut ids: Vec<u32> = Vec::new();
+        if has_system {
+            self.push_special(&mut ids, im_start)?;
+            append_ids(&mut ids, &self.encode(b"system\n")?);
+            append_ids(&mut ids, &self.encode(system)?);
+            self.push_special(&mut ids, im_end)?;
+            append_ids(&mut ids, &self.encode(b"\n")?);
+        }
+        self.push_special(&mut ids, im_start)?;
+        append_ids(&mut ids, &self.encode(b"user\n")?);
+        append_ids(&mut ids, &self.encode(question)?);
+        self.push_special(&mut ids, im_end)?;
+        append_ids(&mut ids, &self.encode(b"\n")?);
+        self.push_special(&mut ids, im_start)?;
+        append_ids(&mut ids, &self.encode(b"assistant\n")?);
+        if empty_think {
+            append_ids(&mut ids, &self.encode(b"<think>\n\n</think>\n\n")?);
+        }
+        Ok(ids)
+    }
+}
+
+fn append_ids(dst: &mut Vec<u32>, src: &[u32]) {
+    let mut i = 0;
+    while i < src.len() {
+        dst.push(src[i]);
+        i += 1;
+    }
+}
+
+// ---- Thin IO shell: synthetic vocab/merges/texts -> canonical ids ----
+
+fn read_file(path: &str) -> Result<Vec<u8>, String> {
+    let mut data: Vec<u8> = Vec::new();
+    let read = File::open(path).and_then(|mut f| f.read_to_end(&mut data));
+    match read {
+        Ok(_) => Ok(data),
+        Err(e) => Err(format!("cannot read {}: {}", path, e)),
+    }
+}
+
+fn parse_i32(b: &[u8], start: usize, end: usize) -> Option<i32> {
+    if start >= end {
+        return None;
+    }
+    let mut i = start;
+    let mut negative = false;
+    if b[i] == b'-' {
+        negative = true;
+        i += 1;
+        if i >= end {
+            return None;
+        }
+    }
+    let mut value: i64 = 0;
+    while i < end {
+        if b[i] < b'0' || b[i] > b'9' {
+            return None;
+        }
+        value = value * 10 + (b[i] - b'0') as i64;
+        if value > 2147483648 {
+            return None;
+        }
+        i += 1;
+    }
+    if negative {
+        value = -value;
+    }
+    if value < -2147483648 || value > 2147483647 {
+        return None;
+    }
+    Some(value as i32)
+}
+
+/// Split data into line spans (without \n; a trailing \r is
+/// stripped). A final trailing newline does not add a line; an
+/// interior empty line is kept as an empty span so callers can
+/// reject or interpret it (texts file: "-" means empty text).
+fn line_spans(data: &[u8]) -> Vec<Span> {
+    let mut lines: Vec<Span> = Vec::new();
+    let mut line_start = 0;
+    let mut pos = 0;
+    while pos < data.len() {
+        if data[pos] == b'\n' {
+            let mut line_end = pos;
+            if line_end > line_start && data[line_end - 1] == b'\r' {
+                line_end -= 1;
+            }
+            lines.push(Span {
+                start: line_start,
+                len: line_end - line_start,
+            });
+            line_start = pos + 1;
+        }
+        pos += 1;
+    }
+    if line_start < data.len() {
+        let mut line_end = data.len();
+        if line_end > line_start && data[line_end - 1] == b'\r' {
+            line_end -= 1;
+        }
+        lines.push(Span {
+            start: line_start,
+            len: line_end - line_start,
+        });
+    }
+    lines
+}
+
+/// Vocab file: one "<token_type>\t<symbol>" line per token id
+/// (same format as the decode slice).
+fn parse_vocab(data: &[u8]) -> Result<(Vec<Span>, Vec<i32>), String> {
+    let lines = line_spans(data);
+    let mut symbols: Vec<Span> = Vec::new();
+    let mut token_type: Vec<i32> = Vec::new();
+    let mut li = 0;
+    while li < lines.len() {
+        let line = lines[li];
+        if line.len == 0 {
+            return Err(format!("vocab line {} is empty", li));
+        }
+        let mut tab = line.start;
+        let line_end = line.start + line.len;
+        while tab < line_end && data[tab] != b'\t' {
+            tab += 1;
+        }
+        if tab >= line_end {
+            return Err(format!("vocab line {} has no tab separator", li));
+        }
+        let kind = match parse_i32(data, line.start, tab) {
+            Some(k) => k,
+            None => return Err(format!("vocab line {} has bad token_type", li)),
+        };
+        token_type.push(kind);
+        symbols.push(Span {
+            start: tab + 1,
+            len: line_end - (tab + 1),
+        });
+        li += 1;
+    }
+    Ok((symbols, token_type))
+}
+
+fn hex_digit(c: u8) -> Option<u8> {
+    if c >= b'0' && c <= b'9' {
+        Some(c - b'0')
+    } else if c >= b'a' && c <= b'f' {
+        Some(c - b'a' + 10)
+    } else if c >= b'A' && c <= b'F' {
+        Some(c - b'A' + 10)
+    } else {
+        None
+    }
+}
+
+/// Texts file: one text per line as hex of its UTF-8 bytes, or
+/// "-" for the empty text. Hex framing keeps newlines, Hebrew,
+/// emoji, and control bytes in test strings unambiguous.
+fn parse_texts(data: &[u8]) -> Result<Vec<Vec<u8>>, String> {
+    let lines = line_spans(data);
+    let mut texts: Vec<Vec<u8>> = Vec::new();
+    let mut li = 0;
+    while li < lines.len() {
+        let line = match span_bytes(data, lines[li]) {
+            Some(l) => l,
+            None => return Err(format!("texts line {} out of bounds", li)),
+        };
+        if line.len() == 1 && line[0] == b'-' {
+            texts.push(Vec::new());
+        } else {
+            if line.len() % 2 != 0 {
+                return Err(format!("texts line {} has odd hex length", li));
+            }
+            let mut text: Vec<u8> = Vec::new();
+            let mut p = 0;
+            while p < line.len() {
+                let hi = match hex_digit(line[p]) {
+                    Some(v) => v,
+                    None => {
+                        return Err(format!("texts line {} is not hex", li))
+                    }
+                };
+                let lo = match hex_digit(line[p + 1]) {
+                    Some(v) => v,
+                    None => {
+                        return Err(format!("texts line {} is not hex", li))
+                    }
+                };
+                text.push(hi * 16 + lo);
+                p += 2;
+            }
+            texts.push(text);
+        }
+        li += 1;
+    }
+    Ok(texts)
+}
+
+fn print_ids(ids: &[u32]) {
+    if ids.is_empty() {
+        print!("-");
+        return;
+    }
+    let mut i = 0;
+    while i < ids.len() {
+        if i > 0 {
+            print!(",");
+        }
+        print!("{}", ids[i]);
+        i += 1;
+    }
+}
+
+fn run(
+    vocab_path: &str,
+    merges_path: &str,
+    texts_path: &str,
+    im_start: usize,
+    im_end: usize,
+) -> Result<(), String> {
+    let vocab_data = read_file(vocab_path)?;
+    let (symbols, token_type) = parse_vocab(&vocab_data)?;
+    let merges_data = read_file(merges_path)?;
+    let merges = line_spans(&merges_data);
+    let enc = match build_encoder(
+        &vocab_data,
+        &symbols,
+        &token_type,
+        &merges_data,
+        &merges,
+    ) {
+        Ok(e) => e,
+        Err(e) => return Err(describe(&e)),
+    };
+    let texts_data = read_file(texts_path)?;
+    let texts = parse_texts(&texts_data)?;
+
+    println!("vocab={} merges={}", enc.vocab(), enc.pairs.len());
+    // Shell demo system prompt; assemble_chatml takes it as a
+    // parameter, the reference mirrors this exact string.
+    let system: &[u8] =
+        b"You are Qwen, created by Alibaba Cloud. You are a helpful assistant.";
+    let mut ti = 0;
+    while ti < texts.len() {
+        let text = &texts[ti];
+        let spans = match pretokenize(text) {
+            Ok(s) => s,
+            Err(e) => return Err(describe(&e)),
+        };
+        print!("pre {} lens=", ti);
+        if spans.is_empty() {
+            print!("-");
+        }
+        let mut s = 0;
+        while s < spans.len() {
+            if s > 0 {
+                print!(",");
+            }
+            print!("{}", spans[s].len);
+            s += 1;
+        }
+        println!();
+        let ids = match enc.encode(text) {
+            Ok(v) => v,
+            Err(e) => return Err(describe(&e)),
+        };
+        print!("enc {} ids=", ti);
+        print_ids(&ids);
+        println!();
+        let chat = match enc.assemble_chatml(
+            im_start, im_end, system, true, text, true,
+        ) {
+            Ok(v) => v,
+            Err(e) => return Err(describe(&e)),
+        };
+        print!("chat {} ids=", ti);
+        print_ids(&chat);
+        println!();
+        ti += 1;
+    }
+    Ok(())
+}
+
+fn parse_usize_arg(arg: &str) -> Option<usize> {
+    let bytes = arg.as_bytes();
+    match parse_i32(bytes, 0, bytes.len()) {
+        Some(v) if v >= 0 => Some(v as usize),
+        _ => None,
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() != 6 {
+        eprintln!(
+            "usage: tokenizer_encode <vocab.txt> <merges.txt> <texts.hex> <im_start_id> <im_end_id>"
+        );
+        std::process::exit(2);
+    }
+    let im_start = match parse_usize_arg(&args[4]) {
+        Some(v) => v,
+        None => {
+            eprintln!("error: bad im_start_id");
+            std::process::exit(2);
+        }
+    };
+    let im_end = match parse_usize_arg(&args[5]) {
+        Some(v) => v,
+        None => {
+            eprintln!("error: bad im_end_id");
+            std::process::exit(2);
+        }
+    };
+    if let Err(e) = run(&args[1], &args[2], &args[3], im_start, im_end) {
+        eprintln!("error: {}", e);
+        std::process::exit(1);
+    }
+}

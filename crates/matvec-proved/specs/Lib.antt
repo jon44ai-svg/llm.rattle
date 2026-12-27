@@ -1,0 +1,179 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+pub mod Maddubs
+pub from Maddubs use body as maddubs_body
+
+from Prim.Native.Nat use ℕ, suc, zero, ◌<◌, ◌≤◌, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌
+from RattleIntegers.Integer use negative, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from native.List use get_or, length
+from std.List use List, [], ◌∷◌
+from Rattle.core.specs.Sequences.Slice use between
+from std.Path use ◌≡◌
+
+abbrev pub at_u : List ℕ → (index : ℕ) → ℕ
+at_u all i = get_or all i 0
+
+abbrev pub at_q : List ℤ → (index : ℕ) → ℤ
+at_q all i = get_or all i (pos 0)
+
+-- The exact integer dot. Recursive on both lists so induction proofs
+-- step one element at a time; mismatched tails contribute nothing, and
+-- the contract requires equal lengths anyway.
+abbrev pub dot : List ℕ → List ℤ → ℤ
+dot [] _ = pos 0
+dot (_ ∷ _) [] = pos 0
+dot (x ∷ xs) (y ∷ ys) = pos x *ℤ y +ℤ dot xs ys
+
+-- Every unpacked Q4 value fits a nibble. Load-bearing for the
+-- `vpmaddubsw` saturation bound: |pair| <= 2 * 15 * 127 = 3810.
+abbrev pub AllU4 : List ℕ → Type 0
+AllU4 u = (i : ℕ) → i < length u → at_u u i ≤ 15
+
+-- Every Q8_K activation is in the quantizer's range [-127, 127]
+-- (never -128). Also load-bearing for the saturation bound above.
+abbrev pub AllQ8 : List ℤ → Type 0
+AllQ8 q =
+    (i : ℕ) → i < length q
+    → (negative 127 ≤ℤ at_q q i) × (at_q q i ≤ℤ pos 127)
+
+-- ---- Q4_K block (Stage B) ----
+--
+-- A 144-byte block: d f16 [0..2], dmin f16 [2..4], packed 6-bit
+-- scales/mins [4..16], 128 qs bytes [16..144] holding 256 nibbles.
+-- The exact integer results are
+--   S = sum_j scale_j * D_j,  D_j = dot of subblock j's 32 nibbles
+--       with q[32j..32j+32]
+--   M = sum_j min_j * B_j,    B_j = sum of q[32j..32j+32]
+-- and vec_dot = d_q8 * (f16(d) * S - f16(dmin) * M) is float,
+-- outside the kernel. Bounds: |S| <= 8*63*32*15*127 = 30723840,
+-- |M| <= 8*63*32*127 = 2048256, both attained (all-0xFF block,
+-- q = +/-127), so they are tight.
+--
+-- The unpack formulas are written branchlessly in arithmetic
+-- (% and /) rather than ggml's masks/shifts/branches, and the code
+-- mirrors them term for term: for byte inputs and j < 8 / i < 256
+-- they are exactly ggml `get_scale_min_k4` and the low-then-high
+-- nibble order (checked exhaustively against the Python oracle).
+-- The trailing % 64 / % 16 makes the 6-bit / 4-bit range definitional.
+
+
+-- |x| <= n, for ensures bounds.
+abbrev pub Within : ℤ → ℕ → Type 0
+Within x n = (negative n ≤ℤ x) × (x ≤ℤ pos n)
+
+-- 6-bit scale of subblock j. t = (j/4)%2 selects ggml's two cases:
+-- j < 4 reads the low 6 bits of packed[j] = block[4+j]; j >= 4
+-- recombines the low nibble of packed[j+4] = block[8+j] with the
+-- top 2 bits of packed[j-4] = block[4+(j-4)] (truncated at j < 4,
+-- where the term is multiplied by t = 0).
+abbrev pub scale_of : List ℕ → ℕ → ℕ
+scale_of block j =
+    ((1 - (j / 4) % 2) * (at_u block (4 + j) % 64)
+     + (j / 4) % 2 * (at_u block (8 + j) % 16
+                      + 16 * (at_u block (4 + (j - 4)) / 64))) % 64
+
+-- 6-bit min of subblock j: j < 4 reads packed[j+4] = block[8+j];
+-- j >= 4 recombines its high nibble with the top 2 bits of
+-- packed[j] = block[4+j].
+abbrev pub min_of : List ℕ → ℕ → ℕ
+min_of block j =
+    ((1 - (j / 4) % 2) * (at_u block (8 + j) % 64)
+     + (j / 4) % 2 * (at_u block (8 + j) / 16
+                      + 16 * (at_u block (4 + j) / 64))) % 64
+
+-- Unpacked nibble u[i], i in 0..256. Group g = i/64 owns qs bytes
+-- [32g..32g+32] at block offset 16; subblock 2g (i%64 < 32, i.e.
+-- (i/32)%2 = 0) takes low nibbles (divisor 1), subblock 2g+1 high
+-- nibbles (divisor 16).
+abbrev pub nibble_at : List ℕ → ℕ → ℕ
+nibble_at block i =
+    at_u block (16 + 32 * (i / 64) + i % 32) / (1 + 15 * ((i / 32) % 2)) % 16
+
+-- The n nibbles starting at position i, as the list `maddubs_dot`
+-- consumes for one subblock (n = 32, i = 32*j).
+abbrev pub nibbles_from : List ℕ → ℕ → ℕ → List ℕ
+nibbles_from _ _ zero = []
+nibbles_from block i (suc n) = nibble_at block i ∷ nibbles_from block (i + 1) n
+
+-- Sum of the n activations starting at position i.
+abbrev pub qsum_from : List ℤ → ℕ → ℕ → ℤ
+qsum_from _ _ zero = pos 0
+qsum_from q i (suc n) = at_q q i +ℤ qsum_from q (i + 1) n
+
+-- Q8_K bsums really are the 16-wide activation sums. Load-bearing:
+-- without it, exactness of M from bsums is unprovable.
+abbrev pub BsumsOf : List ℤ → List ℤ → Type 0
+BsumsOf q bsums =
+    (length bsums ≡ 16)
+    × ((j : ℕ) → j < 16 → at_q bsums j ≡ qsum_from q (16 * j) 16)
+
+-- S and M summed over the first n subblocks (n = 8 for a block);
+-- recursion on n so loop invariants step one subblock at a time.
+abbrev pub s_sum : List ℕ → List ℤ → ℕ → ℤ
+s_sum _ _ zero = pos 0
+s_sum block q (suc n) =
+    s_sum block q n
+    +ℤ pos (scale_of block n)
+       *ℤ dot (nibbles_from block (32 * n) 32) (between q (32 * n) (32 * n + 32))
+
+abbrev pub m_sum : List ℕ → List ℤ → ℕ → ℤ
+m_sum _ _ zero = pos 0
+m_sum block q (suc n) =
+    m_sum block q n
+    +ℤ pos (min_of block n) *ℤ qsum_from q (32 * n) 32
+
+abbrev pub q4k_S : List ℕ → List ℤ → ℤ
+q4k_S block q = s_sum block q 8
+
+abbrev pub q4k_M : List ℕ → List ℤ → ℤ
+q4k_M block q = m_sum block q 8
+
+-- ---- Q4_K row (Stage C: matvec over n blocks) ----
+--
+-- A row is n Q4_K blocks (144n bytes) against n Q8_K activation
+-- blocks (256n values, 16n bsums). There is no exact integer row
+-- sum: block b is scaled by its own f16 d_b / dmin_b and activation
+-- scale d8_b, so sum_b S_b would mix differently-scaled terms. The
+-- proved integer result is therefore the per-block pairs, and the
+-- float epilogue (trusted, specified in DESIGN.md, not in AnTT) is
+--   out = sum_b d8_b * (f16(d_b) * S_b - f16(dmin_b) * M_b)
+-- in sequential f32. No i32 accumulation crosses a block boundary,
+-- so the per-block bounds are the whole overflow story at any n;
+-- the n <= 1048576 cap in the contracts only bounds index
+-- arithmetic and allocation (2^20 blocks = 268M weights per row,
+-- far above any Qwen row length).
+
+-- Flat bsums for a row: entry k is the 16-wide sum of qs[16k..16k+16],
+-- so block b's bsums are entries 16b..16b+16. Not trusted:
+-- `row_bsums_of` proves this relation, `row_sm` consumes it.
+abbrev pub RowBsumsOf : List ℤ → List ℤ → ℕ → Type 0
+RowBsumsOf qs bsums n =
+    (length bsums ≡ 16 * n)
+    × ((k : ℕ) → k < 16 * n
+       → at_q bsums k ≡ qsum_from qs (16 * k) 16)
+
+-- Block b's exact integer pair, as `block_sm` computes it on the
+-- slices. `between` is the slice the code passes, so the row
+-- contract is definitionally the per-block contract at each b.
+abbrev pub row_S : List ℕ → List ℤ → ℕ → ℤ
+row_S blocks qs b =
+    q4k_S (between blocks (144 * b) (144 * b + 144))
+          (between qs (256 * b) (256 * b + 256))
+
+abbrev pub row_M : List ℕ → List ℤ → ℕ → ℤ
+row_M blocks qs b =
+    q4k_M (between blocks (144 * b) (144 * b + 144))
+          (between qs (256 * b) (256 * b + 256))
+
+-- The row result: interleaved [S_0, M_0, S_1, M_1, ...], exact at
+-- every block, with the tight per-block bounds restated pointwise
+-- so the epilogue's magnitude bound needs nothing else.
+abbrev pub RowSM : List ℕ → List ℤ → List ℤ → ℕ → Type 0
+RowSM blocks qs out n =
+    (length out ≡ 2 * n)
+    × ((b : ℕ) → b < n
+       → (at_q out (2 * b) ≡ row_S blocks qs b)
+         × (at_q out (2 * b + 1) ≡ row_M blocks qs b)
+         × Within (at_q out (2 * b)) 30723840
+         × Within (at_q out (2 * b + 1)) 2048256)

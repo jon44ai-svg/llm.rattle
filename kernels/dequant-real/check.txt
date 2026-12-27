@@ -1,0 +1,14 @@
+tensor blk.0.attn_q.weight: oracle[type=Q4_K dims=(1024, 2048) abs_offset=135356608 bytes=1179648] rattle[type=12 dims=1024,2048 abs_offset=135356608 bytes=1179648] match=True
+tensor blk.0.attn_v.weight: oracle[type=Q6_K dims=(1024, 1024) abs_offset=136536768 bytes=860160] rattle[type=14 dims=1024,1024 abs_offset=136536768 bytes=860160] match=True
+tensor token_embd.weight: oracle[type=Q6_K dims=(1024, 151936) abs_offset=5956288 bytes=127626240] rattle[type=14 dims=1024,151936 abs_offset=5956288 bytes=127626240] match=True
+row blk.0.attn_q.weight 0: rattle=1.117745787e-01 f64=1.117745563e-01 rel_vs_f64=2.004e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row blk.0.attn_q.weight 1: rattle=3.201177716e-01 f64=3.201178089e-01 rel_vs_f64=1.165e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row blk.0.attn_q.weight 2: rattle=5.558492541e-01 f64=5.558489040e-01 rel_vs_f64=6.298e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row blk.0.attn_q.weight 3: rattle=-4.580386877e-01 f64=-4.580385610e-01 rel_vs_f64=2.766e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row blk.0.attn_v.weight 0: rattle=5.186580122e-02 f64=5.186568946e-02 rel_vs_f64=2.155e-06 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row blk.0.attn_v.weight 1: rattle=-1.981296241e-01 f64=-1.981296688e-01 rel_vs_f64=2.256e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row blk.0.attn_v.weight 2: rattle=-8.160997629e-01 f64=-8.160993010e-01 rel_vs_f64=5.660e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row blk.0.attn_v.weight 3: rattle=-6.664319038e-01 f64=-6.664321274e-01 rel_vs_f64=3.355e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row token_embd.weight 9707: rattle=-1.696900874e-01 f64=-1.696902215e-01 rel_vs_f64=7.903e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+row token_embd.weight 151645: rattle=-2.119334340e-01 f64=-2.119334564e-01 rel_vs_f64=1.057e-07 rel_vs_f32seq=0.000e+00 w0/w255_match=True bits_match=True OK
+CHECK PASS

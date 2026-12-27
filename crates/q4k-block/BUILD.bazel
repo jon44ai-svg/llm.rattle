@@ -1,0 +1,15 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_binary")
+
+# Stage B llm.rattle kernel: Q4_K block dot (144-byte block, 256 weights)
+# as 8 subblock calls to the proved Stage A `maddubs_dot`, plus the
+# bsums min term; exact integer (S, M), float epilogue outside.
+# Build proved with `bazel build //examples/q4k-block` so the asm fn runs
+# machine code; an unproved build runs the Rattle reference body instead.
+rattle_binary(
+    name = "q4k_block",
+    deps = ["//library/std"],
+    o3 = True,
+)

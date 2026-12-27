@@ -1,0 +1,19 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_binary")
+
+# Stage B llm.rattle kernel: Q6_K block dot (210-byte block, 256
+# weights) as 16 subblock calls to the proved Stage A
+# `maddubs_dot_u6` (zero-padded to length 32; adjacent subblocks
+# have different scales, so one 32-dot cannot separate them), plus
+# the bsums centering term; exact integer (S, M), T = S - 32 * M,
+# float epilogue outside.
+# Build proved with `bazel build //examples/q6k-block` so the asm fn
+# runs machine code; an unproved build runs the Rattle reference
+# body instead.
+rattle_binary(
+    name = "q6k_block",
+    deps = ["//library/std"],
+    o3 = True,
+)

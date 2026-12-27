@@ -1,0 +1,166 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.matvec_proved.crate.given use
+    block_sm-given, bsums_of-given, check_correctness-given,
+    epilogue_f32-given, maddubs_dot-given, make_block_q-given,
+    qsum16-given, row_bsums_of-given, row_sm-given, unpack_subblock-given
+from Rattle.matvec_proved.specs use
+    AllQ8, AllU4, Within, at_q, at_u, dot, m_sum, nibble_at, qsum_from,
+    row_M, row_S, s_sum
+from native.List use length, take
+from std.Path use ◌≡◌
+
+-- Reference-body loop (Stage A, as in q4k-asm): `acc` is the exact dot
+-- of the first `i` elements; the i32 overflow goal is discharged in
+-- proofs/Lib.antt from |prefix dot| <= 1905 * i.
+abbrev pub maddubs_dot {𝓁} : maddubs_dot-given {𝓁, _}
+maddubs_dot = record {
+  loop-i = λ now.
+      (now.acc ≡ dot (take now.i now.args.u.now) (take now.i now.args.q.now))
+      × now.i ≤ length now.args.u.now;
+  loop-i-measure = λ now. length now.args.u - now.i;
+}
+
+-- Written lanes are the spec nibbles, unwritten lanes are still the
+-- initial zeros (in range), so AllU4 holds throughout; at exit the
+-- pointwise fact plus length 32 gives the list equality in the
+-- ensures (extensionality lemma in proofs/Lib.antt).
+abbrev pub unpack_subblock {𝓁} : unpack_subblock-given {𝓁, _}
+unpack_subblock = record {
+  loop-lane = λ now.
+      (length now.u ≡ 32)
+      × AllU4 now.u
+      × now.lane ≤ 32
+      × ((k : ℕ) → k < now.lane
+         → at_u now.u k ≡ nibble_at now.args.block.now (32 * now.j + k));
+  loop-lane-measure = λ now. 32 - now.lane;
+}
+
+-- `acc` is the exact sum of the first `lane` activations of the
+-- 16-wide group; overflow from |qsum_from .. lane| <= 127 * lane
+-- (lemma in proofs/Lib.antt) and lane < 16.
+abbrev pub qsum16 {𝓁} : qsum16-given {𝓁, _}
+qsum16 = record {
+  loop-lane = λ now.
+      (now.acc ≡ qsum_from now.args.q.now (16 * now.j) now.lane)
+      × now.lane ≤ 16;
+  loop-lane-measure = λ now. 16 - now.lane;
+}
+
+-- Written entries are the exact 16-wide sums (qsum16's ensures);
+-- at exit that is exactly BsumsOf.
+abbrev pub bsums_of {𝓁} : bsums_of-given {𝓁, _}
+bsums_of = record {
+  loop-j = λ now.
+      (length now.bsums ≡ 16)
+      × now.j ≤ 16
+      × ((k : ℕ) → k < now.j
+         → at_q now.bsums k ≡ qsum_from now.args.q.now (16 * k) 16);
+  loop-j-measure = λ now. 16 - now.j;
+}
+
+-- `s`/`m` are the exact spec sums over the first `j` subblocks.
+-- Preserved: maddubs_dot's ensures (dot of the unpacked nibbles,
+-- which unpack_subblock's ensures identifies with the spec list,
+-- against the q slice), scale_min's ensures, and the bsums bridge
+-- bsums[2j] + bsums[2j+1] = qsum_from q (32j) 32 (split lemma in
+-- proofs/Lib.antt). Overflow: |s_sum .. j| <= j * 3840480 and one
+-- term <= 63 * 60960, j < 8, so |s| <= 30723840 << 2^31; likewise
+-- |m| <= 2048256. Bound lemmas are in proofs/Lib.antt's rule set.
+abbrev pub block_sm {𝓁} : block_sm-given {𝓁, _}
+block_sm = record {
+  loop-j = λ now.
+      (now.s ≡ s_sum now.args.block.now now.args.q.now now.j)
+      × (now.m ≡ m_sum now.args.block.now now.args.q.now now.j)
+      × now.j ≤ 8;
+  loop-j-measure = λ now. 8 - now.j;
+}
+
+-- Lengths stay fixed; q entries are written in [-127, 127] over
+-- initial zeros, so AllQ8 holds throughout the second loop (the
+-- first loop does not touch q, but the invariant must still say
+-- what the second loop's init needs: length q, and AllQ8 of the
+-- zeros is re-established there by the replicate lemma).
+abbrev pub make_block_q {𝓁} : make_block_q-given {𝓁, _}
+make_block_q = record {
+  loop-bi = λ now.
+      (length now.block ≡ 144)
+      × (length now.q ≡ 256)
+      × AllQ8 now.q
+      × now.bi ≤ 144;
+  loop-qi = λ now.
+      (length now.block ≡ 144)
+      × (length now.q ≡ 256)
+      × AllQ8 now.q
+      × now.qi ≤ 256;
+}
+
+-- Harness loops promise nothing; invariants carry only the counter
+-- bounds the increments and callee requires need. Exact values are
+-- printed and checked against the Python oracle, not asserted.
+abbrev pub check_correctness {𝓁} : check_correctness-given {𝓁, _}
+check_correctness = record {
+  loop-j = λ now. now.j ≤ 8;
+  loop-k = λ now. now.k ≤ 16;
+  loop-b = λ now. now.b ≤ 257;
+  loop-eb = λ now. (length now.eblocks ≡ 432) × now.eb ≤ 432;
+  loop-eq = λ now.
+      (length now.eqs ≡ 768) × AllQ8 now.eqs × now.eq ≤ 768;
+  loop-xb = λ now. now.xb ≤ 3;
+  loop-gb = λ now.
+      (length now.rblocks ≡ 144 * 37)
+      × (length now.rqs ≡ 256 * 37) × AllQ8 now.rqs × now.gb ≤ 37;
+  loop-gi = λ now.
+      (length now.rblocks ≡ 144 * 37)
+      × (length now.rqs ≡ 256 * 37) × AllQ8 now.rqs × now.gi ≤ 144;
+  loop-gj = λ now.
+      (length now.rblocks ≡ 144 * 37)
+      × (length now.rqs ≡ 256 * 37) × AllQ8 now.rqs × now.gj ≤ 256;
+  loop-rb = λ now. now.rb ≤ 37;
+}
+
+-- Written entries are the exact flat 16-wide sums (qsum16's ensures
+-- on the block slice, bridged to the whole row by
+-- qsum-from-between in proofs/Lib.antt); at exit that is exactly
+-- RowBsumsOf. The i16 cast bound is qsum16's Within 2032.
+abbrev pub row_bsums_of {𝓁} : row_bsums_of-given {𝓁, _}
+row_bsums_of = record {
+  loop-k = λ now.
+      (length now.bsums ≡ 16 * now.args.n)
+      × now.k ≤ 16 * now.args.n
+      × ((t : ℕ) → t < now.k
+         → at_q now.bsums t ≡ qsum_from now.args.qs.now (16 * t) 16);
+  loop-k-measure = λ now. 16 * now.args.n - now.k;
+}
+
+-- Written pairs are block_sm's exact (S, M) on each block slice,
+-- with the tight bounds; unwritten entries are still zeros. At
+-- exit the pointwise fact at b = n is exactly RowSM. Preserved:
+-- block_sm's ensures against row_S/row_M (definitionally the slice
+-- q4k_S/q4k_M), set-write pointwise facts for earlier blocks, and
+-- block_sm's requires from between-length / all-q8-between /
+-- row-bsums-slice (proofs/Lib.antt rule set).
+abbrev pub row_sm {𝓁} : row_sm-given {𝓁, _}
+row_sm = record {
+  loop-b = λ now.
+      (length now.out ≡ 2 * now.args.n)
+      × now.b ≤ now.args.n
+      × ((t : ℕ) → t < now.b
+         → (at_q now.out (2 * t) ≡ row_S now.args.blocks.now now.args.qs.now t)
+           × (at_q now.out (2 * t + 1)
+              ≡ row_M now.args.blocks.now now.args.qs.now t)
+           × Within (at_q now.out (2 * t)) 30723840
+           × Within (at_q now.out (2 * t + 1)) 2048256);
+  loop-b-measure = λ now. now.args.n - now.b;
+}
+
+-- Trusted epilogue: no contract, invariant only bounds the
+-- counter for the index reads.
+abbrev pub epilogue_f32 {𝓁} : epilogue_f32-given {𝓁, _}
+epilogue_f32 = record {
+  loop-pb = λ now. now.pb ≤ length now.args.d.now;
+}
