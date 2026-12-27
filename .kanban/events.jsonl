@@ -348,3 +348,9 @@
 {"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s226", "detail": "done PR #95 queue batch2"}
 {"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s230", "detail": "done PR #101 dispatch integrate"}
 {"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s233", "detail": "done PR #100 producer memcmp"}
+{"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s234", "detail": "wave15"}
+{"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s235", "detail": "wave15"}
+{"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s236", "detail": "wave15"}
+{"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s237", "detail": "wave15"}
+{"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s238", "detail": "wave15"}
+{"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s239", "detail": "wave15"}
