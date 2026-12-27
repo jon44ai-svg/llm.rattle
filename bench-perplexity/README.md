@@ -100,3 +100,19 @@ Result s316 [VM t1]: all 4 runs byte-identical to s204
 corpus_logs (Gettysburg 316 lines, Alice 319 lines,
 both modes; ppl as predicted). Hypothesis held. Spot
 gate only, full 8-text rerun not done.
+
+## Kvauto corpus spot s327 — hypotheses (before run)
+
+`engine-v19-kvauto --score`, taskset -c 3 [VM t1],
+Gettysburg + Alice x `--kv f32|f16` (plus auto spot:
+cap <<4096 resolves f32). H: score+ppl lines
+byte-identical to s204 corpus_logs in all runs
+(Gettysburg 23.2243/21.9530, Alice 34.2368/34.4681;
+f16 not an improvement claim) — resolution-only change.
+
+Result s327 [VM t1]: all 6 runs (f32/f16/auto x2 texts)
+score+ppl lines byte-identical to s204 corpus_logs
+(Gettysburg 316 lines, Alice 319 lines; auto banner
+`kv=f32 kv_auto=cap317<T4096` / `cap320<T4096`, ppl as
+predicted). Hypothesis held. Spot gate only, full
+8-text rerun not done.

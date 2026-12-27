@@ -114,3 +114,19 @@ science 10/10, math 7/7, history-lit 5/5, code 1/2),
 all 30 gen_sha + answers identical to v17 baseline
 (707 tokens), same 2 fails. `results-shapepolicy.txt`.
 Hypothesis held; bit-identical on QA prompts.
+
+## Candidate kvauto s326 — hypotheses (before run)
+
+`engine-v19-kvauto` default `--kv f32` (QA cap <<4096, so
+auto would also resolve f32), greedy gen48 [VM t1]. H:
+**28/30**, all 30 gen_sha + answers identical to v17
+baseline (707 tokens), same 2 fails (cap-australia,
+js-vs-ts) — s314 is resolution-only, default unchanged,
+pp128 pin already exact. Timings not a bench.
+
+Result s326 [VM t1]: **28/30 = 93.3%** (geography 5/6,
+science 10/10, math 7/7, history-lit 5/5, code 1/2),
+all 30 gen_sha + answers identical to v17 baseline
+(707 tokens), same 2 fails, loadavg_start ~1.59.
+`results-kvauto.txt`. Hypothesis held; bit-identical
+on QA prompts.
