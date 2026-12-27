@@ -738,3 +738,4 @@
 {"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s418", "detail": "lean13 to 65%/08:00"}
 {"ts": "2026-12-28T00:32:52+02:00", "actor": "jewel", "event": "claim", "id": "s421", "detail": "lean13 to 65%/08:00"}
 {"ts": "2026-12-28T00:45:30+02:00", "actor": "quill", "event": "claim", "id": "s455", "detail": "00:46 baseline bench; stale repo synced to 7882706; hypotheses pre-registered bench-fair6/README.md"}
+{"ts": "2026-12-28T00:53:00+02:00", "actor": "quill", "event": "done", "id": "s455", "detail": "bench-fair6 paired A/C pp0.5382 dec0.7734 [VM t1], hypotheses checked"}

@@ -1,0 +1,32 @@
+{"start_ist": "2026-12-28T00:50:09+02:00", "main": "7882706", "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a", "A_sha256": "c2a52b298823cedd7457d6f7702b0798eb7a5257dabec23803e7742f42200a0e", "B_sha256": "394f46fc5447909408871bece92f5f17886a692cddedb340c9b242fe95d456cf", "loadavg_start": ["2.30", "1.51", "0.88"]}
+{"pp": 43.21, "tg": 21.83, "gen_sha": "1b5d1aac0789", "gen_n": 10, "peak_hwm_kb": 856988, "paris": true, "tag": "verify_A_kvauto_paris", "rc": 0, "wall_s": 9.85, "load_before": ["2.30", "1.51", "0.88"], "load_after": ["2.41", "1.56", "0.91"], "start_ist": "2026-12-28T00:50:12+02:00"}
+{"pp": 43.37, "tg": 29.42, "gen_sha": "1b5d1aac0789", "gen_n": 10, "peak_hwm_kb": 856884, "paris": true, "tag": "verify_B_v19_paris", "rc": 0, "wall_s": 8.02, "load_before": ["2.41", "1.56", "0.91"], "load_after": ["2.54", "1.60", "0.92"], "start_ist": "2026-12-28T00:50:22+02:00"}
+{"pp": 60.83, "tg": 30.55, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 873000, "paris": false, "tag": "t1_r1p1_A_kvauto", "rc": 0, "wall_s": 8.15, "load_before": ["2.54", "1.60", "0.92"], "load_after": ["2.37", "1.60", "0.93"], "start_ist": "2026-12-28T00:50:30+02:00"}
+{"pp": 65.31, "tg": 30.68, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872892, "paris": false, "tag": "t1_r1p2_B_v19", "rc": 0, "wall_s": 8.32, "load_before": ["2.37", "1.60", "0.93"], "load_after": ["2.46", "1.65", "0.95"], "start_ist": "2026-12-28T00:50:38+02:00"}
+{"pp": 119.43, "tg": 39.5, "backend": "libggml-cpu-zen4.so", "build": "7b923e60a (13368)", "tag": "t1_r1p3_C_ggml", "rc": 0, "wall_s": 6.46, "load_before": ["2.46", "1.65", "0.95"], "load_after": ["2.34", "1.64", "0.95"], "start_ist": "2026-12-28T00:50:46+02:00"}
+{"pp": 65.84, "tg": 31.18, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872892, "paris": false, "tag": "t1_r2p1_B_v19", "rc": 0, "wall_s": 7.96, "load_before": ["2.34", "1.64", "0.95"], "load_after": ["2.13", "1.61", "0.95"], "start_ist": "2026-12-28T00:50:53+02:00"}
+{"pp": 124.61, "tg": 39.04, "backend": "libggml-cpu-zen4.so", "build": "7b923e60a (13368)", "tag": "t1_r2p2_C_ggml", "rc": 0, "wall_s": 6.25, "load_before": ["2.13", "1.61", "0.95"], "load_after": ["2.04", "1.60", "0.95"], "start_ist": "2026-12-28T00:51:01+02:00"}
+{"pp": 65.75, "tg": 31.2, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872940, "paris": false, "tag": "t1_r2p3_A_kvauto", "rc": 0, "wall_s": 7.98, "load_before": ["2.04", "1.60", "0.95"], "load_after": ["1.96", "1.59", "0.96"], "start_ist": "2026-12-28T00:51:07+02:00"}
+{"pp": 120.17, "tg": 39.56, "backend": "libggml-cpu-zen4.so", "build": "7b923e60a (13368)", "tag": "t1_r3p1_C_ggml", "rc": 0, "wall_s": 6.28, "load_before": ["1.96", "1.59", "0.96"], "load_after": ["1.81", "1.57", "0.96"], "start_ist": "2026-12-28T00:51:15+02:00"}
+{"pp": 66.02, "tg": 28.42, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872936, "paris": false, "tag": "t1_r3p2_A_kvauto", "rc": 0, "wall_s": 8.34, "load_before": ["1.81", "1.57", "0.96"], "load_after": ["1.75", "1.56", "0.96"], "start_ist": "2026-12-28T00:51:21+02:00"}
+{"pp": 66.38, "tg": 29.41, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872896, "paris": false, "tag": "t1_r3p3_B_v19", "rc": 0, "wall_s": 8.09, "load_before": ["1.75", "1.56", "0.96"], "load_after": ["1.63", "1.54", "0.96"], "start_ist": "2026-12-28T00:51:29+02:00"}
+{"pp": 66.99, "tg": 30.65, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872936, "paris": false, "tag": "t1_r4p1_A_kvauto", "rc": 0, "wall_s": 7.93, "load_before": ["1.63", "1.54", "0.96"], "load_after": ["1.58", "1.54", "0.96"], "start_ist": "2026-12-28T00:51:38+02:00"}
+{"pp": 67.31, "tg": 28.96, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872896, "paris": false, "tag": "t1_r4p2_B_v19", "rc": 0, "wall_s": 8.24, "load_before": ["1.58", "1.54", "0.96"], "load_after": ["1.57", "1.53", "0.96"], "start_ist": "2026-12-28T00:51:46+02:00"}
+{"pp": 124.47, "tg": 36.72, "backend": "libggml-cpu-zen4.so", "build": "7b923e60a (13368)", "tag": "t1_r4p3_C_ggml", "rc": 0, "wall_s": 6.42, "load_before": ["1.57", "1.53", "0.96"], "load_after": ["1.52", "1.52", "0.97"], "start_ist": "2026-12-28T00:51:54+02:00"}
+{"pp": 62.86, "tg": 28.67, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872888, "paris": false, "tag": "t1_r5p1_B_v19", "rc": 0, "wall_s": 8.5, "load_before": ["1.52", "1.52", "0.97"], "load_after": ["1.52", "1.52", "0.97"], "start_ist": "2026-12-28T00:52:00+02:00"}
+{"pp": 118.55, "tg": 39.91, "backend": "libggml-cpu-zen4.so", "build": "7b923e60a (13368)", "tag": "t1_r5p2_C_ggml", "rc": 0, "wall_s": 6.36, "load_before": ["1.52", "1.52", "0.97"], "load_after": ["1.48", "1.52", "0.97"], "start_ist": "2026-12-28T00:52:09+02:00"}
+{"pp": 65.0, "tg": 28.25, "gen_sha": "6f9867799d6f", "gen_n": 128, "peak_hwm_kb": 872932, "paris": false, "tag": "t1_r5p3_A_kvauto", "rc": 0, "wall_s": 8.48, "load_before": ["1.48", "1.52", "0.97"], "load_after": ["1.41", "1.50", "0.97"], "start_ist": "2026-12-28T00:52:15+02:00"}
+[VM t1] A_kvauto pp: vals=[60.83, 65.75, 66.02, 66.99, 65.0] median=65.75
+[VM t1] A_kvauto tg: vals=[30.55, 31.2, 28.42, 30.65, 28.25] median=30.55
+[VM t1] B_v19 pp: vals=[65.31, 65.84, 66.38, 67.31, 62.86] median=65.84
+[VM t1] B_v19 tg: vals=[30.68, 31.18, 29.41, 28.96, 28.67] median=29.41
+[VM t1] C_ggml pp: vals=[119.43, 124.61, 120.17, 124.47, 118.55] median=120.17
+[VM t1] C_ggml tg: vals=[39.5, 39.04, 39.56, 36.72, 39.91] median=39.50
+[VM t1] ratio A_kvauto/C_ggml pp: median=0.5471 paired=[0.5093, 0.5276, 0.5494, 0.5382, 0.5483] paired_median=0.5382
+[VM t1] ratio A_kvauto/C_ggml tg: median=0.7734 paired=[0.7734, 0.7992, 0.7184, 0.8347, 0.7078] paired_median=0.7734
+[VM t1] ratio B_v19/C_ggml pp: median=0.5479 paired=[0.5468, 0.5284, 0.5524, 0.5408, 0.5302] paired_median=0.5408
+[VM t1] ratio B_v19/C_ggml tg: median=0.7446 paired=[0.7767, 0.7987, 0.7434, 0.7887, 0.7184] paired_median=0.7767
+[VM t1] ratio A_kvauto/B_v19 pp: median=0.9986 paired=[0.9314, 0.9986, 0.9946, 0.9952, 1.034] paired_median=0.9952
+[VM t1] ratio A_kvauto/B_v19 tg: median=1.0388 paired=[0.9958, 1.0006, 0.9663, 1.0584, 0.9854] paired_median=0.9958
+gen_sha A/B: ['6f9867799d6f'] paris_verify=[True, True]
+load_before_1m: ['2.54', '2.37', '2.46', '2.34', '2.13', '2.04', '1.96', '1.81', '1.75', '1.63', '1.58', '1.57', '1.52', '1.52', '1.48']

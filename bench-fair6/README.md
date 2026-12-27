@@ -37,4 +37,21 @@ Written before any bench-fair6 run (Jon rule 12, reinforced 00:45 IST):
 
 ## Hypotheses checked
 
-Pending run.
+Actual timed start 00:50 IST (target 00:46; sync+claim+build+harness
+sha() bug with zero runs executed delayed it). Medians [VM t1]:
+A pp128 65.75 / decode 30.55 tok/s; B 65.84 / 29.41; C ggml
+120.17 / 39.50. Paired medians [VM t1]: A/C pp 0.5382, decode
+0.7734; A/B pp 0.9952, decode 0.9958.
+
+| # | predicted | measured [VM t1] | verdict | changes |
+|---|---|---|---|---|
+| H1 | gen_sha 6f9867799d6f A+B, Paris | single gen_sha 6f9867799d6f, Paris true/true | held | identity gate quotable for Jewel 08:00 |
+| H2 | A pp 58–74, dec 26–33 | 65.75 / 30.55 | held | absolutes load-affected, see H6 |
+| H3 | A/B paired 0.97–1.03 | pp 0.9952, dec 0.9958 | held | kvauto default = v19 speed; no regression |
+| H4 | ggml pp 100–135, tg 33–43 | 120.17 / 39.50 | held | b13368 reference stable vs fair5 |
+| H5 | A/C pp 0.47–0.60, dec 0.68–0.84 | 0.5382 / 0.7734 paired | held | gap class unchanged: prefill matmat first |
+| H6 | loadavg 1m <2.0 else paired only | start 2.30, rounds 2.54→1.48 | failed | quote paired ratios; absolutes steal-affected |
+
+North star not reached [VM t1]: ggml leads A 1.86x prefill /
+1.29x decode (paired-median inverse). Evidence: results.json,
+summary.txt, run_*.txt in this dir.
