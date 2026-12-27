@@ -1,9 +1,10 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s388)
 
-Snapshot: main `5ab7f63` (2026-12-27 evening, lean waves 1–9
-merged s260–s367; quiet attempts 5/6/8 complete, 7 honest
-no-run; docs audit s359, queue final2 s379, CI speed s377).
-Covers all 135 top-level
+Snapshot: main `5073ed9` (2026-12-27 evening, lean waves 1–10
+merged s260–s379; quiet attempts 5/6/8 complete, 7 honest
+no-run; docs audit s359, queue final2 s379, CI speed s377,
+prefill matmat spike s368–s370, pip cache s386).
+Covers all 136 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
@@ -49,6 +50,8 @@ f16 cost real; promotion remains Jon's call, not automatic.
 | [FINAL-GATES-2026-12-27.md](FINAL-GATES-2026-12-27.md) | Final gates: CI inventory, proof-softmax full suite wired, notebook prep PASS, Colab still never run (s362–s364) |
 | [RUN-SUMMARY-2026-12-27.md](RUN-SUMMARY-2026-12-27.md) | Run summary: 120→321 done at lean8, wins/nulls, 7 decisions owed by Jon (s367) |
 | [CI-SPEED-AUDIT-2026-12-27.md](CI-SPEED-AUDIT-2026-12-27.md) | CI wall-clock audit: hypotheses + local step timings [VM t1], ranked no-weakening levers, no workflow change (s377) |
+| [CI-PIP-CACHE-PROOF-PARALLEL.md](CI-PIP-CACHE-PROOF-PARALLEL.md) | Pip cache implemented both jobs, pins single-sourced (s386); parallel proof-job design gated on [GH Actions] critical-path timings (s387) |
+| [DECODE-ATTENTION-KV-AUDIT.md](DECODE-ATTENTION-KV-AUDIT.md) | Decode/attention/KV audit: kernel-bound, top-k + kvauto quiet numbers, per-row Q8 closed, B+ vs B owed (s371–s373) |
 | [PROOF-HARNESS-AUDIT.md](PROOF-HARNESS-AUDIT.md) | Proof harnesses wired into CI (repack/softmax/rmsnorm/q8quant/f32), tested-not-proved labels honest (s353) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |

@@ -1,0 +1,3 @@
+# s386: single source for the unproved CI job's pinned wheel
+# (engine-synth oracle only). Pip cache keys on this file.
+numpy==1.26.4

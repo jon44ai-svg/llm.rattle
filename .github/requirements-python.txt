@@ -1,0 +1,4 @@
+# s386: single source for the python CI job's pinned wheels.
+# setup-python's pip cache keys on this file; bump pins here only.
+numpy==1.26.4
+gguf==0.19.0
