@@ -354,3 +354,15 @@
 {"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s237", "detail": "wave15"}
 {"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s238", "detail": "wave15"}
 {"ts": "2026-12-27T17:35:35+02:00", "actor": "jewel", "event": "claim", "id": "s239", "detail": "wave15"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s227", "detail": "done PR #108 quiet2 no-run"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s228", "detail": "done PR #103 kvflag"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s229", "detail": "done PR #110 parload2"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s230", "detail": "done PR #101 dispatch"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s232", "detail": "done PR #111 vnni verify borderline"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s233", "detail": "done PR #100 producer memcmp"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s234", "detail": "done PR #112 full kvflag"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s235", "detail": "done PR #106 QA CI"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s236", "detail": "done PR #107 GGUF meta audit"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s237", "detail": "done PR #113 GGUF fuzz2"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s238", "detail": "done PR #109 f32 lemmas"}
+{"ts": "2026-12-27T17:52:51+02:00", "actor": "jewel", "event": "done", "id": "s239", "detail": "done PR #105 quantize crate skeleton"}
