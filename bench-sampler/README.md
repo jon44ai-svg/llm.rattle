@@ -1,0 +1,62 @@
+# bench-sampler — s193 temp/top-k sweep v17 vs v18-topk (2026-12-27)
+
+Paired interleaved bench of the sampler across temp/top-k,
+extending s182 (k20/k40 @ temp 0.7) to k5/k256, temp 1.0,
+and controls. `engine-v19-topk` was not in this base
+(PR #56 unmerged at claim), so the candidate is
+`engine-v18-topk`; the v19 stack retains this sampler
+unchanged (s189 seeded-identical, temp paired 1.67×).
+
+Method (`bench.py`, raw `bench.txt`): fresh unproved builds
+of `engine-v17/engine.rt` and `engine-v18-topk/engine.rt`
+(zero `simplify` notes, `build_*.log`), pp64 (first 64 of
+`engine-v17/ids_pp128.txt`) gen32 seed 42, `taskset -c 3`
+[VM t1], 3 rounds, engine order alternates, config order
+rotates. **Seeded-identical gate PASS**: gen ids identical
+v17 vs v18 for every config every round (gen_sha
+single-valued per config).
+
+**Contention severe and worsening**: loadavg 3.25 → 6.46
+(round starts) → 4.85 end on 4 vCPU; decode absolutes
+1.5–22.9 tok/s vs ~28–30 quiet [VM t1] are **not
+quotable**. Paired same-round ratios are the claim;
+controls validate them (greedy/k0/k300 medians ~1.0).
+
+## Results [VM t1, contended, paired median v18/v17]
+
+| config | paired dec | ratios | paired pp |
+|---|---:|---|---:|
+| greedy (control) | 1.006 | 0.913, 1.499, 1.006 | 1.021 |
+| temp 0.7 k5 | **2.757** | 1.752, 3.344, 2.757 | 2.025 |
+| temp 0.7 k20 | **1.792** | 0.863, 1.792, 2.048 | 0.826 |
+| temp 0.7 k40 | **1.965** | 1.876, 1.965, 2.239 | 1.055 |
+| temp 0.7 k256 | **1.716** | 1.810, 1.716, 1.589 | 0.989 |
+| temp 1.0 k20 | **1.801** | 1.801, 1.546, 2.097 | 0.993 |
+| temp 0.7 k0 (control, full softmax) | 0.979 | 0.979, 1.109, 0.856 | 0.986 |
+| temp 0.7 k300 (control, fallback) | 0.979 | 0.979, 0.839, 1.487 | 0.915 |
+
+- Threshold-select gain holds across the whole
+  `0 < k ≤ 256` range and temp 0.7–1.0: paired decode
+  **1.72–2.76×** [VM t1 contended], consistent with s182
+  k20 1.73× / k40 ~1.7–2.1× and perf-topk's predicted
+  restoration to greedy-class speed. k256 (cap edge) does
+  not degrade: insertion shifts stay bounded in practice.
+- Controls behave: greedy, k0 and k300 (v17 paths in v18)
+  paired medians 0.98–1.01 — no sampler regression, and
+  the ratio noise floor under this contention is roughly
+  ±10% on medians (individual rounds swing more, e.g.
+  greedy r2 1.499 during a quota collapse).
+- k5 paired **prefill** 2.025× is real, not noise (v18 pp
+  44.8–45.5 vs v17 22.1–31.3 all rounds): prefill timing
+  includes sampling the first generated token, and at
+  pp64 one v17 full-sort (~35–54 ms quiet, perf-topk) is
+  comparable to the whole prefill. Short-prompt temp>0
+  time-to-first-token benefits most.
+- Note gen_sha for k20/k40/k256/k0/k300 coincide
+  (`36049369a689`): same seeded draws land inside top-20
+  for this prompt, so wider k doesn't change ids here.
+
+Quiet-machine absolute temp tok/s still owed (bench-quiet
+harness, s185/s190); nothing here changes the adoption
+case — seeded-identical, controls ~1.0, gain 1.7×+ at
+every measured k/temp.
