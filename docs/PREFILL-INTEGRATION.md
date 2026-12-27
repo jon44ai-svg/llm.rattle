@@ -60,3 +60,22 @@ blocking only pays when weight reuse is real.
    baseline is the number to move; never cross-machine).
 4. Memory: RSS before/after [VM t1]; no second repack copy
    without a measured budget.
+
+## Gate-1 pricing update (s392–s394, 2026-12-27)
+
+Priced in `perf-prefill4/bench_epi.c` [VM t1 paired,
+contended]: unpack is noise (0.4–0.6% of naive epi16,
+~3% of lane16 if per-prefill, 0 with load-time repack).
+Naive row-major epilogue is dead: epi16/dot16 time
+6.4–8.5×, epi16 ≈ epi1 — hsum/scalar-S/M eats the
+blocking gain. Lane=row form (this doc's s337 layout,
+vector scales across 16 rows) is the viable kernel:
+lane16 1.30–1.53× dot-only ceiling time, 5.86–5.89× vs
+foreign per-token naive (denominator warning in
+perf-prefill4 README; engine g unmeasured). Design
+consequence: prefill **requires** the lane repack layout
+shared with decode — no row-major fallback kernel.
+Epilogue f32 not bitwise vs scalar form (3.66e-4 at
+|out|~1e2); gate 2 must pin arithmetic order. Quiet
+rerun + engine-side measurement still owed; nothing
+integrated, trust still Jon's.
