@@ -1,0 +1,353 @@
+[
+ {
+  "case": "consistent_emb512",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 24.47,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_emb768",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 32.79,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_emb1000",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 18.77,
+  "tail": "done gen=1",
+  "note": "initial 60s timeout under contention; retest 240s cap accepted in 18.77s"
+ },
+ {
+  "case": "consistent_emb2048",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 2.68,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "consistent_ff1536",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 43.7,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_ff1000",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 27.7,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_ff6144",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 2.27,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "consistent_heads8",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 29.56,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_heads15",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.3,
+  "tail": "error: head_count 15 not a multiple of head_count_kv 8"
+ },
+ {
+  "case": "consistent_heads32",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 26.6,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_kvheads4",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 30.7,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_kvheads16",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 21.0,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_kvheads32",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.21,
+  "tail": "error: head_count 16 not a multiple of head_count_kv 32"
+ },
+ {
+  "case": "consistent_keyval64",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 22.01,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_keyval256",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 35.98,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "consistent_key129",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.31,
+  "tail": "error: key_length 129 is odd (RoPE pairs need even head_dim)"
+ },
+ {
+  "case": "consistent_value64only",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.24,
+  "tail": "error: value_length 64 != key_length 128 (unsupported)"
+ },
+ {
+  "case": "consistent_block27_dup26",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 30.3,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "swap_k_v_names_blk0",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 27.57,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "swap_q_k_names_blk0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.24,
+  "tail": "error: tensor blk.0.attn_q.weight has n_dims=2 dims=(1024,1024) expected n_dims=2 dims=(1024,2048)"
+ },
+ {
+  "case": "swap_gate_up_offsets_blk0",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 19.82,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "swap_k_v_offsets_blk0",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 12.06,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "dup_name_blk1q_as_blk0q",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.19,
+  "tail": "error: missing tensor blk.1.attn_q.weight"
+ },
+ {
+  "case": "rename_blk27q_as_blk28q",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.13,
+  "tail": "error: missing tensor blk.27.attn_q.weight"
+ },
+ {
+  "case": "all_offsets_zero",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 15.26,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "all_offsets_plus32",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 2.09,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "embd_dim1_minus1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.24,
+  "tail": "error: tokenizer.ggml.tokens elem=8 len=151936 vs vocab 151935"
+ },
+ {
+  "case": "embd_type_q4k",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 12.7,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "embd_offset_plus32",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 16.56,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "embd_ndims1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 2.08,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "blk0q_dims_swap",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.15,
+  "tail": "error: tensor blk.0.attn_q.weight has n_dims=2 dims=(2048,1024) expected n_dims=2 dims=(1024,2048)"
+ },
+ {
+  "case": "blk0q_type_q6k",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 22.62,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "blk0q_offset_alias_k",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 24.19,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "blk0q_offset_plus1",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 1.8,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "blk13down_dims_swap",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.22,
+  "tail": "error: tensor blk.13.ffn_down.weight has n_dims=2 dims=(1024,3072) expected n_dims=2 dims=(3072,1024)"
+ },
+ {
+  "case": "blk13down_type_q4k",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 30.58,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "blk13down_dim0_half",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.38,
+  "tail": "error: tensor blk.13.ffn_down.weight has n_dims=2 dims=(1536,1024) expected n_dims=2 dims=(3072,1024)"
+ },
+ {
+  "case": "blk13down_offset_beyond_eof",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 1.88,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "blk27up_dims_swap",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.21,
+  "tail": "error: tensor blk.27.ffn_up.weight has n_dims=2 dims=(3072,1024) expected n_dims=2 dims=(1024,3072)"
+ },
+ {
+  "case": "blk27up_type_q6k",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 1.7,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "blk27up_offset_at_eof",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 1.9,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "blk27up_offset_huge",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 1.68,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "blk27qnorm_dim64",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.23,
+  "tail": "error: tensor blk.27.attn_q_norm.weight has n_dims=1 dims=(64,1) expected n_dims=1 dims=(128,0)"
+ },
+ {
+  "case": "blk27qnorm_dim256",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.21,
+  "tail": "error: tensor blk.27.attn_q_norm.weight has n_dims=1 dims=(256,1) expected n_dims=1 dims=(128,0)"
+ },
+ {
+  "case": "blk27qnorm_type_q4k",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 1.87,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "blk27qnorm_offset_plus4",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 1.9,
+  "tail": "error: GGUF header parse failed (corrupt or unsupported)"
+ },
+ {
+  "case": "rope_freq_1e30",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.21,
+  "tail": "error: qwen3.rope.freq_base missing or not in (0,1e30)"
+ },
+ {
+  "case": "rope_freq_tiny",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 23.47,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "rms_eps_0.999",
+  "verdict": "accepted",
+  "rc": 0,
+  "secs": 20.71,
+  "tail": "done gen=1"
+ },
+ {
+  "case": "rms_eps_1.0",
+  "verdict": "clean_reject",
+  "rc": 1,
+  "secs": 0.2,
+  "tail": "error: qwen3.attention.layer_norm_rms_epsilon missing or not in (0,1)"
+ }
+]
