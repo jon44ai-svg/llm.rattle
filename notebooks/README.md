@@ -34,7 +34,11 @@ What it does, in order:
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
-   with verdicts and per-dir gate specs: `engine-v19-shapepolicy`
+   with verdicts and per-dir gate specs: `engine-v19-kvauto`
+   (s314, shapepolicy + opt-in `--kv auto` T=4096, default f32
+   unchanged; `-auto` entry = `--kv auto` at cap256 resolving f32,
+   `-f16` = `--kv f16`; exact boundary cap4095/4096/4097 tiny
+   probe [VM t1], not promoted), `engine-v19-shapepolicy`
    (s299, optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy,
    exact both modes, 21 probe flips) plus `-f16`,
    `engine-v19-optstrict-kvguard`
@@ -93,10 +97,16 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-27 (s311) — shapepolicy spec added:
+Last refresh: 2026-12-27 (s323) — kvauto specs added:
+`engine-v19-kvauto` (s314) default + `-auto` (`--kv auto`,
+cap256 < T4096 resolves f32) both pin `6f9867799d6f`, `-f16`
+pins `4a9dee8c4031`; simplify_max 1, `--load-threads 2`,
+cpus 2; 34 specs total); example trio now kvauto; above-T
+identity remains s314's tiny-probe boundary gate, not this
+harness. (s311) — shapepolicy spec added:
 `engine-v19-shapepolicy` (s299) both `--kv` modes
 (`6f9867799d6f` / `4a9dee8c4031`, simplify_max 1,
-`--load-threads 2`, cpus 2; 31 specs total); example pair now
+`--load-threads 2`, cpus 2; 31 specs total then); example pair then
 shapepolicy; optstrict quiet bench complete (s296 dec paired
 1.033 f32 / 0.954 f16 [VM t1]). (s287) — optstrict-kvguard spec added:
 `engine-v19-optstrict-kvguard` (s276+s277) both `--kv` modes
