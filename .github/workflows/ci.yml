@@ -98,10 +98,6 @@ jobs:
       # s294: relative markdown links resolve (docs rot gate).
       - name: docs link audit
         run: python3 tools/check_links.py
-      # temp branch step: validate tools/kanban_status.py (reverted
-      # before merge; helper tool, not a permanent gate).
-      - name: kanban_status self-test
-        run: python3 tools/kanban_status.py --self-test && python3 tools/kanban_status.py
       # s334: Colab notebook prep gate (outputs cleared, params
       # exec, candidate specs/dirs/pins). Validates only; the
       # notebook itself is still never run in Colab by CI.
