@@ -66,3 +66,14 @@ degradation at 8.3x the s188 sample — a true +0.01-NLL
 regression would now be ~1.3 naive SE against the observed
 sign, vs undetectable at n=315. Still not a wikitext number
 and no ggml cross-check (s164 blocked).
+
+## Combine-strict spot s268 [VM t1] 2026-12-27
+
+`engine-v19-full-combine-strict --score` on Gettysburg
+(`text.txt`), taskset -c 3: `--kv f32` ppl **23.2243**
+(mean_nll 3.145201, top1 129/315), score+ppl lines
+byte-identical to s83 `result.txt`; `--kv f16` ppl
+**21.9530** (mean_nll 3.088904, top1 127/315), matching
+s188/s247 exactly (not an improvement claim). Full 8-text
+corpus rerun not done — spot gate only; identity follows
+from the exact f32 lines + pinned f16 summary.
