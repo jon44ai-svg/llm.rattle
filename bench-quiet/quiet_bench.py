@@ -127,6 +127,33 @@ CANDIDATES = {
                        sha="4a9dee8c4031", simplify_max=1,
                        args=["--kv", "f16",
                              "--load-threads", "1"]),
+    # s296: optstrict-kvguard candidate, both --kv modes.
+    "optstrictf32": _spec("engine-v19-optstrict-kvguard",
+                       "combine-strict+opt-strict+kv16-guard "
+                       "--kv f32, bit-identical; guard cost "
+                       "is the claim",
+                       simplify_max=1,
+                       args=["--kv", "f32",
+                             "--load-threads", "1"]),
+    "optstrictf16": _spec("engine-v19-optstrict-kvguard",
+                       "same dir --kv f16, numerics changed; "
+                       "kv16 mask+select cost / short-ctx "
+                       "neutrality is the claim",
+                       sha="4a9dee8c4031", simplify_max=1,
+                       args=["--kv", "f16",
+                             "--load-threads", "1"]),
+    # s298: parload2 disjoint-slice load, t1/t2/t4; paired
+    # load_s ratio is claim, pp/dec context (t2/t4 pinned wider).
+    "parload2t1": _spec("engine-v18-parload2",
+                     "parload2 --load-threads 1, serial fill; "
+                     "t1 no-concat load cost is claim [VM t1]",
+                     args=["--load-threads", "1"]),
+    "parload2t2": _spec("engine-v18-parload2",
+                     "parload2 --load-threads 2 [VM t2 load]",
+                     cpus="3,1", args=["--load-threads", "2"]),
+    "parload2": _spec("engine-v18-parload2",
+                     "parload2 --load-threads 4 [VM t4 load]",
+                     cpus="3,1,2,0", args=["--load-threads", "4"]),
 }
 MODES = {"rep": ["--chunk", "128"],
          "orig": ["--prefill", "orig-drop", "--chunk", "64"]}
@@ -290,6 +317,14 @@ def selftest():
     assert CANDIDATES["combinef16"]["simplify_max"] == 1
     assert CANDIDATES["combinef32"]["dir"] == \
         "engine-v19-full-combine-strict"
+    assert CANDIDATES["optstrictf32"]["sha"] == EXPECTED_GEN_SHA
+    assert CANDIDATES["optstrictf16"]["sha"] == "4a9dee8c4031"
+    assert CANDIDATES["optstrictf32"]["simplify_max"] == 1
+    assert CANDIDATES["optstrictf16"]["simplify_max"] == 1
+    assert CANDIDATES["optstrictf32"]["dir"] == \
+        "engine-v19-optstrict-kvguard"
+    assert CANDIDATES["parload2"]["args"] == ["--load-threads", "4"]
+    assert CANDIDATES["parload2t1"]["args"] == ["--load-threads", "1"]
     res = {("v17", "rep", 1): (60.0, 30.0, 2.0),
            ("v17", "rep", 2): (62.0, 29.0, 2.0),
            ("x", "rep", 1): (66.0, 30.0, 1.0),

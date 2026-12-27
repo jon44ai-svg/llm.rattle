@@ -63,6 +63,9 @@ stale hardcoded path). `--build` forces rebuild.
 | fullkvf32 | `engine-v19-full-kvflag` | promotion candidate `--kv f32 --load-threads 1`, bit-identical; guards + parload-t1 cost is the claim (s250) |
 | combinef32 | `engine-v19-full-combine-strict` | final candidate `--kv f32 --load-threads 1`, bit-identical; guards + parload2-t1 cost is the claim (s266) |
 | combinef16 | `engine-v19-full-combine-strict` | same dir `--kv f16 --load-threads 1`, numerics changed; short-ctx dec neutrality + half KV bytes is the claim (s266) |
+| optstrictf32 | `engine-v19-optstrict-kvguard` | combine-strict + opt-strict + kv16 guard `--kv f32 --load-threads 1`, bit-identical; guard cost is the claim (s296) |
+| optstrictf16 | `engine-v19-optstrict-kvguard` | same dir `--kv f16 --load-threads 1`, numerics changed; kv16 mask+select cost is the claim (s296) |
+| parload2t1/t2, parload2 | `engine-v18-parload2` | disjoint-slice load `--load-threads 1/2/4`; paired `load_s` ratio is the claim (s298), pp/dec context |
 | fullkvf16 | `engine-v19-full-kvflag` | same dir `--kv f16 --load-threads 1`, numerics changed; short-ctx dec neutrality + half KV bytes is the claim (s250) |
 
 Excluded: `engine-v18-ppl` (scoring mode, not a perf candidate).
@@ -86,4 +89,9 @@ see `test.txt`. Attempts 1–4 (s190/s227/s250/s259,
 combinef32 paired pp 1.012/dec 1.033 (ranges straddle 1.0:
 no regression, gain unsettled), combinef16 paired dec
 0.991 (short-ctx neutrality within noise); gen_sha gates
-PASS. See `runs-2026-12-27-attempt5.md`.
+PASS. See `runs-2026-12-27-attempt5.md`. **Attempt 6
+(s296+s298) completed quiet** [VM t1]: optstrictf32 paired
+pp 1.008/dec 1.033 (no regression), optstrictf16 pp
+0.928/dec 0.954 (short-ctx f16 cost real), parload2 load
+paired t1 0.888 / t2 0.547 / t4 0.779 (t2 clean win, wide
+warm-cache ranges). See `runs-2026-12-27-attempt6.md`.
