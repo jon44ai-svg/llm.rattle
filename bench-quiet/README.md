@@ -78,9 +78,10 @@ window, wait+sustain admission, timeout exit 3 — and per-run
 s214 dry-run under loadavg ~8.5 correctly refused (exit 3)
 with all 10 candidates in plan;
 `--dry-run` under loadavg ~4.9 correctly refused (exit 3) —
-see `test.txt`. Attempts 1–3 (s190/s227/s250,
+see `test.txt`. Attempts 1–4 (s190/s227/s250/s259,
 `runs-2026-12-27*.md`) are honest no-runs: sibling contention
-each time, attempt 3 aborted by the per-run recheck with
-numbers discarded. A full quiet run is still owed: run with
+in attempts 1–3, boundary background load (loadavg1 ~1.5)
+in attempt 4; attempts 3–4 aborted by the per-run recheck
+with numbers discarded. A full quiet run is still owed: run with
 `--wait` when sibling workers are done, paste the summary table
 into the adopting PR, label [VM t1].
