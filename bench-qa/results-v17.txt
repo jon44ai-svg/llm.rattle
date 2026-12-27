@@ -1,5 +1,5 @@
 bench-qa label=v17 binary=/home/hatch/workspace/llm.rattle-build/engine_v17 model=/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf gen=48 temp=0 seed=42 top_k=40 cpu=3 [VM t1]
-loadavg_start=(5.48876953125, 6.30712890625, 5.5927734375) date=2026-12-27T14:58:08+0000
+loadavg_start=(2.58642578125, 3.00634765625, 4.39404296875) date=2026-12-27T15:15:09+0000
 PASS [geography] cap-france expect=['Paris'] gen_sha=1b5d1aac0789 gen_len=10
   Q: What is the capital of France?
   A: 'The capital of France is **Paris**.'
@@ -90,7 +90,7 @@ PASS [code] python-append expect=['append'] gen_sha=4ac826be6606 gen_len=44
 FAIL [code] js-vs-ts expect=['superset'] gen_sha=fde150dcad69 gen_len=48
   Q: What is the difference between JavaScript and TypeScript?
   A: 'JavaScript and TypeScript are both programming languages used in web development, but they differ in several key aspects:\n\n### 1. **Language Type System**\n- **JavaScript**: It is a statically typed language. This means that the type of variables and'
-loadavg_end=(6.7265625, 7.263671875, 6.20947265625)
+loadavg_end=(7.9453125, 6.240234375, 5.13134765625)
 RESULT v17: 28/30 = 93.3%
   code: 1/2
   geography: 5/6
