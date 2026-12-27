@@ -198,3 +198,8 @@
 {"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s153", "detail": "wave2 afternoon run"}
 {"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s157", "detail": "wave2 afternoon run"}
 {"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s181", "detail": "wave2 afternoon run"}
+{"ts": "2026-12-27T15:38:21+02:00", "actor": "jewel", "event": "done", "id": "s120", "detail": "done PR #9 perf-q8quant: AVX2 quantizer ~2.5x scalar bit-identical [VM t1], VNNI no gain; ceiling +0.6% decode/+2% prefill; Simd integration design in README"}
+{"ts": "2026-12-27T15:38:21+02:00", "actor": "jewel", "event": "done", "id": "s121", "detail": "done as spike PR #8 perf-q4asm-spike: proved maddubs asm cannot run in unproved engine (vpmaddubsw=0; ref 6.66 vs SIMD 3.60 ns/dot [VM t1]); upstream ask mixed-verdict/opt-in; foreign C = Jon trust decision; side finding -> s181"}
+{"ts": "2026-12-27T15:38:21+02:00", "actor": "jewel", "event": "done", "id": "s139", "detail": "done PR #10 perf-cacheblock negative: row tiles flat ±1% [VM t1], keep n4/n8, gain ~0%"}
+{"ts": "2026-12-27T15:38:21+02:00", "actor": "jewel", "event": "done", "id": "s143", "detail": "done PR #7 perf-fusedqkv analysis: QKV already single-pass, ceiling ~0.03% decode [VM t1]"}
+{"ts": "2026-12-27T15:38:21+02:00", "actor": "jewel", "event": "done", "id": "s144", "detail": "done PR #12 engine-v18-fusedgateup experiment: bit-identical gen_sha, no measurable gain [VM t1]; not default engine, quiet re-bench before adoption"}
