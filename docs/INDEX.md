@@ -1,7 +1,7 @@
-# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, final candidate s262)
+# llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288)
 
-Snapshot: main `349d3c7` (2026-12-27 evening, waves 1–19 + quiet
-attempt 4 merged). Covers all 127 top-level
+Snapshot: main `d5c53f9` (2026-12-27 evening, lean waves 1–2 +
+quiet bench attempt 5 complete merged). Covers all 129 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
@@ -28,13 +28,13 @@ is still owed and gates most adoption decisions.
 | [upstream/](upstream/README.md) | Five ready-to-file drafts (s212): `01-simd-float-int-cast.md`, `02-advise-pages.md`, `03-mixed-verdict-linking.md`, `04-unproved-asm-optin.md`, `05-aarch64-neon.md` |
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
-| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
+| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) | Kanban audits + refill tiers; old todo mostly gated/stale, batch-2 tasks tiered A/B/C (s195+s226) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
 | [OVERNIGHT-2026-12-26.md](OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
 | [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
-| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 27 candidate specs incl. combine-strict final both `--kv` modes (s260); not yet run in Colab |
+| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 29 candidate specs incl. optstrict-kvguard + combine-strict both `--kv` modes (s287); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
 
 Adoption summary (detail + gates in ADOPTION): the four earlier
@@ -100,7 +100,8 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | `../engine-v19-full-kvflag-score/` | s247 full-kvflag + `--score` | Score 315/315 lines byte-identical both modes (ppl 23.2243 / 21.9530) |
 | `../engine-v19-full-kvflag-parload2-strict/` | s251 s246 + GGUF-strict | Exact both modes; six gap probes flip; transforms 25/25; parallel final form |
 | `../engine-v19-full-combine/` | s252 parload2+kvflag+`--score` | Exact both modes, score byte-identical, guards 13/13; superseded by s255 |
-| [`../engine-v19-full-combine-strict/`](../engine-v19-full-combine-strict/README.md) | s255 s252 + GGUF-strict | **Final candidate.** All identity gates exact both modes, transforms 27/27; promotion gated quiet bench + Jon |
+| [`../engine-v19-full-combine-strict/`](../engine-v19-full-combine-strict/README.md) | s255 s252 + GGUF-strict | Final candidate; quiet paired dec 1.033 f32 / 0.991 f16 [VM t1] (s272), promotion Jon's call |
+| [`../engine-v19-optstrict-kvguard/`](../engine-v19-optstrict-kvguard/README.md) | s276+s277 s255 + opt_* strict + kv16 inf/NaN guard | Exact both modes, 17 probe flips, transforms 28/28; kv16 guard cost unpriced, quiet bench owed |
 
 ## Perf experiments
 
@@ -172,9 +173,10 @@ levers. Design-only dirs contain no measurements of the target.
 | Dir | What |
 |---|---|
 | `../bench-fair/`, `../bench-fair2/`, `../bench-fair3/`, `../bench-fair4/`, `../bench-fair5/` | Interleaved engine vs ggml; fair5 is the v17 baseline (52.8% pp / 75.1% dec [VM t1]) |
-| `../bench-quiet/` | s185+s214+s242+s250 sustained-loadavg-gated paired harness (per-run recheck/abort) incl. fullkv both modes; attempts s190+s227+s250 honest no-runs (gate abort worked), full quiet run still owed |
+| `../bench-quiet/` | s185+s214+s242+s250 sustained-loadavg-gated paired harness (per-run recheck/abort) incl. fullkv both modes; attempts s190+s227+s250+s259 honest no-runs, attempt5 COMPLETE s272 combine dec 1.033 f32 / 0.991 f16 [VM t1] |
 | `../bench-sampler/` | s193 temp/top-k sweep: paired 1.72–2.76×, controls ~1.0 [VM t1 contended] |
 | `../bench-perplexity/` | s83+s204: 8-text corpus, 2605 tokens; kvf16 no measurable degradation, not an improvement |
+| `../bench-llama-ref/` | llama.cpp reference outputs (out-vm) for s164–s166 diffs; restore pack in LLAMA-RESTORE.md |
 | `../bench-qa/` | s205+s223: 30-prompt QA + multi-engine harness; v17/v19-topk 28/30 (100% gen-id agreement), kvf16 27/30 parity [VM t1] |
 | `../qa-bench/`, `../qa-final/`, `../qa-final-exact/`, `../qa-thinkfix/` | Earlier QA harnesses/runs (v12, think-mask fix) |
 | `../bench-llama-match/`, `../bench-logits-diff/` | s165/s166 our-side artifacts done; ggml diff **blocked** on llama.cpp binary (see LLAMA-RESTORE) |
