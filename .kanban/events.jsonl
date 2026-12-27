@@ -297,3 +297,9 @@
 {"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s200", "detail": "done PR #66 verify gate fail"}
 {"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s201", "detail": "done PR #63 arena"}
 {"ts": "2026-12-27T16:47:59+02:00", "actor": "jewel", "event": "done", "id": "s202", "detail": "done PR #69 parload"}
+{"ts": "2026-12-27T16:55:52+02:00", "actor": "jewel", "event": "claim", "id": "s210", "detail": "wave11"}
+{"ts": "2026-12-27T16:55:52+02:00", "actor": "jewel", "event": "claim", "id": "s211", "detail": "wave11"}
+{"ts": "2026-12-27T16:55:52+02:00", "actor": "jewel", "event": "claim", "id": "s212", "detail": "wave11"}
+{"ts": "2026-12-27T16:55:52+02:00", "actor": "jewel", "event": "claim", "id": "s213", "detail": "wave11"}
+{"ts": "2026-12-27T16:55:52+02:00", "actor": "jewel", "event": "claim", "id": "s214", "detail": "wave11"}
+{"ts": "2026-12-27T16:55:52+02:00", "actor": "jewel", "event": "claim", "id": "s215", "detail": "wave11"}
