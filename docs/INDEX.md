@@ -14,8 +14,9 @@ machine+threads (`[VM t1]`, `[VM t2]`, …); afternoon runs were
 under severe parallel-worker contention on this 4-vCPU VM, so
 **paired same-round ratios are the claims, absolutes are not
 quotable** unless a dir says sequential/quiet. Never compare
-numbers across machines. One quiet paired re-bench (`bench-quiet/`)
-is still owed and gates most adoption decisions.
+numbers across machines. Quiet paired re-bench attempt 5 completed
+(s272, `bench-quiet/`): combine dec paired 1.033 f32 / 0.991 f16
+[VM t1], ranges straddle 1.0 — no regression, no settled speedup.
 
 ## Start here
 
@@ -25,6 +26,7 @@ is still owed and gates most adoption decisions.
 | [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | **One decision for Jon**: promote combined parload2+score+strict form default `--kv f32`, gated on quiet run (s194+s221+s244, supersede s254) |
 | [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 full candidate (full-kvflag) release notes + rollback (s213+s245); not shipped |
 | [UPSTREAM-ASKS.md](UPSTREAM-ASKS.md) | Consolidated Open Rattle asks, ranked (s186) |
+| [DISPATCH-FOREIGN-TRUST.md](DISPATCH-FOREIGN-TRUST.md) | Foreign-C dispatch/VNNI trust decision packet for Jon (s305); wait-upstream default |
 | [upstream/](upstream/README.md) | Five ready-to-file drafts (s212): `01-simd-float-int-cast.md`, `02-advise-pages.md`, `03-mixed-verdict-linking.md`, `04-unproved-asm-optin.md`, `05-aarch64-neon.md` |
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
