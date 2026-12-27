@@ -33,5 +33,7 @@ quantizer, advise_pages (02) still blocks hugepage arena
 (99.9% THP-coverable), mixed verdict (03/04) still blocks
 proved asm in the unproved engine (`vpmaddubsw` count 0),
 aarch64 (05) still blocks phone NEON. Quiet paired re-bench
-still owed (4 honest no-runs); do not quote contended absolutes
-when filing.
+completed s272/s296 [VM t1] (f32 dec 1.033, f16 0.954);
+do not quote contended absolutes when filing. See
+[FILING-PACKET.md](FILING-PACKET.md) (s338) for order,
+s304 advise_pages downgrade, and freshness amendments.

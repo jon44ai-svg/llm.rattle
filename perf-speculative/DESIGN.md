@@ -152,3 +152,36 @@ N=1 VNNI decode (upstream intrinsic / foreign-C trust, Jon) →
 only then draft-model authorisation is worth asking for, with
 α measured on this harness before any engine work. Gates §4
 unchanged; gate 1 now reads c ≤ 2.2 **quiet, vs shipped decode**.
+
+## 6. Re-gate 2026-12-27 (s339): foreign VNNI decode denominator
+
+No new bench; arithmetic on s302 + s329. s329 quiet foreign
+VNNI decode [VM t1]: paired c_matvec 0.694/0.690, c_step_est
+~0.74 of a v17 decode step. If that body ships (Jon trust
+decision, s305), verify cost in *new* decode steps is
+c = 2.174 / 0.74 ≈ **2.94** (k=4), not 2.17. Break-even
+α rises 0.57 → **≈0.73**:
+
+| draft | α / yield | speedup at c=2.94, d=0 | with d=0.2 |
+|---|---|---:|---:|
+| prompt-lookup pooled (measured yield ~1.20) | .25-.29 | **0.41x NO-GO** | — |
+| prompt-lookup copy/JSON (yield ~1.9-2.9) | .50-.69 | 0.65-0.99x | workload gate closes |
+| real draft (typical, unmeasured) | .70, E[Y]=2.77 | 0.94x | 0.88x |
+| real draft, strong | .80, E[Y]=3.36 | 1.14x | 1.07x |
+
+Verdict: **speculation is NO-GO against a VNNI decode
+denominator** unless a draft with measured α ≳ 0.73 (k=4,
+d≈0) exists; the s303 "α=0.7 pays 1.12-1.22x" line only
+holds vs v17 decode. Do not ask for draft-model download
+authorisation on s303 numbers. Re-gate triggers, in order:
+(1) Jon decides foreign-VNNI trust / upstream mixed verdict
+(s305, upstream 03) — that fixes the denominator; (2) only
+then measure draft α on this harness against that c;
+(3) gate §4.1 restated: c(k=4) ≤ 2.2 **vs shipped decode**,
+quiet [VM t1], bit-identical logits. Larger k barely helps
+(break-even α → ~0.70 as k grows at c=2.94) and raises
+verify attention/logits cost; k is not the escape hatch.
+Prefill-side verify improvements (cheaper c itself, e.g.
+verify reusing the foreign layout) would re-open this —
+that is a kernel claim needing its own paired bench, not
+an assumption.
