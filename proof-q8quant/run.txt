@@ -1,0 +1,8 @@
+source guard: engine-v17 quantize_block lines present
+nearest_int: 201537 cases = round-half-even on [-128,128]; +127.5->128 (clamped), -127.5->-128 (NOT clamped)
+q mapping: 2x509 ratio sweep exact vs rint; worst recon 0.9999 of bound
+random blocks: 2986 in-domain blocks, all bounds hold; worst recon 0.9999 of bound
+scale sweep: 2988 blocks (amax 2^-121..2^127), worst recon 0.9999 of bound
+extremes in-domain: 10 cases incl. FLT_MAX, 2^-121, ties, subnormal dust; bsum 2032 attained
+outside H: tiny 2^-122 -> iscale=inf, d=0, q=0 (recon dead); +-inf -> d=-+inf, q=0; NaN ignored by amax, q payload-dependent
+ALL PASS
