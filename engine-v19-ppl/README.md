@@ -2,7 +2,7 @@
 
 engine-v19-topk + s83 `--score` teacher-forced NLL, stacked by
 `transform.py` (ten anchor substitutions extracted from
-engine-v18-ppl, same mechanism as perf-kvf16-gate) plus the s192
+engine-v18-ppl, extraction inlined as in perf-kvf16-gate) plus the s192
 interaction fix: fused argmax (s153) skips the logits store
 `--score` needs, so it is disabled under `--score` like `--debug`.
 

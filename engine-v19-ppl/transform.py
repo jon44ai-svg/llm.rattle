@@ -2,8 +2,9 @@
 """engine-v19-ppl = engine-v19-topk + s83 `--score` (s224).
 
 Stacks the ten anchor substitutions extracted from
-engine-v18-ppl/transform.py (same mechanism as perf-kvf16-gate)
-onto the committed engine-v19-topk/engine.rt, plus the s192
+engine-v18-ppl/transform.py (extraction inlined here, as in
+perf-kvf16-gate, so this transform depends only on engine-*
+siblings) onto the committed engine-v19-topk/engine.rt, plus the s192
 interaction fix: fused argmax (s153) skips the logits store
 --score needs, so disable it under --score like --debug.
 
@@ -13,8 +14,8 @@ ppl 23.2243, top1 129/315, per-token score lines identical to
 bench-perplexity/result.txt. Generation without --score must
 keep gen_sha 6f9867799d6f.
 """
+import ast
 import hashlib
-import importlib.util
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,12 +25,19 @@ OUT = os.path.join(HERE, "engine.rt")
 
 
 def substitutions():
-    spec = importlib.util.spec_from_file_location(
-        "kvf16_gate", os.path.join(ROOT, "perf-kvf16-gate",
-                                   "transform.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.substitutions()
+    # Extract sub1(src, old, new, what) literals from the s83
+    # transform; if either side changes an anchor, generation
+    # fails loudly instead of silently mis-stacking.
+    path = os.path.join(ROOT, "engine-v18-ppl", "transform.py")
+    subs = []
+    for node in ast.walk(ast.parse(open(path).read())):
+        if (isinstance(node, ast.Call)
+                and getattr(node.func, "id", None) == "sub1"):
+            old, new, what = (ast.literal_eval(a)
+                              for a in node.args[1:4])
+            subs.append((old, new, what))
+    assert len(subs) == 10, len(subs)
+    return subs
 
 
 def main():
