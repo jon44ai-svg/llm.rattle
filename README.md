@@ -3,7 +3,8 @@
 Verified Rattle LLM engine: Qwen-class inference with proved AVX2
 quantized kernels (`asm fn`), built overnight 2026-12-26/27.
 
-**The model works.** `engine-v12` runs Qwen3-0.6B Q4_K_M end to end
+**The model works.** `engine-v13` (v12 + Q6 prefill tile;
+QA mask fix in `qa-thinkfix/`) runs Qwen3-0.6B Q4_K_M end to end
 in Rattle — GGUF loader, byte-BPE tokenizer (encode + decode),
 28-layer transformer (QK-norm, RoPE, GQA, SwiGLU, tied embeddings),
 KV cache, sampler — and answers basic questions, e.g. greedy
@@ -14,28 +15,38 @@ hardware. Not there yet — see Speed. Later Qwen versions
 (3.5/3.8/4) are planned after Qwen3, with metadata-driven arch
 params rather than hard-coded 0.6B shapes.
 
-## Speed [VM t1]
+## Speed [VM t1] / [VM t2]
 
-Single thread on the VM, Qwen3-0.6B-Q4_K_M, pp128 / decode:
+Qwen3-0.6B-Q4_K_M, pp128 / decode, medians of 5 interleaved
+rounds, same window (`bench-fair4/`, attempt 2; two contended
+attempts archived in tier0, not quoted):
 
-| | prefill tok/s | decode tok/s |
+| [VM t1] | prefill tok/s | decode tok/s |
 |---|---:|---:|
-| llm.rattle engine-v12 (probe/paired windows) | ~58 | ~30 |
-| ggml (llama.cpp, fair v11 window) | ~117 | ~38 |
+| llm.rattle engine-v12 orig-drop | 57.18 | 28.30 |
+| llm.rattle engine-v12 repack | 49.56 | 27.61 |
+| ggml (llama.cpp b13368) | 122.74 | 38.95 |
 
-That is roughly **50% of ggml prefill, ~79% of ggml decode**
-[VM t1], but v12 has not yet had its own same-window fair
-bench against ggml: the v12 figures are probe/paired-window
-numbers and the ggml figures are from the fair engine-v11
-window, so treat the ratio as an estimate until bench-fair
-for v12 lands. VM numbers swing with steal/contention;
-numbers are never compared across machines ([VM] vs
-[Colab 2-core] vs [GH Actions] vs phone). The remaining gap
-is prefill matmat first, decode kernel second. Threading:
-`engine-threaded2` [VM] t2 is the sweet spot under the VM
-CPU quota (prefill paired ~1.23-1.25x, decode ~1.04-1.15x,
-bit-identical); t4 prefill scales but decode regresses under
-quota — do not extrapolate t4 to unquota’d hardware.
+So engine-v12 is **46.6% of ggml prefill, 72.7% of ggml
+decode** [VM t1] (paired medians 47.1% / 75.9%).
+`engine-v13` (Q6 prefill n8 tile, bit-identical) adds
+**+7.3% orig-drop prefill paired** (probe median 61.43 vs
+58.72 [VM t1]), i.e. roughly half of ggml prefill; repack
+prefill unchanged until its own n8 analogue lands.
+
+Threaded [VM t2] (never compare to [VM t1] ggml):
+engine-threaded2 orig-drop pp128 79.08 / decode 37.14 vs
+ggml [VM t2] 168.96 / 42.84 — **46.8% prefill, 86.7%
+decode** [VM t2]. VM quota (~1.5 shared CPUs) caps t2
+scaling; do not extrapolate to unquota'd hardware.
+
+Caveats: llama-bench tg128 is depth-0 while engine decode is
+ctx 128-254 (engine handicapped); ggml loads its zen4
+AVX-512/VNNI backend, engine is portable SIMD only; VM
+numbers swing with steal/contention, so only same-window
+interleaved ratios are quoted and numbers are never compared
+across machines ([VM] vs [Colab 2-core] vs [GH Actions]).
+Remaining gap: prefill matmat first, decode kernel second.
 
 ## QA
 
@@ -75,10 +86,9 @@ pass for:
 - `crates/q6k-block/` — exact Q6_K block dot, checksum -13529861.
 - `crates/matvec-proved/` — Q4_K row S/M exact,
   row_checksum -2168985.
-- `crates/matvec-q6-proved/` — in progress; last proved-CI
-  failure was one `t-sum-bound` grind step limit, fixed
-  locally with an abstract `t-sum-step` lemma; awaiting the
-  next proved CI dispatch verdict. Not proved yet.
+- `crates/matvec-q6-proved/` — Q6_K row T_b exact, tight
+  bound |T_b| <= 133169152. PROVED [GH Actions] dispatch
+  52046339271 (all 5 crates, binaries + oracle checks run).
 
 Honesty note: the **engine itself is an unproved build**
 (`--unproved -O3`). The proved artifacts are the kernel crates
@@ -126,10 +136,11 @@ use.
 - `proved` — proved Bazel builds, `workflow_dispatch`/schedule
   only (weekly schedule keeps caches alive).
 
-A full dispatch run has gone **all green (python + unproved +
-proved)**; proved cold run measured 11m41s. The proved job
-last failed only on the `matvec-q6-proved` grind limit
-above; the fix is in this tree, verdict pending redispatch.
+Dispatch 52046339271 [GH Actions] went **all green (python +
+unproved + proved, all 5 proved crates built, binaries run,
+oracle checks pass)**; proved cold run measured 11m41s
+earlier, warm ~1-4 min. `unproved` is a required gate;
+`proved` flips after one warm-cache repeat green.
 CI is a correctness/proof gate, never a perf source — runner
 numbers are labelled [GH Actions] and not compared to [VM].
 

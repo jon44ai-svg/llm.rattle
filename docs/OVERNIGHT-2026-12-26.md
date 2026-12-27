@@ -603,3 +603,15 @@ Repo main f4347f6.
   strict 5/5 gen1024 [VM t1]; Q1/Q2/Q4 + pp128 gen_sha
   6f9867799d6f unchanged. README QA updated; qa-thinkfix/
   copied to repo (binary excluded), publish pending batch.
+- Published main e8506726023d84b6553a74f174cf5fde2274699792d48f0f5321b842083a5e71.
+  [GH Actions] dispatch 52046339271 ALL GREEN python+unproved+
+  proved (job 160926944217 success, bazel elapsed 68.5s warm,
+  binaries+oracles ok). matvec-q6-proved is PROVED; 5/5 crates.
+  Kanban s33 done. Proved flip after one warm repeat green.
+- bench-fair4 [VM t1] v12 orig pp57.18/dec28.30 vs ggml
+  pp122.74/tg38.95 = 46.6%/72.7%; repack 49.56/27.61.
+  [VM t2] threaded2 orig 79.08/37.14 vs ggml 168.96/42.84
+  = 46.8%/86.7%. Contended attempts not quoted.
+- engine-v13 SHIP: Q6 n8 orig pp paired +7.3% pooled n=11,
+  probe2 61.43 vs 58.72 [VM t1], bit-identical, simplify PASS.
+- Spawned engine-v14 (Q4 vector epilogue) + perf-repack-q6n8.
