@@ -22,7 +22,7 @@ is still owed and gates most adoption decisions.
 | Doc | What it settles |
 |---|---|
 | [FINDINGS-2026-12-27.md](FINDINGS-2026-12-27.md) | Afternoon wins / nulls / blockers, wave by wave through wave 15 (s191+s215+s243) |
-| [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | **One decision for Jon**: promote `engine-v19-full-kvflag` default `--kv f32`, gated on quiet run (s194+s221+s244) |
+| [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | **One decision for Jon**: promote combined parload2+score+strict form default `--kv f32`, gated on quiet run (s194+s221+s244, supersede s254) |
 | [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 full candidate (full-kvflag) release notes + rollback (s213+s245); not shipped |
 | [UPSTREAM-ASKS.md](UPSTREAM-ASKS.md) | Consolidated Open Rattle asks, ranked (s186) |
 | [upstream/](upstream/README.md) | Five ready-to-file drafts (s212): `01-simd-float-int-cast.md`, `02-advise-pages.md`, `03-mixed-verdict-linking.md`, `04-unproved-asm-optin.md`, `05-aarch64-neon.md` |
