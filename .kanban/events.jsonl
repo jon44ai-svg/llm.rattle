@@ -774,3 +774,9 @@
 {"ts": "2026-12-28T01:30:00+02:00", "actor": "quill", "event": "done", "id": "s430", "detail": "DONE quality-kl: exact KL mean 0.0498 ov20 17.78 vs ggml, divergence above accumulation noise, worst pos30 KL0.318; hypotheses+checked"}
 {"ts": "2026-12-28T01:30:00+02:00", "actor": "quill", "event": "done", "id": "s449", "detail": "DONE arch-audit: 26/26 synthetic non-0.6B run-or-clean-reject [VM t1]; hypotheses+checked"}
 {"ts": "2026-12-28T01:30:00+02:00", "actor": "quill", "event": "done", "id": "s452", "detail": "DONE bench-loadmode [VM t1] contended absolutes: orig RSS 872936KB vs repack 513424KB, no mmap mode exists, gen_sha unchanged; hypotheses+checked; qui"}
+{"ts": "2026-12-28T01:35:00+02:00", "actor": "quill", "event": "done", "id": "s457", "detail": "decode2 dec +6.4% paired [VM t1] candidate"}
+{"ts": "2026-12-28T01:40:00+02:00", "actor": "quill", "event": "claim", "id": "s431", "detail": "wave3"}
+{"ts": "2026-12-28T01:40:00+02:00", "actor": "quill", "event": "claim", "id": "s432", "detail": "wave3"}
+{"ts": "2026-12-28T01:40:00+02:00", "actor": "quill", "event": "claim", "id": "s450", "detail": "wave3"}
+{"ts": "2026-12-28T01:40:00+02:00", "actor": "quill", "event": "claim", "id": "s456", "detail": "wave3"}
+{"ts": "2026-12-28T01:40:00+02:00", "actor": "quill", "event": "claim", "id": "s458", "detail": "wave3"}
