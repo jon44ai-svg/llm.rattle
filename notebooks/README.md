@@ -34,21 +34,24 @@ What it does, in order:
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
-   with verdicts and per-dir gate specs: `engine-v19-topk` promotion
-   candidate s189, `engine-v19` s184, `engine-v19-kvf16` s192,
+   with verdicts and per-dir gate specs: `engine-v19-full-kvflag`
+   promotion-shaped s234 plus its `-f16` entry running the same dir
+   with `--kv f16`, `engine-v19-full` s222, `engine-v19-topk` s189,
+   `engine-v19` s184, `engine-v19-kvf16` s192,
    i16fix, fusedrope, argmax, simdquant, topk, kvf16, parload,
    fusedgateup, fusedswiglu do-not-ship, ppl tool). Each is built
    unproved (simplify-note count within its spec allowance — 0, or 1
-   known note for kvf16 dirs) and benched paired/interleaved vs the
+   known note for kvf16/kvflag dirs) and benched paired/interleaved vs the
    v17 repack contender; paired median pp/decode/load ratios
-   `[Colab tN]` are the claim (load ratio is the parload claim;
-   greedy harness does not measure the top-k temp gain), `gen_sha`
-   must match the spec pin (`6f9867799d6f` bit-identical,
-   `4a9dee8c4031` kvf16 numerics). `engine-v17` remains the shipped
+   `[Colab tN]` are the claim (load ratio is the parload/full-stack
+   claim; greedy harness does not measure the top-k temp gain),
+   `gen_sha` must match the spec pin (`6f9867799d6f` bit-identical
+   incl. kvflag default `--kv f32`, `4a9dee8c4031` kvf16 numerics
+   incl. `--kv f16`). `engine-v17` remains the shipped
    default until a quiet paired bench + Jon's call promotes a
    candidate.
 10. **Findings summary** — 2026-12-27 wave results (v19 stack
-    s184/s189/s192, top-k s154/s182/s193, i16 s181, KV
+    s184/s189/s192/s222/s234, top-k s154/s182/s193, i16 s181, KV
     s149/s150/s163/s188/s203, parload s202, roofline/dispatch, asm
     blocker, speculative NO-GO, nulls, perplexity), all **[VM t1]**
     context, not Colab expectations.
@@ -79,12 +82,15 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-27 (s219) — params unchanged (engine-v17
+Last refresh: 2026-12-27 (s241) — params unchanged (engine-v17
 shipped, same compiler/model pins, `gen_sha 6f9867799d6f`); candidate
-section now covers the v19 stack (`engine-v19-topk` promotion
-candidate, `engine-v19`, `engine-v19-kvf16`) plus topk/kvf16/parload
-with per-dir gate specs (pinned `gen_sha`, simplify allowance, args,
-pair CPUs) and paired load ratio; findings updated through s203.
-Outputs cleared; all code cells `py_compile`-checked, candidate
-skip + spec paths executed locally. Not yet run end-to-end in Colab.
-(Previous refresh s187 added the candidate section + findings.)
+section now also covers `engine-v19-full` (s222: topk stack + parload
++ P0 guards, bit-identical, load-threads 2 / 2 CPUs) and
+`engine-v19-full-kvflag` (s234) in both modes — default `--kv f32`
+bit-identical and the `-f16` spec entry (`--kv f16`, kvf16 sha),
+each with the 1 known `attn_head_prefill_simd_f16` simplify-note
+allowance; findings updated through s234. Outputs cleared; all code
+cells `py_compile`-checked, candidate skip + spec paths executed
+locally with stub engines. Not yet run end-to-end in Colab.
+(Previous refreshes: s219 v19 stack candidates, s187 candidate
+section + findings.)
