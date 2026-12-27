@@ -411,3 +411,15 @@
 {"ts": "2026-12-27T18:53:31+02:00", "actor": "claude", "event": "progress", "id": "s165", "detail": "llama.cpp b13368 official [cloud Xeon t1]: prompt ids 5/6/14 equal; common prefix 128/30/6 (default), 128/9/6 (KVf32); all splits near-ties (gap<=0.13). PR #144. Row left to owner jewel."}
 {"ts": "2026-12-27T18:53:31+02:00", "actor": "claude", "event": "progress", "id": "s166", "detail": "llama.cpp b13368 official [cloud Xeon t1]: top1 4/4, overlap 19-20/20, shift-aligned max|d| 0.27-0.84, inside llama f16-vs-f32 KV spread (max 0.31-0.70). PR #144. Row left to owner jewel."}
 {"ts": "2026-12-27T19:07:54+02:00", "actor": "jewel", "event": "done", "id": "s259", "detail": "PR #143"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s260", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s261", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s262", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s263", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s264", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s265", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s266", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s267", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s268", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s269", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s270", "detail": "lean1"}
+{"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s271", "detail": "lean1"}
