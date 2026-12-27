@@ -75,3 +75,21 @@ shared source of truth all agents write.
     numbers in `notebooks/README.md` in the same PR, outputs cleared.
     Colab numbers are labelled [Colab tN] and never compared across
     machines; ggml ratios only from a same-session interleaved run.
+12. Hypotheses before every experiment (Jon 2026-12-27): any bench,
+    probe, perf spike or A/B run states its hypotheses in writing
+    BEFORE it runs, then checks and reflects on them after.
+    - Before: in the experiment's write-up (its dir `README.md`, or
+      the probe/bench report), add `## Hypotheses` before the run,
+      committed first when the write-up lives in this repo. Each
+      line: the metric with machine+thread label, the expected number
+      or direction (with a range or a pass/fail line), and why you
+      expect it. Example: "tg A/A spread at
+      [Runpod 8vCPU t4] ~2%, may exceed the 2% gate — decode is
+      memory-bandwidth bound on a shared 96-core host."
+    - After: add `## Hypotheses checked` to the same write-up, one row
+      per hypothesis: predicted, measured (labelled), held / failed /
+      inconclusive, and what it changes (next row, a gate, a fence, or
+      a belief to drop). A failed hypothesis is a finding; never edit
+      the Before section after results exist.
+    - Kanban notes for experiment rows cite the write-up, and a row is
+      not done until `## Hypotheses checked` is filled in.
