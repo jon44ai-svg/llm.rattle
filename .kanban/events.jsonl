@@ -500,3 +500,6 @@
 {"ts": "2026-12-27T20:25:53+02:00", "actor": "jewel", "event": "claim", "id": "s305", "detail": "lean4"}
 {"ts": "2026-12-27T20:25:53+02:00", "actor": "jewel", "event": "claim", "id": "s306", "detail": "lean4"}
 {"ts": "2026-12-27T20:25:53+02:00", "actor": "jewel", "event": "claim", "id": "s307", "detail": "lean4"}
+{"ts": "2026-12-27T20:40:00+02:00", "actor": "claude", "event": "note", "id": "s113", "detail": "priority raised per Jon 2026-12-27 20:37 IST ('increase priority of qwen4 support'); group -> 'Qwen4 support (priority)'; row stays todo/unassigned; download gate unchanged"}
+{"ts": "2026-12-27T20:40:00+02:00", "actor": "claude", "event": "note", "id": "s114", "detail": "priority raised per Jon 2026-12-27 20:37 IST ('increase priority of qwen4 support'); group -> 'Qwen4 support (priority)'; row stays todo/unassigned; download gate unchanged"}
+{"ts": "2026-12-27T20:40:00+02:00", "actor": "claude", "event": "note", "id": "s115", "detail": "priority raised per Jon 2026-12-27 20:37 IST ('increase priority of qwen4 support'); group -> 'Qwen4 support (priority)'; row stays todo/unassigned; download gate unchanged"}
