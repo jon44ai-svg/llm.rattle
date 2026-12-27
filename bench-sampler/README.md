@@ -87,3 +87,23 @@ k5 1.792 / k20 1.811 / k40 1.823 / k256 1.791, t1.0k20
 decode ~23.6-24.7 tok/s vs v17 ~13.4-13.6 [VM t1] —
 top-k gain confirmed in optstrict candidate, consistent
 with s274 combine.
+
+## s352 final kvauto rerun — hypotheses (before run)
+
+`bench_kvauto.py` ROUNDS=3 (raw `bench-final.txt`): v17 vs
+`engine-v19-kvauto --kv auto --load-threads 1`, pp64/gen32/
+seed42 [VM t1], fresh builds. H: seeded-identical PASS all
+configs; paired dec temp configs **1.70–1.85x** (s321:
+1.748–1.807 at ROUNDS=2), controls k0/k300 **0.95–1.05**,
+greedy 0.95–1.10. Absolutes contention-dependent.
+
+Result s352 [VM t1]: **seeded-identical PASS all
+configs/rounds**. Paired dec medians: greedy 1.064,
+t0.7 k5 1.742 / k20 1.757 / k40 1.777 / k256 1.775,
+t1.0 k20 **1.883** (above predicted 1.70–1.85 band;
+v17 median dec 12.36 depressed vs kvauto 24.05, ratios
+1.807–2.125 — direction held, magnitude flattered by
+contention, loadavg_start 2.83); controls k0 0.997,
+k300 1.020. Hypothesis held except t1.0k20 magnitude.
+Top-k gain confirmed on final candidate, consistent
+with s321.

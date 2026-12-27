@@ -1,0 +1,99 @@
+bench-qa label=final binary=../bench-sampler/bin/engine_kvauto model=/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf gen=48 temp=0 seed=42 top_k=40 cpu=3 [VM t1]
+loadavg_start=(1.34326171875, 1.32470703125, 1.01416015625) date=2026-12-27T19:58:47+0000
+PASS [geography] cap-france expect=['Paris'] gen_sha=1b5d1aac0789 gen_len=10
+  Q: What is the capital of France?
+  A: 'The capital of France is **Paris**.'
+PASS [geography] cap-japan expect=['Tokyo'] gen_sha=6378400de29d gen_len=8
+  Q: What is the capital of Japan?
+  A: 'The capital of Japan is Tokyo.'
+FAIL [geography] cap-australia expect=['Canberra'] gen_sha=cb757a72356f gen_len=11
+  Q: What is the capital of Australia?
+  A: 'The capital of Australia is **Sydney**.'
+PASS [geography] cap-canada expect=['Ottawa'] gen_sha=723128984c5d gen_len=8
+  Q: What is the capital of Canada?
+  A: 'The capital of Canada is Ottawa.'
+PASS [geography] largest-ocean expect=['Pacific'] gen_sha=f3cac5d37dcb gen_len=31
+  Q: What is the largest ocean on Earth?
+  A: 'The largest ocean on Earth is the Pacific Ocean. It covers approximately 14.5 million square kilometers and is the largest among all the oceans.'
+PASS [geography] currency-japan expect=['yen', '¥'] gen_sha=eb762d986649 gen_len=14
+  Q: What is the currency of Japan?
+  A: 'The currency of Japan is the Japanese Yen (JPY).'
+PASS [science] largest-planet expect=['Jupiter'] gen_sha=fcfbe56b66eb gen_len=14
+  Q: What is the largest planet in the Solar System?
+  A: 'The largest planet in the Solar System is **Jupiter**.'
+PASS [science] symbol-gold expect=['\\bAu\\b'] gen_sha=9bec4891574d gen_len=11
+  Q: What is the chemical symbol for gold?
+  A: 'The chemical symbol for gold is **Au**.'
+PASS [science] symbol-iron expect=['\\bFe\\b'] gen_sha=d6d3a1865722 gen_len=11
+  Q: What is the chemical symbol for iron?
+  A: 'The chemical symbol for iron is **Fe**.'
+PASS [science] water-formula expect=['H2O', 'H₂O'] gen_sha=1dbc0abffd84 gen_len=13
+  Q: What is the chemical formula for water?
+  A: 'The chemical formula for water is **H₂O**.'
+PASS [science] boiling-water expect=['100'] gen_sha=3d5e3743f31e gen_len=15
+  Q: At what temperature in degrees Celsius does water boil at sea level?
+  A: 'At sea level, water boils at **100°C**.'
+PASS [science] freezing-fahrenheit expect=['32'] gen_sha=088b3f589c41 gen_len=11
+  Q: At what temperature in degrees Fahrenheit does water freeze?
+  A: 'Water freezes at **32 degrees Fahrenheit**.'
+PASS [science] speed-of-light expect=['300,000', '299,792', '300000', '299792'] gen_sha=9d78c05c13c1 gen_len=39
+  Q: Approximately how fast does light travel in a vacuum, in kilometres per second?
+  A: 'Light travels approximately **300,000 kilometers per second** in a vacuum. This is the speed of light in a vacuum, as defined by the speed of light constant.'
+PASS [science] powerhouse-cell expect=['mitochondri'] gen_sha=13e44b8df58c gen_len=41
+  Q: Which organelle is known as the powerhouse of the cell?
+  A: 'The organelle known as the **powerhouse of the cell** is the **mitochondrion**. It is responsible for producing the energy needed for cellular activities, such as respiration.'
+PASS [science] dna-shape expect=['double helix', 'double-stranded helix'] gen_sha=207b4c22c381 gen_len=17
+  Q: What shape is a DNA molecule commonly described as?
+  A: 'A DNA molecule is commonly described as a **double-stranded helix**.'
+PASS [science] gravitation-newton expect=['Newton'] gen_sha=a43e62797c5d gen_len=48
+  Q: Who formulated the law of universal gravitation?
+  A: 'The law of universal gravitation was formulated by **Isaac Newton** in the 17th century. He derived it through a combination of mathematical reasoning and observations of celestial mechanics. This law is fundamental to our understanding of gravity and govern'
+PASS [math] add-17-25 expect=['42'] gen_sha=b98ca362b16f gen_len=12
+  Q: What is 17 + 25?
+  A: '17 + 25 = 42.'
+PASS [math] mul-12-8 expect=['96'] gen_sha=91af3a428198 gen_len=12
+  Q: What is 12 times 8?
+  A: '12 multiplied by 8 equals 96.'
+PASS [math] sqrt-144 expect=['\\b12\\b'] gen_sha=2725e9b071ca gen_len=15
+  Q: What is the square root of 144?
+  A: 'The square root of 144 is **12**.'
+PASS [math] percent-15-200 expect=['\\b30\\b'] gen_sha=f7b51e8a103e gen_len=48
+  Q: What is 15 percent of 200?
+  A: '15% of 200 is calculated as follows:\n\n$$\n0.15 \\times 200 = 30\n$$\n\nSo, 15% of 200 is **30**'
+PASS [math] smallest-prime expect=['\\b2\\b'] gen_sha=1abcfcce1f95 gen_len=10
+  Q: What is the smallest prime number?
+  A: 'The smallest prime number is **2**.'
+PASS [math] next-prime-7 expect=['\\b11\\b'] gen_sha=c2b31b86d725 gen_len=14
+  Q: What is the next prime number after 7?
+  A: 'The next prime number after 7 is **11**.'
+PASS [math] sqrt-neg1 expect=['\\bi\\b', 'imaginary'] gen_sha=cdf180fcc5e0 gen_len=48
+  Q: What is the square root of -1?
+  A: 'The square root of a negative number is not defined in the real number system. In the complex number system, the square root of -1 is $i$, where $i$ is the imaginary unit. However, in the real number system'
+PASS [history-lit] hamlet-author expect=['Shakespeare'] gen_sha=b8e9f31b4756 gen_len=39
+  Q: Who wrote the play Hamlet?
+  A: 'The play *Hamlet* was written by **William Shakespeare**. It is one of the most famous plays in the English language and is often considered one of the greatest works of literature.'
+PASS [history-lit] pride-author expect=['Austen'] gen_sha=84d32cad3128 gen_len=38
+  Q: Who wrote Pride and Prejudice?
+  A: 'The book *Pride and Prejudice* was written by **Jane Austen**. It is one of her most famous works and is often considered a classic of English literature.'
+PASS [history-lit] odyssey-author expect=['Homer'] gen_sha=58eea7e7c9ba gen_len=23
+  Q: Who is credited with writing the Odyssey?
+  A: 'The Odyssey is a classical Greek epic poem written by **Homer**. He is credited with its creation.'
+PASS [history-lit] first-potus expect=['Washington'] gen_sha=613aaa1ba81a gen_len=35
+  Q: Who was the first President of the United States?
+  A: 'The first President of the United States was George Washington. He served as the first president of the United States from 1789 to 1797.'
+PASS [history-lit] ww2-end expect=['1945'] gen_sha=316ea3a15cbc gen_len=19
+  Q: In what year did World War II end?
+  A: 'World War II ended on **August 15, 1945**.'
+PASS [code] python-append expect=['append'] gen_sha=4ac826be6606 gen_len=44
+  Q: In Python, which list method adds an item to the end of a list?
+  A: 'In Python, the list method that adds an item to the end of a list is `append()`.\n\n```python\nmy_list.append(item)\n```\n\nThis method adds the item to the end of the list.'
+FAIL [code] js-vs-ts expect=['superset'] gen_sha=fde150dcad69 gen_len=48
+  Q: What is the difference between JavaScript and TypeScript?
+  A: 'JavaScript and TypeScript are both programming languages used in web development, but they differ in several key aspects:\n\n### 1. **Language Type System**\n- **JavaScript**: It is a statically typed language. This means that the type of variables and'
+loadavg_end=(1.078125, 1.240234375, 1.01416015625)
+RESULT final: 28/30 = 93.3%
+  code: 1/2
+  geography: 5/6
+  history-lit: 5/5
+  math: 7/7
+  science: 10/10
