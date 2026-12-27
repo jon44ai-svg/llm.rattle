@@ -342,7 +342,9 @@ jobs:
           time bazel --batch build --jobs=4 \
             //examples/q4k-asm:q4k_asm \
             //examples/q4k-block:q4k_block \
-            //examples/q6k-block:q6k_block
+            //examples/q6k-block:q6k_block \
+            //examples/matvec-proved:matvec_proved \
+            //examples/matvec-q6-proved:matvec_q6_proved
           du -sh "$RUNNER_TEMP/bazel-disk-cache" "$RUNNER_TEMP/bazel-repo-cache" || true
           {
             echo "## proved: bazel build passed"
