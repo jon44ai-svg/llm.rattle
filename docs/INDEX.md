@@ -1,7 +1,7 @@
-# llm.rattle index — docs, engines, perf, benches (s225, final s248)
+# llm.rattle index — docs, engines, perf, benches (s225, final s248, combine/strict s258)
 
-Snapshot: main `bdbc358` (2026-12-27 afternoon/evening, waves 1–16
-merged; in-flight wave-17 work excluded). Covers all 120 top-level
+Snapshot: main `aba4402` (2026-12-27 evening, waves 1–18 merged;
+in-flight wave-19 work excluded). Covers all 125 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
@@ -34,17 +34,18 @@ is still owed and gates most adoption decisions.
 | [OVERNIGHT-2026-12-26.md](OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
 | [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
-| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 15 candidate specs incl. full/full-kvflag both `--kv` modes (s241); not yet run in Colab |
+| [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 21 candidate specs incl. parload2/score/ggufstrict both `--kv` modes (s241+s253); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
 
 Adoption summary (detail + gates in ADOPTION): the four earlier
-decisions collapsed into one — promote `engine-v19-full-kvflag/`
-(topk stack + parload + guards + runtime `--kv f32|f16`, default
-f32 bit-identical) gated on one quiet paired run in both modes;
+decisions collapsed into one — promote the combined form
+(topk stack + parload2 + guards + `--score` + GGUF-strict +
+runtime `--kv f32|f16`, default f32 bit-identical; s251 strict and
+s252 combine are the two parallel final forms, one last stack
+merges them) gated on one quiet paired run in both modes;
 promote-now is defensible, minimal i16fix+topk is the alternative.
-Caveats: parload2 t1 fix (s229) not yet re-stacked into it,
-`--score` not in the candidate dir, `--kv auto` threshold is Jon's
-call. Per-row Q8 KV is closed: do not integrate (s203); kchan128
+Caveats: `--kv auto` threshold and `kv16_load` inf/NaN are Jon's
+call / open. Per-row Q8 KV is closed: do not integrate (s203); kchan128
 is bytes-only (s216).
 
 ## Engine lineage (shipped path)
@@ -75,12 +76,13 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | `../engine-v18-simdquant/` | s183 SIMD quantize_block | Identical; micro 1.11× vs Rattle scalar [VM t1]; blocked on upstream vector cast |
 | `../engine-v18-kvf16/` | s149 f16 KV storage | Numerics changed (gen_sha differs); half KV bytes; quality gate FLAG-pass (s188/s204); flag, default off |
 | `../engine-v18-parload/` | s202 parallel load | Identical at load-threads 1/2/4; warm load paired 0.40× t2 / 0.44× t4; t1 concat ~+10% (load path superseded by parload2) |
-| `../engine-v18-parload2/` | s229 disjoint-slice parload | Identical; no t1 penalty (paired 0.888 median, read as neutral), t2 0.450× / t4 0.376× contended; not yet re-stacked into v19 |
+| `../engine-v18-parload2/` | s229 disjoint-slice parload | Identical; no t1 penalty (paired 0.888 median, read as neutral), t2 0.450× / t4 0.376× contended; re-stacked into v19 (s246/s251/s252) |
 | `../engine-v18-kvflag/` | s228 runtime `--kv f32|f16` | Default bit-identical; f16 exactly s149 numerics; dual storage, only selected pair allocated; `--kv auto` designed, not implemented |
 | `../engine-v18-guards/` | s208 P0 extreme guards | Identical normal inputs; 13/13 guard cases reject loudly; cost unmeasured |
 | `../engine-v18-ppl/` | s83 `--score` NLL | Tooling; Gettysburg ppl 23.2243 [VM t1]; identical without flag |
 | `../engine-v18-fusedgateup/` | s144 fused gate+up | Experiment; identical, no measurable gain, not default |
 | `../engine-v18-fusedswiglu/` | s147 fused SwiGLU+quantize | **Do not ship.** Identical but destroys autovectorization (0.65–0.79×) |
+| `../engine-v18-ggufstrict/` | s240 duplicate/overlap GGUF reject | Identical valid model; exactly six s236 gap probes flip to reject; fuzz counts unchanged |
 
 ## v19 stacks (combined candidates)
 
@@ -94,6 +96,10 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | `../engine-v19-full/` | s222 topk + parload + guards | Every bit-identical component in one dir; gen_sha identical load-threads 1/2/4, guards 13/13; quiet run must price guard loop + t1 concat |
 | [`../engine-v19-full-kvflag/`](../engine-v19-full-kvflag/README.md) | s234 full + `--kv f32|f16` | **Promotion-shaped candidate.** Default bit-identical, f16 exactly kvf16 numerics, transforms 21/21; gated on quiet run both modes + Jon's call |
 | `../engine-v19-ppl/` | s224 v19-topk + `--score` | Score lines byte-identical to v17 (ppl 23.2243); closes ppl leg of adoption gate |
+| `../engine-v19-full-kvflag-parload2/` | s246 full-kvflag on parload2 | Exact both modes load-threads 1/2/4; t1 concat gone; supersedes s234 |
+| `../engine-v19-full-kvflag-score/` | s247 full-kvflag + `--score` | Score 315/315 lines byte-identical both modes (ppl 23.2243 / 21.9530) |
+| `../engine-v19-full-kvflag-parload2-strict/` | s251 s246 + GGUF-strict | Exact both modes; six gap probes flip; transforms 25/25; parallel final form |
+| `../engine-v19-full-combine/` | s252 parload2+kvflag+`--score` | Exact both modes, score byte-identical, guards 13/13; parallel final form (strict merge is last stack) |
 
 ## Perf experiments
 
@@ -164,14 +170,14 @@ levers. Design-only dirs contain no measurements of the target.
 | Dir | What |
 |---|---|
 | `../bench-fair/`, `../bench-fair2/`, `../bench-fair3/`, `../bench-fair4/`, `../bench-fair5/` | Interleaved engine vs ggml; fair5 is the v17 baseline (52.8% pp / 75.1% dec [VM t1]) |
-| `../bench-quiet/` | s185+s214+s242 sustained-loadavg-gated paired harness (per-run recheck/abort), 10 candidates; attempts s190+s227 honest no-runs, full quiet run still owed |
+| `../bench-quiet/` | s185+s214+s242+s250 sustained-loadavg-gated paired harness (per-run recheck/abort) incl. fullkv both modes; attempts s190+s227+s250 honest no-runs (gate abort worked), full quiet run still owed |
 | `../bench-sampler/` | s193 temp/top-k sweep: paired 1.72–2.76×, controls ~1.0 [VM t1 contended] |
 | `../bench-perplexity/` | s83+s204: 8-text corpus, 2605 tokens; kvf16 no measurable degradation, not an improvement |
 | `../bench-qa/` | s205+s223: 30-prompt QA + multi-engine harness; v17/v19-topk 28/30 (100% gen-id agreement), kvf16 27/30 parity [VM t1] |
 | `../qa-bench/`, `../qa-final/`, `../qa-final-exact/`, `../qa-thinkfix/` | Earlier QA harnesses/runs (v12, think-mask fix) |
 | `../bench-llama-match/`, `../bench-logits-diff/` | s165/s166 our-side artifacts done; ggml diff **blocked** on llama.cpp binary (see LLAMA-RESTORE) |
 | `../fuzz-tokenizer/` | s207: 7,199 texts exact roundtrip, 0 failures; not HF/llama golden-verified |
-| `../fuzz-gguf/` | s206+s237: 125+50 mutated GGUFs, 0 crashes; consistent shapes load (metadata-driven); duplicate-name/alias acceptance + s236 metadata probes are the open loader gaps |
+| `../fuzz-gguf/` | s206+s237: 125+50 mutated GGUFs, 0 crashes; consistent shapes load (metadata-driven); duplicate/overlap gaps closed by s240 ggufstrict candidate; opt_*/shape gaps remain |
 | `../profile/`, `../profile2/` | Per-phase timers (engine-repack, v11) |
 
 ## Proofs and foundations
@@ -187,7 +193,7 @@ Proofs are never weakened; labels are honest about proved vs tested.
 | `../proof-f32/` | s238 f32 spec lemmas (to_bits/nearest_int/rounding/exp monotonicity): proved on paper + grid-tested, **not machine-checked**; upstream ask shapes |
 | `../kernels/`, `../loader/`, `../tokenizer/`, `../sampler/` | Kernel layouts, GGUF loader, byte-BPE tokenizer, sampler oracle |
 | `../transformer/`, `../transformer-s0/`, `../transformer-s1/` | Transformer design + synthetic forward/KV/decode steps |
-| `../tools/` | CI checks: `check_transforms.py` (s211, 21/21 transforms), `check_fuzz.py` (s220), `check_producers.py` (s233 memcmp gate, 14 cases), `check_qa.py` (s235) |
+| `../tools/` | CI checks: `check_transforms.py` (s211, 25/25 transforms), `check_fuzz.py` (s220), `check_producers.py` (s233 memcmp gate, 14 cases), `check_qa.py` (s235) |
 
 ## Open gates (one line each)
 
@@ -195,6 +201,6 @@ Proofs are never weakened; labels are honest about proved vs tested.
 - llama.cpp restore (LLAMA-RESTORE) — unblocks s164 ppl / s165 greedy / s166 logits ggml cross-checks.
 - Upstream Open Rattle (upstream/ drafts): vector f32→i32 cast, `advise_pages`, mixed-verdict linking, aarch64.
 - Speculation stays NO-GO: VNNI verify is borderline (s232 c≈2.169, not robust) and prompt-lookup acceptance fails regardless; needs quiet re-bench + draft model + Rattle reachability.
-- GGUF loader strictness (s236/s237): duplicate keys/names and overlapping/aliased extents accepted by engine, rejected by reference loaders — fix candidate specified, not yet landed.
-- Re-stack parload2 (s229) and `--score` (s224) into the full-kvflag candidate before/with promotion.
+- GGUF loader strictness: duplicate/overlap closed in s240/s251 candidates; opt_* wrong-type, unimplemented keys, shape policy still open (s236 audit items 2–3).
+- Final promotion stack merges s251 (strict) + s252 (score) into one dir, re-gated on identity suite, then quiet run both modes (ADOPTION s254).
 - Phone/NEON and larger/Qwen3.5+ models gated on device/download authorisation; s32 Q6 asm is commandcode's lane.
