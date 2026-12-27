@@ -39,7 +39,7 @@ POOL_FIELDS = [
     ("type_id", 8), ("units", 8), ("chunk", 8),
 ]
 DOC_OFFSETS = {
-    "n": (0, 24), "generation": (24, 32), "done": (88, 96),
+    "n": (0, 8), "generation": (24, 32), "done": (88, 96),
     "shutdown": (152, 160), "parked": (160, 168),
     "main_parked": (168, 176), "kind": (176, 184),
     "chunk": (256, 264),
