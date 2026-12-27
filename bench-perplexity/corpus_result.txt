@@ -1,0 +1,23 @@
+model sha256 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a
+text gettysburg sha256 9e3902db6c85b822bf9929758428036395ad4ea680f56a2faffc60b5f2fe4520
+gettysburg             n=315 v17 mean_nll=3.145201 ppl=23.2243 top1=129/315 | kvf16 mean_nll=3.088904 ppl=21.9530 top1=127/315 | delta=-0.056297
+text alice sha256 c1d6f8d0f51eef980a186d2f98d193a67955dfb4081272e11613c197adf8f55e
+alice                  n=318 v17 mean_nll=3.533300 ppl=34.2368 top1=97/318 | kvf16 mean_nll=3.540034 ppl=34.4681 top1=94/318 | delta=+0.006734
+text constitution sha256 2baeaa1d4e7efc074e64cd51a41b2861f58ed6e8ed69630f8cea77c0c597ff2f
+constitution           n=257 v17 mean_nll=2.415744 ppl=11.1981 top1=123/257 | kvf16 mean_nll=2.428696 ppl=11.3441 top1=127/257 | delta=+0.012952
+text declaration sha256 f7b901bf187227f8133d06054cd43cb79050b5d0409ddf43c5594b782a020c4f
+declaration            n=321 v17 mean_nll=2.917814 ppl=18.5008 top1=140/321 | kvf16 mean_nll=2.914792 ppl=18.4450 top1=144/321 | delta=-0.003022
+text hamlet sha256 f5f248497ad0fa05dace2fbb78ba5ef45441d2bda6dcdde3c6e3965c3672380d
+hamlet                 n=356 v17 mean_nll=3.750245 ppl=42.5315 top1=111/356 | kvf16 mean_nll=3.743779 ppl=42.2574 top1=111/356 | delta=-0.006466
+text moby-dick sha256 8e67efdd45e74f300a0758489a58991775dd39e9a923ffa73bb1ca4819b3c334
+moby-dick              n=327 v17 mean_nll=4.529336 ppl=92.6970 top1=85/327 | kvf16 mean_nll=4.488156 ppl=88.9573 top1=90/327 | delta=-0.041180
+text pride-and-prejudice sha256 6245666ec8d3127c8e97aff5494533e85aaf1f6255368d2dda7c3fab9e8e9220
+pride-and-prejudice    n=371 v17 mean_nll=3.201112 ppl=24.5598 top1=141/371 | kvf16 mean_nll=3.183097 ppl=24.1213 top1=136/371 | delta=-0.018015
+text tale-of-two-cities sha256 633bea75c481369dd3f36dcbd16c45ce1365a3c788d8e06eeb153dece7f339f4
+tale-of-two-cities     n=340 v17 mean_nll=3.565529 ppl=35.3582 top1=141/340 | kvf16 mean_nll=3.563368 ppl=35.2818 top1=141/340 | delta=-0.002161
+AGGREGATE v17 n=2605 mean_nll=3.411848 ppl=30.3212 top1=967/2605
+AGGREGATE kvf16 n=2605 mean_nll=3.397868 ppl=29.9003 top1=970/2605
+delta mean_nll=-0.013981 ppl_ratio=0.9861
+per-token dnll median=-0.0002 mean_abs=0.2332 max_abs=4.7105 sd=0.3931 se_mean=0.0077 (autocorrelated: SE understates)
+frac|dnll|>0.5=0.136 dnll<0 1338 dnll>0 1266
+teacher-forced top1 agreement 2335/2605 = 0.896

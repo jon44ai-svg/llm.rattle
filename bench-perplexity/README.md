@@ -26,3 +26,43 @@ the open comparison if someone wants the delta vs ggml on the
 same text/tokenization). Scoring runs the decode path per
 token (37.7 s wall under sibling contention [VM t1]); it is a
 correctness sanity, not a speed bench.
+
+## Larger corpus gate — s204 [VM t1] 2026-12-27
+
+Extends the s83/s188 single-text gate (315 scored tokens) to
+8 fixed public-domain texts, 2,605 scored tokens: Gettysburg
++ `corpus/` (Alice, Constitution, Declaration, Hamlet
+soliloquy, Moby-Dick, Pride and Prejudice, Tale of Two
+Cities openings; transcriptions as committed, sha256 per
+text in `corpus_result.txt`). `corpus_gate.py` scores each
+text separately, raw teacher-forced, v17 (`engine-v18-ppl`)
+vs KV-f16 (`perf-kvf16-gate/engine_kvf16ppl`), sequential
+`taskset -c 3` [VM t1]; model sha256 `ac2d9771…524a`.
+Gettysburg reproduced s83/s188 exactly (23.2243 / 21.9530),
+anchoring the run. Per-run logs in `corpus_logs/`.
+
+| text | n | v17 ppl | kvf16 ppl | delta NLL |
+|---|---:|---:|---:|---:|
+| gettysburg | 315 | 23.2243 | 21.9530 | -0.0563 |
+| alice | 318 | 34.2368 | 34.4681 | +0.0067 |
+| constitution | 257 | 11.1981 | 11.3441 | +0.0130 |
+| declaration | 321 | 18.5008 | 18.4450 | -0.0030 |
+| hamlet | 356 | 42.5315 | 42.2574 | -0.0065 |
+| moby-dick | 327 | 92.6970 | 88.9573 | -0.0412 |
+| pride-and-prejudice | 371 | 24.5598 | 24.1213 | -0.0180 |
+| tale-of-two-cities | 340 | 35.3582 | 35.2818 | -0.0022 |
+| **aggregate** | **2605** | **30.3212** | **29.9003** | **-0.0140** |
+
+Aggregate mean NLL 3.411848 -> 3.397868, ppl ratio 0.9861,
+top1 967/2605 -> 970/2605, teacher-forced top1 agreement
+2335/2605 (89.6%). Per-token dNLL median -0.0002, mean
+|dNLL| 0.2332, sd 0.3931, max 4.7105, 13.6% move >0.5,
+signs 1338/1266. **Not an improvement claim** (same caveat
+as s188): perturbation is per-token large, roughly unbiased;
+mean delta is ~1.8 naive SE (0.0077, understated under
+autocorrelation) and 6/8 texts move negative, 2 positive.
+What the larger corpus does establish: no measurable KV-f16
+degradation at 8.3x the s188 sample — a true +0.01-NLL
+regression would now be ~1.3 naive SE against the observed
+sign, vs undetectable at n=315. Still not a wikitext number
+and no ggml cross-check (s164 blocked).
