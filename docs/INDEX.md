@@ -142,7 +142,7 @@ levers. Design-only dirs contain no measurements of the target.
 | `../perf-q8quant/` | s120: SIMD Q8 quantizer identical to scalar, ~2.5× micro [VM t1] |
 | `../perf-decode2/`, `../perf-decode-next/`, `../perf-decode-q6/` | Q4/Q6 decode kernel iterations feeding v7–v15 |
 | `../perf-intdot/` | Integer Q8×Q4/Q6 matvec prototype |
-| `../perf-prefill/`, `../perf-prefill2/`, `../perf-prefill3/`, `../perf-next/` | Batched prefill matmat prototypes (n8 tile, vector epilogue) |
+| `../perf-prefill/`, `../perf-prefill2/`, `../perf-prefill3/`, `../perf-prefill4/`, `../perf-next/` | Batched prefill matmat prototypes (n8 tile, vector epilogue) |
 | `../perf-repack/`, `../perf-repack-q6n8/` | Repacked decode/prefill layouts |
 | `../perf-slimq6/` | s198 **negative**: slim Q6 layouts 0.41–0.78×; traffic saving doesn't pay unpack |
 | `../perf-logits/` | token_embd Q6→Q4 requant eval |
