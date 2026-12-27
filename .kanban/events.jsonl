@@ -192,3 +192,9 @@
 {"ts": "2026-12-27T15:29:15+02:00", "actor": "quill", "event": "note", "id": "s130", "detail": "released to unassigned: touch-substitute prefetch neutral/worse [VM t1], no prefetch intrinsic in Rattle; decode sweep left (see item note)"}
 {"ts": "2026-12-27T15:29:15+02:00", "actor": "quill", "event": "done", "id": "s137", "detail": "thread scaling t1/t2/t4 measured [VM], bit-identical, t2 sweet spot, t4 quota regression; t8 meaningless under 1.5-CPU quota (see item note)"}
 {"ts": "2026-12-27T15:29:15+02:00", "actor": "quill", "event": "note", "id": "s138", "detail": "released to unassigned: our dispatch/wait measured [VM]; per-layer vs ggml threadpool comparison left (see item note)"}
+{"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s146", "detail": "wave2 afternoon run"}
+{"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s147", "detail": "wave2 afternoon run"}
+{"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s149", "detail": "wave2 afternoon run"}
+{"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s153", "detail": "wave2 afternoon run"}
+{"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s157", "detail": "wave2 afternoon run"}
+{"ts": "2026-12-27T15:34:29+02:00", "actor": "jewel", "event": "claim", "id": "s181", "detail": "wave2 afternoon run"}
