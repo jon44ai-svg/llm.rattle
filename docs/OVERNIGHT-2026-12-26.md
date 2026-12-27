@@ -671,3 +671,15 @@ Repo main f4347f6.
   engine-v17/ copied to repo (no binary), publish pending.
 - Spawned bench-fair5: v17 orig/repack vs ggml b13368
   interleaved [VM t1] final fair ratio.
+- Published main a30512ee644da381da3576a299b77a824d19929e6eabcdcf14f4bf8a7ee5f924
+  (engine-v17 + README/log/kanban). Kanban Space applysync
+  s92/s93/s94/s95 + log note applied.
+- bench-fair5 final fair [VM t1] v17 vs ggml b13368,
+  5 interleaved rounds cpu3, gen_sha 6f9867799d6f all runs:
+  ggml pp122.01/tg37.89; v17 orig pp64.39/dec28.45 =
+  52.8% pp / 75.1% decode (paired 53.0%/76.7%); v17 repack
+  pp57.29/dec28.22 = 47.0%/74.5% (paired 47.4%/73.5%).
+  North star not reached (ggml leads 1.89x pp, 1.33x dec
+  orig [VM t1]); vs fair4 v12 46.6%/72.7% improved.
+  Caveats: tg depth-0 vs engine ctx128-254; ggml zen4
+  AVX-512/VNNI vs portable SIMD; round5 mild steal kept.

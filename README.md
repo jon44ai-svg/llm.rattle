@@ -18,36 +18,24 @@ params rather than hard-coded 0.6B shapes.
 ## Speed [VM t1] / [VM t2]
 
 Qwen3-0.6B-Q4_K_M, pp128 / decode, medians of 5 interleaved
-rounds, same window (`bench-fair4/`, attempt 2; two contended
-attempts archived in tier0, not quoted):
+rounds, same window (`bench-fair5/`, engine-v17):
 
 | [VM t1] | prefill tok/s | decode tok/s |
 |---|---:|---:|
-| llm.rattle engine-v12 orig-drop | 57.18 | 28.30 |
-| llm.rattle engine-v12 repack | 49.56 | 27.61 |
-| ggml (llama.cpp b13368) | 122.74 | 38.95 |
+| llm.rattle engine-v17 orig-drop | 64.39 | 28.45 |
+| llm.rattle engine-v17 repack | 57.29 | 28.22 |
+| ggml (llama.cpp b13368) | 122.01 | 37.89 |
 
-So engine-v12 is **46.6% of ggml prefill, 72.7% of ggml
-decode** [VM t1] (paired medians 47.1% / 75.9%).
-`engine-v13` (Q6 prefill n8 tile, bit-identical) adds
-**+7.3% orig-drop prefill paired** (probe median 61.43 vs
-58.72 [VM t1]); `engine-v14` (Q4 vector epilogue) adds a
-further **+4.3% paired** (probes pooled n=12, repack control
-0.999), i.e. orig-drop prefill roughly 64-66 tok/s in probe
-windows, about 52-54% of ggml [VM t1] (not same-window).
-`engine-v15` integrates repack Q6 n8 + repack Q4 vector
-epilogue: **repack pp128 paired +14.4%** vs v14 (probe
-medians ~60.0 tok/s [VM t1]), bit-identical. Decode slice
-`perf-decode-next/` (Q4 slice-meta16-u8, stream paired
-1.026 [VM t1]) integrated as `engine-v16` is **HOLD**:
-bit-identical but paired decode pooled 0.996 [VM t1] for
-+45.5 MiB RSS. `perf-attention-next/` pair_fused decode
-attention (GQA pair-share, bit-identical, paired 1.193
-ctx128 [VM t1], projected decode +1.7%) is the next
-integration candidate. `engine-v17` ships it plus the
-think-mask fix: bit-identical, paired decode pooled
-**+1.3%** repack pp128 gen128 (n=14) [VM t1], RSS flat;
-final same-window v17-vs-ggml fair bench pending.
+So engine-v17 orig-drop is **52.8% of ggml prefill, 75.1% of
+ggml decode** [VM t1] (paired medians 53.0% / 76.7%; repack
+47.0% / 74.5%). North star not reached: ggml leads 1.89x
+prefill, 1.33x decode [VM t1]. History: engine-v12 was
+46.6% / 72.7% [VM t1] (`bench-fair4/`); v13-v15 prefill
+tiles/epilogues (orig +7.3% then +4.3% paired, repack
++14.4% paired [VM t1]) and v17 pair_fused decode attention
+(+1.3% paired decode [VM t1]) closed part of the gap, all
+bit-identical. `engine-v16` decode meta16 is HOLD (paired
+0.996 [VM t1], +45.5 MiB RSS).
 
 Threaded [VM t2] (never compare to [VM t1] ggml):
 engine-threaded2 orig-drop pp128 79.08 / decode 37.14 vs
