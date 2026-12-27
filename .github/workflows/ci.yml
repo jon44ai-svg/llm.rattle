@@ -239,6 +239,13 @@ jobs:
           build gguf_parse "$SRC/loader/gguf-rattle/gguf_parse.rt" \
             "$SRC/loader/gguf-rattle/gguf_parse" ""
           python3 loader/gguf-rattle/check_diff.py
+          # s233 producer P1 memcmp gate: fused RMSNorm+quantize
+          # and prefill quantize_repack extracted from engine-v17,
+          # memcmp vs quantize_block reference (ties/zero/tails).
+          python3 tools/check_producers.py emit /tmp/check_producers.rt
+          build check_producers /tmp/check_producers.rt \
+            /tmp/ci-bin/check_producers ""
+          /tmp/ci-bin/check_producers
           echo "## unproved: all builds + diffs passed" >> "$GITHUB_STEP_SUMMARY"
 
   proved:
