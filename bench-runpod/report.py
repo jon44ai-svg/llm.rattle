@@ -18,7 +18,8 @@ after. Two subcommands:
 
 Hypotheses file format (see bench-runpod/hypotheses/):
 
-    config: cpu=cpu3c vcpu=8 threads=1,2,4
+    config: cpu=cpu3c vcpu=8 threads=1,2,4 [dc=EU-RO-1]
+    expect_cpu: EPYC 96[0-9]{2}      (optional regex; a mismatch warns)
     ## Hypotheses
     | id | metric | expect | why |
     |---|---|---|---|
@@ -38,6 +39,9 @@ def parse_hyp(path):
     text = open(path).read()
     cfg = re.search(r"^config:\s*(.+)$", text, re.M)
     config = dict(kv.split("=", 1) for kv in cfg.group(1).split()) if cfg else {}
+    ec = re.search(r"^expect_cpu:\s*(.+?)\s*$", text, re.M)
+    if ec:
+        config["expect_cpu"] = ec.group(1)
     m = re.search(r"^## Hypotheses\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
     rows = []
     if m:
@@ -111,6 +115,8 @@ def cmd_check(a):
     except OSError as e:
         sys.exit(f"::error::hypotheses file missing: {e}")
     want = {"cpu": a.cpu, "vcpu": a.vcpu, "threads": a.threads}
+    if "dc" in cfg:  # a file that names a data center must get that one
+        want["dc"] = a.dc
     bad = {k: (cfg.get(k), v) for k, v in want.items() if cfg.get(k) != v}
     if bad:
         sys.exit(f"::error::{a.hypotheses} config line does not match this run "
@@ -122,6 +128,21 @@ def cmd_check(a):
                  "metric (see bench-runpod/report.py)")
     print(f"hypotheses ok: {len(rows)} rows ({len(known)} machine-checkable), "
           f"config {cfg}")
+
+
+def cpu_check(expect, model):
+    """Warning text when the pod's CPU is not the one the hypotheses assumed.
+
+    The rattle/ggml ratio moved from 0.46 (EPYC 9655, AVX-512) to 0.565
+    (EPYC 7713, AVX2 only) between hosts, so a different CPU makes the
+    ratio rows incomparable with the hypotheses and earlier runs.
+    """
+    if not expect or not model:
+        return None
+    if re.search(expect, model):
+        return None
+    return (f"pod CPU '{model}' does not match the hypotheses' expect_cpu "
+            f"/{expect}/: ratios are not comparable with runs on the expected CPU")
 
 
 def fmt(v):
@@ -141,6 +162,11 @@ def cmd_report(a):
     L.append("")
     L.append(f"**Verdict:** {res.get('verdict', 'n/a')}")
     L.append("")
+    cpu_warn = cpu_check(cfg.get("expect_cpu"), res.get("machine", {}).get("cpu_model"))
+    if cpu_warn:
+        print(f"::warning::{cpu_warn}")
+        L.append(f"**CPU check:** {cpu_warn}")
+        L.append("")
     L.append("Every number is labelled with machine + threads. Absolutes never "
              "compare across pods, hosts or machines; only same-pod paired ratios "
              "transfer (s309 lesson 1).")
@@ -159,6 +185,8 @@ def cmd_report(a):
              f"{(pod.get('response') or {}).get('dataCenterId', 'n/a')}")
     L.append(f"- CPU {mc.get('cpu_model', 'n/a')}; cpuset {mc.get('cpuset')}; "
              f"physical cores {mc.get('physical_cores')}; cpu.max {mc.get('cgroup_cpu_max')}")
+    L.append(f"- AVX-512F {mc.get('avx512f', 'n/a')}; ggml backend "
+             f"{', '.join(res.get('gates', {}).get('ggml_backends') or []) or 'n/a'}")
     L.append(f"- pins {json.dumps(res.get('pins', {}))}")
     b = res.get("build", {})
     L.append(f"- engine.rt sha256 `{b.get('engine_rt_sha256', 'n/a')}`, binary "
@@ -227,6 +255,7 @@ def main():
     c.add_argument("--cpu", required=True)
     c.add_argument("--vcpu", required=True)
     c.add_argument("--threads", required=True)
+    c.add_argument("--dc", default="")
     r = sub.add_parser("report")
     r.add_argument("--hypotheses", required=True)
     r.add_argument("--results", required=True)
