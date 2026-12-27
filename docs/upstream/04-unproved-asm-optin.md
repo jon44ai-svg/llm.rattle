@@ -37,3 +37,5 @@ P2, interim only. Strictly worse than draft 03 (execution without
 theorem cover), strictly better than foreign-C (same body the proof
 covers, one source of truth, no duplicate kernel to keep in sync).
 If 03 is on a roadmap, close this in favour of it.
+
+_Status s271 (2026-12-27): still open; final candidate s255 does not remove this ask — see README final evidence update._

@@ -52,3 +52,5 @@ the spec/oracle. Additive only — nothing here weakens x86 proofs.
 
 P3, largest scope, gated on phone being a real target. Filing for
 roadmap visibility; stage (a) is independently useful.
+
+_Status s271 (2026-12-27): still open; final candidate s255 does not remove this ask — see README final evidence update._

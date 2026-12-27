@@ -60,3 +60,5 @@ streamed arena).
 
 Engine can advise its repacked store; AnonHugePages coverage and
 paired in-engine decode A/B measurable.
+
+_Status s271 (2026-12-27): still open; final candidate s255 does not remove this ask — see README final evidence update._

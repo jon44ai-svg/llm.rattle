@@ -17,6 +17,12 @@ invariants or raises GgufError -- never another exception, never a
 hang/giant allocation (parser bounds counts by remaining bytes).
 This does NOT replace the engine-binary s206 fuzz (fuzz-gguf/).
 
+s269 strict subset: duplicate metadata key, duplicate tensor
+name, and overlapping tensor extents (s240 P1 checks) must
+clean-reject through gguf_ref; adjacent extents must parse.
+Pins the reference semantics the ggufstrict engine candidate
+ports; engine-binary probes stay in engine-v18-ggufstrict/.
+
 Usage: python3 tools/check_fuzz.py   (exit 0 iff all pass)
 """
 import importlib.util
@@ -132,6 +138,40 @@ def gguf_cases(base):
     return cases
 
 
+def strict_cases():
+    """s269: s240 duplicate/overlap semantics on tiny synthetic GGUFs."""
+    def s(text):
+        raw = text.encode()
+        return struct.pack("<Q", len(raw)) + raw
+    U32, STR = 4, 8
+    def build(meta, tensors):
+        infos, end = b"", 0
+        for name, dims, tid, offset in tensors:
+            infos += (s(name) + struct.pack("<I", len(dims))
+                      + b"".join(struct.pack("<Q", d) for d in dims)
+                      + struct.pack("<IQ", tid, offset))
+            end = max(end, offset + gguf_ref.tensor_byte_size(name, dims, tid))
+        header = (b"GGUF" + struct.pack("<IQQ", 3, len(tensors), len(meta))
+                  + b"".join(meta) + infos)
+        pad = (-len(header)) % 32
+        return header + b"\x00" * pad + bytes(end)
+    arch = s("general.architecture") + struct.pack("<I", STR) + s("qwen3")
+    align = s("general.alignment") + struct.pack("<II", U32, 32)
+    # F32 (256,) = 1024 B each; offsets 0/1024 adjacent, 0/0 overlap.
+    a = ("a.weight", (256,), 0, 0)
+    return [
+        ("strict-adjacent-ok", build([arch, align],
+            [a, ("b.weight", (256,), 0, 1024)]), True),
+        ("strict-duplicate-kv", build([arch, arch], [a]), False),
+        ("strict-duplicate-tensor", build([arch, align],
+            [a, ("a.weight", (256,), 0, 1024)]), False),
+        ("strict-overlap-alias", build([arch, align],
+            [a, ("b.weight", (256,), 0, 0)]), False),
+        ("strict-overlap-partial", build([arch, align],
+            [a, ("b.weight", (256,), 0, 512)]), False),
+    ]
+
+
 def check_gguf(cases):
     failures, parsed, rejected = [], 0, 0
     for label, blob, must_parse in cases:
@@ -167,7 +207,7 @@ def main():
     print(f"tokenizer smoke: {len(texts)} texts, "
           f"{'FAIL' if failures else 'ok'}")
 
-    cases = gguf_cases(tiny_gguf())
+    cases = gguf_cases(tiny_gguf()) + strict_cases()
     g_failures, parsed, rejected = check_gguf(cases)
     failures += g_failures
     print(f"gguf smoke: {len(cases)} cases, {parsed} parsed, "
