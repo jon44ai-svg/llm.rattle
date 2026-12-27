@@ -3,8 +3,12 @@
 Verified Rattle LLM engine: Qwen-class inference with proved AVX2
 quantized kernels (`asm fn`), built overnight 2026-12-26/27.
 
-**The model works.** `engine-v17` (v15 + GQA pair_fused decode attention +
-think-token mask fix; `engine-v16` decode-meta16 is HOLD) runs Qwen3-0.6B Q4_K_M end to end
+**The model works.** Shipped engine is `engine-v19-kvauto` (promoted
+2026-12-28, s428, Jon's option B+): the v19 stack on `engine-v17`
+(top-k sampler, i16-wrap fix, guards, parallel load, strict GGUF,
+optstrict/shapepolicy) with runtime `--kv f32|f16|auto` — default
+`f32` bit-identical to v17, `--kv auto` opt-in resolves f16 at
+cap>=4096 (T=4096). It runs Qwen3-0.6B Q4_K_M end to end
 in Rattle — GGUF loader, byte-BPE tokenizer (encode + decode),
 28-layer transformer (QK-norm, RoPE, GQA, SwiGLU, tied embeddings),
 KV cache, sampler — and answers basic questions, e.g. greedy
@@ -102,7 +106,7 @@ is currently checked by bit-identical ids/checksums against the
 previous engine version and Python oracles (`check.py` per
 engine dir).
 
-## Run engine-v17
+## Run the shipped engine (engine-v19-kvauto)
 
 Needs: Open Rattle compiler checkout and the model file
 `Qwen3-0.6B-Q4_K_M.gguf` (unsloth/Qwen3-0.6B-GGUF,
@@ -113,14 +117,18 @@ Needs: Open Rattle compiler checkout and the model file
 adjust `ROOT`/`HERE` for other machines.
 
 ```bash
-cd engine-v17
-bash build.sh
-taskset -c 1 ./engine_v17 ~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf \
-  --prompt "What is the capital of France?" --gen 32 \
-  --prefill orig-drop
-python3 bench.py   # pp128 gen128, orig/repack
-bash run_checks.sh   # bit-identical vs v15 + think regression
+cd engine-v19-kvauto
+bash build.sh   # binary to /tmp/s314/engine_v19kvauto (OUT= to override)
+taskset -c 1 /tmp/s314/engine_v19kvauto ~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf \
+  --prompt "What is the capital of France?" --gen 32
+python3 check.py   # gen_sha pins both --kv modes, probe flips
 ```
+
+Flags: `--kv f32|f16|auto` (default f32; auto = f16 iff
+prompt+gen cap>=4096), `--load-threads N`, `--score`. Extreme
+inputs fail loud (`error: guard:`); duplicate/overlap/wrong-typed
+GGUF metadata clean-rejects. Previous shipped `engine-v17/` keeps
+its own run section history (`bench.py`, `run_checks.sh`).
 
 `--prefill orig-drop` is fastest prefill (~873 MiB peak RSS);
 default repack chunk128 uses ~514 MiB at somewhat lower prefill
@@ -151,7 +159,9 @@ numbers are labelled [GH Actions] and not compared to [VM].
 ## Layout
 
 - `crates/` — proved kernel crates (above)
-- `engine-v17/` — current shipped engine (`engine-v16/` is a
+- `engine-v19-kvauto/` — current shipped engine (promoted
+  2026-12-28 s428); `engine-v17/` — previous shipped engine,
+  rollback pointer (`engine-v16/` is a
   HOLD record; earlier `engine-*` dirs are the overnight
   iteration history: scalar → intdot → repack → prefill →
   v2…v17, each with bench/check logs)

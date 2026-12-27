@@ -1,10 +1,11 @@
 # engine-v19-kvauto (s314)
 
-Candidate: `engine-v19-shapepolicy` (s299) + opt-in
-`--kv auto` per s301 design option B, T=4096, default
-unchanged (f32). Anchor-asserted `transform.py`; banner
-`v19-kvauto`. Not promoted; threshold/default flip remain
-Jon's call (s301); notebook rule-11 owed on promotion.
+**Shipped engine (promoted 2026-12-28, s428, Jon option B+).**
+`engine-v19-shapepolicy` (s299) + opt-in `--kv auto` per s301
+design option B, T=4096, default unchanged (f32). Anchor-asserted
+`transform.py`; banner `v19-kvauto`. Notebook rule-11 flip done
+in the promotion PR; `ids_pp128.txt` copied from engine-v17
+(same pp128 prompt ids) so the notebook default resolves.
 
 ## Hypotheses
 
