@@ -309,3 +309,18 @@
 {"ts": "2026-12-27T17:00:01+02:00", "actor": "jewel", "event": "claim", "id": "s219", "detail": "wave12"}
 {"ts": "2026-12-27T17:00:01+02:00", "actor": "jewel", "event": "claim", "id": "s220", "detail": "wave12"}
 {"ts": "2026-12-27T17:00:01+02:00", "actor": "jewel", "event": "claim", "id": "s221", "detail": "wave12"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s203", "detail": "done PR #75 real-KV Q8 fail per-channel pass"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s204", "detail": "done PR #89 ppl corpus"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s205", "detail": "done PR #88 QA 28/30"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s206", "detail": "done PR #83 GGUF fuzz"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s207", "detail": "done PR #73 tokenizer fuzz"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s208", "detail": "done PR #82 guards"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s210", "detail": "done PR #78 llama restore"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s211", "detail": "done PR #81 transform smoke"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s212", "detail": "done PR #79 upstream drafts"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s213", "detail": "done PR #77 release notes"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s214", "detail": "done PR #80 quiet v19"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s215", "detail": "done PR #76 findings update"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s219", "detail": "done PR #86 notebook v19"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s220", "detail": "done PR #87 CI fuzz"}
+{"ts": "2026-12-27T17:11:32+02:00", "actor": "jewel", "event": "done", "id": "s221", "detail": "done PR #85 adoption update"}
