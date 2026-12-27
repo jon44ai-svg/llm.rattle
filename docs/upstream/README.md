@@ -15,6 +15,7 @@ paired ratios / instruction counts are the claims.
 | [03 mixed verdict / proved-library linking](03-mixed-verdict-linking.md) | P1 large | now (design discussion) |
 | [04 --unproved + asm opt-in](04-unproved-asm-optin.md) | P2 | only if 03 deferred — reference 03 |
 | [05 aarch64 + NEON/SDOT](05-aarch64-neon.md) | P3 large | when phone is a committed target |
+| [06 f32 spec lemmas](06-f32-spec-lemmas.md) | P1 spec | now (s282) |
 
 Non-asks (measured null, do not file): madvise
 SEQUENTIAL/WILLNEED, load-time fadvise — see UPSTREAM-ASKS.md.
