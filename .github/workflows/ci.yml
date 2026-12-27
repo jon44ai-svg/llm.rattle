@@ -74,6 +74,8 @@ jobs:
         run: |
           python3 -m unittest discover -s qa-bench -p 'test_*.py' -v
           python3 qa-bench/bench.py --self-test
+      - name: engine transform smoke (anchors + drift, s211)
+        run: python3 tools/check_transforms.py
       - name: GGUF reference parser tests (synthetic file)
         run: python3 loader/gguf/test_gguf_ref.py
       - name: tokenizer toy BPE tests
