@@ -185,6 +185,28 @@ class CtlTest(unittest.TestCase):
         self.ctl("delete", "--name", "rattle-bench-1-1")
         self.assertEqual(list(self.mock.pods), ["podX"])  # only the exact name
 
+    def test_start_bootstraps_and_poll_sees_exit(self):
+        # a local repo stands in for GitHub; its pod_bench.py is a stub
+        src = os.path.join(self.tmp, "src")
+        os.makedirs(os.path.join(src, "bench-runpod"))
+        open(os.path.join(src, "bench-runpod", "pod_bench.py"), "w").write(
+            "import sys; print('STUB ARGS', sys.argv[1:]); sys.exit(3)\n")
+        g = ["git", "-C", src, "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "init", "-q", src], check=True)
+        subprocess.run(g + ["add", "-A"], check=True)
+        subprocess.run(g + ["commit", "-qm", "stub"], check=True)
+        sha = subprocess.run(g + ["rev-parse", "HEAD"], capture_output=True,
+                             text=True, check=True).stdout.strip()
+        subprocess.run(g + ["config", "uploadpack.allowReachableSHA1InWant", "true"],
+                       check=True)
+        self.create()
+        self.ctl("start", "--id-file", self.idf, "--repo", "file://" + src,
+                 "--sha", sha, "--", "--label", "runpod-cpu3c-8", "--threads", "1,2,4")
+        r = self.ctl("poll", "--id-file", self.idf, "--deadline-s", "60", "--interval-s", "1")
+        self.assertIn("STUB ARGS", r.stdout)
+        self.assertIn("'--threads', '1,2,4'", r.stdout)
+        self.assertIn("bench_exit=3", open(self.env["GITHUB_OUTPUT"]).read())
+
     def test_start_rejects_odd_args(self):
         self.create()
         r = self.ctl("start", "--id-file", self.idf, "--repo", "https://x/y.git",

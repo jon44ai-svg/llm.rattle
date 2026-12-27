@@ -186,14 +186,15 @@ def cmd_start(a):
     for x in a.bench_args:
         if not re.fullmatch(r"[A-Za-z0-9=,._/-]+", x):
             sys.exit(f"refusing bench arg {x!r}: only [A-Za-z0-9=,._/-] allowed")
-    if not re.fullmatch(r"[0-9a-f]{40}", a.sha):
+    # llm.rattle uses SHA-256 object names (64 hex); allow SHA-1 too.
+    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", a.sha):
         sys.exit(f"--sha must be a full commit sha, got {a.sha!r}")
     bench_args = " ".join(a.bench_args)
     boot = (
         "set -eu; mkdir -p {out}; cd /root; "
-        "rm -rf llm.rattle; git init -q llm.rattle; cd llm.rattle; "
-        "git remote add origin {repo}; "
-        "git fetch -q --depth 1 origin {sha}; git checkout -q FETCH_HEAD; "
+        # clone (not init) so git picks up the repo's object format
+        "rm -rf llm.rattle; git clone -q --depth 1 --no-checkout {repo} llm.rattle; "
+        "cd llm.rattle; git fetch -q --depth 1 origin {sha}; git checkout -q {sha}; "
         "echo \"commit $(git rev-parse HEAD)\" > {out}/commit.txt; "
         "python3 -I bench-runpod/pod_bench.py --out {out} {args}"
     ).format(out=OUT_DIR, repo=a.repo, sha=a.sha, args=bench_args)
