@@ -62,10 +62,11 @@ What it does, in order:
    claim; greedy harness does not measure the top-k temp gain),
    `gen_sha` must match the spec pin (`6f9867799d6f` bit-identical
    incl. kvflag default `--kv f32`, `4a9dee8c4031` kvf16 numerics
-   incl. `--kv f16`). `engine-v17` remains the shipped
-   default until Jon's call promotes a candidate (quiet paired
-   benches complete [VM t1]: combine s272, optstrict s296,
-   kvauto dec 1.040 s332).
+   incl. `--kv f16`). `engine-v19-kvauto` is the shipped
+   default (promoted 2026-12-28 s428, Jon option B+ accepting
+   opt-in `--kv auto` T=4096; quiet paired benches [VM t1]:
+   combine s272, optstrict s296, kvauto dec 1.040 s332).
+   `engine-v17` is the previous shipped/rollback pointer.
 10. **Findings summary** — 2026-12-27 wave results (v19 stack
     s184/s189/s192/s222/s234, top-k s154/s182/s193, i16 s181, KV
     s149/s150/s163/s188/s203, parload s202, roofline/dispatch, asm
