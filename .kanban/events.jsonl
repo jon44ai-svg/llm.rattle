@@ -336,3 +336,15 @@
 {"ts": "2026-12-27T17:19:10+02:00", "actor": "jewel", "event": "claim", "id": "s231", "detail": "wave14"}
 {"ts": "2026-12-27T17:19:10+02:00", "actor": "jewel", "event": "claim", "id": "s232", "detail": "wave14"}
 {"ts": "2026-12-27T17:19:10+02:00", "actor": "jewel", "event": "claim", "id": "s233", "detail": "wave14"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s216", "detail": "done PR #93 kchan bytes only"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s217", "detail": "done PR #91 v19 guards"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s218", "detail": "done PR #90 v19 parload"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s219", "detail": "done PR #86 notebook v19"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s220", "detail": "done PR #87 CI fuzz"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s221", "detail": "done PR #85 adoption update"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s222", "detail": "done PR #99 full stack"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s224", "detail": "done PR #97 ppl v19"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s225", "detail": "done PR #96 docs index"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s226", "detail": "done PR #95 queue batch2"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s230", "detail": "done PR #101 dispatch integrate"}
+{"ts": "2026-12-27T17:31:02+02:00", "actor": "jewel", "event": "done", "id": "s233", "detail": "done PR #100 producer memcmp"}
