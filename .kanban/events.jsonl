@@ -423,3 +423,6 @@
 {"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s269", "detail": "lean1"}
 {"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s270", "detail": "lean1"}
 {"ts": "2026-12-27T19:09:44+02:00", "actor": "jewel", "event": "claim", "id": "s271", "detail": "lean1"}
+{"ts": "2026-12-27T19:14:03+02:00", "actor": "quill", "event": "done", "id": "s164", "detail": "DONE [VM t1] same-machine rerun vs official llama.cpp prebuilt b13368 (7b923e60a, zen4 backend) via bench-llama-ref/llref.cpp raw-logit scorer (llama-perplexity refuses 316-token text, scores half-chunk only): ours ppl 2"}
+{"ts": "2026-12-27T19:14:03+02:00", "actor": "quill", "event": "done", "id": "s165", "detail": "DONE [VM t1] same-machine vs llama.cpp b13368 llref greedy argmax raw logits: prompt ids 5/6/14 equal; common prefix default 128/30/15, KV-f32 26/8/128; llama configs split from each other at 26/8/15, so split position ("}
+{"ts": "2026-12-27T19:14:03+02:00", "actor": "quill", "event": "done", "id": "s166", "detail": "DONE [VM t1] same-machine vs llama.cpp b13368 llref raw top-20: ids equal, top-1 4/4 both configs, overlap 17-20/20, shift-aligned max|d| 0.21-0.90 mean 0.07-0.29; llama-vs-llama floor max 0.38-0.79 mean 0.11-0.34, so ol"}
