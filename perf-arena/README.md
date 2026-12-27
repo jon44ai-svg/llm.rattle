@@ -56,3 +56,28 @@ advice)` beside `map_pages`, surfaced as `mapped::advise` — see
 sub-Vec as a slice in decode order, advise once before first touch;
 converters keep their current write patterns, only allocation
 changes.
+
+## s304 quiet stream rerun (2026-12-27 evening) [VM t1]
+
+Two 11-round runs (`run3.txt`, `run4.txt`), loadavg_start
+1.29/0.96. Run3 coverage only 10.4% (collapse failed under
+memory pressure, avail ~682 MB) — invalid as a hugepage test,
+median huge/nohuge 1.003 recorded for honesty. Run4: coverage
+**85.4%** arena vs ~27.8% frag, nohuge control 0 kB,
+checksums ok.
+
+| run4 [VM t1] | paired median |
+|---|---:|
+| arena huge/nohuge | **1.003** (rounds 0.798–1.119, most 0.995–1.015) |
+| arena/frag | 0.985 |
+
+Verdict: **sequential-stream hugepage benefit is null** at
+85% coverage in the quietest arena run yet — does not reproduce
+s156's 0.82–0.87 (full 458 MB store, different pattern mix incl.
+TLB-stress where s156 saw 0.74–0.81). Decode streams weights
+sequentially, so the stream pattern is the relevant one:
+hugepages/arena should not be sold on decode speed. Remaining
+case is TLB-stress patterns (attention/KV random access) and
+layout hygiene (pad 0, 99.9% coverable) — upstream
+`advise_pages` ask stays, priority drops below VNNI decode.
+In-engine A/B still owed before any adoption claim.
