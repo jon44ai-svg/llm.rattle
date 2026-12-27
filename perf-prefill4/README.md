@@ -201,3 +201,75 @@ lane16/epi16 —/0.173/0.180. Unpack vs lane16 by medians
   (Rattle-side, shared), tails/small-T, threading.
   Next: quiet lane16 rerun + engine-side g measurement
   behind s382 gates; trust still Jon's, nothing integrated.
+
+## s395–s397 follow-up (2026-12-27): tails, small T, dispatch final
+
+### Hypotheses (written before the s395/s396 runs, rule 12)
+
+New `tails.c` (stream14: 14 distinct 2048×1024 tensors, 28 MiB,
+tensor-by-tensor; dot loop only, unpack/scales/epilogue still
+excluded) + `dispatch.h` (pure selector + tail-plan decomposition,
+assert-tested in `tails.c`). Dispatch512 = greedy B16/B8/B4/B2/B1
+decomposition of T (B2 is new); per-token = B1 for every token.
+Loadavg is sibling-contended, so only paired same-round ratios
+[VM t1] are claimed; absolutes unquotable.
+
+- H8 (s395 tails exactness): dispatch512 exact vs scalar oracle
+  (rows {0,1,2047} × all T) and full memcmp vs per-token for
+  T ∈ {1,2,3,5,7,15,16,17,31,32,33,63,64,65,127,128,129,143,144},
+  canary past `out` intact — decomposition writes each column once.
+- H9 (s395 tail cost): dispatch paired vs per-token ≥ 2.0× at
+  T ∈ {127,129,143,144} [VM t1], and dispatch ms/T at T=129 and
+  T=143 within 1.10× of T=128 — a ≤15-token tail on smaller rungs
+  should not erase the B16 win.
+- H10 (s396 small T): dispatch paired vs per-token [VM t1]
+  T=1 within 0.95–1.05 (identical B1 path), T=2 ≥ 1.05,
+  T=3 ≥ 1.10, T=4 ≥ 1.15, monotone-ish to T=64. Decision rule
+  pre-registered: prefill threshold = smallest tested T whose
+  paired median ≥ 1.10 with range low > 1.0; below it stays
+  per-token/portable (s382 guessed T<8; this replaces the guess).
+- H11 (s397 dispatch final): selector asserts pass — prefill and
+  decode picks differ by regime (512-blocked vs 256), VEX and
+  EVEX-VL 256 rungs are distinct choices (s385: VEX faults here),
+  no-VNNI falls back AVX2_4 → portable, tail plans sum to T with
+  ≤ 5 blocks for any T.
+- H12 (s395 padded tail, added after run-tails2 showed T=3 weak
+  at ratio_best 1.103 [VM t1 contended] — B2+B1 tail = 2 weight
+  passes for 3 tokens): padded tail (round remainder up to next
+  rung, dummy act columns, scratch+copy) ratio_best vs per-token
+  T=3 ≥ 1.40, T=6 ≥ 1.80, T=12 ≥ 2.40, and ≥ greedy dispatch at
+  T=127/143 [VM t1 contended] — one weight pass beats exact-fit
+  decomposition when the remainder has a B1/B2 tail.
+
+### Results s395/s396 [VM t1] (run-tails2.txt greedy-only, run-tails3.txt +padded; loadavg ~3.2–3.9, sibling-contended)
+
+Exactness ALL EXACT both runs (19 T values, greedy + padded,
+canary intact; dispatch asserts bad=0, plan sums checked T=1..4096).
+Absolutes unquotable; paired median / best-of-rounds ratios vs
+per-token are the claim (best = least-contended round per variant).
+Greedy ratio_median/ratio_best (run3; run2 in parens where cited):
+T=1 0.990/0.976, T=2 1.627/1.631 (1.748/1.770), T=3 1.211/1.220,
+T=4 1.926/1.936 (1.882/1.691), T=6 1.980/1.741, T=8 2.656/2.789,
+T=12 2.246/2.426, T=16 3.121/3.492, T=24 2.720/2.884,
+T=32 2.954/3.203, T=64 3.147/3.388, T=127 2.965/3.093,
+T=128 3.278/3.278, T=129 3.183/3.168, T=143 3.095/3.140,
+T=144 2.978/3.297. Padded ratio_best: T=3 1.429, T=6 2.013,
+T=12 2.108 (worse than greedy), T=127 3.161, T=143 3.255.
+Dispatch ms/T run3: T=128 1.389, T=129 1.442 (1.038×),
+T=143 1.413 (1.017×).
+
+### Hypotheses checked (s395–s397)
+
+| # | Predicted | Measured [VM t1 contended] | Verdict |
+|---|---|---|---|
+| H8 | tails exact, canary intact | ALL EXACT, 19 T values, greedy+padded, bad=0 | held |
+| H9 | tail ratio ≥2.0; ms/T 129/143 within 1.10× of 128 | ratio_median 2.97–3.18 at 127/129/143/144; ms/T 1.038×/1.017× | held — tail does not erase B16 win |
+| H10 | T1 ~1, T2 ≥1.05, T3 ≥1.10, T4 ≥1.15; threshold by pre-registered rule | medians 0.990/1.627/1.211/1.926 held; range-low rule first met at T=4 (run2 1.882 [1.274..2.994]); T2/T3 ranges straddle 1.0 under quota | held on medians; threshold = **T≥4** in `dispatch.h`, lowering to 2 awaits quiet rerun (T2/T3 best 1.63/1.43-padded suggest it will) |
+| H11 | dispatch asserts, regime split, VEX≠EVEX, plans sum | bad=0; prefill 512-blocked vs decode 256-EVEX on this host; VEX/AVX2/portable fallbacks asserted; plans T=1..4096 | held — `dispatch.h` is the selector spec, autotune may override |
+| H12 | padded T3 ≥1.40, T6 ≥1.80, T12 ≥2.40, ≥greedy 127/143 (best) | 1.429 / 2.013 / 2.108 / 3.161>3.093, 3.255>3.140 | held except T12 **failed** — pad only remainder {3,5,6,7}, remainder 9–15 greedy (`pf_pad_rung`) |
+
+What it changes: s382 design updated — threshold T≥4 (not T<8
+guess), tails = greedy B16/8/4/2/1 with padded remainder
+{3,5,6,7} via scratch+copy, selector in `dispatch.h`. Still dot
+loop only, nothing integrated, foreign-C trust Jon's; quiet
+small-T rerun owed before lowering threshold or quoting absolutes.
