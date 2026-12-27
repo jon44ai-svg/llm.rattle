@@ -10,6 +10,7 @@ matvec-q6-proved) are audited separately in
 |---|---|---|---|
 | proof-repack/harness.py | s173/s306 | python job | tested-not-proved, exhaustive component cases |
 | proof-softmax/harness.py | s176/s318 | python job | tested-not-proved, 1054 cases |
+| proof-softmax/test_softmax_props.py | s176 | **wired s363**, after numpy install step | full libm-expf mirror; ALL OK, 3.7s [VM t1] |
 | proof-rmsnorm/harness.py | s175 findings/s330 | python job | tested-not-proved, 407 cases; s175 proof itself still unverified/unmerged |
 | proof-q8quant/test_q8quant_props.py | s174 | **wired here (s353)**, after numpy install step | bounds under hypothesis H; ALL PASS, 13.3s [VM t1] |
 | proof-f32/test_f32_lemmas.py | s238 | **wired here (s353)**, after numpy install step | paper+grid lemmas; ALL OK, 20.7s [VM t1]; exp monotonicity is libm-dependent (assumption A2) |
