@@ -1,0 +1,90 @@
+# engine-v20-dispatchshape (CANDIDATE, s676 P2-03)
+
+Candidate only, NO promotion (Jon's call). Disjoint copy of
+shipped `engine-v20-vnni` (origin/main a06513e) changing only
+the `--vnni auto` decode dispatch decision. Foreign TU
+UNPROVED, unchanged. No notebook/Colab change in this lane.
+
+## Problem (s673 evidence)
+
+Shipped auto dispatch benches 2 tensors (wout Q6 head x3
+reps, layer0 gate Q4 x24 reps), sums times
+(`tu1+tu2 < po1+po2`), and that one coin routes all 197
+decode tensors. Sum-of-times is steal-sensitive: one
+preemption inside the TU reps flips the decision. s673
+[VM t1, loadavg1m 2.3-4.5]: auto picked portable decode
+7/10 runs on a machine where TU decode is the shipped
+expectation (paired auto/off decode 1.214x at ship time);
+micros lane saw 4/10 flips. A flipped run silently loses
+the whole TU decode margin for the process lifetime.
+
+## Design (P2-03, docs/plan-2026-12-28/02-decode.md)
+
+Per-shape-class measured dispatch, 6 classes from layer0
+representatives + head: head (wout, Q6 151936x1024),
+gate/up (3072x1024), down (1024x3072), q (2048x1024),
+k/v (1024x1024), o (1024x2048); type as loaded.
+- Robust timing: interleaved AB/BA reps, per-rep timing,
+  decision statistic = MIN per path (steal/preemption only
+  adds time, so min is the steal-robust estimator; sum and
+  median both absorb steal). 2 warmup reps per path.
+  Reps scaled by class size (head 9, gate/down 25, q/o 41,
+  k/v 61) keeping total bench_s <= ~0.25s quiet.
+- Hysteresis (P2-03): class routes TU only if TU min wins
+  by >=2% (`tu_min*100 <= po_min*98`), else portable.
+  Near-parity classes prefer portable (truthful on
+  EPYC-class machines where aggregate forced-VNNI was
+  0.84x); clear-win classes are unaffected.
+- Routing is per class (`vnni_dec` per tensor already
+  supported): portable repack is built only for
+  portable-routed classes + TU-unsupported fallbacks, so
+  a mixed decision keeps both stores only where needed.
+  Layer0 representative portable copies of TU-routed
+  classes stay resident (6 tensors, head rep ~5MB);
+  all-TU drops the whole representative store as before.
+- Class table printed at load (`dispatch_class ...` lines
+  + summary `decode_choice=vnni|portable|mixed`).
+- No on-disk decision cache: a cached coin goes stale
+  across machine/thermal/load regimes and the robust
+  bench costs <=0.5s; revisit only if load_s gate fails.
+- Non-auto modes (`off|prefill|decode|all`) unchanged.
+  Prefill routing unchanged (TU in auto).
+
+Known method limit (unchanged from shipped): small-class
+reps repeat one tensor, so both paths run cache-warm,
+unlike in-engine streaming over 197 tensors; ratios are
+class-relative, not in-engine absolutes. Head reps stream
+(~130MB TU layout) and are representative.
+
+## Hypotheses
+
+- H1 identity [VM t1]: check.py ALL PASS — all modes
+  gen_sha `6f9867799d6f`, f16 auto `4a9dee8c4031`, Paris.
+  Why: dispatch only chooses between two bit-identical
+  decode paths; arithmetic untouched.
+- H2 flip rate [VM t1, contended, load labelled]: shipped
+  auto flips to portable in >=3/10 short auto runs under
+  sibling load (s673: 7/10 at loadavg 2.3-4.5); candidate
+  flips (any class portable, i.e. not all-TU) in ~0/10,
+  gate <=1/10. Why: min-of-9..61 reps needs every TU rep
+  stolen past a >=2%+true-margin (~10-25%) gap to flip,
+  vs one stolen rep flipping the shipped sum.
+- H3 paired decode [VM t1 contended]: candidate-auto /
+  shipped-auto interleaved AB/BA pp128/gen128 decode
+  median >=1.00 (expected 1.00 if shipped happens to pick
+  TU every paired run; >1.00 in proportion to shipped
+  flips, each flip costing ~0.82x decode). pp median
+  ~1.00 (0.97-1.03; prefill path untouched, only load
+  bench differs).
+- H4 class table [VM t1]: all 6 classes pick TU with
+  min-ratio (po_min/tu_min) >=1.02, head margin smaller
+  than gate margin (Q6 TU byte inflation worst, P2-03).
+  bench_s <=0.5s.
+- H5 load/RSS [VM t1]: all-TU candidate resident_bytes
+  ~= shipped all-TU (representative store dropped);
+  load_s higher by the extra 4 representative repacks +
+  longer bench, record only, gate bench_s<=0.5s (H4).
+
+## Hypotheses checked
+
+(pending runs)
