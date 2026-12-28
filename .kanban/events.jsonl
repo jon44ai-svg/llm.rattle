@@ -1072,3 +1072,15 @@
 {"ts": "2026-12-28T08:35:00+02:00", "actor": "quill", "event": "claim", "id": "s546", "detail": "wave31"}
 {"ts": "2026-12-28T08:35:00+02:00", "actor": "quill", "event": "claim", "id": "s547", "detail": "wave31"}
 {"ts": "2026-12-28T08:35:00+02:00", "actor": "quill", "event": "claim", "id": "s548", "detail": "wave31"}
+{"ts": "2026-12-28T05:26:51+02:00", "actor": "quill", "event": "done", "id": "s518", "detail": "seeded sampler expand: replica tests 5 OK, engine sweep 74 runs PASS, H6 mechanism failed (CLI temp validation)"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "done", "id": "s516", "detail": "wave31"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "done", "id": "s518", "detail": "wave31"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "done", "id": "s544", "detail": "wave31"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "done", "id": "s545", "detail": "wave31"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "done", "id": "s546", "detail": "wave31"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "done", "id": "s548", "detail": "wave31"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "claim", "id": "s549", "detail": "wave32"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "claim", "id": "s550", "detail": "wave32"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "claim", "id": "s551", "detail": "wave32"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "claim", "id": "s552", "detail": "wave32"}
+{"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "claim", "id": "s553", "detail": "wave32"}
