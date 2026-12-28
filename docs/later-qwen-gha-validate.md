@@ -49,4 +49,36 @@ Pre-registered before the workflow run (CLAUDE rule 12):
 
 ## Hypotheses checked
 
-(Pending workflow run — fill from artifact + run URL.)
+Run: https://github.com/jon44ai-svg/llm.rattle/actions/runs/52403267068
+(success; PR #374 merged 4625110, checkout pin fix PR #376 merged
+ec19dba; results branch `results/later-qwen-headers` afaa78d with
+later-qwen-headers.json/.md artifact). Earlier dispatch attempts
+52402295534/52402463240/52402754544 failed at actions/checkout@v4
+(couldn't find remote ref); pinning checkout v7.0.1 like ci.yml fixed it.
+
+- H1 PASS exact: Qwen4 shard1 arch `qwen4exp`, block_count 40,
+  embedding_length 2048, expert_count 256 / used 8, split.count 3,
+  split.tensors.count 882, context 1048576, heads 16/kv 2,
+  indexer heads 4, expert FFN 512. Untied: separate
+  `output.weight` [2048,248320] Q8_0 in shard3.
+- H2 PASS exact: shards 2+3 list 118+764=882 tensors, histogram
+  F32 324 / Q8_0 304 / BF16 133 / Q4_K 120 / IQ4_NL 1, incl.
+  `per_layer_token_embd.weight` [128,160003584] IQ4_NL (shard2).
+  Tensor bytes shard2 27,989,651,456 + shard3 4,897,182,208.
+- H3 PASS with geometry correction: Qwen3.8 arch is `qwen35`
+  (NOT qwen4exp), block_count **65** (hypothesis said ~64),
+  embedding_length 5120, feed_forward_length 17408, heads 24/kv 4,
+  context 262144, 866 tensors, types Q5_K 142 / IQ4_XS 142 /
+  Q8_0 107 / Q4_K 74 / F32 360 / Q6_K 28 / IQ4_NL 9 / Q3_K 2 /
+  IQ3_S 2; token_embd [5120,248320] Q4_K, output [5120,248320]
+  Q6_K (untied), hybrid ssm_* tensors present (attn_qkv Q5_K,
+  ssm_alpha/beta Q8_0). Tensor bytes 16,553,263,104,
+  elems 27,320,697,856.
+- H4 PASS: all four entries parsed from the initial fetch
+  (shard1 10,948,032 B full file; others 67,108,864 B each;
+  header_end shard2 8,753 / shard3 48,022 / Qwen3.8 10,996,621).
+- H5 scope: metadata/arch/tensor-table proven only. Full-file
+  sha256, loadability, generation NOT proven. s683 done (its gate
+  was exactly this); s442 metadata scope unblocked/validated,
+  row stays blocked on the paused VM download; s684 remains the
+  full-sha/load follow-up, gated on Jon resuming the download.
