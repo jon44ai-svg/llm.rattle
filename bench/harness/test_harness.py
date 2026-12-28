@@ -1,4 +1,4 @@
-import json, sys, tempfile, unittest
+import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import harness as H
@@ -129,6 +129,60 @@ class T(unittest.TestCase):
         self.assertTrue(r["shapes"]["pp128-pp"]["identity_ok"])
         self.assertEqual(r["verify"]["base"]["identity_problems"], [])
         self.assertEqual(r["shapes"]["pp128-tg"]["verdicts"]["cand"]["verdict"], "info")
+
+    def test_phase3_equal_gen_sha_ignores_no_identity_targets(self):
+        # s648 shape: two engines (gen_sha identity) + ggml (none).
+        # require_equal_gen_sha must not fail on the ggml arm.
+        m = self.manifest(warmup=0, rounds=2, identity={"require_equal_gen_sha": True})
+        m["targets"].append({"name": "ggml", "adapter": "generic",
+                             "command": fake(200), "gate": False})
+        r = H.run_manifest(m)
+        self.assertTrue(r["shapes"]["pp128"]["identity_ok"])
+        self.assertEqual(r["shapes"]["pp128"]["verdicts"]["ggml"]["verdict"], "info")
+
+    def test_phase3_identity_fail_beats_info(self):
+        m = self.manifest(warmup=0, rounds=1)
+        m["targets"][1]["gate"] = False
+        m["targets"][1]["command"] = fake(110, gen="ffffff")
+        r = H.run_manifest(m)
+        self.assertEqual(r["shapes"]["pp128"]["verdicts"]["cand"]["verdict"],
+                         "identity-fail")
+
+    def test_phase3_list_var_splice_and_var_substitution(self):
+        m = self.manifest(warmup=0, rounds=1, machine="{machine}",
+                          hypotheses="{hyp}", vars={"machine": "[VM t1]",
+                          "hyp": self.hyp, "extra": ["--vnni", "auto"]})
+        cmd = [sys.executable, "-c",
+               "import sys; assert sys.argv[1:] == ['--vnni', 'auto'], sys.argv;"
+               "print('tok/s: 100'); print('gen_sha: abc123')", "{extra}"]
+        for t in m["targets"]: t["command"] = cmd
+        r = H.run_manifest(m)
+        self.assertEqual(r["machine"], "[VM t1]")
+        self.assertTrue(r["shapes"]["pp128"]["identity_ok"])
+
+    def test_phase3_cli_check_var_and_exit_on_identity(self):
+        m = self.manifest(warmup=0, rounds=1)
+        # below-gate candidate (ratio 1.1 < 2.0) but identity exact:
+        # --exit-on identity must still exit 0, verdict exit must be 1.
+        m["promotion"]["min_median_ratio"] = 2.0
+        mp = str(Path(self.tmp.name) / "manifest.json")
+        Path(mp).write_text(json.dumps(m))
+        harness = str(Path(__file__).parent / "harness.py")
+        chk = subprocess.run([sys.executable, harness, mp, "--check",
+                              "--var", "model=/tmp/x.gguf"],
+                             capture_output=True, text=True)
+        self.assertEqual(chk.returncode, 0, chk.stderr)
+        self.assertIn("manifest ok", chk.stdout)
+        out = str(Path(self.tmp.name) / "result.json")
+        ident = subprocess.run([sys.executable, harness, mp, "--out", out,
+                                "--exit-on", "identity"],
+                               capture_output=True, text=True)
+        self.assertEqual(ident.returncode, 0, ident.stderr)
+        self.assertEqual(json.loads(Path(out).read_text())["schema"],
+                         "bench-result/1")
+        verd = subprocess.run([sys.executable, harness, mp, "--out", out],
+                              capture_output=True, text=True)
+        self.assertEqual(verd.returncode, 1)
 
 if __name__ == "__main__":
     unittest.main()

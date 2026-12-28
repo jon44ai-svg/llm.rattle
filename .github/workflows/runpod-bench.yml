@@ -7,6 +7,11 @@
 # Secret: RUNPOD_API_KEY (repository secret). It is passed only to the
 # steps that call the Runpod API, never to the pod, never logged.
 #
+# Phase 3 (s712): the pod-side t1 quotable section runs through
+# bench/harness/harness.py + committed bench-runpod/manifest.json
+# (bench-result/1 in the uploaded artifact); spend bounds, gates and
+# exit codes unchanged. Manifest validated below before any spend.
+#
 # Spend bounds, outermost first:
 #   1. the pod's own main process is `sleep <cap + 10 min>` with
 #      restarts NEVER + terminateOnExit: it ends itself even if GitHub
@@ -127,6 +132,8 @@ jobs:
           [[ "$IN_HYP" =~ ^bench-runpod/hypotheses/[A-Za-z0-9._-]+\.md$ ]] || { echo "::error::hypotheses must be a file under bench-runpod/hypotheses/"; exit 1; }
           python3 -I bench-runpod/report.py check --hypotheses "$IN_HYP" \
             --cpu "$IN_CPU" --vcpu "$IN_VCPU" --threads "$IN_THREADS" --dc "$IN_DC"
+          python3 -I bench/harness/harness.py bench-runpod/manifest.json --check \
+            --var "hypotheses=$IN_HYP" --var "machine=[runpod-$IN_CPU-$IN_VCPU t1]"
           {
             echo "## runpod-bench: $IN_CPU x$IN_VCPU vCPU, threads $IN_THREADS, $IN_ROUNDS rounds"
             echo "- hypotheses: \`$IN_HYP\` (committed in ${GITHUB_SHA})"
@@ -165,12 +172,13 @@ jobs:
           IN_PRE: ${{ inputs.preflight_rounds }}
           IN_GATE: ${{ inputs.aa_gate_pct }}
           IN_NOISY: ${{ inputs.noisy_host }}
+          IN_HYP: ${{ inputs.hypotheses }}
         run: |
           python3 -I bench-runpod/runpod_ctl.py start --id-file "$RUNNER_TEMP/pod_id" \
             --repo "https://github.com/${GITHUB_REPOSITORY}.git" --sha "$GITHUB_SHA" -- \
             --label "runpod-${IN_CPU}-${IN_VCPU}" --threads "$IN_THREADS" \
             --rounds "$IN_ROUNDS" --preflight-rounds "$IN_PRE" \
-            --aa-gate "$IN_GATE" --noisy "$IN_NOISY"
+            --aa-gate "$IN_GATE" --noisy "$IN_NOISY" --hypotheses "$IN_HYP"
 
       - name: Follow the bench (stops at the max_minutes cap)
         id: poll

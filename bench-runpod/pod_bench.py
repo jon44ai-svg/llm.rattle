@@ -12,13 +12,19 @@ whole 2026-12-27 probe procedure end to end, unattended:
   4. Paris QA gate
   5. optional preflight A/A (ggml vs ggml at the highest thread count):
      a noisy host is caught before the long bench is paid for
-  6. the bench itself, same method as bench-runpod/rp_bench.py (s309
-     probe): per thread count, one untimed warm-up per contender, ROUNDS
-     rounds with the order rotated each round, per-run /proc/stat steal.
-     t1: residue A, residue A2, ggml G, ggml G2 -> v20 A/A, ggml A/A and the
-     paired rattle/ggml ratio. t>1: ggml G, ggml G2 (engine-v20-residue bench
-     arm is single-threaded, so only ggml scales; these rows are the host-noise
-     check and ggml scaling, never a rattle claim).
+  6. the bench itself: the t1 quotable section runs through
+     bench/harness/harness.py with the committed bench-runpod/manifest.json
+     (Phase 3, s712; bench-result/1 written to bench-result.json, raw runs
+     under runs/), translated back into the legacy section rows so the
+     gates/report below are unchanged. Per thread count, one untimed
+     warm-up per contender, ROUNDS rounds, order rotated each round.
+     t1: residue A, residue A2, ggml G, ggml G2 -> residue A/A, ggml A/A and
+     the paired rattle/ggml ratio. t>1: ggml G, ggml G2 via the legacy
+     section runner (engine-v20-residue bench arm is single-threaded, so
+     only ggml scales; host-noise check + ggml scaling, never a rattle
+     claim). Deviations from the pre-Phase-3 t1 runner: pp/tg are separate
+     metric-shape invocations, ggml parsed from its table (not -o json),
+     per-run steal% not captured (wall/load/raw kept).
   7. results.json + summary.md, everything labelled [<label> tN].
 
 Exit codes: 0 quotable (every A/A IQR within the gate), 3 noisy host
@@ -328,6 +334,64 @@ def summarize(t, rows, pairs):
     return out
 
 
+def harness_rows(result, raw_dir=None):
+    """bench-result/1 (bench-runpod/manifest.json) -> legacy section rows.
+
+    Names: A/A2 residue, G ggml, harness auto A/A G__aa -> G2. pp/tg come
+    from their metric shapes, merged by (name, round)."""
+    backend = None
+    if raw_dir and os.path.isdir(raw_dir):
+        for fn in sorted(os.listdir(raw_dir)):
+            m = re.search(r"loaded CPU backend from (\S+)",
+                          read(os.path.join(raw_dir, fn)))
+            if m:
+                backend = os.path.basename(m.group(1)); break
+    rows = {}
+    for shape in result["shapes"].values():
+        met = shape["shape"].get("metric")
+        for name, entry in shape["targets"].items():
+            legacy = "G2" if name == "G__aa" else name
+            for i, det in enumerate(entry.get("rounds_detail") or []):
+                r = rows.setdefault((legacy, i + 1),
+                                    {"name": legacy, "round": i + 1, "rc": 0,
+                                     "steal_pct": None, "load": "0"})
+                r[met] = det["value"]
+                if det.get("gen_sha"):
+                    r["gen_sha"] = det["gen_sha"]
+                if legacy.startswith("G") and backend:
+                    r["backend"] = backend
+                r["wall"] = det.get("wall_s")
+                if det.get("loadavg1") is not None:
+                    r["load"] = str(det["loadavg1"])
+    return [rows[k] for k in sorted(rows, key=lambda k: (k[1], k[0]))]
+
+
+def run_harness_t1(pin, rounds, label, hypotheses, model, engine, llama_bench):
+    """t1 section via bench/harness + committed manifest (s712).
+
+    Identity failure / run error -> Fail(4), the old correctness-gate code;
+    A/A IQR and quotability stay judged by the caller from the rows."""
+    cmd = ["python3", "-I", "bench/harness/harness.py", "bench-runpod/manifest.json",
+           "--rounds", str(rounds), "--exit-on", "identity",
+           "--var", f"machine=[{label} t1]", "--var", f"hypotheses={hypotheses}",
+           "--var", f"model={model}", "--var", f"engine={engine}",
+           "--var", f"llama_bench={llama_bench}", "--var", f"cpu={pin}",
+           "--out", f"{OUT}/bench-result.json",
+           "--summary-md", f"{OUT}/bench-summary.md",
+           "--raw-dir", f"{OUT}/runs"]
+    log("harness t1: " + " ".join(cmd))
+    r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True)
+    open(f"{OUT}/harness.log", "w").write(r.stdout + r.stderr)
+    print(r.stdout, flush=True)
+    if r.returncode != 0:
+        raise Fail(4, f"harness t1 failed rc={r.returncode}: "
+                      f"{(r.stdout + r.stderr)[-800:]}")
+    result = json.load(open(f"{OUT}/bench-result.json"))
+    if result.get("schema") != "bench-result/1":
+        raise Fail(4, f"harness result schema {result.get('schema')!r} != bench-result/1")
+    return harness_rows(result, f"{OUT}/runs")
+
+
 # ---------------------------------------------------------------- main
 def main():
     global OUT
@@ -340,6 +404,9 @@ def main():
     ap.add_argument("--aa-gate", type=float, default=3.0,
                     help="max A/A paired-ratio IQR %% for a quotable run")
     ap.add_argument("--noisy", choices=("fail", "flag"), default="fail")
+    ap.add_argument("--hypotheses",
+                    default="bench-runpod/hypotheses/cpu3c-8-t1-eu-ro-1.md",
+                    help="committed hypotheses file for the harness manifest")
     a = ap.parse_args()
     OUT = a.out
     os.makedirs(f"{OUT}/runs", exist_ok=True)
@@ -384,9 +451,6 @@ def main():
         if not res["gates"]["qa_paris"]:
             raise Fail(4, "Paris QA gate failed")
 
-        ids = ",".join(open(os.path.join(HERE, ENGINE_DIR, "ids_pp128.txt")).read().split())
-        ev = ([V, M, "--ids", ids, "--gen", "128", "--chunk", "128", "--vnni", "auto"], True)
-
         def gg(t):
             return ([G, "-m", M, "-p", "128", "-n", "128", "-r", "1", "-t", str(t),
                      "-ngl", "0", "-o", "json"], False)
@@ -409,15 +473,17 @@ def main():
         for t in threads:
             pin = pins[t]["cpus"]
             if t == 1:
-                cs = {"A": ev, "A2": ev, "G": gg(1), "G2": gg(1)}
                 pairs = {"aa_residue": ("A", "A2"), "aa_ggml": ("G", "G2"),
                          "rattle_over_ggml": ("G", "A")}
+                log(f"section t1 on cpus {pin}: harness A/A2/G/G2 x {a.rounds} rounds")
+                rows = run_harness_t1(pin, a.rounds, a.label, a.hypotheses,
+                                      M, V, G)
             else:
                 cs = {"G": gg(t), "G2": gg(t)}
                 pairs = {"aa_ggml": ("G", "G2")}
-            log(f"section t{t} on cpus {pin}{' (SMT)' if pins[t]['smt'] else ''}: "
-                f"{list(cs)} x {a.rounds} rounds")
-            rows = section(t, pin, cs, a.rounds)
+                log(f"section t{t} on cpus {pin}{' (SMT)' if pins[t]['smt'] else ''}: "
+                    f"{list(cs)} x {a.rounds} rounds")
+                rows = section(t, pin, cs, a.rounds)
             res["sections"][f"t{t}"] = {"cpus": pin, "smt": pins[t]["smt"],
                                         **summarize(t, rows, pairs), "rows": rows}
             save()

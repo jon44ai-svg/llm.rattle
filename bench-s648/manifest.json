@@ -6,7 +6,7 @@
   "rounds": 7,
   "warmup": 0,
   "timeout_s": 900,
-  "notes": "Phase 2 re-expression of bench-s648/run.py. Original stratum [GH Actions t1] Xeon 6975P-C, taskset cpu0, 7 rounds rotated, A/A v20aa+ggmlaa on pp128 (harness auto A/A is baseline v20 only; ggmlaa not expressed). {model} placeholder must be substituted with runner model path before dispatch (phase 3 CI rewire); engine binaries are build-actions.sh outputs. Identity: original gate = pp128 gen_sha pin 6f9867799d6f + residue==v20 gen_sha every shape/round; harness expect_gen_sha_shapes pins pp128 shapes; require_equal_gen_sha covers cross-target equality every shape (thresholds unchanged). Promotion gate residue/v20 pp128 pp>=1.03 tg>=1.00 via per-shape min_median_ratio, residue gated, ggml info.",
+  "notes": "Phase 2 re-expression of bench-s648/run.py. Original stratum [GH Actions t1] Xeon 6975P-C, taskset cpu0, 7 rounds rotated, A/A v20aa+ggmlaa on pp128 (harness auto A/A is baseline v20 only; ggmlaa not expressed). {model} placeholder must be substituted with runner model path before dispatch (phase 3 CI rewire); engine binaries are build-actions.sh outputs. Identity: original gate = pp128 gen_sha pin 6f9867799d6f + residue==v20 gen_sha every shape/round; harness expect_gen_sha_shapes pins pp128 shapes; require_equal_gen_sha covers cross-target equality every shape (thresholds unchanged). Promotion gate residue/v20 pp128 pp>=1.03 tg>=1.00 via per-shape min_median_ratio, residue gated, ggml info. Phase 3 (s712): bench-s648.yml dispatches this manifest via harness --exit-on identity (old exit-4 identity semantics; promotion/A-A verdicts reported, Jon judges). ctx512 ggml -p 0 via ggml_pp (original run.py gp=0). Vars: model + engine_v20/engine_residue/llama-bench on PATH from workflow build step.",
   "shapes": [
     {
       "name": "pp128-pp",
@@ -89,7 +89,8 @@
       "depth": 512,
       "threads": 1,
       "metric": "tg",
-      "ids_file": "engine-v17/ids_pp512.txt"
+      "ids_file": "engine-v17/ids_pp512.txt",
+      "ggml_pp": 0
     },
     {
       "name": "longgen-pp",
@@ -214,7 +215,7 @@
         "-m",
         "{model}",
         "-p",
-        "{pp}",
+        "{ggml_pp}",
         "-n",
         "{tg}",
         "-d",
@@ -246,6 +247,9 @@
     "aa_tolerance": 0.02
   },
   "vars": {
-    "model": "MODEL_PATH_SUBSTITUTE_AT_DISPATCH"
+    "model": "MODEL_PATH_SUBSTITUTE_AT_DISPATCH",
+    "engine_v20": "engine_v20",
+    "engine_residue": "engine_residue",
+    "llama_bench": "llama-bench"
   }
 }

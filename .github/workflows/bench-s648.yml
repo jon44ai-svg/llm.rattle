@@ -2,6 +2,10 @@
 # stratified shapes, same-session interleaved, t1.
 # Jon approved 2026-12-28 20:06 IST. Hypotheses pre-registered
 # in bench-s648/README.md (rule 12) before first dispatch.
+# Phase 3 (s712): runner is bench/harness/harness.py + committed
+# bench-s648/manifest.json; bench-result/1 + summary + raw runs in
+# the artifact. Identity gate/exit semantics unchanged (harness
+# --exit-on identity); promotion/A-A verdicts reported for Jon.
 # No secrets: only the workflow's own GITHUB_TOKEN (contents:read +
 # actions:read, the latter for the cross-repo compiler artifact,
 # same proven shape as ci.yml unproved). All downloads sha256-pinned.
@@ -52,6 +56,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: Validate committed bench manifest (no downloads yet)
+        run: python3 bench/harness/harness.py bench-s648/manifest.json --check
       - name: Runner shape + AVX2 (compiler requires it)
         run: |
           nproc; free -h | head -n 2; cat /proc/loadavg
@@ -121,24 +127,25 @@ jobs:
             echo "::endgroup::"
             test -x "$RUNNER_TEMP/bench/bin/engine_$1"
           done
-          cp engine-v20-vnni/ids_pp128.txt "$RUNNER_TEMP/bench/ids/"
-          cp archive/bench-s520-pp256/ids_pp256.txt "$RUNNER_TEMP/bench/ids/"
-          cp engine-v17/ids_pp512.txt "$RUNNER_TEMP/bench/ids/"
-          cp archive/bench-s521-pp1024/ids_pp1024.txt "$RUNNER_TEMP/bench/ids/"
-          python3 bench-s648/run.py --self-test --model x \
-            --ids-dir x --v20 x --residue x --llama-bench x
-      - name: Run s648 fair suite [GH Actions t1]
+          # Manifest commands use bare engine_v20/engine_residue/llama-bench
+          # (resolved on PATH in the run step); ids files are repo-relative
+          # in the manifest shapes, read from the checkout.
+          ln -sf "$LLAMA_BENCH" "$RUNNER_TEMP/bench/bin/llama-bench"
+      - name: Run s648 fair suite via bench/harness [GH Actions t1]
         env:
           ROUNDS: ${{ inputs.rounds }}
         run: |
           set -uo pipefail
-          python3 bench-s648/run.py \
-            --model "$RUNNER_TEMP/bench/model.gguf" \
-            --ids-dir "$RUNNER_TEMP/bench/ids" \
-            --v20 "$RUNNER_TEMP/bench/bin/engine_v20" \
-            --residue "$RUNNER_TEMP/bench/bin/engine_residue" \
-            --llama-bench "$LLAMA_BENCH" \
-            --rounds "$ROUNDS" --cpu 0 --out bench-out
+          mkdir -p bench-out
+          PATH="$RUNNER_TEMP/bench/bin:$PATH" \
+          python3 bench/harness/harness.py bench-s648/manifest.json \
+            --rounds "$ROUNDS" --exit-on identity \
+            --var "model=$RUNNER_TEMP/bench/model.gguf" \
+            --out bench-out/bench-result.json \
+            --summary-md bench-out/summary.md \
+            --summary-txt bench-out/summary.txt \
+            --notices bench-out/notices.txt \
+            --raw-dir bench-out/runs
           rc=$?
           if [ -f bench-out/summary.md ]; then
             cat bench-out/summary.md >> "$GITHUB_STEP_SUMMARY"

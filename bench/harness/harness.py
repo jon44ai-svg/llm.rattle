@@ -21,7 +21,7 @@ external command, never an import of engine internals. Command strings may
 use {pp} {tg} {depth} {threads} {shape} placeholders per shape.
 """
 from __future__ import annotations
-import argparse, hashlib, json, platform, re, shlex, statistics, subprocess, sys
+import argparse, hashlib, json, os, platform, re, shlex, statistics, subprocess, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -66,8 +66,12 @@ def normalize_manifest(raw):
     if raw.get("schema") != MANIFEST_SCHEMA:
         raise BenchError(f"manifest schema must be {MANIFEST_SCHEMA!r}")
     m = dict(raw)
-    m["machine"] = validate_machine(m.get("machine") or m.get("label_machine"))
-    m["hypotheses"] = check_hypotheses(m.get("hypotheses"))
+    vars_ = dict(m.get("vars") or {})
+    m["vars"] = vars_
+    def sub(v):
+        return v.format(**vars_) if isinstance(v, str) and "{" in v else v
+    m["machine"] = validate_machine(sub(m.get("machine") or m.get("label_machine")))
+    m["hypotheses"] = check_hypotheses(sub(m.get("hypotheses")))
     m["rounds"] = int(m.get("rounds", 5)); m["warmup"] = int(m.get("warmup", 1))
     m["timeout_s"] = float(m.get("timeout_s", 600))
     if m["rounds"] < 1 or m["warmup"] < 0 or m["timeout_s"] <= 0:
@@ -138,11 +142,15 @@ def render_command(target, shape, vars=None):
     if shape.get("ids_file"):
         ids = ",".join(Path(shape["ids_file"]).read_text(encoding="utf-8").split())
     vals = {"pp": shape.get("pp", ""), "tg": shape.get("tg", ""),
+            "ggml_pp": shape.get("ggml_pp", shape.get("pp", "")),
             "depth": shape.get("depth", 0), "threads": shape.get("threads", ""),
             "shape": shape["name"], "ids": ids, "metric": shape.get("metric", ""),
             **(vars or {})}
     out = []
     for part in target["command"]:
+        # a lone "{name}" element whose var is a list splices (e.g. extra CLI args)
+        if re.fullmatch(r"\{[A-Za-z0-9_]+\}", part) and isinstance(vals.get(part[1:-1]), list):
+            out.extend(str(x) for x in vals[part[1:-1]]); continue
         try: out.append(part.format(**vals))
         except (KeyError, IndexError) as e: raise BenchError(f"target {target['name']!r}: bad placeholder in {part!r}: {e}")
     return out
@@ -167,9 +175,23 @@ def _gen_sha(target, out):
         return gm[-1].group("gen_sha") if gm else None
     return None
 
+RAW_DIR = None  # set by CLI --raw-dir; per-run raw output evidence
+_raw_seq = [0]
+def _save_raw(name, cmd, out):
+    if not RAW_DIR: return
+    _raw_seq[0] += 1
+    Path(RAW_DIR).mkdir(parents=True, exist_ok=True)
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", name)
+    (Path(RAW_DIR) / f"{_raw_seq[0]:04d}_{safe}.txt").write_text(
+        "$ " + " ".join("<ids>" if len(c) > 200 else c for c in cmd) + "\n" + out,
+        encoding="utf-8")
+
 def run_once(target, shape, timeout, vars=None):
     cmd = render_command(target, shape, vars)
+    t0 = time.time()
     out = _exec(cmd, timeout, target["name"])
+    wall = round(time.time() - t0, 2)
+    _save_raw(f"{shape['name']}_{target['name']}", cmd, out)
     parse = target.get("parse_regex_by_metric", {}).get(shape.get("metric")) or target["parse_regex"]
     matches = list(re.finditer(parse, out))
     if not matches: raise RunError(f"{target['name']}: parse_regex no match: {out[-200:]!r}")
@@ -184,7 +206,11 @@ def run_once(target, shape, timeout, vars=None):
     if ident.get("output_contains") and not target.get("verify_command") \
             and ident["output_contains"] not in out:  # else checked on verify run
         problems.append(f"output missing {ident['output_contains']!r}")
-    return {"value": value, "gen_sha": gen_sha, "identity_problems": problems}
+    load1 = None
+    try: load1 = float(Path("/proc/loadavg").read_text().split()[0])
+    except (OSError, ValueError, IndexError): pass
+    return {"value": value, "gen_sha": gen_sha, "identity_problems": problems,
+            "wall_s": wall, "loadavg1": load1}
 
 def environment(machine):
     cpu = None
@@ -207,8 +233,10 @@ def run_manifest(manifest, runner=None):
     verify_out = {}
     for t in m["targets"]:
         if t.get("verify_command"):
-            vcmd = [c.format(**(m.get("vars") or {})) for c in t["verify_command"]]
+            vcmd = render_command({"name": t["name"], "command": t["verify_command"]},
+                                  {"name": "verify"}, m.get("vars") or {})
             out = _exec(vcmd, m["timeout_s"], t["name"] + ":verify")
+            _save_raw(f"verify_{t['name']}", vcmd, out)
             probs = []
             if t["identity"].get("output_contains") and t["identity"]["output_contains"] not in out:
                 probs.append(f"verify output missing {t['identity']['output_contains']!r}")
@@ -228,6 +256,7 @@ def run_manifest(manifest, runner=None):
             entry = summarize(vals)
             entry["gen_shas"] = sorted({r["gen_sha"] for r in runs[v["name"]] if r["gen_sha"]})
             entry["identity_problems"] = sorted({p for r in runs[v["name"]] for p in r["identity_problems"]})
+            entry["rounds_detail"] = runs[v["name"]]  # per-round value/gen_sha/wall/load
             if v["name"] != m["baseline"]:
                 entry["paired_vs_baseline"] = paired_ratios(
                     [r["value"] for r in runs[m["baseline"]]], vals)
@@ -235,7 +264,11 @@ def run_manifest(manifest, runner=None):
         identity_ok = all(not per[v["name"]]["identity_problems"] for v in m["targets"]) \
             and all(not v["identity_problems"] for v in verify_out.values())
         if (m.get("identity") or {}).get("require_equal_gen_sha"):
-            shas = {tuple(per[v["name"]]["gen_shas"]) for v in m["targets"]}
+            # only targets that declare a gen_sha identity (ggml has none)
+            decl = [v for v in m["targets"] if v["identity"].get("require_gen_sha")
+                    or v["identity"].get("expect_gen_sha")
+                    or v["identity"].get("expect_gen_sha_shapes")]
+            shas = {tuple(per[v["name"]]["gen_shas"]) for v in decl}
             identity_ok = identity_ok and len(shas) == 1 and all(shas)
         aa = per[base["name"] + "__aa"]["paired_vs_baseline"]["median_ratio"]
         aa_ok = abs(aa - 1.0) <= m["promotion"]["aa_tolerance"]
@@ -244,8 +277,8 @@ def run_manifest(manifest, runner=None):
             if v["name"] == m["baseline"]: continue
             ratio = per[v["name"]]["paired_vs_baseline"]["median_ratio"]
             need = shape.get("min_median_ratio", m["promotion"]["min_median_ratio"])
-            if not v.get("gate", True): verdict = "info"
-            elif not identity_ok: verdict = "identity-fail"
+            if not identity_ok: verdict = "identity-fail"
+            elif not v.get("gate", True): verdict = "info"
             elif not aa_ok: verdict = "inconclusive-aa"
             elif need is not None and ratio < need: verdict = "below-gate"
             else: verdict = "pass"
@@ -286,9 +319,30 @@ def format_markdown(result):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="llm.rattle bench harness: manifest in, bench-result/1 out.")
     ap.add_argument("manifest"); ap.add_argument("--out"); ap.add_argument("--markdown", action="store_true")
+    ap.add_argument("--var", action="append", default=[], metavar="K=V",
+                    help="override a manifest var (repeatable); K=@json for a list")
+    ap.add_argument("--rounds", type=int, help="override manifest rounds")
+    ap.add_argument("--raw-dir", help="write per-run raw output files here")
+    ap.add_argument("--summary-md"); ap.add_argument("--summary-txt"); ap.add_argument("--notices")
+    ap.add_argument("--exit-on", choices=("verdict", "identity"), default="verdict",
+                    help="identity: exit 0 unless identity fails (verdicts still reported); "
+                         "preserves workflows whose only hard gate was identity")
+    ap.add_argument("--check", action="store_true", help="validate manifest + hypotheses only, run nothing")
     a = ap.parse_args(argv)
+    global RAW_DIR; RAW_DIR = a.raw_dir
     try:
         raw = json.loads(Path(a.manifest).read_text(encoding="utf-8"))
+        raw.setdefault("vars", {})
+        for kv in a.var:
+            k, _, v = kv.partition("=")
+            if not k or not _: raise BenchError(f"--var needs K=V, got {kv!r}")
+            raw["vars"][k] = json.loads(v[1:]) if v.startswith("@") else v
+        if a.rounds is not None: raw["rounds"] = a.rounds
+        if a.check:
+            m = normalize_manifest(raw)
+            print(f"manifest ok: {m.get('name')} {m['machine']} rounds={m['rounds']} "
+                  f"shapes={[s['name'] for s in m['shapes']]} targets={[t['name'] for t in m['targets']]}")
+            return 0
         result = run_manifest(raw)
     except BenchError as e: print(f"error: {e}", file=sys.stderr); return 2
     except (RunError, ValueError, OSError, json.JSONDecodeError) as e:
@@ -296,6 +350,11 @@ def main(argv=None):
     print(format_markdown(result) if a.markdown else format_summary(result))
     if a.out: Path(a.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     else: print(json.dumps(result, indent=2))
+    if a.summary_md: Path(a.summary_md).write_text(format_markdown(result) + "\n", encoding="utf-8")
+    if a.summary_txt: Path(a.summary_txt).write_text(format_summary(result) + "\n", encoding="utf-8")
+    if a.notices: Path(a.notices).write_text("\n".join(format_summary(result).splitlines()[:10]) + "\n", encoding="utf-8")
+    if a.exit_on == "identity":
+        return 0 if all(s["identity_ok"] for s in result["shapes"].values()) else 1
     ok = all(v["verdict"] in ("pass", "info") for s in result["shapes"].values() for v in s["verdicts"].values())
     return 0 if ok else 1
 

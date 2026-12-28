@@ -1,6 +1,10 @@
 # [GH Actions] s454 fair bench: newest shipped engine vs kvauto vs
 # engine-v19 vs ggml b13368, same-session interleaved, t1.
 # Hypotheses pre-registered in bench-actions/README.md (rule 12).
+# Phase 3 (s712): runner is bench/harness/harness.py + committed
+# bench-actions/manifest.json; bench-result/1 + summary + raw runs
+# uploaded as the artifact. Identity gate/exit semantics unchanged
+# (harness --exit-on identity; old run.py exit 4 on identity fail).
 # No secrets: only the workflow's own GITHUB_TOKEN (contents:read +
 # actions:read, the latter for the cross-repo compiler artifact,
 # same proven shape as ci.yml unproved). All downloads sha256-pinned.
@@ -67,6 +71,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: Validate committed bench manifest (no downloads yet)
+        run: python3 bench/harness/harness.py bench-actions/manifest.json --check
       - name: Runner shape + AVX2 (compiler requires it)
         run: |
           nproc; free -h | head -n 2; cat /proc/loadavg
@@ -189,24 +195,32 @@ jobs:
             echo "$1 simplify notes: $notes (max $2)"
             test "$notes" -le "$2"
           done
-      - name: Run s454 fair bench [GH Actions t1]
+      - name: Run s454 fair bench via bench/harness [GH Actions t1]
         env:
           ROUNDS: ${{ inputs.rounds }}
+          CANDIDATE_DIR: ${{ inputs.candidate_dir }}
           CANDIDATE_LABEL: ${{ inputs.candidate_label }}
           CANDIDATE_ARGS: ${{ inputs.candidate_args }}
         run: |
           set -uo pipefail
-          python3 bench-actions/run.py \
-            --model "$RUNNER_TEMP/bench/model.gguf" \
-            --ids engine-v19-kvauto-decode2/ids_pp128.txt \
-            --candidate "$RUNNER_TEMP/bench/bin/engine_candidate" \
-            --candidate-name "$CANDIDATE_LABEL" \
-            --candidate-args "$CANDIDATE_ARGS" \
-            --decode2 "$RUNNER_TEMP/bench/bin/engine_decode2" \
-            --kvauto "$RUNNER_TEMP/bench/bin/engine_kvauto" \
-            --v19 "$RUNNER_TEMP/bench/bin/engine_v19" \
-            --llama-bench "$LLAMA_BENCH" \
-            --rounds "$ROUNDS" --cpu 0 --out bench-out
+          mkdir -p bench-out
+          CAND_JSON=$(python3 -c 'import json,os,shlex; print("@" + json.dumps(shlex.split(os.environ["CANDIDATE_ARGS"])))')
+          python3 bench/harness/harness.py bench-actions/manifest.json \
+            --rounds "$ROUNDS" --exit-on identity \
+            --var "model=$RUNNER_TEMP/bench/model.gguf" \
+            --var "candidate=$RUNNER_TEMP/bench/bin/engine_candidate" \
+            --var "candidate_args=$CAND_JSON" \
+            --var "candidate_label=$CANDIDATE_LABEL" \
+            --var "candidate_dir=$CANDIDATE_DIR" \
+            --var "decode2=$RUNNER_TEMP/bench/bin/engine_decode2" \
+            --var "kvauto=$RUNNER_TEMP/bench/bin/engine_kvauto" \
+            --var "v19=$RUNNER_TEMP/bench/bin/engine_v19" \
+            --var "llama_bench=$LLAMA_BENCH" \
+            --out bench-out/bench-result.json \
+            --summary-md bench-out/summary.md \
+            --summary-txt bench-out/summary.txt \
+            --notices bench-out/notices.txt \
+            --raw-dir bench-out/runs
           rc=$?
           if [ -f bench-out/summary.md ]; then
             cat bench-out/summary.md >> "$GITHUB_STEP_SUMMARY"
