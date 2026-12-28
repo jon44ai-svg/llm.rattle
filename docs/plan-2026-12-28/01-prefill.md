@@ -347,7 +347,7 @@ autotune (threading). Lemonbuds: rank 3 fixed tile order
 
 **P1-10 Two row-groups × B=8 sharing act broadcasts (register-tile
 redesign).** W2/P1, dep P1-02 disassembly. Files: `vnni_prefill.c`
-new lane form, harness. Steps: acc[2][8]+S[2][8](+M Q4) live =
+new lane form, harness. Steps: acc(2x8)+S(2x8) (+M Q4) live =
 48–64 zmm — still over; try 2×B4 (24–32 live) and 1×B8 with
 S/M folded per-j into accf earlier (reassociation? integer S/M
 exact, f32 epilogue order must stay pinned — folding per-j into
