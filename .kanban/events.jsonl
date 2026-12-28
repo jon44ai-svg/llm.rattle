@@ -1367,3 +1367,5 @@
 {"ts": "2026-12-29T00:50:00+02:00", "actor": "quill", "event": "claim", "id": "s696", "detail": "wave1A heavy plan+blocked audit, branch quill/overnight-plan-2026-12-29 off origin/main 92d73ca"}
 {"ts": "2026-12-29T00:50:00+02:00", "actor": "quill", "event": "progress", "id": "s696", "detail": "board 668 done/21 todo/0 doing/6 blocked; no refill todo>10; added s697-s711 tonight rows; blocked dispositions in docs/overnight-2026-12-29-plan.md sec6"}
 {"ts": "2026-12-29T00:58:00+02:00", "actor": "quill", "event": "done", "id": "s696", "detail": "plan merged via PR #375 after CI green; checkpoints s711, RunPod s700-s702, candidates s697-s710"}
+{"ts": "2026-12-29T00:55:24+02:00", "actor": "quill", "event": "done", "id": "s683", "detail": "GH Actions run 52403267068 success; Qwen3.8 arch qwen35 65L H5120; hypotheses checked docs/later-qwen-gha-validate.md"}
+{"ts": "2026-12-29T00:55:24+02:00", "actor": "quill", "event": "progress", "id": "s442", "detail": "metadata scope unblocked+validated GH Actions run 52403267068; row blocked only on paused VM download; s684 = full-sha/load follow-up"}
