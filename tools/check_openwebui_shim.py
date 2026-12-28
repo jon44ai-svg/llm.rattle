@@ -44,9 +44,11 @@ def main() -> int:
         fake = pathlib.Path(td) / "fake_engine"
         fake.write_text(FAKE)
         fake.chmod(0o755)
+        gguf = pathlib.Path(td) / "fake.gguf"
+        gguf.write_bytes(b"GGUF-fake")
         proc = subprocess.Popen(
             [sys.executable, str(ROOT / "tools/openwebui_shim.py"),
-             "--gguf", "fake.gguf", "--port", "18099",
+             "--gguf", str(gguf), "--port", "18099",
              "--model", f"llm.rattle-residue={fake}",
              "--model", f"llm.rattle-vnni-rollback={fake}"],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
