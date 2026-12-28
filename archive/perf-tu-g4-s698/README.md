@@ -75,4 +75,36 @@ alone); decode TU body+head ~87% of decode step (s673).
 
 ## Hypotheses checked
 
-(to fill after runs; never edit Hypotheses above)
+
+Filled 2026-12-29 ~01:15 IST. Exactness bad=0 every session
+(VM + Actions, oracle + tail rows). A/A excl-head
+0.999-1.004 clean strata.
+
+- H1 exactness: HELD.
+- H2 micro aggregate g4 1.05-1.18 excl-head: FAILED.
+  [VM t1 contended EPYC 9D64] 5 sessions excl-head g4
+  0.937/1.025/1.043/1.010/1.069 (epoch-sensitive, run1 was
+  runtime-tail-bound codegen, fixed compile-time G).
+  [GH Actions t1 Xeon 6975P-C, run 52405703374] 3 sessions
+  excl-head g4 1.0245/1.0139/1.0202, incl-head
+  1.0178/1.0102/1.0155, g2 excl 1.0257/1.0127/1.0187.
+  [GH Actions t1 EPYC 9V45, run 52405812043] g4 excl
+  0.9432/0.9709/0.9523, g2 excl 1.0059/1.0195/1.0108.
+  Gate >=1.05 fails on both clean strata; g4 is
+  CPU-dependent 0.95-1.02. s674 Q8K broadcast already
+  harvested the shared-load win s676 priced at 1.20-1.24
+  on the ab-load form.
+- H3 A/A: HELD excl-head; head shard inconclusive VM,
+  incl-head Actions consistent with excl.
+- H4 engine: NOT RUN — micro gate failed, per row gate
+  no engine candidate built. Identity/KL unchanged
+  (shipped residue untouched).
+- H5 promotion: NO. Nothing to promote; decode lever
+  from row-group interleave is dead on current form.
+  g2 ~1.01-1.02 both strata also below any useful gate.
+
+Verdict s698: KILL g4 (and g2) decode interleave on
+s674 Q8K form. Next decode lever is not row-group ILP;
+see plan candidates s708 head Q6 / s704 threading.
+Archive rule 13: this dir moves to archive/ on close
+in the closing PR.

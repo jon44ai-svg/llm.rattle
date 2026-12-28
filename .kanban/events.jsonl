@@ -1376,3 +1376,4 @@
 {"ts": "2026-12-29T01:04:21+02:00", "actor": "quill", "event": "claim", "id": "s711", "detail": "checkpoint 1/5 reprio ~01:15 IST; branch quill/s711-reprio1 off origin/main c9aa141"}
 {"ts": "2026-12-29T01:05:03+02:00", "actor": "quill", "event": "progress", "id": "s711", "detail": "checkpoint 1/5 reprio appended; board 671/34/0/6 no refill; slots2-3 cpu5c only"}
 {"ts": "2026-12-29T00:57:10+02:00", "actor": "quill", "event": "claim", "id": "s698", "detail": "wave2 overnight; s697 claimed by wave1C, fallback s698; hypotheses committed before run"}
+{"ts": "2026-12-29T01:11:33+02:00", "actor": "quill", "event": "done", "id": "s698", "detail": "kill g4: Actions Xeon 1.014-1.025 / EPYC 0.943-0.971 excl-head exact, gate 1.05 fail; no engine/promotion"}
