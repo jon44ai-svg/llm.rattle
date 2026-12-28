@@ -1362,6 +1362,8 @@
 {"ts": "2026-12-28T22:24:00+00:00", "actor": "jewel", "event": "done", "id": "s694", "detail": "DONE PR #372 simulation+local gates green; Colab e2e Jo retest"}
 {"ts": "2026-12-28T22:33:00.029287+00:00", "actor": "quill", "event": "done", "id": "s691", "detail": "manifests+harness extensions merged via PR; parity identity exact, speed inconclusive under load; s695 filed"}
 {"ts": "2026-12-28T22:33:00.029287+00:00", "actor": "quill", "event": "progress", "id": "s695", "detail": "filed quiet-window parity re-run follow-up from s691"}
+{"ts": "2026-12-28T22:40:45.421366+00:00", "actor": "quill", "event": "claim", "id": "s695", "detail": "quiet-window fair6 parity re-run; bands phase2-parity.md; loadavg1<2 gate"}
+{"ts": "2026-12-28T23:26:56.357030+00:00", "actor": "quill", "event": "blocked", "id": "s695", "detail": "no quiet window in 45m bound; cpu3 28-67% busy throughout; suite not run"}
 {"ts": "2026-12-29T00:43:34+02:00", "actor": "quill", "event": "claim", "id": "s683", "detail": "claim GH Actions range-header validation (Jon go-ahead 00:42 IST); branch quill/later-qwen-gha off origin/main 92d73ca"}
 {"ts": "2026-12-29T00:43:34+02:00", "actor": "quill", "event": "progress", "id": "s442", "detail": "metadata scope to GH Actions with s683; VM download paused by Jon, bitmaps preserved; full-sha/load = s684"}
 {"ts": "2026-12-29T00:50:00+02:00", "actor": "quill", "event": "claim", "id": "s696", "detail": "wave1A heavy plan+blocked audit, branch quill/overnight-plan-2026-12-29 off origin/main 92d73ca"}
