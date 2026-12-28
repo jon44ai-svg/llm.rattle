@@ -1182,3 +1182,4 @@
 {"ts": "2026-12-28T08:10:00+02:00", "actor": "quill", "event": "claim", "id": "s660", "detail": "Jon promoted decode2 08:06 IST; pointer flip per s547 checklist; s454 untouched"}
 {"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "done", "id": "s660", "detail": "PR #288 merged 6755d80 CI green; shipped=decode2 decode +6.4%/pp -1.8% paired [VM t1] s457 flags unchanged; Colab pending auth 401"}
 {"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "progress", "id": "s660", "detail": "ANNOUNCE shipped=engine-v19-kvauto-decode2 (Jon s660); previous shipped kvauto=rollback; s454 untouched"}
+{"ts": "2026-12-28T08:14:00+02:00", "actor": "jewel", "event": "claim", "id": "s454", "detail": "Jon 08:08 bench on GitHub Actions; main 83ceeed newest=decode2; adding bench.yml + bench-actions hypotheses, then dispatch"}
