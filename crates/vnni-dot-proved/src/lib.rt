@@ -5,7 +5,7 @@
 #![total]
 
 // The labels in the machine code.
-ghost { from Rattle.dot.specs.Labels use finish, lanes, singles, vectors };
+ghost { from Rattle.vnni_dot.specs.Labels use finish, lanes, singles, vectors };
 ghost {
   from RattleAssembly.Mnemonics use
     add, at, byte, cmp, eax, ecx, imm, imul, inc, indexed, ja, jae, jmp, label, lea, machine_code,
