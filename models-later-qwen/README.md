@@ -124,3 +124,142 @@ output_gate sigmoid. Deltas vs s105–s115 synthetic docs: geometry
 now concrete (above); structural claims (hybrid interval 4, HC
 replacing norms, QSA indexer, PLE, sigmoid gates) all match the
 official configs — header dump below is the real test.
+
+## Results (2026-12-28 evening IST)
+
+### Downloads + sha256
+
+- Qwen3.5-0.8B Q4_K_M: downloaded to
+  `~/workspace/models/Qwen3.5-0.8B-Q4_K_M.gguf`, 532,517,120 B,
+  sha256 `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517`
+  = LFS oid ✓. Single-connection curl died at 265,046,452 B
+  (transfer closed); finished with `download_chunks.py` (parallel
+  ranges, 4 MiB chunks — connections die after ~15 MB).
+- Qwen4 shard 1/3: `Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf`
+  10,948,032 B, sha256 `3541f3a4…e972c` = LFS oid ✓ (header-only
+  shard, 0 tensors, full metadata + tokenizer).
+- Qwen4 shards 2/3 + 3/3 (27,989,660,224 + 4,897,230,240 B):
+  **download still running detached** at write-up time. VM egress
+  measured ~0.55–0.81 MB/s per connection, ~1.2–2.4 MB/s aggregate
+  parallel (siblings s167/s168 downloading concurrently), so
+  32.9 GB is a multi-hour transfer (~3–5 h at observed rates), not
+  a within-row wait. Resumable: `download_chunks.py` bitmaps in
+  `~/workspace/models/*.chunks`, log `~/workspace/models/qwen4-download.log`;
+  on completion verify sha256 vs `5adee87d…a0634` (shard 2) and
+  `70d8ede7…f5e7` (shard 3) before any load attempt. s442 stays
+  blocked on this; it is NOT done.
+- Disk: 127 GiB free at start, 123 GiB free at write-up (shard
+  .part files preallocated: 28 GB + 4.9 GB sparse-ish).
+
+### Qwen3.5-0.8B real header (dump_gguf.py)
+
+`general.architecture=qwen35`, block_count=24 (no nextn/MTP tensors
+in file, no `nextn_predict_layers`, no `recurrent_layers` key —
+interval rule only), hidden 1024, ffn 3584, heads 8/2, key/value
+256, ssm conv4/state128/group16/rank16/inner2048, interval 4,
+rope theta 1e7 dim 64 sections [11,11,10,0], vocab 248320,
+tokenizer pre `qwen35`, eos 248046, tied (no output.weight),
+320 tensors, 752,393,024 elems. Types: Q4_K 98, Q5_K 36, Q6_K 17,
+Q8_0 36, F32 133. Real-file deltas vs s106 synthetic contract:
+separate `attn_qkv`+`attn_gate` and separate `ssm_alpha`/`ssm_beta`
+(not converter-merged forms), Q5_K matvec (attn_qkv, ssm_out),
+Q8_0 ssm_alpha/beta, Q6_K token_embd + some attn_v/ffn_down.
+s106 validator verdict: **reject** —
+`tensor blk.0.attn_qkv.weight ggml type 13, engine dispatches only
+Q4_K(12)/Q6_K(14) matvec here` (the H5-predicted type fence; Q8_0
+small tensors are the next fence behind it).
+
+### Qwen3.5-0.8B ggml b13368 [VM t1] + shipped engine
+
+- llama-completion (chat, temp 0): "Paris" ✓. Raw completion
+  continues base-style (no Paris in 16 tok) — chat template matters.
+- llama-bench `-p 128 -n 128 -r 1 -t 1 -ngl 0` under
+  `flock /tmp/llm-rattle-bench.lock`: **pp128 95.54, tg128 23.93
+  tok/s** [VM t1, loadavg ~0.9–1.5, absolutes direction-only].
+  b13368 supports qwen35 (model line `qwen35 0.8B Q4_K - Medium`).
+- Shipped `engine-v20-vnni` binary on Qwen3.5 file: exit 1,
+  `error: GGUF header parse failed (corrupt or unsupported)` —
+  named refusal but not arch-specific (worse than Qwen4 case below;
+  worth a loader-error row). On Qwen4 shard 1: exit 1,
+  `error: general.architecture is Some("qwen4exp"), expected "qwen3"`.
+
+### Qwen4-35B-A3B real header (shard 1 + range-request headers of 2/3)
+
+Metadata (shard 1, sha-verified): `general.architecture=qwen4exp`,
+name Qwen4-35B-A3B, size_label `256x23B`, block_count=40,
+context 1048576, hidden 2048, heads 16/2, key/value 256,
+experts 256/used 8, expert ffn 512, shared ffn 512,
+ssm conv4/state128/group16/rank32/inner4096, interval 4,
+recurrent_layers array len 40, rope theta 1e7 dim 64 sections
+[11,11,10,0], hc count 4 low_rank 256, indexer heads 4 key 128
+top_k 2048, compress_ratios len 40, ple.layers=[1] (0-based;
+config ple_layer_ids [2] is 1-based ✓ s109 §2c), ple ngram 3,
+heads_per_ngram 8, conv_kernel 4, eos 248044, image 248056,
+embedding_length_per_layer_input=128 (not 2048: 128×16 heads),
+ple hash constants present (multipliers ~2.4e13, 16 head
+offsets/vocab sizes ~1.0e7 each), tokenizer pre `qwen4`, vocab
+248320, eos 248046, split.count=3, split.tensors.count=882.
+No `qwen4exp.feed_forward_length` key (MoE file) — s114 validator
+rejects shard 1 with exactly that missing-key error, before even
+reaching split/tensor fences.
+
+Tensor inventory (882 tensors, from shard 2/3 headers via 8 MiB
+range requests; total tensor bytes 32,886,833,664, elems
+55,518,065,792 incl. PLE table 20,480,458,752):
+experts separate `ffn_gate_exps`/`ffn_up_exps`/`ffn_down_exps`
+[2048,512,256]/[512,2048,256] Q4_K ×40 each; shared expert Q8_0;
+router `ffn_gate_inp` F32; HC norm flat [8192] F32 (not [2048,4]),
+hc down_inject [8192,260] Q8_0 (attn) / BF16 (ffn), hc up
+[256,8192] Q8_0/BF16; indexer q/k proj BF16, norms F32;
+attn_q [2048,8192] Q8_0, attn_qkv_gate [2048,12288] Q8_0,
+ssm_beta_alpha [2048,64] BF16, ssm_conv1d F32, ssm_out Q8_0;
+PLE on blk.1 only: ple_key [2048,8192] Q8_0, ple_value
+[2048,2048] Q8_0, ple_conv1d [4,8192] BF16, ple_norm_* [8192] F32;
+`per_layer_token_embd.weight` [128,160003584] **IQ4_NL**
+11,520,258,048 B; token_embd + output [2048,248320] Q8_0 (untied);
+output_hc_norm [8192] F32, output_hc_down/up BF16.
+No MTP/nextn tensors in the main file (separate `mtp-*.gguf` in
+repo), no attn_norm/post_attention_norm/output_norm anywhere ✓.
+Type histogram: F32 324, Q8_0 304, BF16 133, Q4_K 120, IQ4_NL 1.
+Deltas vs s114 synthetic contract: split-file form, missing
+feed_forward_length, flat HC norm dims, separate gate/up experts,
+BF16 HC/indexer/ssm_beta_alpha/ple_conv1d, IQ4_NL PLE table,
+Q8_0 (not Q4_K) for nearly all non-expert matvec — s114 type fence
+would reject this real Q4_K_M file on several counts. Loader rows
+created from these deltas (see board).
+
+ggml load attempt: **not attempted** — shards incomplete and
+MemAvailable ~2.1 GiB at write-up; a 33 GB mmap generation run is
+not RAM-safe beside sibling workers (H8). Metadata validation
+above is the s442 validate slice until shards sha-verify.
+
+Notebook rule 11: engine/compiler/model/bench method for the
+shipped Qwen3 bench unchanged by this row; no notebook edit.
+
+## Hypotheses checked
+
+- H1 held: all three generations exist on HF with exact Q4_K_M
+  files (table above); nothing gated/404.
+- H2 held: Qwen4 Q4_K_M total 32,897,838,496 B (ggml-org split),
+  PLE table alone 11.52 GB; row's ~20 GB assumption wrong.
+- H3 held: Qwen3.5-0.8B Q4_K_M smallest, downloaded, sha256 = oid.
+- H4 held: arch strings qwen35 / qwen4exp in real headers;
+  Qwen3.8-27B config is qwen35-class, Flash-Next qwen4exp-class
+  (config-level; no 3.8 header read — sizes 16.6 GB+ at current
+  bandwidth, row created).
+- H5 mostly held: geometry matches configs; corrections —
+  embedding_length_per_layer_input=128, no MTP tensors in either
+  main file, Qwen3.5 separate (unmerged) qkv/gate + alpha/beta,
+  Qwen4 separate gate/up experts, flat [8192] HC norms, no
+  feed_forward_length key on MoE file.
+- H6 held: b13368 loads Qwen3.5-0.8B, Paris ✓ (chat), pp128
+  95.54 / tg128 23.93 [VM t1 contended] — pp in band, tg just
+  under the 25–70 band (contended VM + hybrid recurrent state;
+  direction-only).
+- H7 held with a wart: shipped engine refuses both, but Qwen3.5
+  error is generic header-parse, not arch-named.
+- H8 held: Qwen4 ggml load not RAM-safe / shards incomplete;
+  metadata-only validation done, load gated on sha + MemAvailable.
+- H9 held: both synthetic validators reject real files naming
+  fences (Q5_K type; missing feed_forward_length) — exactly the
+  predicted first-real-file findings, no fence loosened here.

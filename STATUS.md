@@ -222,3 +222,53 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   (~82 rows closed across 2 waves, incl. 56 prune closures;
   new rows s671-s678), 655/18/0/6 after this wrap restores
   s678 and closes s679. Todo 18 > 10, no refill (rule 7).
+
+## 2026-12-28 ~20:30 IST Qwen3-1.7B validated (s167, Quill)
+
+- Jon lifted model-download gate 20:08 IST. Downloaded
+  unsloth Qwen3-1.7B Q4_K_M to VM
+  `~/workspace/models/Qwen3-1.7B-Q4_K_M.gguf`
+  (not committed): 1,107,409,472 B, sha256
+  `b139949c...f181897` exact vs HF LFS oid (pin
+  re-verified via HF API before download).
+- Arch from GGUF: H=2048 L=28 NQ=16 NKV=8 D=128
+  I=6144 ctx=40960 vocab=151936 tied, 310 tensors
+  (F32 113/Q4_K 168/Q6_K 29). Shipped
+  `engine-v20-vnni` loads unmodified, Paris correct
+  `--vnni auto` (decode dispatch=portable, prefill
+  VNNI), auto/off gen_sha identical `7398e12e9589`
+  pp128/gen128. No engine change.
+- Bench [VM t1] pp128/gen128 5 AB/BA interleaved vs
+  ggml b13368: engine medians pp 35.98 / dec 12.07,
+  ggml 41.80 / 15.61 tok/s; paired engine/ggml pp
+  **0.8696**, decode **0.7744**. Loadavg fell
+  16.13->1.84 (balloon deflate), quote paired.
+  North star not reached on 1.7B. Auto RSS ~3.15 GB
+  (TU+portable both resident, portable decode won);
+  `--vnni off` RSS 1.31 GB, pp ~19.85 single-run.
+- Hypotheses pre-registered + checked in
+  `models-qwen3-1p7b/README.md` (H4 pp failed high,
+  H6 RSS failed high, rest held). Notebook rule 11:
+  no change (default model/method unchanged).
+
+## 2026-12-28 evening IST later-Qwen identification (s442, Quill)
+
+- Jon lifted download gate 20:08 IST. HF: Qwen3.5/Qwen3.8/Qwen4
+  GGUFs all exist. Write-up + hypotheses + identification table:
+  `models-later-qwen/README.md`.
+- Qwen3.5-0.8B Q4_K_M (unsloth, 532,517,120 B, sha256 bd258782 =
+  LFS oid) in `~/workspace/models/`: arch qwen35, 24 layers hybrid,
+  ggml b13368 Paris ✓, pp128 95.54 / tg128 23.93 [VM t1 contended];
+  s106 validator rejects Q5_K fence; shipped engine refuses
+  (generic header error).
+- Qwen4-35B-A3B Q4_K_M (ggml-org split, 32,897,838,496 B total —
+  not ~20 GB; PLE table 11.52 GB IQ4_NL): shard 1 sha-verified,
+  full metadata + 882-tensor inventory validated from headers
+  (qwen4exp, 40 layers, experts 256/8, hc 4/256, indexer 4x128
+  top_k 2048, PLE layer 1). Shards 2/3 downloading detached
+  resumable (`~/workspace/models/qwen4-download.log`); VM egress
+  ~1.2–2.4 MB/s aggregate = multi-hour. s442 blocked on that, NOT
+  done; no ggml load attempted (RAM gate).
+- New gated rows s680–s684 (real-file loader fences, hybrid trunk
+  candidate, Qwen3.8 header ID, Qwen4 ggml load after sha).
+  Notebook unchanged (rule 11: shipped bench method/model same).

@@ -1334,3 +1334,8 @@
 {"ts": "2026-12-28T18:24:40+02:00", "actor": "quill", "event": "claim", "id": "s679", "detail": "W-next wrap from origin/main 62db78e; board 653 done/18 todo/0 doing/6 blocked before s678 restore; shipped v20-vnni unchanged"}
 {"ts": "2026-12-28T18:24:54+02:00", "actor": "quill", "event": "done", "id": "s679", "detail": "STATUS wrap + s678 evidence restore; board 655/18/0/6; shipped v20-vnni unchanged"}
 {"ts": "2026-12-28T20:14:00+02:00", "actor": "quill", "event": "claim", "id": "s442", "detail": "claim + hypotheses/identification pre-download; branch quill/s442-qwen4 from origin/main 2a18c92"}
+{"ts": "2026-12-28T20:11:00+02:00", "actor": "quill", "event": "claim", "id": "s167", "detail": "branch quill/s167-qwen3-1p7b from origin/main 2a18c92; download+validate+QA+bench Qwen3-1.7B Q4_K_M; hypotheses pre-registered before download"}
+{"ts": "2026-12-28T20:08:08+02:00", "actor": "quill", "event": "claim", "id": "s648", "detail": "GH Actions fair suite approved by Jon 20:06 IST; branch quill/s648-fair-actions"}
+{"ts": "2026-12-28T20:31:00+02:00", "actor": "quill", "event": "done", "id": "s167", "detail": "Qwen3-1.7B Q4_K_M verified+Paris+bench [VM t1] paired pp0.8696 dec0.7744 vs ggml; hypotheses checked models-qwen3-1p7b/README.md; no engine change"}
+{"ts": "2026-12-28T20:42:00+02:00", "actor": "quill", "event": "blocked", "id": "s442", "detail": "Qwen3.5-0.8B done+bench; Qwen4 header validated, shards 2/3 downloading detached multi-hour at VM bandwidth; rows s680-s684 created"}
+{"ts": "2026-12-28T20:42:00+02:00", "actor": "quill", "event": "progress", "id": "s680", "detail": "created from s442 real-file deltas (s680-s684 gated todo, no duplicates vs s105-s115/s436-s545 synthetic rows)"}
