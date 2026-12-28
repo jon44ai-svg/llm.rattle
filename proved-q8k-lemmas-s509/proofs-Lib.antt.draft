@@ -1,0 +1,78 @@
+-- s509 STAGED DRAFT -- NOT machine-checked, NOT proved.
+-- Integer-half lemmas for crates/q8k-quantize, transplanted
+-- verbatim (bodies unchanged) from the proved
+-- crates/q4k-block/proofs/Lib.antt; only the import path changes
+-- (Rattle.q4k_block.specs -> Rattle.q8k_quantize.specs), which is
+-- sound as a transplant because at_q/Within/AllQ8/qsum_from/
+-- BsumsOf definitions are byte-identical in both specs
+-- (proved-q8k-lemmas-s509/audit.py H1). To activate: move to
+-- crates/q8k-quantize/proofs/Lib.antt + BUILD.bazel + proved CI
+-- list + tools/check_proved_ci.py update, in the same change as
+-- the f32 lemmas below, and let a proved build check it. Until
+-- then this file proves nothing and must not be cited as proved.
+--
+-- Missing lemmas (statement only, no body claimed; s174/s238):
+--  (a) max-loop invariant: prefix amax + first attainer (strict >)
+--  (b) nearest_int = round-half-even on [-128,128]  [f32 spec]
+--  (c) |fl(fl(-127/max) * x_j)| < 127.5 under HypothesisH [f32]
+--  (d) BsumsOf construction + [i8;256]/[i16;16] array forms
+--  (e) cast no-ops i32->i8 ([-127,127]), i32->i16 (|bsum|<=2032)
+-- (b)+(c) are the blocker: no user-facing f32 rounding/to_bits/
+-- order lemma surface in the pinned compiler (s445 H1/H5).
+
+from RattleGenerated.Prelude use Some, ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌, ◌≤◌, ◌+◌
+from Rattle.core.specs.Lemmas.Unsafe.Elements use same_or_not
+from Rattle.q8k_quantize.specs use AllQ8, BsumsOf, Within, at_q, qsum_from
+from RattleIntegers.Integer use negative, pos, ℤ, ◌+ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+from native.List use elements, get_or-set-ne, get_or-set_same, length, length-replicate, length-set, replicate, set
+from std.List use List
+from std.Logic use inl, inr
+from std.Path use ◌≡◌
+
+pub all-q8-replicate : (n : ℕ) (y : ℤ)
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127 → AllQ8 (replicate n y)
+all-q8-replicate n y lo hi j is_in =
+    grind (integers, elements, length-replicate n y, lo, hi)
+
+pub all-q8-set : (q : List ℤ) (i : ℕ) (v : ℤ)
+    → AllQ8 q → negative 127 ≤ℤ v → v ≤ℤ pos 127 → AllQ8 (set q i v)
+all-q8-set q i v all lo hi j is_in =
+    elim (same_or_not i j)
+      [ inl e ↦ grind only (integers, e,
+          get_or-set_same q i v (pos 0)
+            (omega only (e, is_in, length-set q i v)), lo, hi)
+      | inr ne ↦ grind only (integers, get_or-set-ne q i j v (pos 0) ne,
+          (all j (omega only (is_in, length-set q i v))).0,
+          (all j (omega only (is_in, length-set q i v))).1) ]
+
+pub within-add : (x y : ℤ) (a b : ℕ)
+    → Within x a → Within y b → Within (x +ℤ y) (a + b)
+within-add x y a b hx hy =
+    (grind only (integers, hx.0, hy.0), grind only (integers, hx.1, hy.1))
+
+pub qsum-from-bound : (q : List ℤ) (i n : ℕ)
+    → AllQ8 q → i + n ≤ length q → Within (qsum_from q i n) (127 * n)
+qsum-from-bound q i zero _ _ = (grind integers, grind integers)
+qsum-from-bound q i (suc n) all fits =
+    let head = all i (omega only fits) in
+    let ih = qsum-from-bound q (i + 1) n all (omega only fits) in
+    grind only (integers, head.0, head.1, ih.0, ih.1)
+
+pub qsum-from-split : (q : List ℤ) (i a b : ℕ)
+    → qsum_from q i (a + b)
+      ≡ qsum_from q i a +ℤ qsum_from q (i + a) b
+qsum-from-split q i zero b = grind integers
+qsum-from-split q i (suc a) b =
+    grind (integers, qsum-from-split q (i + 1) a b)
+
+pub bsums-bound : (q bsums : List ℤ) (k : ℕ)
+    → BsumsOf q bsums → AllQ8 q → length q ≡ 256 → k < 16
+    → Within (at_q bsums k) 2032
+bsums-bound q bsums k of_q all same below =
+    grind only (of_q.1 k below,
+      (qsum-from-bound q (16 * k) 16 all (omega only (same, below))).0,
+      (qsum-from-bound q (16 * k) 16 all (omega only (same, below))).1)
