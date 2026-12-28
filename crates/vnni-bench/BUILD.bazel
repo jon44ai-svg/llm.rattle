@@ -1,0 +1,14 @@
+# s285: proved vnni_dot bench binary. Processor must match the
+# vnni_dot library crate or the asm fn runs its reference body.
+load("//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "vnni_bench",
+    processor = "x86-64-v4+vbmi2+vnni+vpopcntdq",
+    whole_program = True,
+    deps = [
+        "//examples/vnni-dot-proved:vnni_dot",
+        "//library/std",
+    ],
+    o3 = True,
+)
