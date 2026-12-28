@@ -3,6 +3,9 @@
 # Micro only: no model, no downloads, no secrets.
 name: s698-g4-micro
 on:
+  push:
+    branches: [quill/s698-g4]
+    paths: ["perf-tu-g4-s698/**", ".github/workflows/s698-g4-micro.yml"]
   workflow_dispatch:
     inputs:
       rounds:
