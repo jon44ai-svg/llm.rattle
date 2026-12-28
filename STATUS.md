@@ -356,3 +356,18 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   4a9dee8c4031, auto 6f9867799d6f. No ggml ratio.
   Hypotheses checked in docs/colab-residue-e2e-s688.md
   (H1 failed as written, H2 held, H3 half-failed).
+
+## 2026-12-29 01:39 IST s699 reprofile + s709 diet2 parked (Quill)
+- s699 shipped-residue partition [VM t1 contended, shares
+  only, pooled n=16]: prefill TU 71.05%, attn 9.90%,
+  quant 7.13%, transpose 3.37%, qk 3.33%, silu 3.15%
+  (pool 13.23%); decode TU 85.40% (head-argmax 19.32%),
+  attn 10.53%, glue 0.21%. Sums 99.95-99.99, gen_sha
+  `6f9867799d6f` all runs. `profile-residue-s699/`.
+- s708 priced only: head pool 19.32% decode, s581 quiet
+  gate unmet, no dispatch change.
+- s709 exact diet2: identity ALL PASS; paired
+  [GH Actions t1 run 52409406042, 9 rounds] pp 1.0150 /
+  decode 0.9987, A/A 0.9931/0.9924 — below 1.02 gate,
+  PARKED standalone, stack candidate with s697.
+  No promotion. `diet2-s709/`, PR #389.

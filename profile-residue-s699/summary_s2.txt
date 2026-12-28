@@ -1,0 +1,40 @@
+## PREFILL pp128 shares % [VM t1] median (range), n=7
+_sum                    99.99  (99.99-99.99)
+p_mm                    71.29  (69.72-77.89)
+p_attn                   9.57  (6.28-11.28)
+p_quant                  6.39  (3.40-7.54)
+p_transpose              3.65  (1.41-4.88)
+p_qk                     2.84  (2.12-6.41)
+p_silu                   2.66  (2.34-4.68)
+p_norm                   0.64  (0.49-2.14)
+p_final                  0.44  (0.35-2.58)
+p_resid                  0.26  (0.21-0.41)
+p_embed_zero             0.04  (0.04-0.07)
+
+## DECODE gen128 ctx128-254 shares % [VM t1] median (range), n=7
+_sum                    99.95  (99.79-99.96)
+d_mv                    64.86  (62.47-68.42)
+d_mv_head               19.59  (18.70-23.18)
+d_attn                  10.15  (9.09-12.16)
+d_qk                     1.19  (0.71-1.89)
+d_quant_wo_down          1.15  (0.65-1.80)
+d_resid_silu             0.87  (0.71-1.23)
+d_norm_quant             0.48  (0.40-1.19)
+d_embed                  0.01  (0.01-0.02)
+d_sample                 0.00  (0.00-0.00)
+
+## derived %
+prefill TU body+bsum / prefill                71.26  (69.68-77.87)
+prefill TU bsum / prefill                      0.00  (0.00-0.00)
+prefill act-transpose+alloc (mm-TU) / prefill   0.03  (0.03-0.05)
+prefill non-TU residue / prefill              28.74  (22.13-30.32)
+decode TU layer body / decode                 64.03  (62.19-68.22)
+decode TU head-argmax / decode                19.59  (18.70-23.17)
+decode TU total (layer+head) / decode         85.36  (82.93-87.51)
+decode glue by subtraction (mv+headseg-TU) / decode   0.21  (0.18-1.28)
+prefill quant+silu+qk pool / prefill          12.62  (10.89-14.60)
+decode quant pool (norm_quant+wo_down) / decode   1.62  (1.12-2.99)
+prof absolutes (steal-affected if load>=2): pp med 79.81 dec med 20.83
+ctl absolutes (steal-affected if load>=2): pp med 77.98 dec med 19.02
+paired prof/ctl pp median 1.0488 range 0.8388-1.7185; dec median 1.1120 range 0.8533-1.3999
+gen_sha (sha256 ids[:12]): {'6f9867799d6f'} dispatch: {'vnni'}

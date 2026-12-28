@@ -1,0 +1,38 @@
+## PREFILL pp128 shares % [VM t1] median (range), n=9
+_sum                    99.99  (99.99-100.00)
+p_mm                    70.89  (65.50-75.22)
+p_attn                  11.02  (8.33-13.29)
+p_quant                  7.91  (2.42-13.12)
+p_silu                   4.06  (1.80-7.72)
+p_qk                     3.78  (1.81-5.33)
+p_transpose              1.49  (1.15-4.02)
+p_norm                   0.52  (0.46-2.85)
+p_final                  0.42  (0.27-2.19)
+p_resid                  0.25  (0.18-2.63)
+p_embed_zero             0.04  (0.03-0.05)
+
+## DECODE gen128 ctx128-254 shares % [VM t1] median (range), n=9
+_sum                    99.95  (99.94-99.96)
+d_mv                    64.82  (61.47-68.82)
+d_mv_head               19.02  (17.95-22.67)
+d_attn                  11.19  (8.03-15.31)
+d_qk                     1.58  (0.68-1.88)
+d_quant_wo_down          1.06  (0.57-1.38)
+d_norm_quant             0.96  (0.41-1.56)
+d_resid_silu             0.73  (0.65-1.31)
+d_embed                  0.01  (0.01-0.01)
+d_sample                 0.00  (0.00-0.00)
+
+## derived %
+prefill TU body+bsum / prefill                70.86  (65.47-75.20)
+prefill TU bsum / prefill                      0.00  (0.00-0.00)
+prefill act-transpose+alloc (mm-TU) / prefill   0.03  (0.02-0.04)
+prefill non-TU residue / prefill              29.14  (24.80-34.53)
+decode TU layer body / decode                 64.57  (60.71-68.14)
+decode TU head-argmax / decode                19.02  (17.92-22.66)
+decode TU total (layer+head) / decode         85.44  (79.64-86.89)
+decode glue by subtraction (mv+headseg-TU) / decode   0.21  (0.20-0.76)
+prefill quant+silu+qk pool / prefill          14.17  (10.28-20.30)
+decode quant pool (norm_quant+wo_down) / decode   2.13  (1.01-2.36)
+prof absolutes (steal-affected if load>=2): pp med 63.45 dec med 18.03
+gen_sha (sha256 ids[:12]): {'6f9867799d6f'} dispatch: {'vnni'}
