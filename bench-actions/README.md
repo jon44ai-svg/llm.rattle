@@ -171,3 +171,25 @@ this runner, prefill did.
   paired dec 0.72-0.85.
 - H candidate/decode2 [GH Actions t1]: paired pp 1.6-2.0,
   paired dec 0.95-1.05.
+
+#### s416 measured-dispatch rerun hypotheses checked
+
+Run 52248069045
+(https://github.com/jon44ai-svg/llm.rattle/actions/runs/52248069045)
+success on main `26768b0` (PR #302 hypotheses merged CI green).
+[GH Actions t1] Intel Xeon 6975P-C (different runner than prior
+EPYC 9V45), pinned cpu 0, 7 rounds, loadavg 0.74 -> 1.00.
+Medians pp/dec tok/s: vnni-auto 170.54/23.68, decode2
+77.02/21.76, kvauto 77.00/23.95, v19 76.73/23.97, ggml
+255.48/21.50. Paired vs ggml: vnni-auto pp 0.6686 dec 1.097;
+decode2 0.3015/1.0093. Vs kvauto: vnni-auto pp 2.2151 dec
+0.9854 (candidate/decode2 pp ~2.21, dec ~1.09 by paired
+composition). Identity PASS gen_sha `6f9867799d6f`, Paris all.
+Verdicts: identity held; dispatch evidence consistent with
+portable decode picked (dec 0.9854 vs kvauto portable, vs 0.84
+class when VNNI decode forced prior run); candidate/ggml pp
+FAILED low (0.6686 vs 0.80-0.95, ggml pp much faster this
+runner), dec FAILED high (1.097 vs 0.72-0.85, ggml tg slow
+this runner); candidate/decode2 pp/dec FAILED high. Runner
+variance dominates ggml ratios; paired vs kvauto is the claim:
+pp 2.2151, dec 0.9854. No promotion; s416 stays doing.
