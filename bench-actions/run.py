@@ -229,6 +229,27 @@ def main():
                    "summary": summ, "gates": gates}, f, indent=1)
     with open(os.path.join(args.out, "summary.txt"), "w") as f:
         f.write(summary + "\n")
+    # GitHub keeps at most 10 annotations per check run, so the
+    # workflow emits these compact key lines as notices instead of
+    # the full summary (full text stays in summary.txt / artifact).
+    notices = [lines[0], lines[1]]
+    for name in names:
+        notices.append(f"{LABEL} {name} pp={med[name]['pp']} "
+                       f"tg={med[name]['tg']}")
+    notices.append(f"{LABEL} ratios_vs_ggml " + " ".join(
+        f"{a}_pp={summ['ratios'][f'{a}/ggml_pp']['paired_median']} "
+        f"{a}_tg={summ['ratios'][f'{a}/ggml_tg']['paired_median']}"
+        for a in ("decode2", "kvauto", "v19")))
+    notices.append(f"{LABEL} ratios_vs_kvauto " + " ".join(
+        f"{a}_pp={summ['ratios'][f'{a}/kvauto_pp']['paired_median']} "
+        f"{a}_tg={summ['ratios'][f'{a}/kvauto_tg']['paired_median']}"
+        for a in ("decode2",)) + " " +
+        f"kvauto/v19_pp={summ['ratios']['kvauto/v19_pp']['paired_median']} "
+        f"kvauto/v19_tg={summ['ratios']['kvauto/v19_tg']['paired_median']}")
+    notices.append(lines[-2])
+    notices.append(lines[-1])
+    with open(os.path.join(args.out, "notices.txt"), "w") as f:
+        f.write("\n".join(notices) + "\n")
     md = [f"## s454 bench {LABEL}", "",
           "| arm | pp128 tok/s | decode tok/s |",
           "|---|---|---|"]

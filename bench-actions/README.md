@@ -55,4 +55,29 @@ first dispatch:
 
 ## Hypotheses checked
 
-Pending first dispatch; filled in with the Actions run URL after.
+First dispatch: run 52238223158
+(https://github.com/jon44ai-svg/llm.rattle/actions/runs/52238223158)
+on main `3297af3` (PR #290 merged, CI green), success, artifact
+`s454-bench-52238223158-1`. Runner [GH Actions t1]: AMD EPYC 9V45
+96-Core, avx2+avx512f+avx512_vnni+avx_vnni, nproc 4, pinned cpu 0,
+7 rounds, loadavg 0.44 -> 1.00 (1m). Medians pp128/decode tok/s:
+decode2 118.34/49.60, kvauto 118.40/44.15, v19 117.06/43.48,
+ggml 247.80/64.54. Paired-median ratios: decode2/ggml pp 0.4776
+dec 0.7663; kvauto/ggml 0.4780/0.6831; v19/ggml 0.4731/0.6738;
+decode2/kvauto pp 1.0025 dec 1.1218; kvauto/v19 1.0121/1.0185.
+Identity gates PASS (run exit 0: Paris on all three engines,
+every engine run gen_sha `6f9867799d6f`; full summary in the
+artifact — GitHub kept only the first 10 notice annotations, so
+ratio/gate lines are recomputed from the annotated per-round
+values and the exit code; notices are compact key lines from now
+on). North star NOT reached [GH Actions t1]: ggml leads decode2
+~2.09x pp / ~1.30x decode (paired-median inverse).
+
+| # | predicted | measured [GH Actions t1] | verdict | changes |
+|---|---|---|---|---|
+| H1 | gen_sha 6f9867799d6f all, Paris | gates PASS, exit 0 | held | identity quotable on Actions too |
+| H2 | decode2/kvauto dec 1.02-1.10, pp 0.96-1.01 | dec 1.1218, pp 1.0025 | dec failed (high), pp held | slice-hoist worth more on Zen5/AVX-512 runner than [VM t1] 1.0639; pp cost gone here |
+| H3 | kvauto/v19 0.97-1.03 both | pp 1.0121, dec 1.0185 | held | kvauto default still ~free |
+| H4 | decode2/ggml pp 0.48-0.60, dec 0.72-0.88 | pp 0.4776, dec 0.7663 | pp failed (just below), dec held | ggml AVX-512 backend on this runner widens pp gap vs [VM t1] 0.5382 (machine caveat); dec ratio ~fair6 class 0.7734 for kvauto->decode2 now 0.7663 |
+| H5 | engines pp 40-90 dec 20-45, ggml pp 80-160 tg 30-55 | engines pp ~117-118 dec 43-50, ggml 247.80/64.54 | failed (high) | hosted runner is much faster per core than VM; absolutes never quotable across machines, as stated |
+| H6 | loadavg 1m < 2.0 | 0.44 start, 1.00 end | held | absolutes clean for this machine; paired ratios still the claim |
