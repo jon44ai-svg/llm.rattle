@@ -26,7 +26,7 @@ machine+threads (`[VM t1]`, `[VM t2]`, …); afternoon runs were
 under severe parallel-worker contention on this 4-vCPU VM, so
 **paired same-round ratios are the claims, absolutes are not
 quotable** unless a dir says sequential/quiet. Never compare
-numbers across machines. Quiet paired benches (`bench-quiet/`)
+numbers across machines. Quiet paired benches (`archive/bench-quiet/`)
 [VM t1]: combine-strict dec 1.033 f32 / 0.991 f16 (s272),
 optstrict-kvguard 1.033 / 0.954 (s296), kvauto 1.040
 [1.008, 1.076] / 0.960 f16 (s332) — no f32 regression, short-ctx
@@ -188,7 +188,7 @@ levers. Design-only dirs contain no measurements of the target.
 | `../perf-kchan/` | s216: kchan128 **bytes only** — 59,136 B/tok but ~0.87× ctx1k / ~0.92× ctx4k vs f16 [VM t1 contended]; f16 stays default |
 | `../perf-kvf16-gate/` | s188 KV-f16 quality gate: ppl 21.9530 vs 23.2243, FLAG not improvement |
 | `../perf-attention/`, `../perf-attention-next/` | Online-softmax single pass, GQA KV-share/pair-share |
-| `../bench-longctx/` | s163: f32 KV 224 KiB/token, ctx32k infeasible on VM; attention half of decode by ~ctx2.8k |
+| `../archive/bench-longctx/` | s163: f32 KV 224 KiB/token, ctx32k infeasible on VM; attention half of decode by ~ctx2.8k |
 | `../perf-longctx-kvf16/` | s231: KV-f16 RSS halved exact ctx2k/4k; ctx4096 speed still owed — 4 memory-blocked honest no-runs (s273/s290/s328/s336, MemAvailable <1.59 GiB need); schedule idle VM/Colab |
 
 ### Memory, load, threads
@@ -218,15 +218,15 @@ levers. Design-only dirs contain no measurements of the target.
 
 | Dir | What |
 |---|---|
-| `../bench-fair/`, `../bench-fair2/`, `../bench-fair3/`, `../bench-fair4/`, `../bench-fair5/` | Interleaved engine vs ggml; fair5 is the v17 baseline (52.8% pp / 75.1% dec [VM t1]) |
-| `../bench-quiet/` | Sustained-loadavg-gated paired harness; attempts 5/6/8 COMPLETE [VM t1]: combine dec 1.033/0.991 (s272), optstrict 1.033/0.954 (s296), kvauto 1.040/0.960 (s332); attempt7 honest no-run (s320) |
+| `../archive/bench-fair/`, `../archive/bench-fair2/`, `../archive/bench-fair3/`, `../archive/bench-fair4/`, `../archive/bench-fair5/` | Interleaved engine vs ggml; fair5 is the v17 baseline (52.8% pp / 75.1% dec [VM t1]) |
+| `../archive/bench-quiet/` | Sustained-loadavg-gated paired harness; attempts 5/6/8 COMPLETE [VM t1]: combine dec 1.033/0.991 (s272), optstrict 1.033/0.954 (s296), kvauto 1.040/0.960 (s332); attempt7 honest no-run (s320) |
 | `../bench-runpod/` | Manual-only Runpod CPU pod bench workflow (rattle v17 vs ggml, A/A noise check, pod always deleted); every run spends Jon's money, dispatch only on his ask. s455 probe (`README.md`): cpu3c OUT (4 vCPU = 2 SMT cores; 8 vCPU A/A IQR 4–27%); rattle/ggml t1 0.46 pp / 0.65 dec [runpod-cpu3c t1], hypotheses checked |
-| `../bench-sampler/` | s193 temp/top-k sweep: paired 1.72–2.76×, controls ~1.0 [VM t1 contended] |
+| `../archive/bench-sampler/` | s193 temp/top-k sweep: paired 1.72–2.76×, controls ~1.0 [VM t1 contended] |
 | `../bench-perplexity/` | s83+s204: 8-text corpus, 2605 tokens; kvf16 no measurable degradation, not an improvement |
-| `../bench-llama-ref/` | llama.cpp reference outputs (out-vm) for s164–s166 diffs; restore pack in LLAMA-RESTORE.md |
+| `../archive/bench-llama-ref/` | llama.cpp reference outputs (out-vm) for s164–s166 diffs; restore pack in LLAMA-RESTORE.md |
 | `../bench-qa/` | s205+s223: 30-prompt QA + multi-engine harness; v17/v19-topk 28/30 (100% gen-id agreement), kvf16 27/30 parity [VM t1] |
 | `../qa-bench/`, `../qa-final/`, `../qa-final-exact/`, `../qa-thinkfix/` | Earlier QA harnesses/runs (v12, think-mask fix) |
-| `../bench-llama-match/`, `../bench-logits-diff/` | s165/s166 our-side artifacts done; ggml diff **blocked** on llama.cpp binary (see LLAMA-RESTORE) |
+| `../archive/bench-llama-match/`, `../archive/bench-logits-diff/` | s165/s166 our-side artifacts done; ggml diff **blocked** on llama.cpp binary (see LLAMA-RESTORE) |
 | `../fuzz-tokenizer/` | s207: 7,199 texts exact roundtrip, 0 failures; not HF/llama golden-verified |
 | `../fuzz-gguf/` | s206+s237: 125+50 mutated GGUFs, 0 crashes; consistent shapes load (metadata-driven); duplicate/overlap (s240), opt_* (s276), shape policy (s299) gaps closed in candidates, 21 probe flips; none shipped |
 | `../profile/`, `../profile2/` | Per-phase timers (engine-repack, v11) |

@@ -73,7 +73,7 @@ against a different form; it is listed under "Not closed".
 | 16 | Resid/transpose loop-order blocking beyond the v13 8×8 tile | `perf-prefill5/` (s405/s406) | rb64 resid-add 0.944/0.982/1.031 and rb64 copy 0.955/0.941/1.046 paired [VM t1 contended]; rb128 resid-add ~1.04–1.12 component only, far below pp128 1.03 gate at post-v13 share; honest null at engine level | Quiet profile showing resid share back above ~3% (then rb128 bundling only), or a share change from a different prefill shape |
 | 17 | Fused quant_repack as a standalone prefill lever | `perf-prefill5/` (s409) | Exact, micro medians 1.373/1.514 [VM t1 contended], but 3.51% share (profile2 v11, cited there) × micro = modelled prefill ×1.010–1.012, below 1.02 gate; gate failed on arithmetic | Bundled with resid/transpose movement in one pass, or a measured quant_repack share large enough that micro × share clears the prefill gate |
 | 18 | Portable (non-VNNI) Q4 decode kernel toward 20 GB/s orig-equivalent | `perf-decode-lean51/` (s412) | Best portable stack stream median 1.026 [VM t1] (prior, cited there); 20 GB/s orig-equivalent is VNNI/maddubs territory portable Simd lacks; close as a portable row, trust-gated otherwise | Upstream VNNI/maddubs surface or Jon foreign-C trust (s416); a portable form would need paired matvec ≥1.20 [VM t1] to reopen |
-| 19 | KV-f16 default-on at short context | `bench-quiet/` (s272/s296/s332), `docs/PROMOTION-DECISION.md` | Quiet paired decode f16 0.991 / 0.954 / 0.960 [VM t1] across combine/optstrict/kvauto; short-ctx f16 cost real, f16 opt-in / `--kv auto` T=4096 only; default f32 shipped | Long-ctx idle bench (s420) showing f16 ≥1.0× at the ctx where it would default, or a threshold policy priced at that ctx; quality gate alone does not reopen |
+| 19 | KV-f16 default-on at short context | `archive/bench-quiet/` (s272/s296/s332), `docs/PROMOTION-DECISION.md` | Quiet paired decode f16 0.991 / 0.954 / 0.960 [VM t1] across combine/optstrict/kvauto; short-ctx f16 cost real, f16 opt-in / `--kv auto` T=4096 only; default f32 shipped | Long-ctx idle bench (s420) showing f16 ≥1.0× at the ctx where it would default, or a threshold policy priced at that ctx; quality gate alone does not reopen |
 | 20 | Cold parallel pread load on this VM | `perf-loadtime/` (s158) | Warm parallel pread wins (integrated s202/s229), cold flat ~7.2–7.3 s at every thread count [VM t1], VM IO throttle; parallel pread buys nothing cold here | Real NVMe / unthrottled disk with a cold paired measurement; warm-path parallel load is already adopted, not closed |
 
 ## Not closed — do not record these as dead ends
@@ -109,7 +109,7 @@ its named gate, not a retry of a closed form.
   quiet rerun owed; do not integrate on current evidence,
   but not measured nulls (`perf-prefill5/`).
 - decode2 candidate (Q4 slice-hoist+u8, Q6 slice-hoist):
-  quiet paired decode 1.0639 [VM t1] in `bench-decode2/`
+  quiet paired decode 1.0639 [VM t1] in `archive/bench-decode2/`
   (s457); promotion is Jon's call, not a dead end.
 - Long-ctx KV-f16 ctx4096 speed: RSS halving exact, speed
   memory-blocked in 4 honest no-runs; idle VM/Colab bench
@@ -190,7 +190,7 @@ Same strict criterion and grouping rule as entries 1–20.
 | 22 | Prefill epilogue bias-free scale fusion / reassociation / dv hoist | `perf-epilogue-s461/` | Measured NO-GO: FMA form inexact (56% lanes differ) for 1.02× of a ~0.5%-share epilogue (source share, no machine label); hoist exact, no gain (already CSE'd); register-accumulate exact in isolation, dies in loop-restructure arithmetic | Profile shows epilogue/out-RMW share ≫1% of prefill (e.g. T large enough out leaves L2), then quiet in-engine paired bench |
 | 23 | f16 internal storage for norms/rope; bf16 rope storage as default | `perf-f16-norm-rope-s451/` | Reject: f16 resident load 0.42× via only Rattle widening path [VM t1], rope lossy max err 2.44e-4; bf16 rope lossy 1.95e-3, speed-neutral. F16/BF16 norm *input* promote-at-load is the surviving exact form, not closed | Upstream cheap f16 widening measured ≥1.0× resident, plus a quality gate for rope loss; memory-only bf16 norm storage stays deferred, not dead |
 | 24 | Online / block-online attention softmax in decode | `perf-attn-online-s498/` | NO-SHIP extended: per-element 0.71–0.87×, block 0.83–0.96× shipped pairfused [VM t1] ctx128–8192; 32 zmm live-set spills (64–71 stack stores vs 0), saved traffic <1% of KV bytes; numerics would have passed | Register-blocking form (d-split heads) micro ≥1.0× vs pairfused; single-head online already dead via s474 pair-share 1.24–1.58× [VM t1] |
-| 25 | KV f16 with f32 recent tail (`--kv f16tail` form) | `bench-s499-kv-f16tail-hybrid/` | Do not build: recent tail is the wrong end; error sits in early K (sink) positions. Surviving form is f32 K-head 32–128 + f16 elsewhere, flag-only candidate, see "Not closed" | Evidence error mass moves to recent positions at target ctx/model, measured on real KV; tail form needs that, not a rerun |
+| 25 | KV f16 with f32 recent tail (`--kv f16tail` form) | `archive/bench-s499-kv-f16tail-hybrid/` | Do not build: recent tail is the wrong end; error sits in early K (sink) positions. Surviving form is f32 K-head 32–128 + f16 elsewhere, flag-only candidate, see "Not closed" | Evidence error mass moves to recent positions at target ctx/model, measured on real KV; tail form needs that, not a rerun |
 | 26 | Breaking sequential repack streams: single-stream interleaved meta layout; rg-panel/K-outer cache-block loop order (decode matvec) | `perf-repack-s483/`, `perf-cacheblock-s486/` (extends entry 4) | Exact but interleaved 0.41–0.55× streaming [VM t1]; rgp2 0.73–0.76×, kout 0.38–0.44× streaming [VM t1], resident never flips sign. Shipped SoA + rg-outer/b-inner gives HW prefetcher clean sequential field streams | Layout/order preserving ≥3 clean sequential streams with streaming paired >1.02 beyond A/A; soa2p schedule (meta deferred) is a different, open form |
 | 27 | Direct strided q8 quantize (write qs directly, stride-T stores) | `perf-q8reuse-s467/` | Exact but E/A 1.93 (1.83–1.97 all shapes) [VM t1]; stride-T byte stores destroy scatter loop. Tiled-transpose D form (0.731×) is the surviving candidate | Store form avoiding stride-T byte scatter, micro ≤0.90× vs shipped quantize_repack exact |
 | 28 | Priced-null decode micro-fusions as standalone rows: dequantized embed-row cache; residual+norm fuse; dispatch preresolution | `perf-embedcache-s477/`, `perf-norm-fuse-s476/`, `perf-dispatch-s478/` | Embed cache saving ~0.005% decode [VM t1 modelled], ~188× below 1.01 gate; norm fuse worth 0.02% decode, fuse+recompute dead outright; dispatch removable bound ~0.056% decode [VM t1] and preresolved fn-pointers measured 1.7× slower (anti-win, do not do) | Bundle-only if the area is restructured for other reasons (embed LRU-64 / norm fuse / drop per-block `Instant` pairs); standalone reopen needs a profile share ≥1% |
@@ -231,7 +231,7 @@ Same strict criterion and grouping rule as entries 1–20.
 - Prefetch-touch engine bench (above); soa2p schedule
   (`perf-repack-s483/`, 1.03–1.13 streaming [VM t1] micro);
   tiled-transpose quantize D (`perf-q8reuse-s467/`);
-  f32 K-head KV hybrid flag (`bench-s499-kv-f16tail-hybrid/`,
+  f32 K-head KV hybrid flag (`archive/bench-s499-kv-f16tail-hybrid/`,
   KLm ~0.47× all-f16 at head128, ctx~1.1k proxy).
 - Loader mmap: NO-GO upstream now, GO zero-fill kill
   (`loader-mmap-s530/`; populate load ×0.586 vs best pread
@@ -240,14 +240,14 @@ Same strict criterion and grouping rule as entries 1–20.
   bottleneck after zero-fill fix, upstream mmap landing),
   not a dead end.
 - Inconclusive-under-contention, quiet rerun owed, not
-  nulls: chunk-size sweep (`bench-s463-chunk/`), gate+up /
+  nulls: chunk-size sweep (`archive/bench-s463-chunk/`), gate+up /
   SwiGLU fusions (above), t2 threaded decode
-  (`bench-s489-t2-decode-confirm/`), min-bytes autotune
-  (`bench-s492-minbytes/`), load auto-cap
-  (`bench-s493-load-scale/`, `bench-s531-parload-confirm/` —
+  (`archive/bench-s489-t2-decode-confirm/`), min-bytes autotune
+  (`archive/bench-s492-minbytes/`), load auto-cap
+  (`archive/bench-s493-load-scale/`, `archive/bench-s531-parload-confirm/` —
   do not change `min(avail,4)` on current evidence),
-  decode ctx2048 (`bench-s523-decode-ctx2048/`, parked
-  no-run), KV auto threshold (`bench-s504-kv-threshold/`,
+  decode ctx2048 (`archive/bench-s523-decode-ctx2048/`, parked
+  no-run), KV auto threshold (`archive/bench-s504-kv-threshold/`,
   keep T=4096 until quiet confirmation).
 - Candidates/audits from s432–s543 that are wins or exactness
   work, not closures: decode2 promotion (Jon's call),

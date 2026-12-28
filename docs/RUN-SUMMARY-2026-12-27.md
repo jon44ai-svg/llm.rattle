@@ -11,7 +11,7 @@ quotable, paired same-round ratios are the claims.
 - Shipped engine all day: **engine-v17**, Qwen3-0.6B Q4_K_M,
   unproved build. Nothing was promoted; promotion is Jon's
   call. Baseline vs ggml [VM t1]: prefill **52.8%**, decode
-  **75.1%** of ggml (bench-fair5).
+  **75.1%** of ggml (archive/bench-fair5).
 - Board: 120 done at run start → **321 done** after lean
   wave 8 (355 rows; 26 todo mostly gated, 6 blocked,
   commandcode s136/s140 doing — untouched).

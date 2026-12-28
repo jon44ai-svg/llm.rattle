@@ -39,7 +39,7 @@ same buffers is audited separately in
   lever.
 - `profile2/` (quoted in perf-thread-overhead): decode is 85.93%
   matvec, 14.07% attention+rest (attention 10.39% at ctx ~191 and
-  growing with ctx). `bench-fair5/`: prefill matmat is the bigger
+  growing with ctx). `archive/bench-fair5/`: prefill matmat is the bigger
   gap (52.8% of ggml prefill, 75.1% decode [VM t1]), so prefill
   matmat tiles are part of the same pool.
 - `perf-thread-overhead/` Amdahl ceiling: step(s) = 33.333 *
@@ -165,7 +165,7 @@ ffn=3072, vocab=151936, 28 layers, d=128, nkv=8):
   unparks main. Parking across attention/argmax gaps keeps the pool
   from burning the VM's shared CPU quota and phone battery.
 - `min_bytes` gate: serial in main when work_bytes < min_bytes
-  (default 1,500,000 B, the value bench-fair4 ran with). work_bytes =
+  (default 1,500,000 B, the value archive/bench-fair4 ran with). work_bytes =
   weight bytes for decode, weight bytes x t_count for prefill. On
   Qwen3-0.6B the smallest decode matvecs are wk/wv ~50 us each at t1
   (perf-thread-overhead: 1.47/1.40 ms / 28); `units < 2` also forces

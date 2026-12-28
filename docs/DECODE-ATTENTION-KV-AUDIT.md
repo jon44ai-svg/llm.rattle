@@ -4,7 +4,7 @@ No new bench. All numbers cited are prior labelled results [VM t1]
 unless stated; shipped engine remains `engine-v17`, nothing promoted.
 
 ## s371 decode kernel audit
-- Baseline decode 75.1% of ggml [VM t1] (bench-fair5); kernel-bound,
+- Baseline decode 75.1% of ggml [VM t1] (archive/bench-fair5); kernel-bound,
   not DRAM-bound (s118: triad 38.10 GB/s [VM t1], ceiling ~97 tok/s).
 - Settled win in candidate: top-k threshold-select, seeded-identical,
   paired temp decode 1.742–1.807× (s321/s352 [VM t1]); s365 rerun

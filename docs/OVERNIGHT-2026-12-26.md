@@ -547,7 +547,7 @@ Repo main f4347f6.
 
 ## 04:21 IST 2026-12-27 — coordinator resume after compaction/restarts
 - Remote main still ff5cc79; local unpublished work intact:
-  engine-v12, bench-fair3, profile2, qa-final, qa-final-exact,
+  engine-v12, archive/bench-fair3, profile2, qa-final, qa-final-exact,
   engine-threaded2, perf-logits (now copied to repo, binary
   excluded), README, matvec-q6 t-sum-step proof fix (synced
   from openrattle checkout to repo crate).
@@ -565,7 +565,7 @@ Repo main f4347f6.
   (delta publish, 211 changed/new files, parent ff5cc79, no force).
 - [GH Actions] workflow_dispatch 52044469431 (unproved+proved)
   + push run 52044456171 on 6ce63fa; matvec-q6 verdict pending.
-- Spawned 5 subagents: bench-fair4 [VM], qa-fix, kanban-reconcile,
+- Spawned 5 subagents: archive/bench-fair4 [VM], qa-fix, kanban-reconcile,
   ci-audit, perf-next. Coordinator owns publish/CI dispatch.
 - [GH Actions] dispatch 52044469431: unproved green; python
   FAILED in new commandcode step (coordinator omitted gguf dep;
@@ -608,7 +608,7 @@ Repo main f4347f6.
   proved (job 160926944217 success, bazel elapsed 68.5s warm,
   binaries+oracles ok). matvec-q6-proved is PROVED; 5/5 crates.
   Kanban s33 done. Proved flip after one warm repeat green.
-- bench-fair4 [VM t1] v12 orig pp57.18/dec28.30 vs ggml
+- archive/bench-fair4 [VM t1] v12 orig pp57.18/dec28.30 vs ggml
   pp122.74/tg38.95 = 46.6%/72.7%; repack 49.56/27.61.
   [VM t2] threaded2 orig 79.08/37.14 vs ggml 168.96/42.84
   = 46.8%/86.7%. Contended attempts not quoted.
@@ -669,12 +669,12 @@ Repo main f4347f6.
   [VM t1], prefill control ~1.000, RSS flat. Long-ctx gain
   unpinned (gen256 pooled ~1.006; pp512 EOS-short).
   engine-v17/ copied to repo (no binary), publish pending.
-- Spawned bench-fair5: v17 orig/repack vs ggml b13368
+- Spawned archive/bench-fair5: v17 orig/repack vs ggml b13368
   interleaved [VM t1] final fair ratio.
 - Published main a30512ee644da381da3576a299b77a824d19929e6eabcdcf14f4bf8a7ee5f924
   (engine-v17 + README/log/kanban). Kanban Space applysync
   s92/s93/s94/s95 + log note applied.
-- bench-fair5 final fair [VM t1] v17 vs ggml b13368,
+- archive/bench-fair5 final fair [VM t1] v17 vs ggml b13368,
   5 interleaved rounds cpu3, gen_sha 6f9867799d6f all runs:
   ggml pp122.01/tg37.89; v17 orig pp64.39/dec28.45 =
   52.8% pp / 75.1% decode (paired 53.0%/76.7%); v17 repack
@@ -684,7 +684,7 @@ Repo main f4347f6.
   Caveats: tg depth-0 vs engine ctx128-254; ggml zen4
   AVX-512/VNNI vs portable SIMD; round5 mild steal kept.
 - Published main 8d24f2fb260d2c928a13b6de89a0552cf220a3f99cf07e6ae66846020747b959
-  (bench-fair5 + README/log/kanban). Final [GH Actions]
+  (archive/bench-fair5 + README/log/kanban). Final [GH Actions]
   dispatch (unproved+proved) + push CI check next.
 
 ## 06:35 IST 2026-12-27 — overnight wrap-up (deadline 07:00)
@@ -700,7 +700,7 @@ Repo main f4347f6.
   matvec-q6-proved. Engine itself is unproved build.
   Kernel [Colab 2-core] asm 5.529 Gelem/s (11.059 GB/s
   unpacked) vs scalar 4.932 (9.863), 1.12x, ~27% ggml-equiv.
-- Speed final bench-fair5 [VM t1]: v17 orig pp64.39/
+- Speed final archive/bench-fair5 [VM t1]: v17 orig pp64.39/
   dec28.45 vs ggml b13368 pp122.01/tg37.89 = 52.8%/75.1%
   (paired 53.0/76.7); repack 57.29/28.22 = 47.0/74.5.
   [VM t2] threaded2 (v12-era) 79.08/37.14 vs ggml

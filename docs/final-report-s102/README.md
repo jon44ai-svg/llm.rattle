@@ -3,7 +3,7 @@
 Goal: at wrap (07:30 IST for Jewel; s102 title says 07:00 IST) produce
 the final report mechanically from repo truth — `STATUS.md`,
 `.kanban/items.jsonl` (last line per id wins), `bench-fair6/` and
-`bench-decode2/` `results.json` — instead of hand-copying numbers.
+`archive/bench-decode2/` `results.json` — instead of hand-copying numbers.
 Generator: `tools/final_report.py` (stdlib only, read-only inputs).
 Dry-run output: `DRYRUN.md` in this dir. This is NOT the final
 report: board/STATUS will move before wrap; re-run then and fill the
@@ -11,7 +11,7 @@ human placeholders (verdict, promotion decision — Jon's call).
 
 Template sections emitted: header/provenance (git HEAD, generated-at,
 input paths), shipped engine + north-star gap [VM t1], bench-fair6
-table (recomputed medians + paired ratios, load caveat), bench-decode2
+table (recomputed medians + paired ratios, load caveat), archive/bench-decode2
 candidate table (recomputed, labelled not-shipped), board counts +
 doing/blocked + most-recent done, STATUS.md top sections verbatim,
 hypotheses-checked pointer, decisions/next-steps placeholders,
@@ -34,7 +34,7 @@ independent recount 424 done / 23 todo / 5 doing / 6 blocked,
   B 65.84/29.41, C ggml 120.17/39.50 tok/s; paired A/C pp 0.5382,
   decode 0.7734; A/B 0.9952/0.9958. Why: summary was computed
   from the same runs.
-- H3 bench-decode2 [VM t1]: recomputation reproduces its
+- H3 archive/bench-decode2 [VM t1]: recomputation reproduces its
   `summary.txt`: shipped 67.80/31.90, decode2 66.43/33.74 tok/s;
   paired pp 0.9825, decode 1.0639. Why: same runs, AB/BA rounds.
 - H4 identity [VM t1]: both benches show single gen_sha

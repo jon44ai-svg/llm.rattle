@@ -50,7 +50,7 @@ out["both_hyp_sections"] = (len(both), n, round(100 * len(both) / n, 1))
 hyp = [r for r in corpus if r["hypotheses"]]
 out["checked_given_hypotheses"] = rate("hypotheses_checked", hyp)
 out["unchecked_hypotheses_dirs"] = [r["dir"] for r in hyp if not r["hypotheses_checked"]]
-for fair in ["bench-fair", "bench-fair2", "bench-fair3", "bench-fair4", "bench-fair5", "bench-fair6"]:
+for fair in ["archive/bench-fair", "archive/bench-fair2", "archive/bench-fair3", "archive/bench-fair4", "archive/bench-fair5", "bench-fair6"]:
     r = next((x for x in corpus if x["dir"] == fair), None)
     if r:
         keys = [k for k in MARKERS if r[k]]

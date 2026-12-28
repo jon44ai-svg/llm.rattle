@@ -5,8 +5,8 @@ from collections import OrderedDict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STREAMS = {
-    "decode2_pp128gen128": "bench-decode2/run_r1_decode2.txt",
-    "decode2_paris_gen32": "bench-decode2/run_verify_decode2.txt",
+    "decode2_pp128gen128": "archive/bench-decode2/run_r1_decode2.txt",
+    "decode2_paris_gen32": "archive/bench-decode2/run_verify_decode2.txt",
     "fair6_pp128gen128": "bench-fair6/run_t1_r1p1_A_kvauto.txt",
 }
 SIZES = [1, 8, 16, 64, 256, 1024]

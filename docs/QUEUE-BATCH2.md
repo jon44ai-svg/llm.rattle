@@ -29,7 +29,7 @@ parallel load (s202), real-KV Q8 replay — per-row fails (s203),
 larger ppl corpus (s204), QA suite (s205), GGUF fuzz (s206),
 tokenizer fuzz (s207), extreme guards P0 (s208), llama restore pack
 (s210), transform-smoke CI (s211), upstream drafts (s212), release
-notes (s213), bench-quiet v19 candidates (s214), findings update
+notes (s213), archive/bench-quiet v19 candidates (s214), findings update
 (s215), kchan128 prototype (s216), guards/parload into v19
 (s217/s218), notebook v19 (s219), CI fuzz smoke (s220), adoption
 packet four decisions (s221).
@@ -76,7 +76,7 @@ note, machine+threads label on any number, gen_sha
 1. **Promotion execution** (after s227 quiet run + Jon's call):
    default-engine pointer to promoted stack, notebook params same
    PR (rule 11), release notes finalised. Gate: quiet paired
-   median/min per `bench-quiet/README.md` adoption rule recorded;
+   median/min per `archive/bench-quiet/README.md` adoption rule recorded;
    rollback pointer documented. *Gated: Jon + quiet window.*
 2. **KV-f16 runtime flag** `--kv f16` in promoted stack (today a
    separate dir, s192): fix fused-argmax/`--score` interaction,

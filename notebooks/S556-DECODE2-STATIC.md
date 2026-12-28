@@ -33,7 +33,7 @@ promotion is Jon's call (s547 checklist); shipped stays
    naming the banned host as text is not a route); the only
    Colab routes named are `*.prod.r.colab.dev` + googleapis.com.
 4. Stale pin comment: `EXPECTED_GEN_SHA` comment still cites
-   bench-fair5; current reference is bench-fair6 (s455) with
+   archive/bench-fair5; current reference is bench-fair6 (s455) with
    decode2 gen_sha identical (s457). Comment-only fix, pin value
    unchanged.
 5. Static validation without executing notebook code (text
@@ -52,7 +52,7 @@ promotion is Jon's call (s547 checklist); shipped stays
   intro + section 9 + findings name decode2 first with s457 /
   s433 / s547 evidence [VM t1] paired, NOT shipped; params
   decode2 comment updated, `CANDIDATE_DIRS` example now
-  `["engine-v19-kvauto-decode2"]`, stale bench-fair5 pin comment
+  `["engine-v19-kvauto-decode2"]`, stale archive/bench-fair5 pin comment
   -> bench-fair6/decode2. No spec/pin/default changes:
   `ENGINE_DIR=engine-v19-kvauto`, `CANDIDATE_DIRS=[]`, outputs
   cleared.
@@ -68,7 +68,7 @@ promotion is Jon's call (s547 checklist); shipped stays
 | H1 | spec exists, prose lags, count stays 35 | decode2 spec present exactly once (f32, simplify_max 1, load-threads 2, cpus 2); section 9/example/findings updated prose-only; README still 35 specs (9+2+1+1+2+17+1+1+1 by construction) | held | no spec churn; decode2 is first candidate everywhere |
 | H2 | s433 0.5736/0.8124 + s547 checklist sourced in-tree | both from board/docs (s433 done note, s547 checklist); added labelled [VM t1] paired, load-ramped caveat kept | held | findings current through s547; no Colab expectation set |
 | H3 | badge is the banned-host surface; removal -> zero hosts/links in notebook+README | notebook+README banned-host string count 0/0 after badge removal (this doc names it as text only) | held | open via GitHub menu; agent route unchanged rule 9 |
-| H4 | fair5 comment stale, pin unchanged | notebook bench-fair5 count 0; pin still `6f9867799d6f` | held | comment matches fair6/decode2 evidence |
+| H4 | fair5 comment stale, pin unchanged | notebook archive/bench-fair5 count 0; pin still `6f9867799d6f` | held | comment matches fair6/decode2 evidence |
 | H5 | static text validation suffices; Colab run + CI checker remain gates | retry re-verified: 25 cells, 0 outputs, all execution_count null, 11 code cells compile, shipped kvauto, candidates off; `python3 tools/check_notebook.py` green locally: "35 candidate specs, dirs+pins OK; not run in Colab" (params cell only, no network) | held | NOT run in Colab; no [Colab tN] numbers; CI python job re-runs same checker on merge |
 
 Net: notebook is decode2-current and banned-host-free as

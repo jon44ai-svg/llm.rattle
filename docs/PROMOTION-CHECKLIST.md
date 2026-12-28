@@ -26,7 +26,7 @@ optstrict-kvguard option B); release notes:
       0.991. Original gate text:, no sibling workers, loadavg1
       comfortably < 1.5 (attempt 4 tripped the per-run recheck at
       1.56 after passing admission):
-      `python3 bench-quiet/quiet_bench.py --candidates v17,v19topk,combinef32,combinef16 --rounds 7 --wait 3600`
+      `python3 archive/bench-quiet/quiet_bench.py --candidates v17,v19topk,combinef32,combinef16 --rounds 7 --wait 3600`
       Pass: combinef32 paired median > 1.000, min ≥ ~0.998 vs v17
       (i16fix adopted on correctness regardless); combinef16
       short-ctx decode neutrality priced, half KV bytes exact.

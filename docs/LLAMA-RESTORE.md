@@ -1,13 +1,13 @@
 # llama.cpp reference — s164 / s165 / s166 (done, same-machine [VM t1])
 
 Status 2026-12-27: **done.** Claude ran the llama.cpp side on a cloud
-Xeon (PR #144, `bench-llama-ref/`); Quill then reran it on this VM
+Xeon (PR #144, `archive/bench-llama-ref/`); Quill then reran it on this VM
 against the committed [VM t1] outputs of ours, so the comparison below
 is same-machine. Verdict: **numerics only, no misalignment** — prompt
 ids identical on every prompt/text, top-1 4/4, ours inside the spread
 between two llama.cpp configs, greedy splits only at near-ties.
-VM outputs: `bench-llama-ref/out-vm/`; cloud outputs: PR #144
-`bench-llama-ref/out/` [cloud Xeon t1] (cross-machine, superseded by
+VM outputs: `archive/bench-llama-ref/out-vm/`; cloud outputs: PR #144
+`archive/bench-llama-ref/out/` [cloud Xeon t1] (cross-machine, superseded by
 the VM rerun for the verdict, kept as a second-backend data point).
 
 ## Pin (one reference build everywhere)
@@ -33,7 +33,7 @@ any delta; do not redistribute the tarball.
 refuses ("tokenizes to only 316 tokens", needs >= 2*n_ctx) and it
 scores only the second half of each chunk, so there is no
 "one chunk at -c 512 scores tokens[1..315]" mode. Use the raw-logit
-scorer `bench-llama-ref/llref.cpp` (PR #144): links the official
+scorer `archive/bench-llama-ref/llref.cpp` (PR #144): links the official
 `libllama.so`, reads raw logits at every position (s164 teacher-forced
 NLL over targets tokens[1..315], same scoring set as ours), greedy
 argmax on raw logits (s165), raw first-step top-20 (s166).
@@ -50,16 +50,16 @@ git ls-remote https://github.com/ggml-org/llama.cpp refs/tags/b13368   # expect 
 tar xzf llama-b13368-bin-ubuntu-x64.tar.gz
 git clone --depth 1 --branch b13368 https://github.com/ggml-org/llama.cpp ~/workspace/llama.cpp-b13368
 L=~/workspace/tools/llama.cpp-prebuilt/llama-b13368 S=~/workspace/llama.cpp-b13368
-g++ -O2 -std=c++17 -I$S/include -I$S/ggml/include bench-llama-ref/llref.cpp \
+g++ -O2 -std=c++17 -I$S/include -I$S/ggml/include archive/bench-llama-ref/llref.cpp \
   -L$L -lllama -lggml -lggml-base -Wl,-rpath,$L -o /tmp/llref
 export LLAMA_LIBDIR=$L M=~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf
 printf '%s' "$(cat bench-perplexity/text.txt)" > /tmp/gettysburg-stripped.txt
-PERTOK=1 taskset -c 3 /tmp/llref $M score /tmp/gettysburg-stripped.txt > bench-llama-ref/out-vm/s164-default.txt
-while IFS= read -r p; do taskset -c 3 /tmp/llref $M top20 "$p"; done < bench-logits-diff/prompts.txt > bench-llama-ref/out-vm/s166-default.txt
-while IFS= read -r p; do taskset -c 3 /tmp/llref $M greedy 128 "$p"; done < bench-llama-match/prompts.txt > bench-llama-ref/out-vm/s165-default.txt
+PERTOK=1 taskset -c 3 /tmp/llref $M score /tmp/gettysburg-stripped.txt > archive/bench-llama-ref/out-vm/s164-default.txt
+while IFS= read -r p; do taskset -c 3 /tmp/llref $M top20 "$p"; done < archive/bench-logits-diff/prompts.txt > archive/bench-llama-ref/out-vm/s166-default.txt
+while IFS= read -r p; do taskset -c 3 /tmp/llref $M greedy 128 "$p"; done < archive/bench-llama-match/prompts.txt > archive/bench-llama-ref/out-vm/s165-default.txt
 # repeat the three with KVF32=1 NOFA=1 into *-kvf32-nofa.txt, then:
-python3 -I bench-llama-ref/cmp.py
-python3 -I bench-llama-ref/cmp164.py bench-perplexity/result.txt bench-llama-ref/out-vm/s164-default.txt
+python3 -I archive/bench-llama-ref/cmp.py
+python3 -I archive/bench-llama-ref/cmp164.py bench-perplexity/result.txt archive/bench-llama-ref/out-vm/s164-default.txt
 ```
 
 (llref prints its own `PROMPT:` line per prompt; do not echo another.)

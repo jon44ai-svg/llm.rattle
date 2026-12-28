@@ -33,7 +33,7 @@ params rather than hard-coded 0.6B shapes.
 ## Speed [VM t1] / [VM t2]
 
 Qwen3-0.6B-Q4_K_M, pp128 / decode, medians of 5 interleaved
-rounds, same window (`bench-fair5/`, engine-v17):
+rounds, same window (`archive/bench-fair5/`, engine-v17):
 
 | [VM t1] | prefill tok/s | decode tok/s |
 |---|---:|---:|
@@ -45,7 +45,7 @@ So engine-v17 orig-drop is **52.8% of ggml prefill, 75.1% of
 ggml decode** [VM t1] (paired medians 53.0% / 76.7%; repack
 47.0% / 74.5%). North star not reached: ggml leads 1.89x
 prefill, 1.33x decode [VM t1]. History: engine-v12 was
-46.6% / 72.7% [VM t1] (`bench-fair4/`); v13-v15 prefill
+46.6% / 72.7% [VM t1] (`archive/bench-fair4/`); v13-v15 prefill
 tiles/epilogues (orig +7.3% then +4.3% paired, repack
 +14.4% paired [VM t1]) and v17 pair_fused decode attention
 (+1.3% paired decode [VM t1]) closed part of the gap, all
@@ -194,7 +194,7 @@ numbers are labelled [GH Actions] and not compared to [VM].
   design + synthetic layer/multi-layer references vs f64 oracle
 - `kernels/` — Q4_K/Q6_K kernel designs + exact integer references
 - `qa-bench/`, `qa-final*/` — QA gate questions, scorer, bench harness
-- `bench-fair*/`, `perf-*/`, `profile*/` — interleaved ggml
+- `archive/bench-fair*/`, `perf-*/`, `profile*/` — interleaved ggml
   comparisons and kernel perf probes
 - `docs/OVERNIGHT-2026-12-26.md` — timestamped overnight log
 - `docs/GITHUB-ACTIONS.md` — CI evaluation + operating notes

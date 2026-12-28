@@ -8,7 +8,7 @@ slice-hoist/k-unroll4 on shipped `engine-v19-kvauto`, s428 B+).
 T=4096) until Jon says promote. This file is the decode2
 successor to `docs/PROMOTION-CHECKLIST.md` /
 `docs/PROMOTION-EXECUTION.md` (kvauto round, now historical);
-it does not edit them. Evidence: `bench-decode2/` (s457),
+it does not edit them. Evidence: `archive/bench-decode2/` (s457),
 `engine-v19-kvauto-decode2/{README.md,gates.txt,transform.py}`,
 `STATUS.md` 2026-12-28 01:35 IST.
 
@@ -26,7 +26,7 @@ machine/thread label and no new speed claim is made.
   kernel-only transform, per-accumulator order unchanged
   (`transform.py` docstring), so pins must match shipped.
 - H2 bench arithmetic reproduces [VM t1, recorded]:
-  recomputing `bench-decode2/results.json` gives paired
+  recomputing `archive/bench-decode2/results.json` gives paired
   medians pp 0.9825 / decode 1.0639, all 5 decode pairs
   > 1.04, pp pairs straddling with one low outlier
   (~0.91). Why: `summary.txt` was generated from the same
@@ -72,11 +72,11 @@ Already recorded (no rerun needed to decide):
       --chunk 64`, default f32, load 0.94–1.06. Medians
       shipped pp 67.80 / dec 31.90, decode2 pp 66.43 /
       dec 33.74 tok/s; paired pp **0.9825**, decode
-      **1.0639** (`bench-decode2/README.md`, hypotheses
+      **1.0639** (`archive/bench-decode2/README.md`, hypotheses
       pre-registered and checked there).
 - [x] Identity [VM t1]: gen_sha `6f9867799d6f` both engines
       on the bench prompt; Paris verify leg true both
-      (`bench-decode2/results.json` verify entries).
+      (`archive/bench-decode2/results.json` verify entries).
 - [x] Candidate gates ALL PASS (`engine-v19-kvauto-decode2/
       gates.txt`): kv-auto boundary cap4095/4096/4097,
       auto == f32 pin, f16 == `4a9dee8c4031`, bad `--kv`
