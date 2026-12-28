@@ -6,7 +6,7 @@ name: validate-later-qwen
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   headers:
     runs-on: ubuntu-latest
@@ -24,3 +24,12 @@ jobs:
             later-qwen-headers.json
             later-qwen-headers.md
             later-qwen-headers.txt
+      - name: Publish results branch (retrievable evidence)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan results/later-qwen-headers
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          git add later-qwen-headers.json later-qwen-headers.md later-qwen-headers.txt
+          git commit -m "later-qwen header validation results (run $GITHUB_RUN_ID)"
+          git push --force origin results/later-qwen-headers
