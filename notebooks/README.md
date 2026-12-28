@@ -34,17 +34,14 @@ What it does, in order:
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
-   with verdicts and per-dir gate specs: `engine-v19-kvauto-decode2`
-   (s413/s414, quiet paired dec 1.0639x / pp 0.9825x vs shipped
-   [VM t1] s457, gen_sha identical; vs ggml paired 0.5736 pp /
-   0.8124 decode [VM t1] s433 load-ramped; f32 spec only, f16
-   unverified; promotion candidate, Jon decides s547, NOT shipped;
-   example `CANDIDATE_DIRS` now decode2 first),
-   `engine-v19-kvauto`
-   (s314, shapepolicy + opt-in `--kv auto` T=4096, default f32
-   unchanged; `-auto` entry = `--kv auto` at cap256 resolving f32,
-   `-f16` = `--kv f16`; exact boundary cap4095/4096/4097 tiny
-   probe [VM t1], not promoted), `engine-v19-shapepolicy`
+   with verdicts and per-dir gate specs: `engine-v19-kvauto`
+   (s314, previous shipped/rollback since s660; shapepolicy +
+   opt-in `--kv auto` T=4096, default f32 unchanged; `-auto`
+   entry = `--kv auto` at cap256 resolving f32, `-f16` =
+   `--kv f16`; exact boundary cap4095/4096/4097 tiny probe
+   [VM t1]), `engine-v19-kvauto-decode2` spec retained
+   (s413/s414, **shipped s660**; quiet paired dec 1.0639x /
+   pp 0.9825x vs kvauto [VM t1] s457, gen_sha identical), `engine-v19-shapepolicy`
    (s299, optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy,
    exact both modes, 21 probe flips) plus `-f16`,
    `engine-v19-optstrict-kvguard`
@@ -63,18 +60,18 @@ What it does, in order:
    fusedgateup, fusedswiglu do-not-ship, ppl tool). Each is built
    unproved (simplify-note count within its spec allowance — 0, or 1
    known note for kvf16/kvflag dirs) and benched paired/interleaved vs the
-   shipped kvauto contender; paired median pp/decode/load ratios
+   shipped decode2 contender; paired median pp/decode/load ratios
    `[Colab tN]` are the claim (load ratio is the parload/full-stack
    claim; greedy harness does not measure the top-k temp gain),
    `gen_sha` must match the spec pin (`6f9867799d6f` bit-identical
    incl. kvflag default `--kv f32`, `4a9dee8c4031` kvf16 numerics
-   incl. `--kv f16`). `engine-v19-kvauto` is the shipped
-   default (promoted 2026-12-28 s428, Jon option B+ accepting
-   opt-in `--kv auto` T=4096; quiet paired benches [VM t1]:
-   combine s272, optstrict s296, kvauto dec 1.040 s332).
-   `engine-v17` is the previous shipped/rollback pointer.
-10. **Findings summary** — through s547 (decode2 s433/s457/s547,
-    kvauto promotion s428, bench-fair6 s455) plus 2026-12-27 waves (v19 stack
+   incl. `--kv f16`). `engine-v19-kvauto-decode2` is the shipped
+   default (promoted 2026-12-28 08:06 IST s660, Jon; opt-in
+   `--kv auto` T=4096, flags unchanged; quiet paired dec
+   1.0639x / pp 0.9825x vs kvauto [VM t1] s457).
+   `engine-v19-kvauto` (s428) is previous shipped/rollback.
+10. **Findings summary** — through s660 (decode2 promotion;
+    s433/s457/s547, kvauto promotion s428, bench-fair6 s455) plus 2026-12-27 waves (v19 stack
     s184/s189/s192/s222/s234, top-k s154/s182/s193, i16 s181, KV
     s149/s150/s163/s188/s203, parload s202, roofline/dispatch, asm
     blocker, speculative NO-GO, nulls, perplexity), all **[VM t1]**
@@ -89,12 +86,15 @@ What it does, in order:
 
 Every number carries machine + threads: `[Colab t1]` here. **Never
 compare Colab absolutes to [VM], [GH Actions], or phone numbers.**
-Reference, different machine: shipped engine-v19-kvauto pp128
-65.75 / decode 30.55 tok/s vs ggml b13368 pp 120.17 / tg 39.50,
+Reference, different machine: shipped engine-v19-kvauto-decode2
+quiet paired dec 1.0639x / pp 0.9825x vs previous shipped
+kvauto **[VM t1]** (s457; medians kvauto pp 67.80/dec 31.90,
+decode2 pp 66.43/dec 33.74 tok/s). Previous shipped kvauto
+pp128 65.75 / decode 30.55 vs ggml b13368 pp 120.17 / tg 39.50,
 paired 0.5382 pp / 0.7734 decode **[VM t1]** (`bench-fair6/`,
-s455; absolutes steal-affected, quote paired ratios). decode2
-candidate vs ggml paired 0.5736 pp / 0.8124 decode **[VM t1]**
-(s433, load ramped, paired only) — candidate, not shipped.
+s455, history; absolutes steal-affected, quote paired ratios).
+No same-session decode2-vs-ggml headline is claimed by chaining
+sessions.
 
 ## Update checklist (CLAUDE.md rule 11)
 
@@ -169,10 +169,11 @@ section + findings.)
 
 `python3 tools/check_notebook.py` PASS: 25 cells, 0 outputs,
 35 candidate specs, dirs+pins OK, shipped pointer
-`engine-v19-kvauto` (s428; audit text updated s434), candidates off by default; `check_links` 0
+`engine-v19-kvauto-decode2` (s660; audit text updated s434/s660), candidates off by default; `check_links` 0
 broken. CI python job runs the notebook check (s334) and the
-unproved job builds `engine-v19-kvauto` build-only (s333).
+unproved job builds `engine-v19-kvauto-decode2` build-only (s333/s660).
 **Still not run end-to-end in Colab** — no [Colab tN] numbers
 exist; that run (decode2 candidate first, then kvauto trio,
 gen_sha pins, same-session ggml only for ratios) is the
-remaining notebook gate (s556 static pass does not close it).
+remaining notebook gate (s556 static pass does not close it;
+s660 promotion did not run it — Colab status in STATUS.md).

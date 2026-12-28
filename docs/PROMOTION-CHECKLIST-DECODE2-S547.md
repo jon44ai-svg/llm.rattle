@@ -53,7 +53,8 @@ machine/thread label and no new speed claim is made.
 
 ## 0. Decision (Jon, one of)
 
-- [ ] Promote decode2 as shipped (pointer flip, §2), or
+- [x] Promote decode2 as shipped (pointer flip, §2) — Jon decided
+  2026-12-28 08:06 IST, execution row s660, or
 - [ ] Hold: keep `engine-v19-kvauto` shipped, decode2 stays
       candidate (e.g. pending a §1 optional gate), or
 - [ ] Reject: park decode2 (record why; pp cost is the only
@@ -107,10 +108,33 @@ needs its own `## Hypotheses` first, rule 12):
 
 ## 2. Promotion PR (only on Jon's go; pointer flip only)
 
-- [ ] Claim a fresh kanban row first; only own rows edited;
+### Promotion hypotheses (s660, written before verification runs)
+
+Jon rule 12, 2026-12-28 08:10 IST, before any s660 run:
+- HP1 identity [VM t1]: `engine-v19-kvauto-decode2/check.py`
+  ALL PASS — f32/auto gen_sha `6f9867799d6f`, f16
+  `4a9dee8c4031`, kv-auto boundary cap4095 f32 / cap4096+
+  f16, `--score` byte-identical. Why: kernel-only transform,
+  pins already ALL PASS in `gates.txt` (s547 H1).
+- HP2 tools green: `check_promotion_prep.py` (updated to
+  decode2 round), `check_transforms.py`, `check_links.py`,
+  `check_notebook.py` all pass on the flipped tree. Why:
+  pointer flip only; every assertion updated in same PR.
+- HP3 CI green [GH Actions]: python + unproved jobs pass,
+  unproved builds decode2 with simplify notes ≤1. Why:
+  same engine.rt family, 1 known f16-attn note (s149/s314).
+- HP4 merged-main verify [VM t1]: promoted dir builds
+  unproved -O3 pinned compiler, Paris QA correct,
+  pp128/gen128 gen_sha f32/auto `6f9867799d6f`, f16
+  `4a9dee8c4031`. Why: identical pins to previous shipped.
+- HP5 no speed claim re-measured in s660: shipped headline
+  stays s457 paired decode 1.0639x / pp 0.9825x [VM t1];
+  s660 runs are identity gates, not benches.
+
+- [x] Claim a fresh kanban row first; only own rows edited;
       done-note = evidence (s457 paired numbers, gen_sha
       pins, PR #).
-- [ ] Notebook rule 11 (CLAUDE.md), same PR:
+- [x] Notebook rule 11 (CLAUDE.md), same PR:
       `notebooks/llm-rattle-bench-colab.ipynb` parameters
       `ENGINE_DIR` → `engine-v19-kvauto-decode2`,
       `ENGINE_BIN` renamed to match, shipped-vs-candidate
@@ -118,31 +142,31 @@ needs its own `## Hypotheses` first, rule 12):
       refreshed (decode2 spec already exists, s434),
       outputs cleared. Reference numbers stay labelled
       [VM t1] s457; Colab numbers only from a Colab run.
-- [ ] `README.md`: shipped-engine line + "Run the shipped
+- [x] `README.md`: shipped-engine line + "Run the shipped
       engine" section → decode2 dir; kvauto becomes
       previous shipped (keep its bench numbers as labelled
       history, never cross-compared).
-- [ ] `STATUS.md`: new dated entry (promotion date, main
+- [x] `STATUS.md`: new dated entry (promotion date, main
       sha, s457 numbers); `docs/INDEX.md`: shipped row +
       snapshot bump; candidate README status → shipped.
-- [ ] CI: `.github/workflows/ci.yml` unproved build step
+- [x] CI: `.github/workflows/ci.yml` unproved build step
       builds the shipped dir — point it at decode2 (build
       log simplify-note budget rechecked, max 1) or keep
       both dirs building; either way CI green on the PR
       (proved Bazel job skips on ordinary PRs by design).
-- [ ] `tools/check_promotion_prep.py`: update shipped
+- [x] `tools/check_promotion_prep.py`: update shipped
       pointer assertions (notebook `ENGINE_DIR`, README
       line) and candidate list to the decode2 round, or
       retire it explicitly — it must not keep asserting
       kvauto-as-shipped after the flip. Run it plus
       `tools/check_transforms.py`, `tools/check_links.py`,
       `tools/check_notebook.py` green before merge.
-- [ ] Identity suite on the exact promoted tree:
+- [x] Identity suite on the exact promoted tree:
       `cd engine-v19-kvauto-decode2 && python3 check.py`
       — gen_sha f32 `6f9867799d6f` / f16 `4a9dee8c4031`,
       kv-auto boundary, score byte-identical. (Builds to
       `/tmp/lean51` per `build.sh`; pinned compiler.)
-- [ ] No extra transform stacked in the promotion PR;
+- [x] No extra transform stacked in the promotion PR;
       future engine work rebases onto decode2 `engine.rt`.
 
 ## 3. After merge

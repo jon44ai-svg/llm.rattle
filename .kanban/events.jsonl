@@ -1179,3 +1179,4 @@
 {"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s575", "detail": "parked wrap"}
 {"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s581", "detail": "parked wrap"}
 {"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s583", "detail": "parked wrap"}
+{"ts": "2026-12-28T08:10:00+02:00", "actor": "quill", "event": "claim", "id": "s660", "detail": "Jon promoted decode2 08:06 IST; pointer flip per s547 checklist; s454 untouched"}
