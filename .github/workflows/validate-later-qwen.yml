@@ -1,0 +1,26 @@
+name: validate-later-qwen
+# s442/s683: range-fetch GGUF headers of Jon-approved Qwen4/Qwen3.8
+# manifests and parse arch/metadata/tensor table. No full download
+# (runner disk ~14GB; files are 16.6-32.9GB). Proves metadata only:
+# not full sha256, not load, not generation.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  headers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Range-fetch + parse GGUF headers
+        run: python3 tools/gguf_header_range.py | tee later-qwen-headers.txt
+      - name: Summary
+        run: cat later-qwen-headers.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: later-qwen-headers
+          path: |
+            later-qwen-headers.json
+            later-qwen-headers.md
+            later-qwen-headers.txt
