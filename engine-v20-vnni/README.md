@@ -1,11 +1,11 @@
-# engine-v20-vnni (candidate, s416 decode lane)
+# engine-v20-vnni (candidate, s416 decode+prefill)
 
 Shipped `engine-v19-kvauto-decode2` + foreign-C VNNI decode
 TU (`vnni_decode.c/.h`, 209 lines, copied from
 `perf-vnni-decode/`, UNPROVED — Jo approved foreign-C
 2026-12-28). `--vnni auto|off`, default auto; auto falls
 back per-tensor to portable when CPU/shape unsupported,
-off never builds/calls the TU path. Prefill untouched.
+off never builds/calls the TU paths. Prefill wiring below.
 Build: `build.sh` (rattle bodies/object/imports + cc image
 + `rattle link --image`). Not promoted; promotion = Jo.
 
@@ -47,3 +47,46 @@ Build: `build.sh` (rattle bodies/object/imports + cc image
 - Build 1,000,624 B; 3 simplify notes via object
   pipeline (attn f16/simd, quantize_block_scalar) vs 1
   via `rattle build` — pipeline difference, note only.
+
+## Prefill wiring (s416, this lane)
+
+Route T>=4 multi-token matmat in `matmat_any` to
+`vnni_prefill_matmat` on the SAME handle/layout as decode
+(one repack copy; struct unified, pad scratch added).
+ActsT transposed to qs[T][cols]/ad[T][blocks] scratch.
+`--vnni off` never calls either TU. TU compiled
+`-ffp-contract=off`; Q6 epilogue association `(ad*d)*S`
+matched to engine (prefill TU had `ad*(d*S)`).
+
+## Hypotheses (prefill wiring, before runs)
+
+- H5 identity [VM t1]: off/auto gen_sha `6f9867799d6f`,
+  f16 auto `4a9dee8c4031`, Paris both, check.py ALL PASS.
+  Why: integer S/M exact, epilogue order pinned.
+- H6 prefill [VM t1 contended]: paired auto/off pp median
+  1.30–2.20x. Why: matmat ~80% of pp (s410), TU 2.2x its
+  own B=1 lane form at T=128, minus ActsT transpose copy.
+- H7 decode [VM t1 contended]: paired auto/off dec median
+  1.15–1.35x (decode TU unchanged from decode lane 1.214x).
+- H8 load/RSS: auto load/RSS ~decode-lane values (shared
+  handle, no second 648MB copy); record only.
+
+## Hypotheses checked (prefill wiring)
+
+- H5 held: check.py ALL PASS [VM t1] — off/auto gen_sha
+  `6f9867799d6f`, f16 auto `4a9dee8c4031`, Paris both,
+  tensors=197 bytes=648,509,440 (unchanged: shared handle).
+  Build 1,042,576 B, same 3 simplify notes.
+- H6 failed high: paired auto/off pp median **2.267x**
+  [VM t1 contended], range 2.080–2.366, 7 AB/BA rounds
+  pp128/gen128, loadavg ~2.0; absolutes unquotable
+  (off med 33.21, auto 75.32 tok/s). Portable matmat was
+  slower vs TU than the 80%-share model assumed.
+- H7 held: paired dec median **1.223x** [VM t1 contended],
+  range 1.115–1.703 (off med 17.78, auto 21.74 tok/s).
+- H8 held: RSS auto ~1.11GB / off ~0.47GB as decode lane;
+  load_s medians auto 6.51 vs off 2.03 contended.
+- `build-actions.sh` added (bench slot convention,
+  CANDIDATE_OUT/CANDIDATE_DIR/RATTLE_ROOT), verified
+  locally producing identical-size binary. Quiet/Actions
+  bench owed before promotion claim.

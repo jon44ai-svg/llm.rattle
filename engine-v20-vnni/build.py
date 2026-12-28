@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """s416 build: rattle bodies/object per crate, imports,
-cc image with foreign TU, rattle link --image.
+cc image with foreign decode+prefill TUs (-ffp-contract=off),
+rattle link --image.
 OUT default /tmp/vnni-decode; library objects cached there
 (rebuilt only if missing; engine always rebuilt)."""
 import os
@@ -63,12 +64,13 @@ for name, root, deps in CRATES:
 objs = [f"{OBJ}/{n}.object" for n, _, _ in CRATES]
 run(BIN, "imports", "--crate-name", "engine_v20vnni",
     "--output", f"{OBJ}/imports.o", *objs)
-run("cc", "-O3", "-march=x86-64-v2",
-    "-ffp-contract=off", "-Wall", "-Wextra", "-c",
-    os.path.join(HERE, "vnni_decode.c"),
-    "-o", f"{OBJ}/vnni_decode.o")
+for tu in ["vnni_decode", "vnni_prefill"]:
+    run("cc", "-O3", "-march=x86-64-v2",
+        "-ffp-contract=off", "-Wall", "-Wextra", "-c",
+        os.path.join(HERE, f"{tu}.c"),
+        "-o", f"{OBJ}/{tu}.o")
 run("cc", f"{OBJ}/imports.o", f"{OBJ}/vnni_decode.o",
-    "-o", f"{OBJ}/image")
+    f"{OBJ}/vnni_prefill.o", "-o", f"{OBJ}/image")
 run(BIN, "link", "--unproved", "--crate-name",
     "engine_v20vnni", "--output",
     os.path.join(OUT, "engine_v20vnni"),
