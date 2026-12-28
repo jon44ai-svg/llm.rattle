@@ -1048,3 +1048,16 @@
 {"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "claim", "id": "s536", "detail": "wave29"}
 {"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "claim", "id": "s537", "detail": "wave29"}
 {"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "claim", "id": "s538", "detail": "wave29"}
+{"ts": "2026-12-28T05:15:00+02:00", "actor": "quill", "event": "done", "id": "s531", "detail": "DONE bench-s531-parload-confirm hypotheses+checked: fresh kvauto build 870416B, identity a029403d25f2 t1/t3/t4/auto+orig t1/t4, paired t3/t1 0.9173 t4/t1 0.8931 t4/t3 0.9749 [VM load tN contended decaying 15->2.5], auto==t4 A/A 1.0498 split, guards reject, RSS flat 495k; s493 t4 anomaly not replicated, quiet cap rerun still owed"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "done", "id": "s515", "detail": "wave29"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "done", "id": "s531", "detail": "wave29"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "done", "id": "s534", "detail": "wave29"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "done", "id": "s535", "detail": "wave29"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "done", "id": "s536", "detail": "wave29"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "done", "id": "s537", "detail": "wave29"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "done", "id": "s538", "detail": "wave29"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "claim", "id": "s539", "detail": "wave30"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "claim", "id": "s540", "detail": "wave30"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "claim", "id": "s541", "detail": "wave30"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "claim", "id": "s542", "detail": "wave30"}
+{"ts": "2026-12-28T08:20:00+02:00", "actor": "quill", "event": "claim", "id": "s543", "detail": "wave30"}
