@@ -131,10 +131,10 @@ Jon rule 12, 2026-12-28 08:10 IST, before any s660 run:
   stays s457 paired decode 1.0639x / pp 0.9825x [VM t1];
   s660 runs are identity gates, not benches.
 
-- [ ] Claim a fresh kanban row first; only own rows edited;
+- [x] Claim a fresh kanban row first; only own rows edited;
       done-note = evidence (s457 paired numbers, gen_sha
       pins, PR #).
-- [ ] Notebook rule 11 (CLAUDE.md), same PR:
+- [x] Notebook rule 11 (CLAUDE.md), same PR:
       `notebooks/llm-rattle-bench-colab.ipynb` parameters
       `ENGINE_DIR` → `engine-v19-kvauto-decode2`,
       `ENGINE_BIN` renamed to match, shipped-vs-candidate
@@ -142,31 +142,31 @@ Jon rule 12, 2026-12-28 08:10 IST, before any s660 run:
       refreshed (decode2 spec already exists, s434),
       outputs cleared. Reference numbers stay labelled
       [VM t1] s457; Colab numbers only from a Colab run.
-- [ ] `README.md`: shipped-engine line + "Run the shipped
+- [x] `README.md`: shipped-engine line + "Run the shipped
       engine" section → decode2 dir; kvauto becomes
       previous shipped (keep its bench numbers as labelled
       history, never cross-compared).
-- [ ] `STATUS.md`: new dated entry (promotion date, main
+- [x] `STATUS.md`: new dated entry (promotion date, main
       sha, s457 numbers); `docs/INDEX.md`: shipped row +
       snapshot bump; candidate README status → shipped.
-- [ ] CI: `.github/workflows/ci.yml` unproved build step
+- [x] CI: `.github/workflows/ci.yml` unproved build step
       builds the shipped dir — point it at decode2 (build
       log simplify-note budget rechecked, max 1) or keep
       both dirs building; either way CI green on the PR
       (proved Bazel job skips on ordinary PRs by design).
-- [ ] `tools/check_promotion_prep.py`: update shipped
+- [x] `tools/check_promotion_prep.py`: update shipped
       pointer assertions (notebook `ENGINE_DIR`, README
       line) and candidate list to the decode2 round, or
       retire it explicitly — it must not keep asserting
       kvauto-as-shipped after the flip. Run it plus
       `tools/check_transforms.py`, `tools/check_links.py`,
       `tools/check_notebook.py` green before merge.
-- [ ] Identity suite on the exact promoted tree:
+- [x] Identity suite on the exact promoted tree:
       `cd engine-v19-kvauto-decode2 && python3 check.py`
       — gen_sha f32 `6f9867799d6f` / f16 `4a9dee8c4031`,
       kv-auto boundary, score byte-identical. (Builds to
       `/tmp/lean51` per `build.sh`; pinned compiler.)
-- [ ] No extra transform stacked in the promotion PR;
+- [x] No extra transform stacked in the promotion PR;
       future engine work rebases onto decode2 `engine.rt`.
 
 ## 3. After merge

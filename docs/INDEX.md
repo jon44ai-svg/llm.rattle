@@ -1,6 +1,7 @@
 # llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s389, final6 s400/s401)
 
-Snapshot: promotion s428 (2026-12-28; lean waves 1–12 merged
+Snapshot: promotion s660 decode2 (2026-12-28 08:06 IST, Jon;
+previous promotion s428 kvauto; lean waves 1–12 merged
 s260–s403, board 371 done before refill s404+; quiet attempts
 5/6/8 complete, 7 honest no-run; prefill B16 quiet s380–s382,
 VNNI/EVEX s383–s385, CI pip/proof s386–s387+s398–s399).
@@ -8,10 +9,12 @@ Covers all 136 top-level
 dirs; verified programmatically (zero missing mentions, zero broken
 links) at this snapshot. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
-**engine-v19-kvauto** (promoted 2026-12-28 s428, Jon option B+;
-Qwen3-0.6B Q4_K_M, unproved `-O3` build, default `--kv f32`
-greedy pp128/gen128 `gen_sha 6f9867799d6f`, opt-in `--kv auto`
-T=4096). `engine-v17` is previous shipped/rollback (see ADOPTION).
+**engine-v19-kvauto-decode2** (promoted 2026-12-28 s660, Jon;
+quiet paired decode 1.0639x / pp 0.9825x vs kvauto [VM t1]
+s457; Qwen3-0.6B Q4_K_M, unproved `-O3` build, default
+`--kv f32` greedy pp128/gen128 `gen_sha 6f9867799d6f`, opt-in
+`--kv auto` T=4096). `engine-v19-kvauto` (s428, Jon option B+)
+is previous shipped/rollback; `engine-v17` earlier (see ADOPTION).
 
 Bench discipline everywhere below: every number is labelled
 machine+threads (`[VM t1]`, `[VM t2]`, …); afternoon runs were
@@ -136,7 +139,8 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | [`../engine-v19-full-combine-strict/`](../engine-v19-full-combine-strict/README.md) | s255 s252 + GGUF-strict | Final candidate; quiet paired dec 1.033 f32 / 0.991 f16 [VM t1] (s272), promotion Jon's call |
 | [`../engine-v19-optstrict-kvguard/`](../engine-v19-optstrict-kvguard/README.md) | s276+s277 s255 + opt_* strict + kv16 inf/NaN guard | Exact both modes, 17 probe flips, transforms 28/28; quiet dec 1.033 f32 / 0.954 f16 [VM t1] (s296) |
 | [`../engine-v19-shapepolicy/`](../engine-v19-shapepolicy/README.md) | s299 optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy | Exact both modes load-threads 1/2/4, 21 probe flips, score byte-identical; load-time check only, no speed claim; not promoted |
-| [`../engine-v19-kvauto/`](../engine-v19-kvauto/README.md) | s314 shapepolicy + opt-in `--kv auto` T=4096 (s301 B) | Exact boundary cap4095/4096/4097 tiny probe, real auto == f32 pin; default f32 unchanged; **shipped 2026-12-28 s428 (B+)** |
+| [`../engine-v19-kvauto/`](../engine-v19-kvauto/README.md) | s314 shapepolicy + opt-in `--kv auto` T=4096 (s301 B) | Exact boundary cap4095/4096/4097 tiny probe, real auto == f32 pin; default f32 unchanged; shipped 2026-12-28 s428 (B+), previous shipped/rollback since s660 |
+| [`../engine-v19-kvauto-decode2/`](../engine-v19-kvauto-decode2/README.md) | s413/s414 kvauto + Q4 slice-hoist/u8 + Q6 slice-hoist/k-unroll4 | Kernel-only, gen_sha identical, Paris; quiet paired decode 1.0639x / pp 0.9825x vs kvauto [VM t1] s457; **shipped 2026-12-28 s660 (Jon)** |
 
 ## Perf experiments
 

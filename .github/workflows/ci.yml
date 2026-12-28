@@ -343,19 +343,19 @@ jobs:
           build check_producers /tmp/check_producers.rt \
             /tmp/ci-bin/check_producers ""
           /tmp/ci-bin/check_producers
-          # s333: newest promotion candidate builds in CI (closes
-          # s319 gap 3 cheapest-first). Build-only: no model on
+          # s333/s660: shipped engine builds in CI (decode2
+          # since s660 promotion). Build-only: no model on
           # the runner, so gen_sha exactness stays the local /
           # notebook gate; simplify notes capped at the 1 known
           # f16-attn note (s149/s314).
-          build engine_v19kvauto "$SRC/engine-v19-kvauto/engine.rt" \
-            /tmp/ci-bin/engine_v19kvauto mapped \
+          build engine_decode2 "$SRC/engine-v19-kvauto-decode2/engine.rt" \
+            /tmp/ci-bin/engine_decode2 mapped \
             mapped=library/mapped/src/lib.rt,core \
-            2>&1 | tee /tmp/kvauto-build.log
-          notes=$(grep -c simplify /tmp/kvauto-build.log || true)
-          echo "kvauto simplify notes: $notes (max 1)"
+            2>&1 | tee /tmp/decode2-build.log
+          notes=$(grep -c simplify /tmp/decode2-build.log || true)
+          echo "decode2 simplify notes: $notes (max 1)"
           test "$notes" -le 1
-          test -x /tmp/ci-bin/engine_v19kvauto
+          test -x /tmp/ci-bin/engine_decode2
           echo "## unproved: all builds + diffs passed" >> "$GITHUB_STEP_SUMMARY"
 
   proved:

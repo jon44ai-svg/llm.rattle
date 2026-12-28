@@ -55,3 +55,18 @@ s452 RSS orig 873MiB vs repack 513MiB contended pp).
   planned to 07:30, wrap landed ~06:50-07:10 to leave Jewel
   clean main; ~180 rows done tonight vs 64 todo at start
   (refills added 201 rows).
+
+## 2026-12-28 08:06 IST promotion: decode2 shipped (s660, Quill)
+- Jon decided 08:06 IST: "Promote engine-v19-kvauto-decode2 as
+  shipped". Pointer flip only (s547 checklist §2), no extra
+  transform stacked, flags unchanged (`--kv f32|f16|auto`,
+  default f32, auto T=4096).
+- Pre-promotion main `c4b7b66` (wrap PR #287). Evidence s457
+  quiet paired [VM t1]: decode **1.0639x** / pp **0.9825x** vs
+  previous shipped kvauto (medians shipped pp 67.80/dec 31.90,
+  decode2 pp 66.43/dec 33.74 tok/s), gen_sha `6f9867799d6f`
+  identical, Paris true. Shipped headline stays those paired
+  ratios; s660 runs are identity gates, not new benches.
+- Previous shipped `engine-v19-kvauto` (s428) = rollback
+  pointer; reverting the promotion PR restores it, gen_sha
+  identical either way.
