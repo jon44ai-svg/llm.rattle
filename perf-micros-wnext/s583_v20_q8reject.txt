@@ -1,0 +1,5 @@
+
+STDERR
+error: tensor token_embd.weight has ggml type 8, engine dispatches only Q4_K(12)/Q6_K(14) here (F32 norms / Q4_K+Q6_K matvec; Q8_0/F16 unsupported)
+
+rc=1

@@ -1,0 +1,19 @@
+s317 foreign vnni decode [VM t1] loadavg_start=1.52 2.12 2.27 3/457 13817 rounds=9
+boundary rejects bad=0
+oracle bad=0 (Q4 128x512 + Q6 64x512 bitwise)
+shard0 aggregate bitwise OK (10 mats)
+shard1 aggregate bitwise OK (10 mats)
+round 0 rowlane=142.69ms foreign=47.26ms c=0.331
+round 1 rowlane=104.33ms foreign=91.87ms c=0.881
+round 2 rowlane=98.70ms foreign=93.52ms c=0.948
+round 3 rowlane=104.46ms foreign=85.54ms c=0.819
+round 4 rowlane=97.89ms foreign=96.45ms c=0.985
+round 5 rowlane=107.12ms foreign=88.76ms c=0.829
+round 6 rowlane=93.22ms foreign=98.87ms c=1.061
+round 7 rowlane=138.02ms foreign=47.34ms c=0.343
+round 8 rowlane=50.30ms foreign=148.38ms c=2.950
+summary [VM t1] elem=595984384 bytes_rl=457.7MB bytes_vn=648.5MB ratio=1.417
+rowlane med=104.33ms foreign med=91.87ms c_matvec med=0.881 [0.331..2.950] foreign GB/s=7.1
+loadavg_end=1.40 2.08 2.25 7/457 13827
+
+rc=0 load1=1.40

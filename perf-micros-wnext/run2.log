@@ -1,0 +1,80 @@
+[s561s581] load1=1.78 waited=60s quiet=True
+s561_r0_off {'rc': 0, 'pp': '16.12', 'dec': '10.56', 'gen_sha': None, 'load1': 2.04}
+s561_r0_auto {'rc': 0, 'pp': '31.96', 'dec': '6.51', 'gen_sha': None, 'load1': 2.29}
+s561_r1_auto {'rc': 0, 'pp': '29.59', 'dec': '6.32', 'gen_sha': None, 'load1': 2.77}
+s561_r1_off {'rc': 0, 'pp': '14.59', 'dec': '8.30', 'gen_sha': None, 'load1': 2.01}
+s561_r2_off {'rc': 0, 'pp': '18.57', 'dec': '9.70', 'gen_sha': None, 'load1': 1.73}
+s561_r2_auto {'rc': 0, 'pp': '27.91', 'dec': '7.52', 'gen_sha': None, 'load1': 1.34}
+s561_r3_auto {'rc': 0, 'pp': '32.50', 'dec': '7.95', 'gen_sha': None, 'load1': 1.02}
+s561_r3_off {'rc': 0, 'pp': '18.53', 'dec': '10.69', 'gen_sha': None, 'load1': 0.83}
+s561_r4_off {'rc': 0, 'pp': '28.14', 'dec': '14.19', 'gen_sha': None, 'load1': 1.31}
+s561_r4_auto {'rc': 0, 'pp': '50.71', 'dec': '15.74', 'gen_sha': None, 'load1': 1.57}
+[s581micro] load1=1.57 waited=0s quiet=True
+31
+round 1 rowlane=104.33ms foreign=91.87ms c=0.881
+round 2 rowlane=98.70ms foreign=93.52ms c=0.948
+round 3 rowlane=104.46ms foreign=85.54ms c=0.819
+round 4 rowlane=97.89ms foreign=96.45ms c=0.985
+round 5 rowlane=107.12ms foreign=88.76ms c=0.829
+round 6 rowlane=93.22ms foreign=98.87ms c=1.061
+round 7 rowlane=138.02ms foreign=47.34ms c=0.343
+round 8 rowlane=50.30ms foreign=148.38ms c=2.950
+summary [VM t1] elem=595984384 bytes_rl=457.7MB bytes_vn=648.5MB ratio=1.417
+rowlane med=104.33ms foreign med=91.87ms c_matvec med=0.881 [0.331..2.950] foreign GB/s=7.1
+loadavg_end=1.40 2.08 2.25 7/457 13827
+
+[s583] load1=1.40 waited=0s quiet=True
+s583_v20_q8reject {'rc': 1, 'pp': None, 'dec': None, 'gen_sha': None, 'load1': 1.4}
+q8 build rc 1
+q8 bins []
+s583_realq8_paris {'rc': 127, 'pp': None, 'dec': None, 'gen_sha': None, 'load1': 1.29}
+s583_realq8_chunk32 {'rc': 127, 'pp': None, 'dec': None, 'gen_sha': None, 'load1': 1.29}
+s583_realq8_chunk128 {'rc': 127, 'pp': None, 'dec': None, 'gen_sha': None, 'load1': 1.29}
+{
+ "s581_micro": {
+  "rc": 0,
+  "tail": [
+   "summary [VM t1] elem=595984384 bytes_rl=457.7MB bytes_vn=648.5MB ratio=1.417",
+   "rowlane med=104.33ms foreign med=91.87ms c_matvec med=0.881 [0.331..2.950] foreign GB/s=7.1",
+   "loadavg_end=1.40 2.08 2.25 7/457 13827"
+  ]
+ },
+ "s583_v20_reject": {
+  "rc": 1,
+  "pp": null,
+  "dec": null,
+  "gen_sha": null,
+  "load1": 1.4
+ },
+ "s583_paris": {
+  "rc": 127,
+  "pp": null,
+  "dec": null,
+  "gen_sha": null,
+  "load1": 1.29,
+  "paris": false,
+  "fallback197": false
+ },
+ "s583_chunk": {
+  "32": {
+   "rc": 127,
+   "pp": null,
+   "dec": null,
+   "gen_sha": null,
+   "load1": 1.29
+  },
+  "128": {
+   "rc": 127,
+   "pp": null,
+   "dec": null,
+   "gen_sha": null,
+   "load1": 1.29
+  },
+  "equal": false
+ }
+}
+Traceback (most recent call last):
+  File "/tmp/wt-micros/perf-micros-wnext/rest.py", line 62, in <module>
+    print("s562 skipped-in-rest",res.get("s562",{}) and res["s562"]["pp128_over_64"],res["s562"]["dec128_over_64"],res["s562"]["gen_shas"])
+                                                                                     ~~~^^^^^^^^
+KeyError: 's562'

@@ -8,7 +8,7 @@ BIN = "/tmp/micros-v20/engine_v20vnni"
 IDS128 = ",".join(open(f"{ROOT}/engine-v20-vnni/ids_pp128.txt").read().split())
 IDS512 = ",".join([IDS128]*4)
 def load1(): return float(open("/proc/loadavg").read().split()[0])
-def wait_quiet(tag, cap=600):
+def wait_quiet(tag, cap=60):
     t0=time.time()
     while load1() >= 2.0 and time.time()-t0 < cap: time.sleep(20)
     print(f"[{tag}] load1={load1():.2f} waited={time.time()-t0:.0f}s quiet={load1()<2.0}", flush=True)
