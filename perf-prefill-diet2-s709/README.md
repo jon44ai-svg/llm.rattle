@@ -1,0 +1,109 @@
+# perf-prefill-diet2-s709 — prefill quant/silu/qk diet round 2 (s709)
+
+Overnight 2026-12-29 plan rank 4 (reprio #1 order
+s697 > s699 > s709 > s708 > s710). Shipped
+`engine-v20-residue` untouched; candidate derived by
+anchor-asserted `transform.py` (rule 13: branch + patch +
+bench dir, no new engine fork unless promotion gates pass).
+s699 reprofile runs in parallel (board coordination only);
+this lane prices from s673 pre-residue shares and does not
+wait for it: quantize_repack 6.75% + qk 3.27% + silu 2.92%
+= 12.94% of prefill [VM t1, s673, pre-residue v20; residue
+deleted act-transpose/alloc 3.65% + bsum 0.46%, so these
+shares are if anything larger post-residue].
+
+NOT DEAD-ENDS #3 form: no fused SwiGLU+quantize (s147
+0.65-0.79x, autovec destroyed), no amax-in-silu-loop, no
+block staging. Every loop stays separate and in its shipped
+shape; only redundant passes/copies and dependency chains
+inside quantize / silu / qk are removed, each exact:
+
+1. **quantize_block diet** (all callers; prefill is the
+   priced share, decode gets the same exact code):
+   - Finite guard (P0 #1) merged into the amax SIMD pass:
+     `(x*0).simd_eq(0)` bitmask per chunk, same fail
+     message/semantics (inf/NaN => x*0 is NaN != 0), deleting
+     the separate 256-element scalar guard pass + reload.
+   - amax / signed-max scan / qs passes widened f32x8 ->
+     f32x16 (per-lane ops identical, max is exact and
+     order-free for finite values; signed max still
+     first-|x|==amax wins via trailing_zeros).
+   - `quantize_block_to(x, qs_dst, bsums_dst) -> d` direct-
+     write form; `quantize_token_major` writes qs/bsums/ad
+     in place, deleting the tmp Q8K copy (256 B qs + 16 i16
+     bsums per block) and zeroing tail lanes with SIMD
+     stores. `quantize_block` wrapper keeps every other
+     caller's ABI/semantics bit-identical.
+2. **silu diet** (prefill loop only; decode silu untouched
+   to keep the decode control clean): 4-wide unroll with
+   independent exp chains (same f32 expression per element)
+   + exact large-gate shortcut: `g >= 17.0` =>
+   exp(-g) <= exp(-17) = 4.14e-8 < 2^-24, so `1.0+exp(-g)`
+   rounds to exactly 1.0 and `(g/1.0)*up == g*up` bit-exact
+   (30% margin under the 2^-24 rounding boundary, libm
+   expf error << margin). No approximation, no formula
+   change for |g| < 17.
+3. **qk diet** (`qk_norm_rope_kv` d==128 path, prefill +
+   decode share it): cos/sin f32x16 vectors for this pos
+   loaded once and reused across all Q+K heads (same values,
+   previously reloaded per head), q_norm/k_norm vectors
+   loaded once per phase. ss scalar order per head is
+   UNCHANGED (bit-identical inv); no reassociation.
+
+## Hypotheses
+
+Written and committed before any build/bench run in this
+dir (CLAUDE rule 12). Priors: s673 shares above; plan
+expected pp 1.02-1.06x bundled exact.
+
+- H1 identity [VM t1]: BIT-identical — check.py ALL PASS,
+  pp128/gen128 gen_sha `6f9867799d6f` all `--vnni` modes,
+  f16 auto `4a9dee8c4031`, Paris all modes. Why: every
+  transform above is per-element/per-lane identical or a
+  proved-exact shortcut; ss order, epilogue order, TU ABI
+  untouched. Any gen_sha move = bug, stop, do not bench.
+- H2 KL [VM t1]: KL vs shipped residue = 0.0 (bitwise
+  logits, s685 harness shape) if H1 holds; measured, not
+  assumed, before any promotion claim. Non-zero KL with
+  H1 held would mean score-path divergence = investigate.
+- H3 prefill speed: paired pp128 candidate/shipped median
+  **1.02-1.06x** on a clean stratum ([GH Actions t1]
+  preferred, A/A in 0.98-1.02), pp512 same direction.
+  Why: 12.94% combined share; quant diet removes ~1 of
+  ~4 passes + tmp copy (est. 25-40% of quant share),
+  qk removes per-head cos/sin/norm reloads (est. 15-30%
+  of qk share), silu unroll+shortcut est. 5-20% of silu
+  share => 2.5-4.5% of prefill before overlap/noise.
+  Row gate: paired pp >= 1.02 exact => keep as stack
+  candidate; < 1.02 => park (kill line, plan §2 rank 4).
+- H4 decode control: paired decode 0.99-1.01x clean
+  stratum (quantize/qk code is shared with decode, so a
+  small decode gain is possible; a decode regression
+  >1% sustained = investigate before keeping).
+- H5 promotion: ONLY per plan §5 — identity + KL 0.0 +
+  paired pp >= 1.05 with decode >= 0.99 (or dec >= 1.05 /
+  pp >= 0.99), A/A in gate, on [GH Actions t1] and/or
+  RunPod slot, CI green, notebook synced, rollback
+  recorded. Expected pp 1.02-1.06 straddles 1.05, so
+  promotion is possible but not predicted; 1.02-1.05 =
+  exact stack candidate parked for s697/s702 stacking,
+  NO pointer flip from this lane. Contended [VM t1]
+  numbers alone never promote.
+- Load gate: [VM t1] absolutes unquotable under parallel
+  overnight waves; VM paired ratios direction-only, clean
+  magnitude from GH Actions paired interleaved rounds
+  with A/A arm (bench harness manifest, rule 14).
+
+## Method
+
+`transform.py` derives candidate `engine.rt` from
+`../engine-v20-residue/engine.rt` (anchor-asserted, fails
+loud on drift) into a build dir with copies of the TU
+sources/build.py; shipped dir never modified. Identity:
+candidate `check.py` shape (all vnni modes + f16 + Paris).
+KL: s685 score-dump transform on shipped vs candidate.
+Bench: bench/harness manifest (paired interleaved, A/A,
+gen_sha asserted every run) [VM t1] direction + GH Actions
+workflow `bench-s709.yml` clean stratum pp128/pp512 +
+decode control. Also lands DEAD-ENDS #31 (s698 g4 kill,
+incl. EPYC 9V74 numbers from closed PR #383) in this PR.
