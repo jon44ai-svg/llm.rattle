@@ -3,9 +3,10 @@
 Shipped `engine-v19-kvauto-decode2` + foreign-C VNNI decode
 TU (`vnni_decode.c/.h`, 209 lines, copied from
 `perf-vnni-decode/`, UNPROVED — Jo approved foreign-C
-2026-12-28). `--vnni auto|off`, default auto; auto falls
-back per-tensor to portable when CPU/shape unsupported,
-off never builds/calls the TU paths. Prefill wiring below.
+2026-12-28). `--vnni auto|off|prefill|decode|all`, default auto
+(measured decode dispatch, below); falls back per-tensor
+to portable when CPU/shape unsupported, off never
+builds/calls the TU paths. Prefill wiring below.
 Build: `build.sh` (rattle bodies/object/imports + cc image
 + `rattle link --image`). Not promoted; promotion = Jo.
 
@@ -160,3 +161,48 @@ matched to engine (prefill TU had `ad*(d*S)`).
   median auto 2.20s vs off 1.82s contended (TU create
   dominates; portable repack saved but not visible).
 - Build 1,047,792 B, same 3 simplify notes.
+
+## Decode-transfer dispatch (s416, hypotheses before runs)
+
+Actions run 52243628725 [GH Actions t1]: vnni pp/ggml
+0.858, dec/ggml 0.651, vnni/decode2 dec ~0.84 — decode TU
+loses there while VM paired dec auto/off was 1.214x.
+Measured dispatch: `--vnni auto|off|prefill|decode|all`;
+auto micro-benchmarks decode TU vs portable at load
+(bounded interleaved reps on wout + layer0 gate), picks
+faster decode, prefill VNNI always on in auto.
+
+- H12 identity [VM t1]: gen_sha `6f9867799d6f` in all
+  five modes, Paris all, check.py ALL PASS. Why: both
+  decode paths exact, routing only selects path.
+- H13 dispatch [VM t1]: auto picks decode=vnni on this
+  VM (paired dec 1.214x prior) and prints bench ns +
+  choice; bounded added load <1s.
+- H14 RSS [VM]: auto+TU-wins drops portable store after
+  bench, RSS ~0.66GB as all; portable-wins (expected
+  [GH Actions]) keeps both stores ~1.11GB — price of
+  hybrid decode+prefill. prefill/decode modes likewise
+  keep both; all ~0.66GB, off ~0.47GB.
+- H15 speed [VM t1 contended]: auto paired vs off pp/dec
+  no regression vs all (pp ~3.08x, dec ~1.21x medians
+  prior lane); prefill mode dec ~off, decode mode pp ~off.
+
+## Decode-transfer checked [VM t1 contended]
+
+- H12 held: check.py ALL PASS — gen_sha `6f9867799d6f`
+  all five modes, Paris all, f16 auto `4a9dee8c4031`.
+- H13 held: auto chose decode=vnni; vnni_bench wout TU
+  18.0ms vs portable 44.4ms (3 reps), gate 2.31 vs
+  4.07ms (24 reps), bench_s=0.085 bounded.
+- H14 held: RSS end auto 662,468KB (HWM 867,604KB peak
+  with representative portable copies), all 662,500KB,
+  prefill 1,107,912KB, decode 1,111,960KB, off
+  469,924KB. Auto portable-win keeps both ~1.11GB.
+- H15 held: paired auto/off pp median **2.207x** range
+  2.027-2.556, dec **1.218x** range 0.913-1.732, 7 AB/BA
+  pp128/gen128, loadavg 2.16->1.72; absolutes
+  unquotable. Load median auto 2.63 vs off 1.49s
+  (representative repack + TU build, contended).
+- Build 1,048,352 B, same 3 simplify notes. Actions
+  rerun owed: auto should pick portable decode there
+  (dec ~0.84x decode2 prior), keeping pp VNNI.

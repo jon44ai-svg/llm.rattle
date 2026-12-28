@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""s416 identity gates [VM t1]: --vnni off/auto gen_sha
+"""s416 identity gates [VM t1]: --vnni all modes gen_sha
 6f9867799d6f pp128/gen128, f16 auto 4a9dee8c4031,
 Paris both modes, vnni banner tensors>0 in auto."""
 import hashlib
@@ -36,7 +36,7 @@ def gen_sha(r):
         ",".join(ids).encode()).hexdigest()[:12], len(ids)
 
 
-for mode in ["off", "auto"]:
+for mode in ["off", "auto", "prefill", "decode", "all"]:
     r = run(["--ids", IDS, "--gen", "128",
              "--vnni", mode])
     sha, n = gen_sha(r)
@@ -46,8 +46,8 @@ for mode in ["off", "auto"]:
           f"{banner}")
     gate(f"{mode} rc", r.returncode == 0)
     gate(f"{mode} gen_sha", sha == "6f9867799d6f", sha)
-    if mode == "auto":
-        gate("auto tensors>0",
+    if mode != "off":
+        gate(f"{mode} tensors>0",
              bool(banner) and "tensors=0" not in banner[0],
              str(banner))
     r = run(["--vnni", mode])
