@@ -7281,7 +7281,7 @@ fn parse_f32(text: &str) -> Option<f32> {
 /// stolen TU rep. Exactness gated elsewhere (both paths
 /// gen_sha-identical), this only picks speed.
 fn vnni_bench_decode(store: &RepStore, fb: &[Vec<u8>], w: Weight,
-                     reps: usize) -> (u128, u128, f64) {
+                     reps: usize, evict: bool) -> (u128, u128, f64) {
     let mut x = vec![0.0f32; w.cols];
     let mut i = 0;
     while i < w.cols {
@@ -7309,22 +7309,62 @@ fn vnni_bench_decode(store: &RepStore, fb: &[Vec<u8>], w: Weight,
     let mut tu_ns: u128 = u128::MAX;
     let mut po_ns: u128 = u128::MAX;
     let mut sink: f64 = 0.0;
+    // s676 v2: head-class cache eviction. Portable head
+    // repack (~5.2MB) is L3-resident across reps while TU
+    // head (~130MB) streams, biasing the coin portable
+    // under contention (v1 head ratio med 0.956, flip 9/10
+    // head-only). In-engine 28 layers stream between head
+    // uses, so evict L3 (32MiB write-stream) before every
+    // timed rep, both paths: streaming vs streaming.
+    let mut ev = vec![0u8; if evict { 33554432 } else { 0 }];
     let mut r = 0;
     while r < reps {
         if r % 2 == 0 {
+            if evict {
+                let mut ei = 0;
+                while ei < ev.len() {
+                    ev[ei] = (ei >> 6) as u8;
+                    ei += 64;
+                }
+                sink += ev[ev.len() - 64] as f64;
+            }
             let t = Instant::now();
             matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
             tu_ns = tu_ns.min(t.elapsed().as_nanos());
             sink += y[r % w.rows] as f64;
+            if evict {
+                let mut ei = 0;
+                while ei < ev.len() {
+                    ev[ei] = (ei >> 6) as u8;
+                    ei += 64;
+                }
+                sink += ev[ev.len() - 64] as f64;
+            }
             let t = Instant::now();
             matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
             po_ns = po_ns.min(t.elapsed().as_nanos());
             sink += y[r % w.rows] as f64;
         } else {
+            if evict {
+                let mut ei = 0;
+                while ei < ev.len() {
+                    ev[ei] = (ei >> 6) as u8;
+                    ei += 64;
+                }
+                sink += ev[ev.len() - 64] as f64;
+            }
             let t = Instant::now();
             matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
             po_ns = po_ns.min(t.elapsed().as_nanos());
             sink += y[r % w.rows] as f64;
+            if evict {
+                let mut ei = 0;
+                while ei < ev.len() {
+                    ev[ei] = (ei >> 6) as u8;
+                    ei += 64;
+                }
+                sink += ev[ev.len() - 64] as f64;
+            }
             let t = Instant::now();
             matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
             tu_ns = tu_ns.min(t.elapsed().as_nanos());
@@ -7825,7 +7865,7 @@ fn main() {
         // (class, rep weight, reps) unrolled: reps scale
         // inversely with class size, bench_s <= ~0.25 quiet.
         let (tu, po, sk) =
-            vnni_bench_decode(&store, &fb, wout, 9);
+            vnni_bench_decode(&store, &fb, wout, 9, true);
         sink += sk;
         cls_tu[0] = if wout.vnni != 0 && tu * 100 <= po * 98
             { 1 } else { 0 };
@@ -7836,7 +7876,7 @@ fn main() {
                  po as f64 / tu as f64,
                  if cls_tu[0] != 0 { "vnni" } else { "portable" });
         let (tu, po, sk) =
-            vnni_bench_decode(&store, &fb, layers[0].wgate, 25);
+            vnni_bench_decode(&store, &fb, layers[0].wgate, 25, false);
         sink += sk;
         cls_tu[1] = if layers[0].wgate.vnni != 0
             && tu * 100 <= po * 98 { 1 } else { 0 };
@@ -7848,7 +7888,7 @@ fn main() {
                  po as f64 / tu as f64,
                  if cls_tu[1] != 0 { "vnni" } else { "portable" });
         let (tu, po, sk) =
-            vnni_bench_decode(&store, &fb, layers[0].wdown, 25);
+            vnni_bench_decode(&store, &fb, layers[0].wdown, 25, false);
         sink += sk;
         cls_tu[2] = if layers[0].wdown.vnni != 0
             && tu * 100 <= po * 98 { 1 } else { 0 };
@@ -7860,7 +7900,7 @@ fn main() {
                  po as f64 / tu as f64,
                  if cls_tu[2] != 0 { "vnni" } else { "portable" });
         let (tu, po, sk) =
-            vnni_bench_decode(&store, &fb, layers[0].wq, 41);
+            vnni_bench_decode(&store, &fb, layers[0].wq, 41, false);
         sink += sk;
         cls_tu[3] = if layers[0].wq.vnni != 0
             && tu * 100 <= po * 98 { 1 } else { 0 };
@@ -7872,7 +7912,7 @@ fn main() {
                  po as f64 / tu as f64,
                  if cls_tu[3] != 0 { "vnni" } else { "portable" });
         let (tu, po, sk) =
-            vnni_bench_decode(&store, &fb, layers[0].wk, 61);
+            vnni_bench_decode(&store, &fb, layers[0].wk, 61, false);
         sink += sk;
         cls_tu[4] = if layers[0].wk.vnni != 0
             && tu * 100 <= po * 98 { 1 } else { 0 };
@@ -7884,7 +7924,7 @@ fn main() {
                  po as f64 / tu as f64,
                  if cls_tu[4] != 0 { "vnni" } else { "portable" });
         let (tu, po, sk) =
-            vnni_bench_decode(&store, &fb, layers[0].wo, 41);
+            vnni_bench_decode(&store, &fb, layers[0].wo, 41, false);
         sink += sk;
         cls_tu[5] = if layers[0].wo.vnni != 0
             && tu * 100 <= po * 98 { 1 } else { 0 };

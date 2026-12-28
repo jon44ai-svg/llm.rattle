@@ -85,6 +85,37 @@ class-relative, not in-engine absolutes. Head reps stream
   load_s higher by the extra 4 representative repacks +
   longer bench, record only, gate bench_s<=0.5s (H4).
 
+## v1 results + v2 hypotheses (before v2 runs)
+
+v1 [VM t1, load1 2.75-7.82 flip / 0.93-5.10 paired]:
+check.py ALL PASS (H1 held, incl. one auto=mixed run
+gen_sha exact). Flip: shipped portable 7/10, candidate
+mixed 9/10 -- H2 FAILED as stated, but every candidate
+flip is head-only; gate/down/q/kv/o ratios stable
+(median 1.67/1.21/1.69/1.64/1.26, 0/10 portable each).
+Head ratio median 0.956 range 0.698-1.036 vs 1.428 in
+load1=1.4 smoke. Root cause: portable head repack is
+~5.2MB (L3 16MiB resident across reps) while TU head
+layout ~130MB streams; repeated-rep bench biases
+portable head, worse under bandwidth contention.
+In-engine, 28 layers stream between head uses, so
+portable head is not L3-resident there. Paired v1
+pp median 0.937 / dec 0.917, ranges 0.69-1.09 /
+0.76-1.15 -- steal-dominated, H3 inconclusive-to-failed,
+absolutes unquotable at this load.
+v2 fix: evict L3 (32MiB write-stream) before every timed
+head rep, both paths, so head ratio is streaming-vs-
+streaming like in-engine. Other classes unchanged
+(both layouts cache-scale, ratios already stable).
+- H2v2 flip [VM t1 contended, load labelled]: candidate
+  all-TU >=9/10 (flip <=1/10); head ratio median >=1.10.
+  Why: eviction removes the portable-cache bias; quiet
+  streaming margin was 1.43 even biased.
+- H3v2 paired [VM t1 contended]: cand/ship decode median
+  >=1.00, pp ~1.00 (0.97-1.03 target; steal may widen).
+- H4v2 bench_s: head evictions add 18x32MiB writes;
+  bench_s <=0.5s quiet, record contended value.
+
 ## Hypotheses checked
 
-(pending runs)
+(pending v2 runs; v1 checked above)
