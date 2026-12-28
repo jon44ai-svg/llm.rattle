@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Transform smoke check (s211): every engine-v18*/engine-v19*
+"""Transform smoke check (s211): every live engine-v19* (v18 stages archived S4b, loaded via archive/)
 transform.py still applies cleanly to pristine engine-v17, is
 deterministic, and reproduces its committed engine.rt byte-for-byte.
 
@@ -47,7 +47,7 @@ def run_once(name, td, tag):
     # Mirror layout: v17 source + sibling dirs (v19 stacks import
     # sibling transforms and read their engine.rt inputs).
     for d in os.listdir(ROOT):
-        if d.startswith("engine-") and d != name:
+        if (d.startswith("engine-") or d == "archive") and d != name:
             os.symlink(os.path.join(ROOT, d), os.path.join(tree, d))
     shutil.copy(os.path.join(ROOT, name, "transform.py"),
                 os.path.join(tree, name, "transform.py"))

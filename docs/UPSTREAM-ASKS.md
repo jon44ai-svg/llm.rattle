@@ -11,7 +11,7 @@ are not quotable without a sequential quiet-VM re-run.
 
 | # | Ask | Source | Priority | Unlock |
 |---|---|---|---|---|
-| 1 | Vector f32→i32 cast or public `Simd::to_bits` bitcast | `engine-v18-simdquant/` (s183) | **P1, small** | SIMD quantizer 1.11× → C-AVX2-class 2.2–2.5× |
+| 1 | Vector f32→i32 cast or public `Simd::to_bits` bitcast | `archive/engine-v18-simdquant/` (s183) | **P1, small** | SIMD quantizer 1.11× → C-AVX2-class 2.2–2.5× |
 | 2 | `advise_pages` core intrinsic (madvise surface) | `archive/perf-madvise/` (s157), `archive/perf-hugepages/` (s156) | **P1, small** | MADV_HUGEPAGE on repacked store, stream ratio 0.82–0.87 [VM t1] |
 | 3 | Mixed verdict / proved-library linking (asm bodies in unproved program) | `archive/perf-q4asm-spike/` (s121), `archive/perf-q6asm-spike/` (s122) | **P1, large** | Proved maddubs asm actually executes in engine |
 | 4 | `--unproved` + asm explicit opt-in (fallback if #3 is too big) | `archive/perf-q4asm-spike/` (s121) | P2 | Same execution, no theorem cover, labelled |
@@ -27,7 +27,7 @@ adopted).
 
 ## 1. Vector float→int cast / `Simd::to_bits` bitcast
 
-**Evidence** (`engine-v18-simdquant/README.md`): Rattle `Simd`
+**Evidence** (`archive/engine-v18-simdquant/README.md`): Rattle `Simd`
 cannot do the C AVX2 quantizer's core step. Core `simd/casts.rt`
 implements float↔int vector cast as a `by_lane` scalar loop ("MIR
 has no such operation on vectors"); `floats_to_bits` is

@@ -95,10 +95,10 @@ Sequential snapshots; only v17 ships. v16 is HOLD.
 
 | Dir | Step |
 |---|---|
-| `../engine-synth/`, `../engine-real/` | GGUF→greedy end-to-end; Qwen3-0.6B answering in Rattle |
-| `../engine-intdot/`, `../engine-repack/` | Integer-dot and repacked-layout engine experiments |
-| `../engine-prefill/` | Chunked batched prefill in-engine |
-| `../engine-threaded/`, `../engine-threaded2/` | Threading; v12 + persistent pool, row-groups/tiles |
+| `../engine-synth/`, `../archive/engine-real/` | GGUF→greedy end-to-end; Qwen3-0.6B answering in Rattle |
+| `../archive/engine-intdot/`, `../archive/engine-repack/` | Integer-dot and repacked-layout engine experiments |
+| `../archive/engine-prefill/` | Chunked batched prefill in-engine |
+| `../archive/engine-threaded/`, `../archive/engine-threaded2/` | Threading; v12 + persistent pool, row-groups/tiles |
 | `../archive/engine-v2/`, `../archive/engine-v3/`, `../archive/engine-v4/`, `../archive/engine-v5/`, `../archive/engine-v6/`, `../archive/engine-v7/`, `../archive/engine-v8/`, `../archive/engine-v9/`, `../archive/engine-v10/`, `../archive/engine-v11/`, `../archive/engine-v12/`, `../archive/engine-v13/`, `../archive/engine-v14/`, `../engine-v15/` | Kernel/prefill iterations (n4 tile, SIMD attention, Q4/Q6 decode+prefill kernels, repack slices); see each README |
 | `../archive/engine-v16/` | v15 + Q4 decode slice-meta16-u8 — HOLD, not shipped |
 | [`../engine-v17/`](../engine-v17/README.md) | Previous shipped (rollback). v15 + decode GQA pair_fused + think-token mask fix |
@@ -110,20 +110,20 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 
 | Dir | Task | Verdict |
 |---|---|---|
-| `../engine-v18-topk/` | s182 threshold-select top-k | **Win.** Seeded identical; temp decode paired ~1.7–2.1× [VM t1 contended] |
-| `../engine-v18-i16fix/` | s181 i16 reduce wrap | **Correctness fix.** Wrap reachable in v17 (60960→−4576); exact fix, identical |
-| `../engine-v18-fusedrope/` | s146 fused RoPE+QK-norm+KV | Candidate, identical, smaller; speed unproven (ceiling ~1.6% pp / 1.0% dec) |
-| `../engine-v18-argmax/` | s153 fused greedy argmax | Identical; ceiling ~0.2% decode. Caveat: breaks `--score` unless disabled there (s192) |
-| `../engine-v18-simdquant/` | s183 SIMD quantize_block | Identical; micro 1.11× vs Rattle scalar [VM t1]; blocked on upstream vector cast |
-| `../engine-v18-kvf16/` | s149 f16 KV storage | Numerics changed (gen_sha differs); half KV bytes; quality gate FLAG-pass (s188/s204); flag, default off |
-| `../engine-v18-parload/` | s202 parallel load | Identical at load-threads 1/2/4; warm load paired 0.40× t2 / 0.44× t4; t1 concat ~+10% (load path superseded by parload2) |
-| `../engine-v18-parload2/` | s229 disjoint-slice parload | Identical; no t1 penalty (paired 0.888 median, read as neutral), t2 0.450× / t4 0.376× contended; re-stacked into v19 (s246/s251/s252) |
-| `../engine-v18-kvflag/` | s228 runtime `--kv f32|f16` | Default bit-identical; f16 exactly s149 numerics; dual storage, only selected pair allocated; `--kv auto` designed, not implemented |
-| `../engine-v18-guards/` | s208 P0 extreme guards | Identical normal inputs; 13/13 guard cases reject loudly; cost unmeasured |
-| `../engine-v18-ppl/` | s83 `--score` NLL | Tooling; Gettysburg ppl 23.2243 [VM t1]; identical without flag |
-| `../engine-v18-fusedgateup/` | s144 fused gate+up | Experiment; identical, no measurable gain, not default |
-| `../engine-v18-fusedswiglu/` | s147 fused SwiGLU+quantize | **Do not ship.** Identical but destroys autovectorization (0.65–0.79×) |
-| `../engine-v18-ggufstrict/` | s240 duplicate/overlap GGUF reject | Identical valid model; exactly six s236 gap probes flip to reject; fuzz counts unchanged |
+| `../archive/engine-v18-topk/` | s182 threshold-select top-k | **Win.** Seeded identical; temp decode paired ~1.7–2.1× [VM t1 contended] |
+| `../archive/engine-v18-i16fix/` | s181 i16 reduce wrap | **Correctness fix.** Wrap reachable in v17 (60960→−4576); exact fix, identical |
+| `../archive/engine-v18-fusedrope/` | s146 fused RoPE+QK-norm+KV | Candidate, identical, smaller; speed unproven (ceiling ~1.6% pp / 1.0% dec) |
+| `../archive/engine-v18-argmax/` | s153 fused greedy argmax | Identical; ceiling ~0.2% decode. Caveat: breaks `--score` unless disabled there (s192) |
+| `../archive/engine-v18-simdquant/` | s183 SIMD quantize_block | Identical; micro 1.11× vs Rattle scalar [VM t1]; blocked on upstream vector cast |
+| `../archive/engine-v18-kvf16/` | s149 f16 KV storage | Numerics changed (gen_sha differs); half KV bytes; quality gate FLAG-pass (s188/s204); flag, default off |
+| `../archive/engine-v18-parload/` | s202 parallel load | Identical at load-threads 1/2/4; warm load paired 0.40× t2 / 0.44× t4; t1 concat ~+10% (load path superseded by parload2) |
+| `../archive/engine-v18-parload2/` | s229 disjoint-slice parload | Identical; no t1 penalty (paired 0.888 median, read as neutral), t2 0.450× / t4 0.376× contended; re-stacked into v19 (s246/s251/s252) |
+| `../archive/engine-v18-kvflag/` | s228 runtime `--kv f32|f16` | Default bit-identical; f16 exactly s149 numerics; dual storage, only selected pair allocated; `--kv auto` designed, not implemented |
+| `../archive/engine-v18-guards/` | s208 P0 extreme guards | Identical normal inputs; 13/13 guard cases reject loudly; cost unmeasured |
+| `../archive/engine-v18-ppl/` | s83 `--score` NLL | Tooling; Gettysburg ppl 23.2243 [VM t1]; identical without flag |
+| `../archive/engine-v18-fusedgateup/` | s144 fused gate+up | Experiment; identical, no measurable gain, not default |
+| `../archive/engine-v18-fusedswiglu/` | s147 fused SwiGLU+quantize | **Do not ship.** Identical but destroys autovectorization (0.65–0.79×) |
+| `../archive/engine-v18-ggufstrict/` | s240 duplicate/overlap GGUF reject | Identical valid model; exactly six s236 gap probes flip to reject; fuzz counts unchanged |
 
 ## v19 stacks (combined candidates)
 
@@ -177,7 +177,7 @@ levers. Design-only dirs contain no measurements of the target.
 |---|---|
 | `../archive/perf-fusedqkv/` | s143: QKV already single-pass; fusion ceiling ~0.03% decode |
 | `../archive/perf-topk/` | s154: threshold-select micro 215–389×; the afternoon's big win (→ v18-topk) |
-| `../engine-v18-fusedgateup/`, `../engine-v18-fusedswiglu/` | See v18 table: no gain / do-not-ship |
+| `../archive/engine-v18-fusedgateup/`, `../archive/engine-v18-fusedswiglu/` | See v18 table: no gain / do-not-ship |
 
 ### KV cache and attention
 

@@ -141,7 +141,7 @@ def main():
     fails = []
     design_p = ROOT / "docs" / "THREADPOOL-DESIGN.md"
     audit_p = ROOT / "docs" / "FALSE-SHARING-AUDIT.md"
-    t2_p = ROOT / "engine-threaded2" / "engine.rt"
+    t2_p = ROOT / "archive/engine-threaded2" / "engine.rt"
     v19_p = ROOT / "engine-v19-full-combine-strict" / "engine.rt"
 
     fail_collect(fails, design_p.is_file(), "docs/THREADPOOL-DESIGN.md exists")

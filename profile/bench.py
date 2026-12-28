@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.path.expanduser("~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf")
 ENGINES = {
     "repack": os.path.join(HERE, "engine_repack"),
-    "prefill": os.path.join(HERE, "..", "engine-prefill", "engine_prefill"),
+    "prefill": os.path.join(HERE, "..", "archive/engine-prefill", "engine_prefill"),
 }
 CASES = [("pp128", "ids_pp128.txt", 16), ("q3gen128", "ids_q3.txt", 128)]
 

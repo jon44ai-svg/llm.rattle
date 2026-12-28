@@ -55,7 +55,7 @@ Variants, not this candidate:
 - `engine-v19-kvf16/` (s192) — f16-only KV. Superseded as a
   shipping shape by `--kv f16`; keep as record.
 - `engine-v19/` (s184) — stack minus topk. Redundant; record.
-- `engine-v18-parload2/` (s229) — disjoint-slice parload
+- `archive/engine-v18-parload2/` (s229) — disjoint-slice parload
   removing s202's fragment-concat copy (t1 penalty gone by
   construction; paired load t1 0.888, t2 0.450, t4 0.376
   [VM contended]). **Not yet re-stacked** into the full

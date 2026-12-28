@@ -28,7 +28,7 @@ def substitutions():
     # Extract sub1(src, old, new, what) literals from the s83
     # transform; if either side changes an anchor, generation
     # fails loudly instead of silently mis-stacking.
-    path = os.path.join(ROOT, "engine-v18-ppl", "transform.py")
+    path = os.path.join(ROOT, "archive/engine-v18-ppl", "transform.py")
     subs = []
     for node in ast.walk(ast.parse(open(path).read())):
         if (isinstance(node, ast.Call)

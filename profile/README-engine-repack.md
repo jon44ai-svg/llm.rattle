@@ -15,7 +15,7 @@ Q3 gen128, 3 pairs each, per-run peak RSS; summary `bench.txt`).
 
 ## Design
 
-`engine-prefill/engine.rt` copied via `transform.py`
+`archive/engine-prefill/engine.rt` copied via `transform.py`
 (anchor-asserted, run by `build.sh`), which extracts the
 perf-repack layouts/converters/kernels verbatim from
 `../perf-repack/body.rt` (only `q4k_scale_min`→`scale_min`):
@@ -41,7 +41,7 @@ Q4_K **r64-nib** (152 B/block) + Q6_K **r32-i8** (276 B/block).
 - Q1: gen ids `[785, 6722, 315, 9625, 374, 3070, 59604, 334,
   13, 151645]` = "The capital of France is **Paris**." +
   `<|im_end|>`; checksum and every top5 line identical to
-  `engine-prefill/run_q1_1.txt` (diff-verified).
+  `archive/engine-prefill/run_q1_1.txt` (diff-verified).
 - Q3 gen128 and pp128 gen16: gen ids + checksum identical to
   same-window engine-prefill runs; checksum identical across
   all 12 bench runs.

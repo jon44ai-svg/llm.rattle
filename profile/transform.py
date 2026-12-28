@@ -21,7 +21,7 @@ Anchor-asserted; run via build.sh.
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-src = open(os.path.join(HERE, "..", "engine-prefill", "engine.rt")).read()
+src = open(os.path.join(HERE, "..", "archive/engine-prefill", "engine.rt")).read()
 body = open(os.path.join(HERE, "..", "perf-repack", "body.rt")).read()
 
 

@@ -3,7 +3,7 @@
 Static audit, repo-only machine: no Rattle compiler and no model
 here, so nothing in this doc is a measured speed number. Every
 offset, stride and line count below is exact integer arithmetic on
-the committed source (`engine-threaded2/engine.rt` for the pool +
+the committed source (`archive/engine-threaded2/engine.rt` for the pool +
 kernels, `engine-v19-full-combine-strict/engine.rt` for the current
 promotion-lineage buffers), pinned by `tools/check_threadpool_audit.py`.
 Cache line assumed 64 B (x86-64 VM/desktop and the Dimensity 7050
@@ -33,7 +33,7 @@ scoped load threads only. Concurrency today is stated per finding.
 
 ## FS-1 Pool padding is not a layout guarantee
 
-`engine-threaded2/engine.rt` `struct Pool` declares, in source order:
+`archive/engine-threaded2/engine.rt` `struct Pool` declares, in source order:
 `n`, `min_bytes`, `spin` (usize, 8 B each), `generation: AtomicU64`,
 `_pad1: [u64; 7]`, `done: AtomicU64`, `_pad2: [u64; 7]`,
 `shutdown`, `parked`, `main_parked`, then the descriptor and stats.

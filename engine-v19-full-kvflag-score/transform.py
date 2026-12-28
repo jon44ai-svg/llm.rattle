@@ -30,7 +30,7 @@ SRC_SHA = ("1cc90e0076d59655df0a58aca71f81afbd8f22f41bd37661a24"
 
 
 def substitutions():
-    path = os.path.join(ROOT, "engine-v18-ppl", "transform.py")
+    path = os.path.join(ROOT, "archive/engine-v18-ppl", "transform.py")
     subs = []
     for node in ast.walk(ast.parse(open(path).read())):
         if (isinstance(node, ast.Call)
