@@ -80,3 +80,23 @@ s452 RSS orig 873MiB vs repack 513MiB contended pp).
   forbidden (google.com subdomain); no [Colab tN] numbers.
   Shipped = `engine-v19-kvauto-decode2`, decode +6.4% /
   pp -1.8% paired [VM t1] s457, flags unchanged.
+
+## 2026-12-28 08:21 IST s454 Actions bench (Jewel)
+- Jon 08:08: pull, bench newest vs kvauto vs v19 vs ggml on
+  GitHub Actions. Main pulled `83ceeed` (decode2 shipped s660);
+  no plain Actions bench workflow existed, added `bench.yml` +
+  `bench-actions/` via PR #290 (CI green, merged `3297af3`),
+  hypotheses pre-registered before dispatch.
+- Run 52238223158 success [GH Actions t1] EPYC 9V45 AVX-512,
+  7 rounds interleaved, loadavg 0.44->1.00, gates PASS
+  (Paris x3, gen_sha `6f9867799d6f` every engine run).
+  Medians pp/dec tok/s: decode2 118.34/49.60, kvauto
+  118.40/44.15, v19 117.06/43.48, ggml b13368 247.80/64.54.
+  Paired decode2/ggml 0.4776/0.7663, kvauto/ggml 0.4780/0.6831,
+  decode2/kvauto 1.0025/1.1218, kvauto/v19 1.0121/1.0185.
+- North star NOT reached [GH Actions t1] (ggml ~2.09x pp /
+  ~1.30x dec vs decode2 paired inverse). Absolutes not
+  comparable to bench-fair6 [VM t1]; pp ratio vs ggml lower
+  here (AVX-512 ggml backend, machine caveat), decode2 decode
+  gain over kvauto larger here (+12.2% paired) than [VM t1]
+  s457 (+6.4%). Detail: `bench-actions/README.md`.

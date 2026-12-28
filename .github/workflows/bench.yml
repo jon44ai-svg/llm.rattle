@@ -159,7 +159,14 @@ jobs:
           if [ -f bench-out/summary.md ]; then
             cat bench-out/summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
-          if [ -f bench-out/summary.txt ]; then
+          # At most 10 annotations survive per check run; run.py
+          # writes compact key lines to notices.txt for this.
+          if [ -f bench-out/notices.txt ]; then
+            while IFS= read -r line; do
+              esc=${line//%/%25}
+              echo "::notice title=s454-bench::$esc"
+            done < bench-out/notices.txt
+          elif [ -f bench-out/summary.txt ]; then
             while IFS= read -r line; do
               esc=${line//%/%25}
               echo "::notice title=s454-bench::$esc"
