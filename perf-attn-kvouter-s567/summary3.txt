@@ -1,0 +1,10 @@
+[VM t1] s567 run3 PARTIAL 8/15 runs, gate timeout at r3p3_B (900.1s)
+[VM t1] A pp: vals_by_round=[11.24, 30.24, 19.06] median=19.06 (n=3, partial)
+[VM t1] B pp: vals_by_round=[16.69, 20.28] median=18.49 (n=2, partial)
+[VM t1] A2 pp: vals_by_round=[19.37, 21.13, 29.91] median=21.13 (n=3, partial)
+[VM t1] round1 pp B/A=1.4849 B/A2=0.8616 A2/A=1.7233 tg B/A=1.1712 A2/A=1.7335
+[VM t1] round2 pp B/A=0.6706 B/A2=0.9598 A2/A=0.6987 tg B/A=0.6650 A2/A=0.9756
+[VM t1] load_before_1m: ['5.93', '5.77', '5.16', '4.54', '3.90', '3.83', '3.45', '3.10']
+[VM t1] first gate waited_s=1740.7 avail_mb=181-3790 siblings=3-13 load1=1.51-15.66
+[VM t1] timeout gate r3p3_B waited_s=900.1 avail_mb=641-2583 siblings=0-1 load1=0.14-3.13
+[VM t1] gen_sha set: ['d58d6e2e9553'] fallback=[0] prefill_tokens=[512] rc=[0] (8 completed runs)
