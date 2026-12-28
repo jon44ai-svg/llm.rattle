@@ -53,7 +53,8 @@ machine/thread label and no new speed claim is made.
 
 ## 0. Decision (Jon, one of)
 
-- [ ] Promote decode2 as shipped (pointer flip, §2), or
+- [x] Promote decode2 as shipped (pointer flip, §2) — Jon decided
+  2026-12-28 08:06 IST, execution row s660, or
 - [ ] Hold: keep `engine-v19-kvauto` shipped, decode2 stays
       candidate (e.g. pending a §1 optional gate), or
 - [ ] Reject: park decode2 (record why; pp cost is the only
@@ -106,6 +107,29 @@ needs its own `## Hypotheses` first, rule 12):
       the same kernels, unpriced for decode2.
 
 ## 2. Promotion PR (only on Jon's go; pointer flip only)
+
+### Promotion hypotheses (s660, written before verification runs)
+
+Jon rule 12, 2026-12-28 08:10 IST, before any s660 run:
+- HP1 identity [VM t1]: `engine-v19-kvauto-decode2/check.py`
+  ALL PASS — f32/auto gen_sha `6f9867799d6f`, f16
+  `4a9dee8c4031`, kv-auto boundary cap4095 f32 / cap4096+
+  f16, `--score` byte-identical. Why: kernel-only transform,
+  pins already ALL PASS in `gates.txt` (s547 H1).
+- HP2 tools green: `check_promotion_prep.py` (updated to
+  decode2 round), `check_transforms.py`, `check_links.py`,
+  `check_notebook.py` all pass on the flipped tree. Why:
+  pointer flip only; every assertion updated in same PR.
+- HP3 CI green [GH Actions]: python + unproved jobs pass,
+  unproved builds decode2 with simplify notes ≤1. Why:
+  same engine.rt family, 1 known f16-attn note (s149/s314).
+- HP4 merged-main verify [VM t1]: promoted dir builds
+  unproved -O3 pinned compiler, Paris QA correct,
+  pp128/gen128 gen_sha f32/auto `6f9867799d6f`, f16
+  `4a9dee8c4031`. Why: identical pins to previous shipped.
+- HP5 no speed claim re-measured in s660: shipped headline
+  stays s457 paired decode 1.0639x / pp 0.9825x [VM t1];
+  s660 runs are identity gates, not benches.
 
 - [ ] Claim a fresh kanban row first; only own rows edited;
       done-note = evidence (s457 paired numbers, gen_sha
