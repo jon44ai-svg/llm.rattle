@@ -1,0 +1,6 @@
+s416 identity gates (check.py, all --vnni modes off/auto/prefill/decode/all):
+pp128/gen128 gen_sha 6f9867799d6f every mode, Paris correct every mode,
+f16 auto gen_sha 4a9dee8c4031. Foreign-C VNNI TUs UNPROVED.
+Actions evidence runs 52243628725 + 52248069045 [GH Actions t1]:
+paired vs kvauto pp 2.2151x / decode 0.9854x, identity PASS.
+Shipped 2026-12-28 10:44 IST (Jon, s416); rollback engine-v19-kvauto-decode2.

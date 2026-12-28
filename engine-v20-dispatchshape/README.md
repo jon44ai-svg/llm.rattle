@@ -27,9 +27,12 @@ k/v (1024x1024), o (1024x2048); type as loaded.
 - Robust timing: interleaved AB/BA reps, per-rep timing,
   decision statistic = MIN per path (steal/preemption only
   adds time, so min is the steal-robust estimator; sum and
-  median both absorb steal). 2 warmup reps per path.
-  Reps scaled by class size (head 9, gate/down 25, q/o 41,
-  k/v 61) keeping total bench_s <= ~0.25s quiet.
+  median both absorb steal). 2 warmup reps per path, 9
+  timed reps/class. FINAL v3: L3 eviction (32MiB
+  write-stream) before every timed rep, all classes --
+  v1/v2 evidence below shows cache-warm reps do not
+  transfer to streaming decode. bench_s med 0.356
+  [VM t1 load1 ~1.25] vs shipped coin 0.064.
 - Hysteresis (P2-03): class routes TU only if TU min wins
   by >=2% (`tu_min*100 <= po_min*98`), else portable.
   Near-parity classes prefer portable (truthful on
@@ -50,11 +53,12 @@ k/v (1024x1024), o (1024x2048); type as loaded.
 - Non-auto modes (`off|prefill|decode|all`) unchanged.
   Prefill routing unchanged (TU in auto).
 
-Known method limit (unchanged from shipped): small-class
-reps repeat one tensor, so both paths run cache-warm,
-unlike in-engine streaming over 197 tensors; ratios are
-class-relative, not in-engine absolutes. Head reps stream
-(~130MB TU layout) and are representative.
+Method limit found in v1/v2 (below): cache-warm reps
+repeat one tensor, unlike in-engine streaming over 197
+tensors, and inverted the small-class decision. v3
+eviction makes reps streaming-vs-streaming; residual
+limit: eviction dirty-writeback + single representative
+per class, head/kv margins remain thin (~1.0).
 
 ## Hypotheses
 
@@ -154,4 +158,41 @@ hysteresis unchanged (TU only if wins >=2%).
 
 ## Hypotheses checked
 
-(pending v3 runs; v1/v2 checked above)
+- H1 identity HELD (all versions): check.py ALL PASS x3
+  [VM t1] -- all modes gen_sha `6f9867799d6f`, f16 auto
+  `4a9dee8c4031`, Paris; incl. auto=mixed/portable runs.
+- H2 flip v1 FAILED / v2 near / v3 PARTIAL-HELD: v3
+  [VM t1 load1 1.19-1.38] candidate portable 5/10 +
+  mixed 5/10, never TU-majority; gate/down/q/o portable
+  17/17 runs (flip+paired), head TU 4/17, kv TU 4/17
+  (thin ~1.0 margins). Shipped coin same session: vnni
+  10/10 in flip phase yet portable 4/7 in paired phase
+  -- unstable across minutes at near-constant load.
+  Decode-relevant flip (wrong aggregate route) candidate
+  0/17 vs shipped 3/7 paired runs TU-routed at
+  24.6-26.3 tok/s vs portable-route 32.0-33.1.
+- H3 paired v3 HELD [VM t1 load1 1.14-1.48, 7 rounds
+  AB/BA pp128/gen128]: cand/ship-auto decode median
+  **1.0009** range 0.987-1.257 (the >1.19 rounds are
+  shipped-coin TU flips candidate avoids), pp median
+  **0.9921** range 0.970-1.115. Candidate decode stable
+  30.91-32.65 tok/s all 7 rounds. v1/v2 paired failed/
+  inconclusive (steal + cache-warm routing harm).
+- H4 class table v3 HELD: evicted ratios (n=17, median)
+  head 0.995, gate 0.702, down 0.787, q 0.735, kv 0.938,
+  o 0.628 -- portable wins streaming on this VM, vs
+  cache-warm TU 1.2-1.7x. bench_s med 0.356 <=0.5.
+- H5 load/RSS: all-portable/mixed keeps both stores
+  (TU prefill + portable decode, resident ~1.11GB class
+  as shipped auto-portable); all-TU drops rep store as
+  shipped. bench_s +0.29s vs shipped coin is the cost.
+- Verdict: candidate CONTINUE as dispatch replacement
+  packet for Jon (NO promotion by this lane). Truth
+  found: on current VM, TU decode loses streaming
+  (~0.80x portable) despite cache-warm wins; shipped
+  coin flips between right (portable) and -22% decode
+  (vnni) run-to-run. Per-shape + eviction + min +
+  hysteresis is stable where it matters. Owed before
+  promotion: GH Actions EPYC/Xeon class table (P2-03
+  gate), quiet rerun, notebook sync if promoted.
+  Raw: results.json (v3), results_v1.json, results_v2.json.
