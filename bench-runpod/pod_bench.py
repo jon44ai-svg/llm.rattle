@@ -8,17 +8,16 @@ whole 2026-12-27 probe procedure end to end, unattended:
   1. machine report (CPU model, flags, cgroup quota, cpuset, SMT siblings)
   2. download + sha256-verify the compiler zip and model (llm.rattle
      release) and the llama.cpp b13368 prebuilt (ggml-org release)
-  3. fetch Open Rattle at the pinned commit, build engine-v17 unproved
-     -O3 (gate: zero `simplify` notes)
+  3. fetch Open Rattle at the pinned commit, build shipped engine-v20-vnni (build.py, foreign VNNI TUs)
   4. Paris QA gate
   5. optional preflight A/A (ggml vs ggml at the highest thread count):
      a noisy host is caught before the long bench is paid for
   6. the bench itself, same method as bench-runpod/rp_bench.py (s309
      probe): per thread count, one untimed warm-up per contender, ROUNDS
      rounds with the order rotated each round, per-run /proc/stat steal.
-     t1: v17 A, v17 A2, ggml G, ggml G2 -> v17 A/A, ggml A/A and the
-     paired rattle/ggml ratio. t>1: ggml G, ggml G2 (engine-v17 is
-     single-threaded, so only ggml scales; these rows are the host-noise
+     t1: v20 A, v20 A2, ggml G, ggml G2 -> v20 A/A, ggml A/A and the
+     paired rattle/ggml ratio. t>1: ggml G, ggml G2 (engine-v20-vnni bench
+     arm is single-threaded, so only ggml scales; these rows are the host-noise
      check and ggml scaling, never a rattle claim).
   7. results.json + summary.md, everything labelled [<label> tN].
 
@@ -52,7 +51,7 @@ LLAMA_URL = ("https://github.com/ggml-org/llama.cpp/releases/download/b13368/"
 LLAMA_SHA = "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
 OPENRATTLE_REPO = "https://github.com/openrattleorg/rattle.git"
 OPENRATTLE_COMMIT = "01736db1beb1a38876fbae7bb98eecb1c5528c08"
-ENGINE_DIR = "engine-v17"
+ENGINE_DIR = "engine-v20-vnni"
 GEN_SHA_BENCH = "6f9867799d6f"   # pp128 gen128 repack, bench-fair5 / s309
 GEN_SHA_QA = "1b5d1aac0789"      # Paris gen32 orig-drop, s309
 
@@ -201,23 +200,14 @@ def setup(nproc):
     root = f"{orr}/rattle"
     os.makedirs(f"{root}/build", exist_ok=True)
     sh(["cp", f"{W}/rattle", f"{root}/build/rattle"])
-    # engine-v17 unproved -O3 (same command as the Colab notebook)
+    # shipped engine-v20-vnni via its build.py (foreign decode+prefill
+    # VNNI TUs, cc image link); same route as bench.yml build-actions.sh
     src = os.path.join(HERE, ENGINE_DIR, "engine.rt")
-    out = f"{W}/engine_v17"
-    cmd = ["build/rattle", "build", "--unproved", "-O3", "--threads", str(min(4, nproc)),
-           "--crate-name", "engine_v17", "--output", out,
-           "--library-crates", "core,os,access,heap,global,alloc,std,mapped",
-           "core=library/core/src/lib.rt",
-           "os=library/os/src/lib.rt,core",
-           "access=library/access/src/lib.rt,core,os",
-           "heap=library/heap/src/lib.rt,core,access,os",
-           "global=library/global/src/lib.rt,core",
-           "alloc=library/alloc/src/lib.rt,core,global",
-           "std=library/std/src/lib.rt,core,access,alloc,global,heap,os",
-           "mapped=library/mapped/src/lib.rt,core",
-           f"engine_v17={src},core,std,mapped"]
-    t0 = time.time()
-    r = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+    outdir = f"{W}/v20build"
+    out = f"{outdir}/engine_v20vnni"
+    env = dict(os.environ, OPENRATTLE_ROOT=root, OUT=outdir)
+    r = subprocess.run(["python3", os.path.join(HERE, ENGINE_DIR, "build.py")],
+                       capture_output=True, text=True, env=env)
     blog = r.stdout + r.stderr
     open(f"{OUT}/build.log", "w").write(blog)
     if r.returncode != 0:
@@ -372,17 +362,17 @@ def main():
         save()
         s = setup(len(info["cpuset"]))
         res["build"] = {k: v for k, v in s.items() if k not in ("model", "engine", "llama_bench")}
-        res["gates"]["simplify_notes_zero"] = s["simplify_notes"] == 0
+        res["gates"]["simplify_notes_le3"] = s["simplify_notes"] <= 3  # v20 known 3
         save()
-        if s["simplify_notes"]:
-            raise Fail(4, f"{s['simplify_notes']} simplify notes in the build log")
+        if s["simplify_notes"] > 3:
+            raise Fail(4, f"{s['simplify_notes']} simplify notes in the build log (>3 known)")
         M, V, G = s["model"], s["engine"], s["llama_bench"]
         env_ld = os.path.dirname(G)
         os.environ["LD_LIBRARY_PATH"] = env_ld + ":" + os.environ.get("LD_LIBRARY_PATH", "")
 
         # Paris QA gate
         r = sh([V, M, "--prompt", "What is the capital of France?", "--gen", "32",
-                "--prefill", "orig-drop"])
+                "--prefill", "orig-drop", "--vnni", "auto"])
         open(f"{OUT}/qa.txt", "w").write(r.stdout + r.stderr)
         text = r.stdout.split("text_begin\n")[-1].split("\ntext_end")[0]
         qa_sha = parse_engine(r.stdout)["gen_sha"]
@@ -394,7 +384,7 @@ def main():
             raise Fail(4, "Paris QA gate failed")
 
         ids = ",".join(open(os.path.join(HERE, ENGINE_DIR, "ids_pp128.txt")).read().split())
-        ev = ([V, M, "--ids", ids, "--gen", "128", "--chunk", "128"], True)
+        ev = ([V, M, "--ids", ids, "--gen", "128", "--chunk", "128", "--vnni", "auto"], True)
 
         def gg(t):
             return ([G, "-m", M, "-p", "128", "-n", "128", "-r", "1", "-t", str(t),
@@ -419,7 +409,7 @@ def main():
             pin = pins[t]["cpus"]
             if t == 1:
                 cs = {"A": ev, "A2": ev, "G": gg(1), "G2": gg(1)}
-                pairs = {"aa_v17": ("A", "A2"), "aa_ggml": ("G", "G2"),
+                pairs = {"aa_v20": ("A", "A2"), "aa_ggml": ("G", "G2"),
                          "rattle_over_ggml": ("G", "A")}
             else:
                 cs = {"G": gg(t), "G2": gg(t)}

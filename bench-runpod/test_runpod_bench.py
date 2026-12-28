@@ -240,11 +240,11 @@ class PodBenchTest(unittest.TestCase):
                       "steal_pct": 0.0, "load": "50"},
                      {"name": "G", "round": j, "pp": 200.0, "tg": 50.0 if j != 3 else 5.0,
                       "rc": 0, "steal_pct": 0.0, "load": "50"}]
-        s = self.pb.summarize(1, rows, {"aa_v17": ("A", "A2"),
+        s = self.pb.summarize(1, rows, {"aa_v20": ("A", "A2"),
                                         "rattle_over_ggml": ("G", "A")})
         self.assertEqual(s["ratio"]["rattle_over_ggml"]["pp"]["median"], 0.5)
-        self.assertEqual(s["aa"]["aa_v17"]["tg"]["iqr_pct"], 0.0)
-        self.assertGreater(s["aa"]["aa_v17"]["pp"]["iqr_pct"], 0)
+        self.assertEqual(s["aa"]["aa_v20"]["tg"]["iqr_pct"], 0.0)
+        self.assertGreater(s["aa"]["aa_v20"]["pp"]["iqr_pct"], 0)
         self.assertEqual(s["contenders"]["G"]["tg"]["collapsed_runs"], 1)
 
     def test_parsers(self):
@@ -319,7 +319,7 @@ class ReportTest(unittest.TestCase):
                                                    "collapsed_runs": 0}},
                                       "G": {"pp": {"median": 210.0, "min": 1, "max": 2,
                                                    "collapsed_runs": 0}}},
-                       "aa": {"aa_v17": {"pp": {"pair": "A2/A", "median": 1.0,
+                       "aa": {"aa_v20": {"pp": {"pair": "A2/A", "median": 1.0,
                                                 "iqr_pct": 1.5}}},
                        "ratio": {"rattle_over_ggml": {"pp": {"pair": "A/G", "median": 0.4612,
                                                              "iqr_pct": 2.0},
