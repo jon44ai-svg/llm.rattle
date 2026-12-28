@@ -171,15 +171,23 @@ Jon rule 12, 2026-12-28 08:10 IST, before any s660 run:
 
 ## 3. After merge
 
-- [ ] Verify on main [VM t1]: build promoted dir unproved
+- [x] Verify on main [VM t1]: build promoted dir unproved
       -O3 pinned compiler, Paris QA + pp128/gen128 gen_sha
-      f32/f16/auto.
+      f32/f16/auto. Done s660 on merged main `6755d80`
+      (PR #288): Paris correct; gen_sha f32/auto
+      `6f9867799d6f`, f16 `4a9dee8c4031`.
 - [ ] Colab notebook executed once end-to-end with the new
       default; numbers labelled [Colab tN], ggml ratio only
-      same-session interleaved.
-- [ ] Kanban announce: shipped = decode2, decode +6.4% /
+      same-session interleaved. PENDING s660: Colab MCP
+      (colaboratory.googleapis.com) returned HTTP 401 invalid
+      authentication credentials 2026-12-28; tunnel route
+      uses a google.com subdomain, which Jon's rule forbids
+      (only *.prod.r.colab.dev + googleapis.com). No Colab
+      numbers claimed; promotion not blocked on this.
+- [x] Kanban announce: shipped = decode2, decode +6.4% /
       pp −1.8% paired [VM t1] s457, flags unchanged
       (`--kv f32|f16|auto`, default f32, auto T=4096).
+      Done in s660 done-note + announce event.
 
 ## Rollback
 
@@ -189,6 +197,19 @@ way, no format migration, no flag loss — decode2 changes
 kernels only). Rollback cost is exactly the +6.4% decode
 [VM t1] s457; it re-exposes no correctness issue, unlike
 the v17 rollback in the kvauto round.
+
+## Promotion hypotheses checked (s660)
+
+| # | Predicted | Measured | Verdict |
+|---|---|---|---|
+| HP1 | check.py ALL PASS, pins f32/auto `6f9867799d6f` f16 `4a9dee8c4031`, boundary, score identical | ALL PASS [VM t1]: boundary cap4095/4096/4097, score 316 lines ppl 23.2243 | held |
+| HP2 | tools green on flipped tree | check_promotion_prep ALL PASS; check_transforms 36/36; check_links 407 md 0 broken; check_notebook 25 cells 0 outputs 35 specs OK | held |
+| HP3 | CI green, decode2 simplify ≤1 | PR #288 [GH Actions]: python success, unproved success, proof suites success, proved skipped by design | held |
+| HP4 | merged-main Paris + gen_sha f32/f16/auto pins | main `6755d80` [VM t1]: Paris correct; f32/auto `6f9867799d6f`, f16 `4a9dee8c4031` | held |
+| HP5 | no new speed claim; headline stays s457 | s660 runs identity-only; shipped headline decode 1.0639x / pp 0.9825x paired [VM t1] s457 | held |
+
+Colab end-to-end: pending, auth 401 via googleapis MCP;
+no [Colab tN] numbers exist for decode2 yet.
 
 ## Hypotheses checked
 
