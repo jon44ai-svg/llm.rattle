@@ -257,6 +257,35 @@ class PodBenchTest(unittest.TestCase):
         self.assertEqual((g["pp"], g["tg"], g["backend"]), (245.0, 70.9, "libggml-cpu-zen4.so"))
 
 
+    def test_harness_rows_translation(self):
+        # Phase 3 (s713): bench-result/1 -> legacy t1 rows; G__aa -> G2,
+        # pp/tg merged by (name, round), summarize/IQR gates unchanged.
+        def entry(vals, sha=None):
+            return {"rounds_detail": [
+                {"value": v, "gen_sha": sha, "wall_s": 1.0, "loadavg1": 0.5}
+                for v in vals]}
+        result = {"schema": "bench-result/1", "shapes": {
+            "pp128-pp": {"shape": {"metric": "pp"}, "targets": {
+                "A": entry([60.0] * 5, "6f9867799d6f"),
+                "A2": entry([61.0] * 5, "6f9867799d6f"),
+                "G": entry([120.0] * 5), "G__aa": entry([121.0] * 5)}},
+            "pp128-tg": {"shape": {"metric": "tg"}, "targets": {
+                "A": entry([30.0] * 5, "6f9867799d6f"),
+                "A2": entry([30.0] * 5, "6f9867799d6f"),
+                "G": entry([40.0] * 5), "G__aa": entry([40.0] * 5)}}}}
+        rows = self.pb.harness_rows(result)
+        self.assertEqual(len(rows), 20)
+        a1 = next(r for r in rows if r["name"] == "A" and r["round"] == 1)
+        self.assertEqual((a1["pp"], a1["tg"], a1["gen_sha"], a1["rc"]),
+                         (60.0, 30.0, "6f9867799d6f", 0))
+        self.assertTrue(any(r["name"] == "G2" for r in rows))
+        summ = self.pb.summarize(1, rows, {"aa_residue": ("A", "A2"),
+                                           "aa_ggml": ("G", "G2"),
+                                           "rattle_over_ggml": ("G", "A")})
+        self.assertEqual(summ["ratio"]["rattle_over_ggml"]["pp"]["median"], 0.5)
+        self.assertEqual(summ["aa"]["aa_residue"]["pp"]["iqr_pct"], 0.0)
+        self.assertEqual(summ["contenders"]["A"]["rc_nonzero"], 0)
+
 class ReportTest(unittest.TestCase):
     def run_report(self, *args):
         return subprocess.run([sys.executable, "-I", REPORT, *args],

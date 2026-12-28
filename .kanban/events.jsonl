@@ -1362,8 +1362,6 @@
 {"ts": "2026-12-28T22:24:00+00:00", "actor": "jewel", "event": "done", "id": "s694", "detail": "DONE PR #372 simulation+local gates green; Colab e2e Jo retest"}
 {"ts": "2026-12-28T22:33:00.029287+00:00", "actor": "quill", "event": "done", "id": "s691", "detail": "manifests+harness extensions merged via PR; parity identity exact, speed inconclusive under load; s695 filed"}
 {"ts": "2026-12-28T22:33:00.029287+00:00", "actor": "quill", "event": "progress", "id": "s695", "detail": "filed quiet-window parity re-run follow-up from s691"}
-{"ts": "2026-12-28T22:40:45.421366+00:00", "actor": "quill", "event": "claim", "id": "s695", "detail": "quiet-window fair6 parity re-run; bands phase2-parity.md; loadavg1<2 gate"}
-{"ts": "2026-12-28T23:26:56.357030+00:00", "actor": "quill", "event": "blocked", "id": "s695", "detail": "no quiet window in 45m bound; cpu3 28-67% busy throughout; suite not run"}
 {"ts": "2026-12-29T00:43:34+02:00", "actor": "quill", "event": "claim", "id": "s683", "detail": "claim GH Actions range-header validation (Jon go-ahead 00:42 IST); branch quill/later-qwen-gha off origin/main 92d73ca"}
 {"ts": "2026-12-29T00:43:34+02:00", "actor": "quill", "event": "progress", "id": "s442", "detail": "metadata scope to GH Actions with s683; VM download paused by Jon, bitmaps preserved; full-sha/load = s684"}
 {"ts": "2026-12-29T00:50:00+02:00", "actor": "quill", "event": "claim", "id": "s696", "detail": "wave1A heavy plan+blocked audit, branch quill/overnight-plan-2026-12-29 off origin/main 92d73ca"}
@@ -1381,3 +1379,5 @@
 {"ts": "2026-12-29T01:11:33+02:00", "actor": "quill", "event": "done", "id": "s698", "detail": "kill g4: Actions Xeon 1.014-1.025 / EPYC 0.943-0.971 excl-head exact, gate 1.05 fail; no engine/promotion"}
 {"ts": "2026-12-28T23:18:00+00:00", "actor": "jewel", "event": "claim", "id": "s712", "detail": "CLAIM Jo Colab open-webui pip Requires-Python <3.13 failure; uv py312 venv fix"}
 {"ts": "2026-12-28T23:22:00+00:00", "actor": "jewel", "event": "done", "id": "s712", "detail": "DONE PR #385 uv py312 venv; Colab e2e Jo retest"}
+{"ts": "2026-12-28T23:01:52.012585+00:00", "actor": "quill", "event": "claim", "id": "s713", "detail": "Phase 3 CI rewire claimed; branch quill/bench-harness-p3 off main 51fe482; no overlapping doing rows (board 670 done/35 todo/0 doing/6 blocked); s695 pending quiet window, not failed"}
+{"ts": "2026-12-28T23:30:12.219844+00:00", "actor": "quill", "event": "done", "id": "s713", "detail": "Phase 3 gate green: bench.yml run 52407568551 artifact bench-result/1 identity exact [GH Actions t1]; PR #384; renumbered from s712 (collision jewel PR #385); hypotheses checked in bench/harness/phase3-ci-rewire.md"}

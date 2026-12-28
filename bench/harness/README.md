@@ -17,9 +17,22 @@ gates, A/A control, and promotion verdicts.
 
     python3 bench/harness/harness.py path/to/manifest.json --out result.json
     python3 bench/harness/harness.py path/to/manifest.json --markdown
+    python3 bench/harness/harness.py path/to/manifest.json --check   # validate only
 
-Exit 0 = every candidate verdict `pass`; 1 = run failure or non-pass
-verdict; 2 = manifest/rule error. See `examples/manifest.example.json`.
+Phase 3 (s713) CI flags: `--var K=V` (repeatable; `K=@[json,list]`
+splices a list var into a command), `--rounds N`, `--raw-dir DIR`
+(per-run raw output), `--summary-md/--summary-txt/--notices PATH`,
+`--exit-on identity` (exit 0 unless identity fails; verdicts still
+reported — preserves workflows whose only hard gate was identity).
+Vars also substitute into `machine`/`hypotheses` strings.
+
+Exit 0 = every candidate verdict `pass` (or identity ok with
+`--exit-on identity`); 1 = run failure or non-pass verdict;
+2 = manifest/rule error. See `examples/manifest.example.json`.
+CI consumers: `bench-actions/manifest.json` (bench.yml),
+`bench-s648/manifest.json` (bench-s648.yml),
+`bench-runpod/manifest.json` (runpod-bench.yml t1 section, via
+pod_bench). See `phase3-ci-rewire.md`.
 
 ## Manifest (`bench-manifest/1`)
 
