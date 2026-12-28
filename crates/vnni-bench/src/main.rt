@@ -44,7 +44,9 @@ fn round(w: &[i8], v: &[u8], row_len: usize, reps: usize) -> i64
 }
 
 #[unconfined]
-fn bench(shape: &str, buf_len: usize, row_len: usize, reps: usize) {
+fn bench(shape: &str, buf_len: usize, row_len: usize, reps: usize)
+    requires { row_len ≤ 65536 }
+{
     let (w, v) = make_data(buf_len);
     let mut best_ns = u128::MAX;
     let mut checksum = 0i64;
