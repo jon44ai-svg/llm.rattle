@@ -116,6 +116,42 @@ streaming like in-engine. Other classes unchanged
 - H4v2 bench_s: head evictions add 18x32MiB writes;
   bench_s <=0.5s quiet, record contended value.
 
+## v2 results + v3 hypotheses (before v3 runs)
+
+v2 [VM t1, load1 1.9-2.4 flip / 1.1-1.7 paired]:
+check.py ALL PASS. Flip shipped 1/10, candidate 2/10
+(head ratio med ~1.08 with eviction, range 0.948-1.137;
+H2v2 near-held, head margin thin in bench). Paired pp
+median 0.999 (H3v2 pp held), dec median 0.974 range
+0.766-1.048 (failed/inconclusive). bench_s med 0.27
+(H4v2 held).
+Decisive side-finding: shipped auto-portable paired runs
+decoded 32.9/32.0 tok/s vs TU-route ~25.5. Direct mode
+A/B x3 [VM t1 load1 0.88-1.20, pp128/gen128]: all
+(TU dec) 25.77/23.84/24.05, prefill (portable dec)
+29.59/30.21/32.40, off 28.28/29.37/30.59, auto
+(portable chosen 3/3) 31.67/31.87/33.08. Portable
+decode is ~1.25x TU decode in-engine on this VM now;
+the shipped head-dominated coin picks portable and is
+RIGHT here. Cache-warm per-class ratios (TU 1.2-1.7x
+small classes) do NOT transfer to streaming decode
+over 197 tensors (TU layout bytes larger); v2 mixed
+routing (TU small + portable head) decoded ~25.2,
+i.e. per-shape cache-warm dispatch is harmful as-is.
+v3 fix: evict L3 before every timed rep for ALL classes
+(streaming-vs-streaming), reps 9/class (eviction cost),
+hysteresis unchanged (TU only if wins >=2%).
+- H2v3 flip [VM t1, load labelled]: candidate choice
+  stable >=9/10 (same decode_choice; expect portable
+  or portable-majority mixed on this VM), shipped flip
+  rate recorded same session.
+- H3v3 paired [VM t1]: cand/ship-auto decode median
+  >=1.00, pp median 0.97-1.03. Why: both should route
+  portable decode; candidate adds per-class truth.
+- H4v3 class ratios: small-class evicted ratios drop
+  toward/below 1.0 (vs 1.2-1.7 cache-warm); bench_s
+  <=0.5s quiet-ish (54 rep-pairs, 108 evictions).
+
 ## Hypotheses checked
 
-(pending v2 runs; v1 checked above)
+(pending v3 runs; v1/v2 checked above)
