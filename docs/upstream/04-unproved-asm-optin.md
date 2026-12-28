@@ -16,8 +16,8 @@ runs its scalar reference body (`vpmaddubsw` count 0 in binary;
 Q4 dot ~1.85× slower, Q6 subblock ~37–74× slower than portable
 SIMD [VM t1]). There is no flag to emit the asm body anyway.
 
-Evidence of record: `perf-q4asm-spike/README.md`,
-`perf-q6asm-spike/README.md`, `docs/UPSTREAM-ASKS.md` §4 in
+Evidence of record: `archive/perf-q4asm-spike/README.md`,
+`archive/perf-q6asm-spike/README.md`, `docs/UPSTREAM-ASKS.md` §4 in
 github.com/jon44ai-svg/llm.rattle.
 
 ### Request

@@ -30,7 +30,7 @@ What it does, in order:
    same session**, ggml runs interleaved in the same rounds and ratios
    are reported; otherwise the run is engine-only and no ggml ratio
    may be quoted.
-8. **Micro-benches** — `perf-roofline/` (s118) and `perf-dispatch/`
+8. **Micro-benches** — `archive/perf-roofline/` (s118) and `archive/perf-dispatch/`
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there

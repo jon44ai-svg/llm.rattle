@@ -6,11 +6,11 @@ unproved, or wait for upstream Rattle surface?
 
 ## Evidence already in repo
 
-- s133 `perf-dispatch/` [VM t1]: AVX-VNNI-256 dot loop ~1.5x AVX2
+- s133 `archive/perf-dispatch/` [VM t1]: AVX-VNNI-256 dot loop ~1.5x AVX2
   maddubs cache-resident, ~1.3x streaming; AVX512-VNNI-512 ~1.12x
   cache but ~0.47x streaming on this VM. Widest-first is wrong;
   dispatch must be measured per machine/regime.
-- s199/s230 `perf-dispatch-integrate/`: library ready —
+- s199/s230 `archive/perf-dispatch-integrate/`: library ready —
   `dispatch_init()` CPUID+XCR0 ladder (unit-tested synthetic
   machines), static-incumbent + trust-gate autotune, exact vs scalar
   oracle all rungs, 5/5 auto picks decode=avx-vnni-256 /

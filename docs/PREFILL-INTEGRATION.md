@@ -1,6 +1,6 @@
 # Prefill VNNI matmat integration design (s382, 2026-12-27)
 
-How the `perf-prefill4/` token-blocked VNNI matmat spike
+How the `archive/perf-prefill4/` token-blocked VNNI matmat spike
 (s368–s370, B=16 s380, quiet s381) would enter the engine
 **if** Jon takes the s305 option-B foreign-C trust decision.
 Design only: nothing integrated, no engine call exists, trust
@@ -34,7 +34,7 @@ next rung (dummy act rows, scratch+copy) — one weight pass
 beats B2/B1 tail passes [VM t1 contended]; remainder 9–15
 stays greedy (padded T=12 lost). Small T: threshold measured
 s396, blocked from **T≥4** (`PF_PREFILL_BLOCKED_MIN_T` in
-`perf-prefill4/dispatch.h`, selector spec s397); T<4 stays
+`archive/perf-prefill4/dispatch.h`, selector spec s397); T<4 stays
 per-token/portable, T=2/3 likely wins but range-low rule not
 met under contention — quiet rerun may lower to 2.
 
@@ -68,7 +68,7 @@ met under contention — quiet rerun may lower to 2.
 
 ## Gate-1 pricing update (s392–s394, 2026-12-27)
 
-Priced in `perf-prefill4/bench_epi.c` [VM t1 paired,
+Priced in `archive/perf-prefill4/bench_epi.c` [VM t1 paired,
 contended]: unpack is noise (0.4–0.6% of naive epi16,
 ~3% of lane16 if per-prefill, 0 with load-time repack).
 Naive row-major epilogue is dead: epi16/dot16 time
