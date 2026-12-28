@@ -1,0 +1,157 @@
+{
+ "label": "runpod-cpu3c-8",
+ "args": {
+  "out": "/root/out",
+  "label": "runpod-cpu3c-8",
+  "threads": "1",
+  "rounds": 15,
+  "preflight_rounds": 5,
+  "aa_gate": 3.0,
+  "noisy": "fail"
+ },
+ "started_utc": "2026-12-28T22:48:01Z",
+ "gates": {
+  "simplify_notes_le3": true,
+  "qa_paris": true,
+  "qa_gen_sha": "1b5d1aac0789",
+  "preflight_aa_iqr_max_pct": 16.86
+ },
+ "sections": {},
+ "commit": "6df10ae688d60a8196de39be1a6db65a2453ee81b23b9e8e82026fcd37f40751",
+ "machine": {
+  "cpu_model": "AMD EPYC 9655P 96-Core Processor",
+  "simd_flags": [
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vp2intersect",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "fma"
+  ],
+  "avx512f": true,
+  "cpuset": [
+   18,
+   24,
+   84,
+   89,
+   114,
+   120,
+   180,
+   185
+  ],
+  "physical_cores": [
+   [
+    18,
+    114
+   ],
+   [
+    24,
+    120
+   ],
+   [
+    84,
+    180
+   ],
+   [
+    89,
+    185
+   ]
+  ],
+  "cgroup_cpu_max": "max 100000",
+  "cpuset_effective": "18,24,84,89,114,120,180,185",
+  "loadavg_start": "465.04 241.42 154.64 535/10921 75",
+  "kernel": "6.8.0-155-generic",
+  "python": "3.12.3"
+ },
+ "pins": {
+  "t1": {
+   "cpus": "18",
+   "smt": false
+  }
+ },
+ "build": {
+  "engine_rt_sha256": "b7cc1820c7cfedd3d1b2a214e6cbfbff2e0762cdd184ffbfa8111c859e8efef2",
+  "engine_bin_sha256": "430457c2392e3575ad181e42f5d70681b75d2dd0b9ef9b89c023db61fc523c98",
+  "simplify_notes": 3,
+  "build_s": 17.5
+ },
+ "preflight": {
+  "t": 1,
+  "contenders": {
+   "G": {
+    "pp": {
+     "median": 227.21,
+     "min": 196.83,
+     "max": 228.71,
+     "n": 5,
+     "collapsed_runs": 0
+    },
+    "tg": {
+     "median": 45.89,
+     "min": 18.35,
+     "max": 51.62,
+     "n": 5,
+     "collapsed_runs": 1
+    },
+    "rc_nonzero": 0,
+    "steal_max_pct": 0,
+    "load_median": 516.3
+   },
+   "G2": {
+    "pp": {
+     "median": 226.68,
+     "min": 203.61,
+     "max": 229.45,
+     "n": 5,
+     "collapsed_runs": 0
+    },
+    "tg": {
+     "median": 46.6,
+     "min": 26.84,
+     "max": 51.12,
+     "n": 5,
+     "collapsed_runs": 0
+    },
+    "rc_nonzero": 0,
+    "steal_max_pct": 0,
+    "load_median": 516.3
+   }
+  },
+  "aa": {
+   "aa_ggml": {
+    "pp": {
+     "pair": "G2/G",
+     "median": 0.9986,
+     "iqr_pct": 1.84,
+     "min": 0.9817,
+     "max": 1.0344,
+     "n": 5
+    },
+    "tg": {
+     "pair": "G2/G",
+     "median": 0.9855,
+     "iqr_pct": 16.86,
+     "min": 0.6968,
+     "max": 1.4623,
+     "n": 5
+    }
+   }
+  },
+  "ratio": {}
+ },
+ "verdict": "FAILED (3): preflight: host noisy (A/A IQR 16.86% > 3.0%); stopped before the full bench to save money",
+ "exit_code": 3,
+ "finished_utc": "2026-12-28T22:49:52Z",
+ "machine_loadavg_end": "519.32 333.40 198.30 526/11511 862"
+}

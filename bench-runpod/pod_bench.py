@@ -8,15 +8,15 @@ whole 2026-12-27 probe procedure end to end, unattended:
   1. machine report (CPU model, flags, cgroup quota, cpuset, SMT siblings)
   2. download + sha256-verify the compiler zip and model (llm.rattle
      release) and the llama.cpp b13368 prebuilt (ggml-org release)
-  3. fetch Open Rattle at the pinned commit, build shipped engine-v20-vnni (build.py, foreign VNNI TUs)
+  3. fetch Open Rattle at the pinned commit, build shipped engine-v20-residue (build.py, foreign VNNI TUs)
   4. Paris QA gate
   5. optional preflight A/A (ggml vs ggml at the highest thread count):
      a noisy host is caught before the long bench is paid for
   6. the bench itself, same method as bench-runpod/rp_bench.py (s309
      probe): per thread count, one untimed warm-up per contender, ROUNDS
      rounds with the order rotated each round, per-run /proc/stat steal.
-     t1: v20 A, v20 A2, ggml G, ggml G2 -> v20 A/A, ggml A/A and the
-     paired rattle/ggml ratio. t>1: ggml G, ggml G2 (engine-v20-vnni bench
+     t1: residue A, residue A2, ggml G, ggml G2 -> v20 A/A, ggml A/A and the
+     paired rattle/ggml ratio. t>1: ggml G, ggml G2 (engine-v20-residue bench
      arm is single-threaded, so only ggml scales; these rows are the host-noise
      check and ggml scaling, never a rattle claim).
   7. results.json + summary.md, everything labelled [<label> tN].
@@ -51,7 +51,7 @@ LLAMA_URL = ("https://github.com/ggml-org/llama.cpp/releases/download/b13368/"
 LLAMA_SHA = "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
 OPENRATTLE_REPO = "https://github.com/openrattleorg/rattle.git"
 OPENRATTLE_COMMIT = "01736db1beb1a38876fbae7bb98eecb1c5528c08"
-ENGINE_DIR = "engine-v20-vnni"
+ENGINE_DIR = "engine-v20-residue"
 GEN_SHA_BENCH = "6f9867799d6f"   # pp128 gen128 repack, bench-fair5 / s309
 GEN_SHA_QA = "1b5d1aac0789"      # Paris gen32 orig-drop, s309
 
@@ -200,11 +200,11 @@ def setup(nproc):
     root = f"{orr}/rattle"
     os.makedirs(f"{root}/build", exist_ok=True)
     sh(["cp", f"{W}/rattle", f"{root}/build/rattle"])
-    # shipped engine-v20-vnni via its build.py (foreign decode+prefill
+    # shipped engine-v20-residue via its build.py (foreign decode+prefill
     # VNNI TUs, cc image link); same route as bench.yml build-actions.sh
     src = os.path.join(HERE, ENGINE_DIR, "engine.rt")
-    outdir = f"{W}/v20build"
-    out = f"{outdir}/engine_v20vnni"
+    outdir = f"{W}/residuebuild"
+    out = f"{outdir}/engine_residue"
     env = dict(os.environ, OPENRATTLE_ROOT=root, OUT=outdir)
     t0 = time.time()
     r = subprocess.run(["python3", os.path.join(HERE, ENGINE_DIR, "build.py")],
@@ -363,7 +363,7 @@ def main():
         save()
         s = setup(len(info["cpuset"]))
         res["build"] = {k: v for k, v in s.items() if k not in ("model", "engine", "llama_bench")}
-        res["gates"]["simplify_notes_le3"] = s["simplify_notes"] <= 3  # v20 known 3
+        res["gates"]["simplify_notes_le3"] = s["simplify_notes"] <= 3  # residue known 3 (README)
         save()
         if s["simplify_notes"] > 3:
             raise Fail(4, f"{s['simplify_notes']} simplify notes in the build log (>3 known)")
@@ -410,7 +410,7 @@ def main():
             pin = pins[t]["cpus"]
             if t == 1:
                 cs = {"A": ev, "A2": ev, "G": gg(1), "G2": gg(1)}
-                pairs = {"aa_v20": ("A", "A2"), "aa_ggml": ("G", "G2"),
+                pairs = {"aa_residue": ("A", "A2"), "aa_ggml": ("G", "G2"),
                          "rattle_over_ggml": ("G", "A")}
             else:
                 cs = {"G": gg(t), "G2": gg(t)}
