@@ -11,7 +11,7 @@ two design/audit docs rest on:
   if Pool gains a repr(...) or a field, the audit must be updated.
 - engine-threaded2 pool protocol needles (generation/done/parked/
   main_parked SeqCst Dekker pairs, the three park/done RMW sites).
-- engine-v19-full-combine-strict/engine.rt: the kernels named in
+- archive/engine-v19-full-combine-strict/engine.rt: the kernels named in
   the THREADPOOL-DESIGN work-unit table, the activation/KV buffer
   allocation and write-layout needles the audit quotes, and the
   tlane `vec!` scratch and Q4 parity-fill needles (FS-6, FS-9).
@@ -142,7 +142,7 @@ def main():
     design_p = ROOT / "docs" / "THREADPOOL-DESIGN.md"
     audit_p = ROOT / "docs" / "FALSE-SHARING-AUDIT.md"
     t2_p = ROOT / "archive/engine-threaded2" / "engine.rt"
-    v19_p = ROOT / "engine-v19-full-combine-strict" / "engine.rt"
+    v19_p = ROOT / "archive" / "engine-v19-full-combine-strict" / "engine.rt"
 
     fail_collect(fails, design_p.is_file(), "docs/THREADPOOL-DESIGN.md exists")
     fail_collect(fails, audit_p.is_file(), "docs/FALSE-SHARING-AUDIT.md exists")

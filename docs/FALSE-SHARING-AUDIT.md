@@ -4,7 +4,7 @@ Static audit, repo-only machine: no Rattle compiler and no model
 here, so nothing in this doc is a measured speed number. Every
 offset, stride and line count below is exact integer arithmetic on
 the committed source (`archive/engine-threaded2/engine.rt` for the pool +
-kernels, `engine-v19-full-combine-strict/engine.rt` for the current
+kernels, `archive/engine-v19-full-combine-strict/engine.rt` for the current
 promotion-lineage buffers), pinned by `tools/check_threadpool_audit.py`.
 Cache line assumed 64 B (x86-64 VM/desktop and the Dimensity 7050
 ARM cores all use 64 B lines).

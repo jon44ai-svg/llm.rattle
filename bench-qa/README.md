@@ -10,7 +10,7 @@ here as multi-engine gen-id agreement.
 
 ```sh
 python3 run_qa.py                                   # v17 default binary
-python3 run_qa.py --engine cand=../engine-v19-topk/engine_v19topk
+python3 run_qa.py --engine cand=../archive/engine-v19-topk/engine_v19topk
 python3 run_qa.py --engine v17=BIN --engine cand=BIN2   # + agreement
 python3 run_qa.py --only cap-france,add-17-25       # subset
 ```

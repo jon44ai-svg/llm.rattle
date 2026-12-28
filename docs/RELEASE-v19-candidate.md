@@ -4,7 +4,7 @@
 **`engine-v19-kvauto/`** is the shipped engine (Qwen3-0.6B
 Q4_K_M), accepting opt-in `--kv auto` T=4096, default `--kv f32`.
 History below is the candidate record; the promotion-shaped
-candidate at s255 was **`engine-v19-full-combine-strict/`**:
+candidate at s255 was **`archive/engine-v19-full-combine-strict/`**:
 v19-topk + parload2 + P0 guards + runtime `--kv f32|f16`
 (default f32) + `--score` + GGUF strict checks. Promotion is Jon's call — decision packet in
 `docs/ADOPTION-2026-12-27.md` (s194/s221; four decisions),
@@ -16,7 +16,7 @@ under sibling contention unless labelled; absolutes are not
 quotable and nothing compares across machines.
 
 This update supersedes the s213 framing (candidate =
-`engine-v19-topk/` alone). Two s213 claims are now stale and
+`archive/engine-v19-topk/` alone). Two s213 claims are now stale and
 corrected here: runtime KV flag-gating **is** feasible
 (s228/s234, dual storage + call-site dispatch), and the
 quiet run has a second honest no-run attempt (s227).
@@ -24,7 +24,7 @@ quiet run has a second honest no-run attempt (s227).
 ## What's in
 
 Seven stacked stages on v17, each anchor-asserted; the kvflag
-stage takes the committed `engine-v19-full/engine.rt`
+stage takes the committed `archive/engine-v19-full/engine.rt`
 sha256-pinned (`b47d25ec…`) as input:
 
 | stage | task | change |
@@ -47,14 +47,14 @@ default, not the proof status. No proof weakened anywhere.
 
 Variants, not this candidate:
 
-- `engine-v19-topk/` (s189) — the s213 candidate; minimal
+- `archive/engine-v19-topk/` (s189) — the s213 candidate; minimal
   bit-identical stack, fallback if guards/parload/kvflag
   pricing in the quiet run disappoints.
-- `engine-v19-full/` (s222) — same minus `--kv`; bit-identical
+- `archive/engine-v19-full/` (s222) — same minus `--kv`; bit-identical
   in all modes, zero `simplify` notes.
-- `engine-v19-kvf16/` (s192) — f16-only KV. Superseded as a
+- `archive/engine-v19-kvf16/` (s192) — f16-only KV. Superseded as a
   shipping shape by `--kv f16`; keep as record.
-- `engine-v19/` (s184) — stack minus topk. Redundant; record.
+- `archive/engine-v19/` (s184) — stack minus topk. Redundant; record.
 - `archive/engine-v18-parload2/` (s229) — disjoint-slice parload
   removing s202's fragment-concat copy (t1 penalty gone by
   construction; paired load t1 0.888, t2 0.450, t4 0.376
@@ -111,7 +111,7 @@ do not integrate; kchan128 is bytes-only, s216).
   (3 prompts × 3 configs, edges k=1/k=300/k=0, `--debug`
   top5+gen); gen_sha identical at `--load-threads` 1/2/4
   (s222).
-- Perplexity leg: `engine-v19-ppl/` (s224) `--score` output
+- Perplexity leg: `archive/engine-v19-ppl/` (s224) `--score` output
   byte-identical to v17, ppl 23.2243 — full-vocab logsumexp
   path exercised, not just generation identity.
 - QA baseline for candidate comparison: bench-qa v17
@@ -166,7 +166,7 @@ docs, release notes). Rollback = point back to `engine-v17/`;
 the v17 dir is untouched and default `gen_sha` is identical
 either way. Caveats: rolling back re-exposes the i16 wrap and
 the silent-corruption failure modes the guards close — if a
-regression forces rollback, prefer `engine-v19-topk/` (or
+regression forces rollback, prefer `archive/engine-v19-topk/` (or
 i16fix+topk minimal) over plain v17. `--kv f16` users lose
 the flag on rollback; f32 remains exact.
 
@@ -181,8 +181,8 @@ python3 check.py  # both-mode identity gates [VM t1]
 Model `~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf` (sha256
 `ac2d9771…`), compiler
 `~/workspace/openrattle-01736db1/rattle/build/rattle`
-(unproved -O3). Evidence: `engine-v19-full-kvflag/{README,gates.txt}`,
-`engine-v19-full/README.md`, `engine-v19-topk/{README,gates.txt,bench.txt}`,
+(unproved -O3). Evidence: `archive/engine-v19-full-kvflag/{README,gates.txt}`,
+`archive/engine-v19-full/README.md`, `archive/engine-v19-topk/{README,gates.txt,bench.txt}`,
 `archive/bench-sampler/README.md`, `archive/bench-quiet/runs-2026-12-27{,-attempt2}.md`,
 `docs/ADOPTION-2026-12-27.md`, `docs/FINDINGS-2026-12-27.md`.
 
@@ -229,12 +229,12 @@ identity-exact, none shipped, promotion still Jon's call
 (packet `docs/PROMOTION-DECISION.md`, runbook
 `docs/PROMOTION-EXECUTION.md` s335):
 
-- `engine-v19-optstrict-kvguard/` (s276/s277): wrong-typed
+- `archive/engine-v19-optstrict-kvguard/` (s276/s277): wrong-typed
   optional GGUF keys and unimplemented semantic keys
   reject; `kv16_load` inf/NaN preserved. Quiet complete
   (s296) [VM t1]: f32 paired dec **1.033**, f16 dec
   **0.954** — short-ctx f16 cost real, f16 stays opt-in.
-- `engine-v19-shapepolicy/` (s299): quantized `ne0 % 256`
+- `archive/engine-v19-shapepolicy/` (s299): quantized `ne0 % 256`
   policy; QA 28/30 identical to v17 (s315).
 - `engine-v19-kvauto/` (s314): opt-in `--kv auto` T=4096,
   default f32 unchanged. Quiet complete (s332, attempt 8)

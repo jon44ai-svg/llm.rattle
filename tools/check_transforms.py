@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Transform smoke check (s211): every live engine-v19* (v18 stages archived S4b, loaded via archive/)
+"""Transform smoke check (s211): live engine-v19-kvauto + decode2 (v18/v19 stages archived S4b/S4c, loaded via archive/)
 transform.py still applies cleanly to pristine engine-v17, is
 deterministic, and reproduces its committed engine.rt byte-for-byte.
 
@@ -79,7 +79,7 @@ def check(name, td):
 def main():
     names = transform_dirs()
     if not names:
-        print("FAIL: no engine-v18*/engine-v19* transforms found")
+        print("FAIL: no engine-v19* transforms found")
         return 1
     failures = []
     with tempfile.TemporaryDirectory(prefix="check-transforms-") as td:
