@@ -16,4 +16,8 @@ only, not the shipped foreign-C engine (s121).
   (mnemonic + processor string verified present at pin).
 
 ## Hypotheses checked
-- Pending proved CI dispatch.
+- HELD after two rename fixes: dispatch 52267020075 [GH Actions] proved
+  bazel build of all 6 targets incl. //examples/vnni-dot-proved:vnni_dot
+  success on main c5a3c80. Earlier failures were rename drift only
+  (Rattle.dot ghost module; fn rename broke generated dot-* proof names,
+  fn restored to dot/try_dot), not vpdpbusd availability or proof drift.
