@@ -6,7 +6,7 @@
   "rounds": 7,
   "warmup": 0,
   "timeout_s": 900,
-  "notes": "Phase 3 (s712) re-expression of bench-actions/run.py for bench.yml. Arms candidate/decode2/kvauto/v19/ggml, pp128 gen128, taskset cpu0, rotated rounds. Identity gate unchanged: every engine gen_sha==6f9867799d6f + Paris verify; workflow runs harness --exit-on identity (old exit 4 semantics). No speed/promotion gate existed; targets gate=false (info), paired ratios vs ggml baseline headline (old ratios_vs_kvauto derivable from medians). Deviations: pp/tg are separate metric shapes (2 invocations/arm/round vs 1), harness adds ggml A/A control, candidate arm name fixed 'candidate' (label/dir/args recorded in vars). Vars substituted by workflow at dispatch.",
+  "notes": "Phase 3 (s713) re-expression of bench-actions/run.py for bench.yml. Arms candidate/decode2/kvauto/v19/ggml, pp128 gen128, taskset cpu0, rotated rounds. Identity gate unchanged: every engine gen_sha==6f9867799d6f + Paris verify; workflow runs harness --exit-on identity (old exit 4 semantics). No speed/promotion gate existed; targets gate=false (info), paired ratios vs ggml baseline headline (old ratios_vs_kvauto derivable from medians). Deviations: pp/tg are separate metric shapes (2 invocations/arm/round vs 1), harness adds ggml A/A control, candidate arm name fixed 'candidate' (label/dir/args recorded in vars). Vars substituted by workflow at dispatch.",
   "shapes": [
     {
       "name": "pp128-pp",

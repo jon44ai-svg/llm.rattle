@@ -1,7 +1,7 @@
 # [GH Actions] s454 fair bench: newest shipped engine vs kvauto vs
 # engine-v19 vs ggml b13368, same-session interleaved, t1.
 # Hypotheses pre-registered in bench-actions/README.md (rule 12).
-# Phase 3 (s712): runner is bench/harness/harness.py + committed
+# Phase 3 (s713): runner is bench/harness/harness.py + committed
 # bench-actions/manifest.json; bench-result/1 + summary + raw runs
 # uploaded as the artifact. Identity gate/exit semantics unchanged
 # (harness --exit-on identity; old run.py exit 4 on identity fail).

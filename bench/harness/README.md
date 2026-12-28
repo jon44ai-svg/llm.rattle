@@ -19,7 +19,7 @@ gates, A/A control, and promotion verdicts.
     python3 bench/harness/harness.py path/to/manifest.json --markdown
     python3 bench/harness/harness.py path/to/manifest.json --check   # validate only
 
-Phase 3 (s712) CI flags: `--var K=V` (repeatable; `K=@[json,list]`
+Phase 3 (s713) CI flags: `--var K=V` (repeatable; `K=@[json,list]`
 splices a list var into a command), `--rounds N`, `--raw-dir DIR`
 (per-run raw output), `--summary-md/--summary-txt/--notices PATH`,
 `--exit-on identity` (exit 0 unless identity fails; verdicts still

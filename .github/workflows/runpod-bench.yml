@@ -7,7 +7,7 @@
 # Secret: RUNPOD_API_KEY (repository secret). It is passed only to the
 # steps that call the Runpod API, never to the pod, never logged.
 #
-# Phase 3 (s712): the pod-side t1 quotable section runs through
+# Phase 3 (s713): the pod-side t1 quotable section runs through
 # bench/harness/harness.py + committed bench-runpod/manifest.json
 # (bench-result/1 in the uploaded artifact); spend bounds, gates and
 # exit codes unchanged. Manifest validated below before any spend.

@@ -2,7 +2,7 @@
 # stratified shapes, same-session interleaved, t1.
 # Jon approved 2026-12-28 20:06 IST. Hypotheses pre-registered
 # in bench-s648/README.md (rule 12) before first dispatch.
-# Phase 3 (s712): runner is bench/harness/harness.py + committed
+# Phase 3 (s713): runner is bench/harness/harness.py + committed
 # bench-s648/manifest.json; bench-result/1 + summary + raw runs in
 # the artifact. Identity gate/exit semantics unchanged (harness
 # --exit-on identity); promotion/A-A verdicts reported for Jon.

@@ -258,7 +258,7 @@ class PodBenchTest(unittest.TestCase):
 
 
     def test_harness_rows_translation(self):
-        # Phase 3 (s712): bench-result/1 -> legacy t1 rows; G__aa -> G2,
+        # Phase 3 (s713): bench-result/1 -> legacy t1 rows; G__aa -> G2,
         # pp/tg merged by (name, round), summarize/IQR gates unchanged.
         def entry(vals, sha=None):
             return {"rounds_detail": [

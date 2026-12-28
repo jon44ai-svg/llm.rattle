@@ -14,7 +14,7 @@ whole 2026-12-27 probe procedure end to end, unattended:
      a noisy host is caught before the long bench is paid for
   6. the bench itself: the t1 quotable section runs through
      bench/harness/harness.py with the committed bench-runpod/manifest.json
-     (Phase 3, s712; bench-result/1 written to bench-result.json, raw runs
+     (Phase 3, s713; bench-result/1 written to bench-result.json, raw runs
      under runs/), translated back into the legacy section rows so the
      gates/report below are unchanged. Per thread count, one untimed
      warm-up per contender, ROUNDS rounds, order rotated each round.
@@ -367,7 +367,7 @@ def harness_rows(result, raw_dir=None):
 
 
 def run_harness_t1(pin, rounds, label, hypotheses, model, engine, llama_bench):
-    """t1 section via bench/harness + committed manifest (s712).
+    """t1 section via bench/harness + committed manifest (s713).
 
     Identity failure / run error -> Fail(4), the old correctness-gate code;
     A/A IQR and quotability stay judged by the caller from the rows."""

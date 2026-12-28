@@ -6,7 +6,7 @@
   "rounds": 15,
   "warmup": 1,
   "timeout_s": 900,
-  "notes": "Phase 3 (s712): t1 quotable section of bench-runpod/pod_bench.py via harness. Arms A/A2 residue + G ggml (harness auto A/A = G__aa), pp128 gen128, warmup 1, rotated rounds, pinned cpu var. Gates unchanged and still judged by pod_bench/report: Paris QA + simplify + preflight ggml A/A IQR + section A/A IQR (aa_gate_pct input) + gen_sha 6f9867799d6f; harness verdicts info only. Deviations: pp/tg separate metric shapes (2 invocations/arm/round), ggml parsed from table not -o json, per-run steal% not captured (wall/load/raw kept), t>1 ggml-only host-noise sections remain pod_bench legacy. Vars substituted by pod_bench at run time; machine/hypotheses from workflow inputs.",
+  "notes": "Phase 3 (s713): t1 quotable section of bench-runpod/pod_bench.py via harness. Arms A/A2 residue + G ggml (harness auto A/A = G__aa), pp128 gen128, warmup 1, rotated rounds, pinned cpu var. Gates unchanged and still judged by pod_bench/report: Paris QA + simplify + preflight ggml A/A IQR + section A/A IQR (aa_gate_pct input) + gen_sha 6f9867799d6f; harness verdicts info only. Deviations: pp/tg separate metric shapes (2 invocations/arm/round), ggml parsed from table not -o json, per-run steal% not captured (wall/load/raw kept), t>1 ggml-only host-noise sections remain pod_bench legacy. Vars substituted by pod_bench at run time; machine/hypotheses from workflow inputs.",
   "shapes": [
     {
       "name": "pp128-pp",

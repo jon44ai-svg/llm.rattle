@@ -1,4 +1,4 @@
-# Phase 3 — CI rewire to bench/harness (s712)
+# Phase 3 — CI rewire to bench/harness (s713)
 
 Jon approved Phase 3 for 01:00 IST 2026-12-29 ("Approve 3 for 1am",
 00:39 IST). Scope: `.github/workflows/bench.yml`, `bench-s648.yml`,
@@ -82,3 +82,64 @@ load — `bench/harness/phase2-parity.md`.)
   (shipped residue), rounds=3 — free GH Actions, identity-gated.
   RunPod workflow is NOT dispatched (spends Jon's money; no
   authorisation in Phase 3 approval).
+
+## Gate run + committed summary (2026-12-29)
+
+Dispatched `bench.yml` on `quill/bench-harness-p3`, default
+candidate (shipped engine-v20-residue, `--vnni auto`), rounds=3:
+run [52407568551](https://github.com/jon44ai-svg/llm.rattle/actions/runs/52407568551)
+**green** (5m59s), artifact `s454-bench-52407568551-1` (94,134 B)
+containing `bench-result.json` (schema `bench-result/1`, manifest
+embedded with substituted vars), `summary.md/txt`, `notices.txt`,
+38 raw run files. Identity exact: all engine arms gen_sha
+`6f9867799d6f` both shapes, Paris verify clean; A/A 1.0025x
+(pp128-pp) / 0.9980x (pp128-tg) [GH Actions t1, Xeon 6975P-C].
+Summary (gate evidence only, rounds=3, not a speed claim):
+
+| shape | target | median | paired ratio | verdict |
+|---|---|---:|---:|---|
+| pp128-pp | candidate | 178.1 | 0.7038x | info |
+| pp128-pp | decode2 | 76.25 | 0.3035x | info |
+| pp128-pp | kvauto | 76.65 | 0.3056x | info |
+| pp128-pp | v19 | 76.04 | 0.3006x | info |
+| pp128-pp | ggml | 250.8 | — | — |
+| pp128-tg | candidate | 22.29 | 1.1008x | info |
+| pp128-tg | decode2 | 20.83 | 1.0324x | info |
+| pp128-tg | kvauto | 22.9 | 1.1336x | info |
+| pp128-tg | v19 | 22.69 | 1.1222x | info |
+| pp128-tg | ggml | 20.22 | — | — |
+
+CI on the PR branch green (run 52407092073) before dispatch.
+RunPod workflow not dispatched (spend); its harness path is
+covered by unit tests (translation + manifest --check in the
+no-spend validate step) and awaits the next authorised RunPod slot.
+bench-s648.yml not dispatched (full suite ~90m budget); manifest
+validated + identity semantics unit-tested.
+
+Row renumbered s712 -> s713: jewel's OpenWebUI row claimed s712 in
+parallel and merged first (PR #385); this row's claim was based on
+max s711 at 01:00 IST. Their row untouched.
+
+## Hypotheses checked
+
+- H1 held: dispatched run 52407568551 green; artifact contains
+  `bench-result.json` with `schema: bench-result/1`, embedded
+  manifest, identity_ok both shapes [GH Actions t1].
+- H2 held with recorded deviations (Design section): names/
+  triggers/inputs/pins unchanged; identity gates and exit
+  semantics preserved (`--exit-on identity`, RunPod codes 3/4/5);
+  pp/tg metric-shape split, added A/A, candidate naming, RunPod
+  table-parse/steal% deviations documented. No threshold changed.
+- H3 failed (favourably): ~35 min wall claim->gate-green (01:00->
+  ~01:35 IST incl. CI 2m + dispatch 6m) vs revised 60-90 wall /
+  plan 45. Why: manifest/harness reuse from Phases 1-2 plus
+  first-try green CI and dispatch; no Actions iteration needed.
+  Update: CI-rewire-shaped work with committed manifests ≈ plan
+  estimate, not above it.
+- H4 failed (additive, as allowed): harness.py did change —
+  `--var/--rounds/--check/--raw-dir/--summary-*/--exit-on`,
+  list-var splice, rounds_detail, two identity-semantics fixes;
+  covered by 4 new tests (15/15), runpod tests 15/15.
+- s695 parity at close: still claimed on
+  `quill/s695-quiet-parity`, no result yet — pending quiet window,
+  **not failed**. Phase 3 gate does not depend on it.
