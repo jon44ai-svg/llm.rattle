@@ -1156,3 +1156,5 @@
 {"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s521", "detail": "wave41"}
 {"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s522", "detail": "wave41"}
 {"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s570", "detail": "wave41"}
+{"ts": "2026-12-28T06:32:00+02:00", "actor": "quill", "event": "done", "id": "s584", "detail": "soa2p candidate exact, decode 0.85-0.88x paired [VM t1 contended] vs decode2, rejected; perf-repack-soa2p-s584/README.md hypotheses checked"}
+{"ts": "2026-12-28T11:35:00+02:00", "actor": "quill", "event": "done", "id": "s584", "detail": "wave42"}
