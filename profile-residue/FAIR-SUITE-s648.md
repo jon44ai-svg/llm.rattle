@@ -1,6 +1,6 @@
 # s648 fair-suite design (hypotheses + protocol only)
 
-Prep under s671; NOT run here: bench slot not quiet
+Prep under s673; NOT run here: bench slot not quiet
 (loadavg1m 2.30-4.08 at design time, parallel W-next
 workers; quiet-bench cap 1). Run only in a quiet slot
 (loadavg1m < 2 sustained, ideally <=1.5) or [GH Actions
