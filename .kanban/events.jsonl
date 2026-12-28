@@ -1360,3 +1360,5 @@
 {"ts": "2026-12-28T21:48:35.539933+00:00", "actor": "jewel", "event": "done", "id": "s693", "detail": "DONE PR #371: shim both models Paris identical temp0 [VM contended], gen_sha 6f9867799d6f both pp128/gen128 identity, bench residue vs rollback paired, summary fixed, notebook section13 OpenWebUI. Colab OpenWebUI e2e not run by Jewel; Jon tests."}
 {"ts": "2026-12-28T22:22:00+00:00", "actor": "jewel", "event": "claim", "id": "s694", "detail": "CLAIM Jo Colab shim startup RuntimeError :8080; hypotheses docs/OPENWEBUI-S694.md"}
 {"ts": "2026-12-28T22:24:00+00:00", "actor": "jewel", "event": "done", "id": "s694", "detail": "DONE PR #372 simulation+local gates green; Colab e2e Jo retest"}
+{"ts": "2026-12-28T22:33:00.029287+00:00", "actor": "quill", "event": "done", "id": "s691", "detail": "manifests+harness extensions merged via PR; parity identity exact, speed inconclusive under load; s695 filed"}
+{"ts": "2026-12-28T22:33:00.029287+00:00", "actor": "quill", "event": "progress", "id": "s695", "detail": "filed quiet-window parity re-run follow-up from s691"}

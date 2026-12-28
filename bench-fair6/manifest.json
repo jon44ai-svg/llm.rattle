@@ -1,0 +1,156 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "bench-fair6-s455-harness",
+  "machine": "[VM t1]",
+  "hypotheses": "bench-fair6/README.md",
+  "rounds": 5,
+  "warmup": 0,
+  "timeout_s": 600,
+  "notes": "Phase 2 re-expression of bench-fair6/run.py (s455). Original: 5r Latin interleaved, no warmup, no A/A; harness adds ggml A/A control + rotated order, splits pp/tg into metric shapes (separate invocations). Baseline C_ggml so A/C, B/C paired ratios match original headline; A/B derived from raw values. No promotion gate originally (hypothesis bands in README). Binaries built from engine-v19-kvauto / archive/engine-v19 build.sh to /tmp/bench6* as original.",
+  "shapes": [
+    {
+      "name": "pp128-pp",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v19-kvauto/ids_pp128.txt"
+    },
+    {
+      "name": "pp128-tg",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v19-kvauto/ids_pp128.txt"
+    }
+  ],
+  "baseline": "C_ggml",
+  "targets": [
+    {
+      "name": "A_kvauto",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "3",
+        "/tmp/bench6/engine_v19kvauto",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "128",
+        "--prefill",
+        "orig-drop",
+        "--chunk",
+        "64"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "/tmp/bench6/engine_v19kvauto",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--prefill",
+        "orig-drop"
+      ],
+      "pins": {
+        "main": "7882706",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "bin_sha256": "c2a52b298823cedd7457d6f7702b0798eb7a5257dabec23803e7742f42200a0e"
+      },
+      "identity": {
+        "expect_gen_sha": "6f9867799d6f",
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris"
+      }
+    },
+    {
+      "name": "B_v19",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "3",
+        "/tmp/bench6b/engine_v19",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "128",
+        "--prefill",
+        "orig-drop",
+        "--chunk",
+        "64"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "/tmp/bench6b/engine_v19",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--prefill",
+        "orig-drop"
+      ],
+      "pins": {
+        "main": "7882706",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "bin_sha256": "394f46fc5447909408871bece92f5f17886a692cddedb340c9b242fe95d456cf"
+      },
+      "identity": {
+        "expect_gen_sha": "6f9867799d6f",
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris"
+      }
+    },
+    {
+      "name": "C_ggml",
+      "adapter": "ggml",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "3",
+        "/home/hatch/workspace/llm-test-vm/llama-b13368/llama-b13368/llama-bench",
+        "-m",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "-p",
+        "128",
+        "-n",
+        "128",
+        "-r",
+        "1",
+        "-t",
+        "1",
+        "-ngl",
+        "0"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "\\|\\s*pp128\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1",
+        "tg": "\\|\\s*tg128(?: @ d\\d+)?\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1"
+      },
+      "pins": {
+        "ggml_build": "b13368 (7b923e60a)",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+      }
+    }
+  ],
+  "promotion": {
+    "min_median_ratio": null,
+    "aa_tolerance": 0.02
+  }
+}

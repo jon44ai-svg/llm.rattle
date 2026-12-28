@@ -21,7 +21,7 @@ external command, never an import of engine internals. Command strings may
 use {pp} {tg} {depth} {threads} {shape} placeholders per shape.
 """
 from __future__ import annotations
-import argparse, json, platform, re, shlex, statistics, subprocess, sys
+import argparse, hashlib, json, platform, re, shlex, statistics, subprocess, sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -94,12 +94,23 @@ def normalize_manifest(raw):
         parse = t.get("parse_regex") or ADAPTERS[adapter]["parse_regex"]
         if "value" not in _compile(parse, "parse").groupindex:
             raise BenchError(f"target {name!r}: parse_regex needs (?P<value>...)")
+        by_metric = dict(t.get("parse_regex_by_metric") or {})
+        for met, pat in by_metric.items():
+            if "value" not in _compile(pat, "parse").groupindex:
+                raise BenchError(f"target {name!r}: parse_regex_by_metric[{met!r}] needs (?P<value>...)")
+        verify = t.get("verify_command")
+        if isinstance(verify, str): verify = shlex.split(verify)
+        if verify is not None and (not isinstance(verify, list) or not verify
+                or not all(isinstance(c, str) for c in verify)):
+            raise BenchError(f"target {name!r}: verify_command must be non-empty list of strings")
         ident = dict(t.get("identity") or {})
         gen_re = ident.get("gen_sha_regex", ADAPTERS[adapter]["gen_sha_regex"])
         if gen_re and "gen_sha" not in _compile(gen_re, "gen_sha").groupindex:
             raise BenchError(f"target {name!r}: gen_sha_regex needs (?P<gen_sha>...)")
         targets.append({"name": name, "adapter": adapter, "command": cmd,
-                        "parse_regex": parse, "pins": dict(t.get("pins") or {}),
+                        "parse_regex": parse, "parse_regex_by_metric": by_metric,
+                        "verify_command": verify, "gate": bool(t.get("gate", True)),
+                        "pins": dict(t.get("pins") or {}),
                         "identity": {**ident, "gen_sha_regex": gen_re}})
     if len(targets) < 2: raise BenchError("need at least 2 targets (baseline + candidate)")
     m["targets"] = targets
@@ -122,37 +133,56 @@ def paired_ratios(baseline, other):
     return {"ratios": r, "median_ratio": statistics.median(r),
             "min_ratio": min(r), "max_ratio": max(r)}
 
-def render_command(target, shape):
+def render_command(target, shape, vars=None):
+    ids = ""
+    if shape.get("ids_file"):
+        ids = ",".join(Path(shape["ids_file"]).read_text(encoding="utf-8").split())
     vals = {"pp": shape.get("pp", ""), "tg": shape.get("tg", ""),
             "depth": shape.get("depth", 0), "threads": shape.get("threads", ""),
-            "shape": shape["name"]}
+            "shape": shape["name"], "ids": ids, "metric": shape.get("metric", ""),
+            **(vars or {})}
     out = []
     for part in target["command"]:
         try: out.append(part.format(**vals))
         except (KeyError, IndexError) as e: raise BenchError(f"target {target['name']!r}: bad placeholder in {part!r}: {e}")
     return out
 
-def run_once(target, shape, timeout):
-    cmd = render_command(target, shape)
+def _exec(cmd, timeout, name):
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-    except subprocess.TimeoutExpired: raise RunError(f"{target['name']}: timed out after {timeout}s")
-    except OSError as e: raise RunError(f"{target['name']}: cannot run {cmd[0]!r}: {e}")
+    except subprocess.TimeoutExpired: raise RunError(f"{name}: timed out after {timeout}s")
+    except OSError as e: raise RunError(f"{name}: cannot run {cmd[0]!r}: {e}")
     out = (p.stdout or "") + (p.stderr or "")
-    if p.returncode != 0: raise RunError(f"{target['name']}: exit {p.returncode}: {out[-200:]!r}")
-    matches = list(re.finditer(target["parse_regex"], out))
-    if not matches: raise RunError(f"{target['name']}: parse_regex no match: {out[-200:]!r}")
-    value = float(matches[-1].group("value"))  # last match wins (bench_interleaved semantics)
-    ident = target["identity"]; gen_sha = None
+    if p.returncode != 0: raise RunError(f"{name}: exit {p.returncode}: {out[-200:]!r}")
+    return out
+
+def _gen_sha(target, out):
+    ident = target["identity"]
+    if ident.get("gen_sha_from_gen_lines"):
+        gen = [ln.split()[2] for ln in out.splitlines()
+               if ln.startswith("gen ") and len(ln.split()) > 2]
+        return hashlib.sha256(",".join(gen).encode()).hexdigest()[:12] if gen else None
     if ident.get("gen_sha_regex"):
         gm = list(re.finditer(ident["gen_sha_regex"], out))
-        gen_sha = gm[-1].group("gen_sha") if gm else None
+        return gm[-1].group("gen_sha") if gm else None
+    return None
+
+def run_once(target, shape, timeout, vars=None):
+    cmd = render_command(target, shape, vars)
+    out = _exec(cmd, timeout, target["name"])
+    parse = target.get("parse_regex_by_metric", {}).get(shape.get("metric")) or target["parse_regex"]
+    matches = list(re.finditer(parse, out))
+    if not matches: raise RunError(f"{target['name']}: parse_regex no match: {out[-200:]!r}")
+    value = float(matches[-1].group("value"))  # last match wins (bench_interleaved semantics)
+    ident = target["identity"]; gen_sha = _gen_sha(target, out)
     problems = []
-    if ident.get("expect_gen_sha") and gen_sha != ident["expect_gen_sha"]:
-        problems.append(f"gen_sha {gen_sha!r} != expected {ident['expect_gen_sha']!r}")
-    if ident.get("gen_sha_regex") and ident.get("require_gen_sha") and not gen_sha:
+    expect = (ident.get("expect_gen_sha_shapes") or {}).get(shape["name"], ident.get("expect_gen_sha"))
+    if expect and gen_sha != expect:
+        problems.append(f"gen_sha {gen_sha!r} != expected {expect!r}")
+    if ident.get("require_gen_sha") and not gen_sha:
         problems.append("gen_sha missing")
-    if ident.get("output_contains") and ident["output_contains"] not in out:
+    if ident.get("output_contains") and not target.get("verify_command") \
+            and ident["output_contains"] not in out:  # else checked on verify run
         problems.append(f"output missing {ident['output_contains']!r}")
     return {"value": value, "gen_sha": gen_sha, "identity_problems": problems}
 
@@ -166,18 +196,31 @@ def environment(machine):
             "python": platform.python_version(),
             "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
-def run_manifest(manifest, runner=run_once):
+def run_manifest(manifest, runner=None):
     m = normalize_manifest(manifest)
+    if runner is None:
+        vars = m.get("vars") or {}
+        runner = lambda t, s, to: run_once(t, s, to, vars)
     base = next(t for t in m["targets"] if t["name"] == m["baseline"])
     # A/A control = baseline duplicated; interleaved with everything else
     variants = m["targets"] + [{**base, "name": base["name"] + "__aa"}]
+    verify_out = {}
+    for t in m["targets"]:
+        if t.get("verify_command"):
+            vcmd = [c.format(**(m.get("vars") or {})) for c in t["verify_command"]]
+            out = _exec(vcmd, m["timeout_s"], t["name"] + ":verify")
+            probs = []
+            if t["identity"].get("output_contains") and t["identity"]["output_contains"] not in out:
+                probs.append(f"verify output missing {t['identity']['output_contains']!r}")
+            verify_out[t["name"]] = {"gen_sha": _gen_sha(t, out), "identity_problems": probs}
     shapes_out = {}
     for shape in m["shapes"]:
         for _ in range(m["warmup"]):
             for v in variants: runner(v, shape, m["timeout_s"])
         runs = {v["name"]: [] for v in variants}; order = []
-        for _ in range(m["rounds"]):
-            for v in variants:
+        for rnd in range(m["rounds"]):
+            rotated = variants[rnd % len(variants):] + variants[:rnd % len(variants)]
+            for v in rotated:
                 runs[v["name"]].append(runner(v, shape, m["timeout_s"])); order.append(v["name"])
         per = {}
         for v in variants:
@@ -189,7 +232,8 @@ def run_manifest(manifest, runner=run_once):
                 entry["paired_vs_baseline"] = paired_ratios(
                     [r["value"] for r in runs[m["baseline"]]], vals)
             per[v["name"]] = entry
-        identity_ok = all(not per[v["name"]]["identity_problems"] for v in m["targets"])
+        identity_ok = all(not per[v["name"]]["identity_problems"] for v in m["targets"]) \
+            and all(not v["identity_problems"] for v in verify_out.values())
         if (m.get("identity") or {}).get("require_equal_gen_sha"):
             shas = {tuple(per[v["name"]]["gen_shas"]) for v in m["targets"]}
             identity_ok = identity_ok and len(shas) == 1 and all(shas)
@@ -199,8 +243,9 @@ def run_manifest(manifest, runner=run_once):
         for v in m["targets"]:
             if v["name"] == m["baseline"]: continue
             ratio = per[v["name"]]["paired_vs_baseline"]["median_ratio"]
-            need = m["promotion"]["min_median_ratio"]
-            if not identity_ok: verdict = "identity-fail"
+            need = shape.get("min_median_ratio", m["promotion"]["min_median_ratio"])
+            if not v.get("gate", True): verdict = "info"
+            elif not identity_ok: verdict = "identity-fail"
             elif not aa_ok: verdict = "inconclusive-aa"
             elif need is not None and ratio < need: verdict = "below-gate"
             else: verdict = "pass"
@@ -209,7 +254,7 @@ def run_manifest(manifest, runner=run_once):
             "identity_ok": identity_ok, "aa_median_ratio": aa, "aa_ok": aa_ok, "verdicts": verdicts}
     return {"schema": RESULT_SCHEMA, "name": m.get("name"), "machine": m["machine"],
             "baseline": m["baseline"], "manifest": m, "environment": environment(m["machine"]),
-            "shapes": shapes_out}
+            "verify": verify_out, "shapes": shapes_out}
 
 def compare_results(a, b):
     """Cross-machine ratios are refused, always."""
@@ -251,7 +296,7 @@ def main(argv=None):
     print(format_markdown(result) if a.markdown else format_summary(result))
     if a.out: Path(a.out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     else: print(json.dumps(result, indent=2))
-    ok = all(v["verdict"] == "pass" for s in result["shapes"].values() for v in s["verdicts"].values())
+    ok = all(v["verdict"] in ("pass", "info") for s in result["shapes"].values() for v in s["verdicts"].values())
     return 0 if ok else 1
 
 if __name__ == "__main__":

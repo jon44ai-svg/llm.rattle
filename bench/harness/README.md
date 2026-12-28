@@ -35,7 +35,17 @@ verdict; 2 = manifest/rule error. See `examples/manifest.example.json`.
 - `identity`: per target `{expect_gen_sha, require_gen_sha, output_contains}`;
   manifest-level `identity.require_equal_gen_sha` for cross-target equality.
 - `promotion`: `{min_median_ratio, aa_tolerance}` — verdict only, never
-  auto-promotion (Jon's call).
+  auto-promotion (Jon's call). Per-shape `min_median_ratio` overrides;
+  target `gate: false` yields verdict `info` (reference arms).
+- Phase 2 (s691) extensions, forced by s648/fair6 migration: shape
+  `metric` + target `parse_regex_by_metric` (pp/tg metric shapes),
+  shape `ids_file` + `{ids}` placeholder, manifest `vars` placeholders
+  (e.g. `{model}`), `identity.gen_sha_from_gen_lines` (engines don't
+  print gen_sha; computed as the bespoke runners did),
+  `identity.expect_gen_sha_shapes`, target `verify_command` (Paris
+  gate, run once), rotated round order. Reference manifests:
+  `bench-fair6/manifest.json`, `bench-s648/manifest.json`; parity
+  record `bench/harness/phase2-parity.md`.
 
 ## Result (`bench-result/1`)
 
