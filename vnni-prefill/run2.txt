@@ -1,0 +1,6 @@
+bench T=128 rounds=7 blocked_ms=108.872 gelem_s=69.037 pertoken_ms=246.585 paired_vs_pertoken=2.202 [2.177..2.315]
+bench T=127 rounds=7 blocked_ms=106.960 gelem_s=69.722 pertoken_ms=210.076 paired_vs_pertoken=1.974 [1.345..2.045]
+bench T=129 rounds=7 blocked_ms=106.040 gelem_s=71.434 pertoken_ms=207.301 paired_vs_pertoken=1.946 [1.924..1.966]
+bench T=7 rounds=7 blocked_ms=6.268 gelem_s=65.576 pertoken_ms=12.146 paired_vs_pertoken=1.942 [1.571..1.997]
+bench T=4 rounds=7 blocked_ms=3.322 gelem_s=70.700 pertoken_ms=7.617 paired_vs_pertoken=2.294 [2.128..3.372]
+sink=470.046173

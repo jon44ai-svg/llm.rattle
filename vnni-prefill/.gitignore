@@ -1,0 +1,3 @@
+test_vnni_prefill
+test_vnni_prefill_asan
+bench_vnni_prefill
