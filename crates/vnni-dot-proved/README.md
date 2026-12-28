@@ -1,7 +1,7 @@
 # vnni-dot-proved — proved AVX-512 VNNI dot (s284)
 
 Adapted from bruce3401/llm.rattle `dot/` (Apache-2.0, LICENSE.bruce3401):
-`vnni_dot(weights: &[i8], values: &[u8]) -> i32`, `vpdpbusd` 64 bytes/iter,
+`dot(weights: &[i8], values: &[u8]) -> i32`, `vpdpbusd` 64 bytes/iter,
 contract requires equal lengths ≤65,536, ensures exact integer sum.
 Our Q4 values (u8 0..15) × Q8_K activations (i8 -127..127) are a subset.
 Single accumulator; no unpack/scales/dispatch. Foreign code in a program
