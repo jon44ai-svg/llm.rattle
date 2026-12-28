@@ -1158,3 +1158,24 @@
 {"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s570", "detail": "wave41"}
 {"ts": "2026-12-28T06:32:00+02:00", "actor": "quill", "event": "done", "id": "s584", "detail": "soa2p candidate exact, decode 0.85-0.88x paired [VM t1 contended] vs decode2, rejected; perf-repack-soa2p-s584/README.md hypotheses checked"}
 {"ts": "2026-12-28T11:35:00+02:00", "actor": "quill", "event": "done", "id": "s584", "detail": "wave42"}
+{"ts": "2026-12-28T06:35:00+02:00", "actor": "quill", "event": "blocked", "id": "s524", "detail": "t2 fair ggml decode2/threaded inconclusive: OOM attempt1, gate timeouts attempts2+3 (0/340 joint), hypotheses checked in bench-s524-t2-fair-ggml-decode2/README.md, quiet rerun owed"}
+{"ts": "2026-12-28T06:36:41+02:00", "actor": "quill", "event": "done", "id": "s560", "detail": "exact gen128 pin all tiles; paired pp n8/n4 0.9293 n16/n4 0.5747 [VM t1 contended load5.3-7.6, quiet gate unmet/OOM troughs, absolutes unquotable]; decode control in gate; keep n4, tile lever closed; bench-s560-q4-tile-confirm/README.md hypotheses checked"}
+{"ts": "2026-12-28T06:39:42+02:00", "actor": "quill", "event": "done", "id": "s564", "detail": "swiglu staging quiet rerun: exact held, speed inconclusive (contention+OOM, no quiet window); see bench-s564-swiglu-staging/README.md"}
+{"ts": "2026-12-28T06:45:00+02:00", "actor": "quill", "event": "done", "id": "s578", "detail": "DONE perf-argmax-orig-s578 hypotheses+checked: exact gen_sha 6f9867799d6f, probe cand/base 0.6286 per-head -108ms contended [VM t1] A/A1.0058, modelled ~18-28ms quiet/prompt, bundle-worthy, quiet confirm owed, no promotion"}
+{"ts": "2026-12-28T06:41:23+02:00", "actor": "quill", "event": "done", "id": "s563", "detail": "gateup quad: exact held, pp paired 0.8834 contended inconclusive-direction-loss, no integrate; bench-s563-gateup-quad/README.md hypotheses checked"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s460", "detail": "wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s472", "detail": "wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s480", "detail": "wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s524", "detail": "wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s560", "detail": "wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s563", "detail": "wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s564", "detail": "wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s578", "detail": "wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s561", "detail": "parked wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s562", "detail": "parked wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s566", "detail": "parked wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s567", "detail": "parked wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s569", "detail": "parked wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s575", "detail": "parked wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s581", "detail": "parked wrap"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "progress", "id": "s583", "detail": "parked wrap"}

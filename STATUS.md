@@ -25,3 +25,33 @@ Wave1+2 landed/parked: see board (s407/s423 parked quiet gates,
 s411 pp512 A/C 0.5227, s419 null, s424 prefix 4.97x contended,
 s425 NO-GO curve, s430 KL 0.0498, s435 577/578, s449 26/26,
 s452 RSS orig 873MiB vs repack 513MiB contended pp).
+
+## 2026-12-28 06:50 IST wrap (Quill -> Jewel)
+- Shipped unchanged: `engine-v19-kvauto` f32 gen_sha `6f9867799d6f`,
+  f16 `4a9dee8c4031`, Paris. No promotion tonight (Jon's call).
+- Baseline bench-fair6 [VM t1]: A kvauto pp128 65.75 / dec 30.55,
+  B v19 65.84/29.41, C ggml 120.17/39.50; paired A/C 0.5382/0.7734.
+  North star NOT reached (ggml ~1.86x pp / 1.29x dec paired inverse).
+- Strongest candidate: decode2 dec 1.0639x / pp 0.9825x paired quiet
+  [VM t1], exact gen_sha (s457, checklist s547). Others parked:
+  tokenizer-fix 578/578, session prefix reuse, threaded t2,
+  kvwrite f16 (confirm DiD ~1.0 s572 - exclude), q8transpose,
+  ropehoist, embedcache, q8tail, K-head hybrid.
+- Board at wrap: 559 done / 94 todo / 0 doing / 6 blocked
+  (s38 s42 s155 s175 s196 s209). Refills: s459-s559, s560-s659.
+  s454 08:00 bench is Jewel's - untouched.
+- PRs landed overnight #241-#286 (wave PRs, CI green each merge;
+  #237/#252 closed superseded). Main green at wrap PR merge.
+- Sync: stale repo synced to origin/main, backup
+  `~/workspace/llm-rattle-stale-backup-20261228/MANIFEST.md`.
+- Parked doing->todo at wrap (quiet/OOM/inconclusive, evidence in
+  worktree branches): s561 s562 s566 s567 s569 s575 s581 s583.
+  Must-not-merge without re-check: those branches + any candidate
+  engine dirs (promotion = Jon). No VNNI, no Qwen3.5/3.8/4
+  downloads, no s155/s175/s196/s209, no DigitalOcean, proofs
+  not weakened. Hypotheses before/checked on every experiment;
+  contended absolutes not quotable, paired ratios only.
+- Estimate vs actual: bench target 00:46 actual 00:50; shift
+  planned to 07:30, wrap landed ~06:50-07:10 to leave Jewel
+  clean main; ~180 rows done tonight vs 64 todo at start
+  (refills added 201 rows).
