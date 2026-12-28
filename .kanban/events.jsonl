@@ -1139,3 +1139,14 @@
 {"ts": "2026-12-28T10:50:00+02:00", "actor": "quill", "event": "done", "id": "s571", "detail": "wave39"}
 {"ts": "2026-12-28T10:50:00+02:00", "actor": "quill", "event": "done", "id": "s580", "detail": "wave39"}
 {"ts": "2026-12-28T10:50:00+02:00", "actor": "quill", "event": "done", "id": "s582", "detail": "wave39"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "done", "id": "s565", "detail": "exact candidate, speed parked quiet gate, bench-s565-q8transpose/"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "done", "id": "s572", "detail": "kvwrite excluded from bundle: DiD 0.9995, pins 60/60, bench-s572-kvwrite-f16-bundle/README.md"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "done", "id": "s574", "detail": "ropehoist candidate exact ALL PASS; paired wall inconclusive under wave load; hypotheses checked in engine-v19-kvauto-ropehoist-s574/README.md; no promotion"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "done", "id": "s576", "detail": "embedcache bundle exact 153/102 counters, micro priced, H4 inconclusive load-bound"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "done", "id": "s577", "detail": "DONE perf-dispatch-clock-s577 hypotheses+checked: cur-clock0 15.0us/step interleaved paired [VM t1 CPU-time, load 6-16] =0.048% decode bundle-only (s478 confirmed); percall residual 4.3us saves ~71% = candidate form (y-first restructure); sampled16 rejected (stats ratio 0.21-7.58x, preemption-amplified); pool clocks+stats 9.3us/step-equiv 163ns/dispatch 1.3% of t2 dispatch; 18/18 exact"}
+{"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s565", "detail": "wave40"}
+{"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s572", "detail": "wave40"}
+{"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s574", "detail": "wave40"}
+{"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s576", "detail": "wave40"}
+{"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s577", "detail": "wave40"}
+{"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s579", "detail": "wave40"}
