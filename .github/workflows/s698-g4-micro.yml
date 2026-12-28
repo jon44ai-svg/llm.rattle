@@ -1,8 +1,14 @@
 # [GH Actions] s698 decode TU g4 micro-confirm vs shipped s674
 # Q8K form. Hypotheses: perf-tu-g4-s698/README.md (rule 12).
 # Micro only: no model, no downloads, no secrets.
+# Gate: aggregate excl-head >=1.05 engine, 1.02-1.05 park, <1.02 kill.
+# Results emitted as ::notice:: annotations (log download redirects
+# are refused by the PAT helper; annotations are API-readable).
 name: s698-g4-micro
 on:
+  push:
+    branches: [quill/s698-g4-actions]
+    paths: ["perf-tu-g4-s698/**", ".github/workflows/s698-g4-micro.yml"]
   workflow_dispatch:
     inputs:
       rounds:
@@ -12,7 +18,7 @@ on:
       sessions:
         description: "Sessions to run"
         type: string
-        default: "3"
+        default: "5"
 permissions:
   contents: read
 jobs:
@@ -23,12 +29,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: CPU flags
         run: |
-          grep -m1 'model name' /proc/cpuinfo
+          echo "::notice::cpu $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2) nproc=$(nproc)"
           grep -m1 flags /proc/cpuinfo | tr ' ' '\n' | grep -E 'avx512' | sort -u
-          nproc; uptime
+          uptime
       - name: Run g4 micro sessions
+        env:
+          ROUNDS: ${{ inputs.rounds || '201' }}
+          SESSIONS: ${{ inputs.sessions || '5' }}
         run: |
-          for i in $(seq 1 "${{ inputs.sessions }}"); do
+          for i in $(seq 1 "$SESSIONS"); do
             echo "=== session $i ==="
-            sh perf-tu-g4-s698/run.sh "${{ inputs.rounds }}"
+            sh perf-tu-g4-s698/run.sh "$ROUNDS" | tee "session$i.log"
+            grep -E 'aggregate_speed|exact_bad' "session$i.log" | while IFS= read -r line; do
+              echo "::notice::s698 session$i $line"
+            done
           done
