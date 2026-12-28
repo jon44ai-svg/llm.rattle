@@ -899,3 +899,11 @@
 {"ts": "2026-12-28T04:30:00+02:00", "actor": "quill", "event": "claim", "id": "s466", "detail": "wave15"}
 {"ts": "2026-12-28T04:30:00+02:00", "actor": "quill", "event": "claim", "id": "s467", "detail": "wave15"}
 {"ts": "2026-12-28T04:30:00+02:00", "actor": "quill", "event": "claim", "id": "s468", "detail": "wave15"}
+{"ts": "2026-12-28T03:34:23+02:00", "actor": "quill", "event": "done", "id": "s462", "detail": "blocked transpose paired price: rb512 best 1.02-1.09 composite, gate fails on share arithmetic, null; perf-transpose-s462/README.md"}
+{"ts": "2026-12-28T04:50:00+02:00", "actor": "quill", "event": "done", "id": "s462", "detail": "wave15"}
+{"ts": "2026-12-28T04:50:00+02:00", "actor": "quill", "event": "done", "id": "s467", "detail": "wave15"}
+{"ts": "2026-12-28T04:50:00+02:00", "actor": "quill", "event": "claim", "id": "s469", "detail": "wave16"}
+{"ts": "2026-12-28T04:50:00+02:00", "actor": "quill", "event": "claim", "id": "s470", "detail": "wave16"}
+{"ts": "2026-12-28T04:50:00+02:00", "actor": "quill", "event": "claim", "id": "s471", "detail": "wave16"}
+{"ts": "2026-12-28T04:50:00+02:00", "actor": "quill", "event": "claim", "id": "s472", "detail": "wave16"}
+{"ts": "2026-12-28T04:50:00+02:00", "actor": "quill", "event": "claim", "id": "s473", "detail": "wave16"}
