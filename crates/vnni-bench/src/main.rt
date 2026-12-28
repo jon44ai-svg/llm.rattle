@@ -67,7 +67,7 @@ fn main() {
     let mut expect: i64 = 0;
     let mut i = 0;
     while i < 1000 {
-        expect += w[i] as i64 * v[i] as i64;
+        expect = expect.wrapping_add(w[i] as i64 * v[i] as i64);
         i += 1;
     }
     assert!(vnni_dot::try_dot(&w, &v).unwrap() as i64 == expect);
