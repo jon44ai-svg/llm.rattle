@@ -1,0 +1,107 @@
+s678 engine-v20-residue results [VM t1 contended, paired only]
+build: candidate 1094960 B, shipped-v20 1048352 B; /tmp tmpfs full mid-build, shipped built in workspace scratch reusing library objects
+
+== test_bsums: bitwise 28/28 + adversarial 28/28 ALL PASS
+
+== check.py
+[off] rc=0 sha=6f9867799d6f n=128 ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.006']
+  PASS off rc 
+  PASS off gen_sha 6f9867799d6f
+  PASS off Paris 678 decode_tok_s=5.36 total_s=8.539 | quant calls=5498 blocks=38456 total_ms=168.540 ns_per_block=4382.7 ms_per_step=3.4396 share_of_step_pct=1.978 | rss stage=end rss_kb=469896 hwm_kb=477068 | done gen=10 | 
+[auto] rc=0 sha=6f9867799d6f n=128 ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=14.998']
+  PASS auto rc 
+  PASS auto gen_sha 6f9867799d6f
+  PASS auto tensors>0 ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=14.998']
+  PASS auto Paris 336 decode_tok_s=6.74 total_s=3.720 | quant calls=5498 blocks=38456 total_ms=130.933 ns_per_block=3404.7 ms_per_step=2.6721 share_of_step_pct=3.532 | rss stage=end rss_kb=659288 hwm_kb=867704 | done gen=10 | 
+[prefill] rc=0 sha=6f9867799d6f n=128 ['vnni mode=prefill decode=portable prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=9.025']
+  PASS prefill rc 
+  PASS prefill gen_sha 6f9867799d6f
+  PASS prefill tensors>0 ['vnni mode=prefill decode=portable prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=9.025']
+  PASS prefill Paris 3 decode_tok_s=6.46 total_s=3.652 | quant calls=5498 blocks=38456 total_ms=115.646 ns_per_block=3007.2 ms_per_step=2.3601 share_of_step_pct=3.167 | rss stage=end rss_kb=1106860 hwm_kb=1145600 | done gen=10 | 
+[decode] rc=0 sha=6f9867799d6f n=128 ['vnni mode=decode decode=vnni prefill=portable tensors=197 bytes=648509440 supported=1 vnni_s=10.265']
+  PASS decode rc 
+  PASS decode gen_sha 6f9867799d6f
+  PASS decode tensors>0 ['vnni mode=decode decode=vnni prefill=portable tensors=197 bytes=648509440 supported=1 vnni_s=10.265']
+  PASS decode Paris 3 decode_tok_s=6.19 total_s=7.115 | quant calls=5498 blocks=38456 total_ms=167.798 ns_per_block=4363.4 ms_per_step=3.4245 share_of_step_pct=2.359 | rss stage=end rss_kb=1107228 hwm_kb=1145296 | done gen=10 | 
+[all] rc=0 sha=6f9867799d6f n=128 ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=8.976']
+  PASS all rc 
+  PASS all gen_sha 6f9867799d6f
+  PASS all tensors>0 ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=8.976']
+  PASS all Paris .245 decode_tok_s=7.23 total_s=3.657 | quant calls=5498 blocks=38456 total_ms=66.808 ns_per_block=1737.2 ms_per_step=1.3634 share_of_step_pct=1.840 | rss stage=end rss_kb=659124 hwm_kb=715316 | done gen=10 | 
+[f16 auto] rc=0 sha=4a9dee8c4031 n=128
+  PASS f16 auto gen_sha 4a9dee8c4031
+ALL PASS
+
+== paired session1 (9 rounds AB/BA, flock)
+waiting for bench lock...
+loadavg before 4.90 3.58 2.45 5/471 28628
+  shipped pp=26.04 dec=7.64 load_s=12.77 sha=6f9867799d6f
+  cand pp=27.58 dec=5.92 load_s=8.11 sha=6f9867799d6f
+round 0 pp_ratio 1.0591 dec_ratio 0.7749 loadavg 5.18 3.95 2.66 8/468 28784
+  cand pp=21.36 dec=4.79 load_s=9.32 sha=6f9867799d6f
+  shipped pp=17.82 dec=4.16 load_s=23.47 sha=6f9867799d6f
+round 1 pp_ratio 1.1987 dec_ratio 1.1514 loadavg 5.74 4.62 3.05 6/469 29056
+  shipped pp=16.84 dec=5.45 load_s=18.23 sha=6f9867799d6f
+  cand pp=23.29 dec=5.18 load_s=16.45 sha=6f9867799d6f
+round 2 pp_ratio 1.3830 dec_ratio 0.9505 loadavg 2.75 4.03 3.00 7/474 29433
+  cand pp=23.68 dec=5.83 load_s=13.20 sha=6f9867799d6f
+  shipped pp=13.38 dec=4.90 load_s=21.30 sha=6f9867799d6f
+round 3 pp_ratio 1.7698 dec_ratio 1.1898 loadavg 5.88 4.76 3.37 8/471 29590
+  shipped pp=17.74 dec=5.56 load_s=22.15 sha=6f9867799d6f
+  cand pp=28.65 dec=8.24 load_s=8.55 sha=6f9867799d6f
+round 4 pp_ratio 1.6150 dec_ratio 1.4820 loadavg 5.30 4.89 3.54 2/469 29998
+  cand pp=27.19 dec=8.65 load_s=14.07 sha=6f9867799d6f
+  shipped pp=23.38 dec=6.60 load_s=12.15 sha=6f9867799d6f
+round 5 pp_ratio 1.1630 dec_ratio 1.3106 loadavg 4.66 4.79 3.61 2/482 31515
+  shipped pp=18.14 dec=5.50 load_s=15.56 sha=6f9867799d6f
+  cand pp=22.82 dec=7.55 load_s=14.33 sha=6f9867799d6f
+round 6 pp_ratio 1.2580 dec_ratio 1.3727 loadavg 3.25 4.29 3.53 4/465 37160
+  cand pp=25.26 dec=6.05 load_s=14.42 sha=6f9867799d6f
+  shipped pp=22.35 dec=5.21 load_s=12.39 sha=6f9867799d6f
+round 7 pp_ratio 1.1302 dec_ratio 1.1612 loadavg 1.76 3.66 3.38 6/462 42034
+  shipped pp=22.97 dec=5.99 load_s=9.99 sha=6f9867799d6f
+  cand pp=27.73 dec=8.49 load_s=11.01 sha=6f9867799d6f
+round 8 pp_ratio 1.2072 dec_ratio 1.4174 loadavg 0.93 2.99 3.16 5/464 42149
+loadavg after 0.93 2.99 3.16 3/464 42149
+pp paired median 1.2072 range 1.0591-1.7698 ratios [1.0591, 1.1987, 1.383, 1.7698, 1.615, 1.163, 1.258, 1.1302, 1.2072]
+dec paired median 1.1898 range 0.7749-1.4820 ratios [0.7749, 1.1514, 0.9505, 1.1898, 1.482, 1.3106, 1.3727, 1.1612, 1.4174]
+shipped med pp 18.14 dec 5.50 load_s 15.56
+cand med pp 25.26 dec 6.05 load_s 13.20
+
+== paired session2 (9 rounds AB/BA, flock)
+waiting for bench lock...
+loadavg before 1.02 2.97 3.15 6/466 42157
+  shipped pp=34.24 dec=7.16 load_s=6.01 sha=6f9867799d6f
+  cand pp=36.22 dec=9.21 load_s=9.30 sha=6f9867799d6f
+round 0 pp_ratio 1.0578 dec_ratio 1.2863 loadavg 2.67 3.09 3.18 5/473 42823
+  cand pp=37.08 dec=9.27 load_s=6.73 sha=6f9867799d6f
+  shipped pp=31.00 dec=9.52 load_s=8.53 sha=6f9867799d6f
+round 1 pp_ratio 1.1961 dec_ratio 0.9737 loadavg 3.13 3.15 3.20 6/474 43382
+  shipped pp=33.64 dec=9.60 load_s=7.95 sha=6f9867799d6f
+  cand pp=37.43 dec=9.83 load_s=11.47 sha=6f9867799d6f
+round 2 pp_ratio 1.1127 dec_ratio 1.0240 loadavg 3.17 3.16 3.20 7/465 43966
+  cand pp=37.32 dec=9.19 load_s=6.66 sha=6f9867799d6f
+  shipped pp=41.66 dec=15.37 load_s=8.90 sha=6f9867799d6f
+round 3 pp_ratio 0.8958 dec_ratio 0.5979 loadavg 3.19 3.18 3.20 4/460 44317
+  shipped pp=53.81 dec=11.06 load_s=4.13 sha=6f9867799d6f
+  cand pp=37.80 dec=9.22 load_s=5.44 sha=6f9867799d6f
+round 4 pp_ratio 0.7025 dec_ratio 0.8336 loadavg 3.37 3.22 3.21 4/465 44605
+  cand pp=128.47 dec=18.12 load_s=2.69 sha=6f9867799d6f
+  shipped pp=50.22 dec=14.73 load_s=5.54 sha=6f9867799d6f
+round 5 pp_ratio 2.5581 dec_ratio 1.2301 loadavg 3.05 3.15 3.19 3/460 44950
+  shipped pp=50.14 dec=15.79 load_s=6.96 sha=6f9867799d6f
+  cand pp=58.63 dec=14.97 load_s=6.55 sha=6f9867799d6f
+round 6 pp_ratio 1.1693 dec_ratio 0.9481 loadavg 2.92 3.10 3.17 4/459 45115
+  cand pp=58.67 dec=13.65 load_s=4.08 sha=6f9867799d6f
+  shipped pp=53.56 dec=15.06 load_s=5.71 sha=6f9867799d6f
+round 7 pp_ratio 1.0954 dec_ratio 0.9064 loadavg 2.51 2.98 3.13 4/455 45168
+  shipped pp=53.45 dec=11.32 load_s=4.80 sha=6f9867799d6f
+  cand pp=61.40 dec=13.58 load_s=4.11 sha=6f9867799d6f
+round 8 pp_ratio 1.1487 dec_ratio 1.1996 loadavg 2.43 2.90 3.09 4/461 45230
+loadavg after 2.43 2.90 3.09 4/461 45230
+pp paired median 1.1127 range 0.7025-2.5581 ratios [1.0578, 1.1961, 1.1127, 0.8958, 0.7025, 2.5581, 1.1693, 1.0954, 1.1487]
+dec paired median 0.9737 range 0.5979-1.2863 ratios [1.2863, 0.9737, 1.024, 0.5979, 0.8336, 1.2301, 0.9481, 0.9064, 1.1996]
+shipped med pp 50.14 dec 11.32 load_s 6.01
+cand med pp 37.80 dec 9.83 load_s 6.55
+
+pooled 18 rounds: pp median 1.1662 range 0.7025-2.5581 16/18>1.02; dec median 1.1563 range 0.5979-1.4820 11/18>1

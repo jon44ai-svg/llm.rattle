@@ -151,3 +151,74 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   1.1228/1.1590, pp 0.9917/0.9919 vs shipped v20 auto;
   magnitude inconclusive (s673 glue share 2.21%), quiet
   rerun owed. Notebook-sync owed (Colab worker).
+
+## 2026-12-28 evening IST W-next waves 1-2 wrap (s679, Quill)
+
+- Shipped unchanged: `engine-v20-vnni` (s416, Jon), `--vnni auto`,
+  gen_sha f32 `6f9867799d6f` / f16 `4a9dee8c4031`, rollback
+  decode2. No promotion, no new speed claim in this entry;
+  contended paired ratios below are direction-only, absolutes
+  unquotable. Notebooks untouched (Colab worker owns sync).
+- Prune (Jo-approved): 34 merge + 22 kill closed as
+  duplicate/killed, not implemented; s284 closed (s285 rejected
+  4-accumulator speed, single acc saturates [GH Actions t1]).
+- Profile s673 [VM t1 contended, shares only]: pp128 TU 70.46%,
+  residue 29.54% (actT+quant 11.45%, attn 7.80%); decode TU body
+  86.17%, glue+prep 2.21% (<3% kill line standalone), attn
+  7.64%, head 22.74%. Verdict: diet CONTINUE quant-first, glue
+  STOP standalone.
+- Prefilldiet s675 candidate: identity exact; paired pp128
+  1.0767x [VM t1 contended], decode noise. Decodeglue s674
+  candidate: identity exact; paired decode medians
+  1.1228/1.1590 [VM t1 contended], magnitude inconclusive
+  vs s673 2.21% glue share. Combined residue s678
+  (`engine-v20-residue/`, s675+s674): identity exact, paired
+  pooled pp 1.1662 / decode 1.1563 [VM t1 contended],
+  magnitude inconclusive. (Fusion merge d5bfaeb dropped s678
+  README/results/kanban lines; restored byte-identical from
+  c9dc164 in this wrap.)
+- Dispatchshape s676 candidate: portable decode ~1.25x TU
+  streaming on current VM; paired candidate/shipped-auto
+  decode 1.0009, pp 0.9921 [VM t1 contended-ish load1
+  1.14-1.48]; shipped coin TU-flipped 3/7. TU micros
+  s676/s677 [VM t1 contended, micro only]: B8/B4 tile
+  aggregate 1.53-1.71x vs spilling B16, g4 row-group
+  interleave 1.20-1.24x exploratory; acc/jpar and B16-fix
+  forms killed. No engine change from micros yet.
+- KL: s630 root = our SIMD QK-dot reorder (-46% KL when attn
+  exact) + ggml FA/f16-KV interaction, VNNI innocent; s639
+  f16 KV cost real, not negligible (KL mean 0.0631, flips
+  5/32), name it wherever `--kv auto` is documented; attn
+  default flip is Jon's decision. Verify c(k) s671: gate
+  c(4)<=2.2 FAIL decisive (c4 3.537), k3 sweet spot
+  alpha* 0.359; quiet rerun before any draft spend.
+- Micros: s561 Q6 R8 fallback confirmed, s562 chunk128
+  inconclusive, s583 real-Q8 fallback validated (slot =
+  portable arm), s581 parked quiet-owed.
+- Threading: s590/s591 t2 inconclusive-quiet (pin starvation
+  voids ratios), s595 wake quota-dominated, s596 logits
+  range-split exact, beats full pool under quota [VM t2].
+- Fusion: s587 fusionw2 candidate exact, paired inconclusive
+  [VM t1 contended]; s605 guard fence exact, s606 kill
+  (priced null), s607 denom bundle hygiene, no standalone
+  claim.
+- Session/load: s612 session prefix exact continuation,
+  T3 prefill paired 4.69x [VM t1 contended]; s652 mmap
+  zero-copy view exact, s530 NO-GO stands; s653 parallel
+  load confirmed (t2/t1 0.795 load_s), no cap change.
+- Candidates parked (none shipped): `engine-v20-residue/`
+  (strongest, s678), `engine-v20-prefilldiet/` s675,
+  `engine-v20-decodeglue/` s674, `engine-v20-dispatchshape/`
+  s676, `engine-v20-fusionw2/` s587, `session-prefix-s612/`,
+  TU B8/B4 + g4 engine candidate (not built), Q8 slot s583.
+- Gates owed before any promotion packet: quiet/Actions
+  s648 fair suite (denominator; not yet run), KL parity,
+  notebook sync (Colab worker), Jon promotion decision.
+- Must-not-merge: candidate dirs as shipped / stacked without
+  the gates above; s581 and s567 (both inconclusive,
+  quiet-owed; s567 kvouter exact but speed unmeasured).
+- Estimate vs actual: board 571 done / 92 todo / 1 doing /
+  6 blocked at wave start -> 653/18/0/6 at main `62db78e`
+  (~82 rows closed across 2 waves, incl. 56 prune closures;
+  new rows s671-s678), 655/18/0/6 after this wrap restores
+  s678 and closes s679. Todo 18 > 10, no refill (rule 7).
