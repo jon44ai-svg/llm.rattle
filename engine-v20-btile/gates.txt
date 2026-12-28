@@ -1,0 +1,34 @@
+s697 identity + KL gates [VM t1, EPYC 9D64, taskset -c 3,
+contended loadavg ~4-5; identity/KL load-independent]
+2026-12-29 ~01:20-01:35 IST. Model Qwen3-0.6B-Q4_K_M.gguf
+sha256 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a.
+Compiler openrattle-01736db1. Candidate = residue + TU tile
+cap B8 Q4/B4 Q6 only (vnni_prefill.c dispatch; engine.rt,
+vnni_decode.c, headers byte-identical to engine-v20-residue).
+
+Identity (check.py, BIN=/tmp/btile-s697/engine_btile): ALL PASS
+  off/auto/prefill/decode/all: rc=0, pp128/gen128 gen_sha
+  6f9867799d6f every mode, Paris every mode, vnni tensors=197
+  in auto/prefill/decode/all (0 in off as expected).
+  f16 auto: gen_sha 4a9dee8c4031.
+
+KL parity vs shipped residue (kl_parity.py, s685 shape:
+full-logits --score dump copies, 32 alice pos 16..47,
+--vnni auto, attn simd; kl_results.json):
+  btile||residue f32: KL mean 0.0, max 0.0, flips 0,
+    max |logprob diff| 0.0, top4-share 0.0 (all-zero KL)
+  residue||btile f32: identical zeros
+  btile||residue f16: identical zeros
+  residue||btile f16: identical zeros
+  Logits bitwise identical at printed precision every arm.
+  Incident: first btile f16 score run died SIGILL at pos39
+  while /tmp tmpfs was 100% full (512M, dump logs overflow);
+  work moved to ~/workspace/kl-s697-work, rerun clean all
+  arms. Cause correlation recorded, not proven; no partial
+  result used.
+
+Speed gate: bench-s697.yml [GH Actions t1] paired vs residue
+(manifest.json, pp128/pp512, A/A control) + VM paired
+bench_s696.py; results in README Hypotheses checked.
+Promotion: no pointer flip here; s703 packet + RunPod slot2
+cpu5c (reprio #1 PR #380) decide. Rollback engine-v20-residue.
