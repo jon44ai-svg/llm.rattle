@@ -1,0 +1,102 @@
+## doing
+- s284 [Kernels (Todo)] owner=jewel :: 4-accumulator proved maddubs kernel (unroll asm fn, keep proof) :: note=Proved vpdpbusd dot crate LANDED: PRs #308/#309/#310/#311, main c5a3c80, proved dispatch 52267020075 success [GH Actions] all 6 targets incl vnni_dot. Remaining s284 scope: 4-accumulator unroll (proof rework) + s285 bench. Foreign-code verdict limit s121 unchanged.
+## blocked
+- s38 [Kernels (Todo)] owner=claude :: Matvec Q4_K full matrix, threading decision :: note=REF ONLY (Python, tested; Rattle kernel not built here). kernels/ref/matvec.py, run python3 -I kernels/ref/test_matvec.py: full-matrix Q4_K matvec done (2048x1024, 1024x1024, 1024x3072, row_tile 1/2/4 bitwise identical, err <= 9.5e-9). Threading decision still open: needs timings of a built Rattle matvec on Jon's Ryzen 5 3450U.
+- s42 [Kernels (Todo)] owner=claude :: RMSNorm proof/contract :: note=REF ONLY (Python, tested; Rattle kernel not built here). kernels/ref/elementwise.py, run python3 -I kernels/ref/test_elementwise.py: draft contract in kernels/ref/CONTRACTS.md (requires/ensures, error bound gamma_n/2+6u, zero/sign exact) and property tests pass. Proof needs the Rattle toolchain; not attempted.
+- s155 [Perf north-star: Packed kernels] owner=jewel :: Embedding lookup Q6_K row dequant bench :: note=blocked risk check Jo go-ahead
+- s175 [Perf north-star: Proofs] owner=jewel :: Proof: RMSNorm contract :: note=blocked risk check Jo go-ahead
+- s196 [Perf north-star: Fusion] owner=jewel :: CI notebook validation check :: note=blocked execution-risk check worktree, Jo go-ahead needed (with s155/s175)
+- s209 [Perf north-star: Fusion] owner=jewel :: Phone bench pack Termux :: note=blocked risk check Jo go-ahead
+## todo
+- s32 [Kernels (Todo)] owner=unassigned :: Q6_K asm maddubs kernel :: note=None
+- s69 [Model IO] owner=unassigned :: Qwen3-1.7B Q4_K_M download + verify :: note=released by claude: huggingface.co is not reachable from this cloud session (proxy 403), so the download+sha256 verify must run on Quill's VM. Unassigned again.
+- s167 [Perf north-star: Models] owner=unassigned :: Qwen3-1.7B Q4_K_M download+validate+QA+bench :: note=refill 23:45 IST rule; bench/test gate required
+- s168 [Perf north-star: Models] owner=unassigned :: Qwen3-4B Q4_K_M validate+bench (RAM budget) :: note=refill 23:45 IST rule; bench/test gate required
+- s179 [Perf north-star: Phone] owner=unassigned :: Phone Termux build of engine + bench realme 7050 :: note=PARKED execution block x2 phone script owed
+- s420 [Attention + KV] owner=unassigned :: Long-ctx KV-f16 idle speed bench ctx4096 :: note=PARKED execution/memory gate longctx owed
+- s442 [Qwen4 support (priority)] owner=unassigned :: Qwen4 35B-A3B Q4_K_M download and validate :: note=Rank 39. Jon authorised four Qwen4 quants; do not duplicate s114 loader slice. Gate: sha256, header/arch check, no Qwen3.5/3.8 download.
+- s444 [Perf north-star: Proofs] owner=unassigned :: Wire proved Q4_K Q6_K dots into engine hot path :: note=Rank 41. Proved crates exist; unproved engine runs scalar asm bodies. Gate: mixed-verdict or --unproved+asm; checksum match. No weakened contracts.
+- s445 [Perf north-star: Proofs] owner=unassigned :: q8k-quantize proved crate CI green :: note=PARKED execution block proved lemmas owed
+- s561 [Refill2 2026-12-28: prefill] owner=unassigned :: Q6 tile R8 confirm quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon | claimed wave35 | PARKED wrap 06:50 hypotheses/evidence in worktree branch quill/s561 if any; quiet/inconclusive owed
+- s562 [Refill2 2026-12-28: prefill] owner=unassigned :: chunk64 vs128 pp512 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon | claimed wave35 | PARKED wrap 06:50 hypotheses/evidence in worktree branch quill/s562 if any; quiet/inconclusive owed
+- s566 [Refill2 2026-12-28: prefill] owner=unassigned :: rowgroup g64 quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon | claimed wave36 | PARKED wrap 06:50 hypotheses/evidence in worktree branch quill/s566 if any; quiet/inconclusive owed
+- s567 [Refill2 2026-12-28: prefill] owner=unassigned :: attn kvouter quiet pp512 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon | claimed wave36 | PARKED wrap 06:50 hypotheses/evidence in worktree branch quill/s567 if any; quiet/inconclusive owed
+- s569 [Refill2 2026-12-28: prefill] owner=unassigned :: transpose rb512 quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon | claimed wave36 | PARKED wrap 06:50 hypotheses/evidence in worktree branch quill/s569 if any; quiet/inconclusive owed
+- s575 [Refill2 2026-12-28: decode] owner=unassigned :: norm fuse quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon | claimed wave38 | PARKED wrap 06:50 hypotheses/evidence in worktree branch quill/s575 if any; quiet/inconclusive owed
+- s581 [Refill2 2026-12-28: kernel] owner=unassigned :: Q6 roofline stage2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon | claimed wave39 last | PARKED wrap 06:50 hypotheses/evidence in worktree branch quill/s581 if any; quiet/inconclusive owed
+- s583 [Refill2 2026-12-28: kernel] owner=unassigned :: Q8 matvec integrate probe :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon | claimed wave39 last | PARKED wrap 06:50 hypotheses/evidence in worktree branch quill/s583 if any; quiet/inconclusive owed
+- s585 [Refill2 2026-12-28: kernel] owner=unassigned :: prefetch d16 candidate :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s586 [Refill2 2026-12-28: kernel] owner=unassigned :: cacheblock rgp confirm :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s587 [Refill2 2026-12-28: kernel] owner=unassigned :: simd quant fused candidate :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s588 [Refill2 2026-12-28: kernel] owner=unassigned :: i16 q128 fence assert :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s589 [Refill2 2026-12-28: kernel] owner=unassigned :: origdrop load parallel :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s590 [Refill2 2026-12-28: threading] owner=unassigned :: t2 decode quiet confirm :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s591 [Refill2 2026-12-28: threading] owner=unassigned :: t2 prefill quiet confirm :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s592 [Refill2 2026-12-28: threading] owner=unassigned :: false sharing argmax fix :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s593 [Refill2 2026-12-28: threading] owner=unassigned :: minbytes class autotune :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s594 [Refill2 2026-12-28: threading] owner=unassigned :: load t3 confirm :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s595 [Refill2 2026-12-28: threading] owner=unassigned :: pool wake latency :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s596 [Refill2 2026-12-28: threading] owner=unassigned :: range split logits t2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s597 [Refill2 2026-12-28: threading] owner=unassigned :: prefill tile partition :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s598 [Refill2 2026-12-28: threading] owner=unassigned :: decode attn partition :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s599 [Refill2 2026-12-28: threading] owner=unassigned :: quant partition :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s600 [Refill2 2026-12-28: fusion] owner=unassigned :: qk ss parallel candidate :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s601 [Refill2 2026-12-28: fusion] owner=unassigned :: gateup pairj quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s602 [Refill2 2026-12-28: fusion] owner=unassigned :: swiglu dfact quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s603 [Refill2 2026-12-28: fusion] owner=unassigned :: resid fsimd quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s604 [Refill2 2026-12-28: fusion] owner=unassigned :: online softmax close :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s605 [Refill2 2026-12-28: fusion] owner=unassigned :: norm quant guard :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s606 [Refill2 2026-12-28: fusion] owner=unassigned :: rope kv f16 fuse :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s607 [Refill2 2026-12-28: fusion] owner=unassigned :: attn softmax denom :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s608 [Refill2 2026-12-28: fusion] owner=unassigned :: embed norm fuse :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s609 [Refill2 2026-12-28: fusion] owner=unassigned :: logits sampler fuse :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s610 [Refill2 2026-12-28: kv] owner=unassigned :: f16 K-head hybrid candidate :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s611 [Refill2 2026-12-28: kv] owner=unassigned :: q8tail engine confirm :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s612 [Refill2 2026-12-28: kv] owner=unassigned :: prefix session integrate :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s613 [Refill2 2026-12-28: kv] owner=unassigned :: slab qreg close :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s614 [Refill2 2026-12-28: kv] owner=unassigned :: longctx RSS model :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s615 [Refill2 2026-12-28: kv] owner=unassigned :: auto threshold cap2048 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s616 [Refill2 2026-12-28: kv] owner=unassigned :: kvwrite f32 bundle :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s617 [Refill2 2026-12-28: kv] owner=unassigned :: kvread cvtph candidate :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s618 [Refill2 2026-12-28: kv] owner=unassigned :: kv f16 convert guard :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s619 [Refill2 2026-12-28: kv] owner=unassigned :: kv block layout :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s620 [Refill2 2026-12-28: proved] owner=unassigned :: q4k CI exact asserts :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s621 [Refill2 2026-12-28: proved] owner=unassigned :: q6k CI exact asserts :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s622 [Refill2 2026-12-28: proved] owner=unassigned :: q8k transplant proved build :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s623 [Refill2 2026-12-28: proved] owner=unassigned :: attn guard tier0 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s624 [Refill2 2026-12-28: proved] owner=unassigned :: tokenizer merge spec :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s625 [Refill2 2026-12-28: proved] owner=unassigned :: loader header spec :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s626 [Refill2 2026-12-28: proved] owner=unassigned :: sampler topk spec :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s627 [Refill2 2026-12-28: proved] owner=unassigned :: quantize producer assert :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s628 [Refill2 2026-12-28: proved] owner=unassigned :: i16 bounds crate :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s629 [Refill2 2026-12-28: proved] owner=unassigned :: softmax denom crate :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s630 [Refill2 2026-12-28: correctness] owner=unassigned :: KL top suppression root :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s631 [Refill2 2026-12-28: correctness] owner=unassigned :: ppl genre expand2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s632 [Refill2 2026-12-28: correctness] owner=unassigned :: greedy diff prompts2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s633 [Refill2 2026-12-28: correctness] owner=unassigned :: tokenizer golden2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s634 [Refill2 2026-12-28: correctness] owner=unassigned :: sampler seeded2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s635 [Refill2 2026-12-28: correctness] owner=unassigned :: arch synthetic2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s636 [Refill2 2026-12-28: correctness] owner=unassigned :: chat template2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s637 [Refill2 2026-12-28: correctness] owner=unassigned :: added token2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s638 [Refill2 2026-12-28: correctness] owner=unassigned :: byte fallback2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s639 [Refill2 2026-12-28: correctness] owner=unassigned :: KL f16 vs f32 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s640 [Refill2 2026-12-28: bench] owner=unassigned :: pp256 quiet fair :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s641 [Refill2 2026-12-28: bench] owner=unassigned :: pp1024 quiet fair :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s642 [Refill2 2026-12-28: bench] owner=unassigned :: decode ctx512 quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s643 [Refill2 2026-12-28: bench] owner=unassigned :: decode ctx2048 quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s644 [Refill2 2026-12-28: bench] owner=unassigned :: t2 fair quiet :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s645 [Refill2 2026-12-28: bench] owner=unassigned :: loadmode idle2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s646 [Refill2 2026-12-28: bench] owner=unassigned :: sampler idle2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s647 [Refill2 2026-12-28: bench] owner=unassigned :: longgen drift2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s648 [Refill2 2026-12-28: bench] owner=unassigned :: pp128 fair7 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s649 [Refill2 2026-12-28: bench] owner=unassigned :: decode2 fair ggml2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s650 [Refill2 2026-12-28: loader] owner=unassigned :: GGUF fuzz2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s651 [Refill2 2026-12-28: loader] owner=unassigned :: metadata audit3 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s652 [Refill2 2026-12-28: loader] owner=unassigned :: mmap zero-copy :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s653 [Refill2 2026-12-28: loader] owner=unassigned :: parallel load2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s654 [Refill2 2026-12-28: loader] owner=unassigned :: tokenizer qwen35 encode :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s655 [Refill2 2026-12-28: loader] owner=unassigned :: sampler topp2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s656 [Refill2 2026-12-28: loader] owner=unassigned :: MoE cache2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s657 [Refill2 2026-12-28: loader] owner=unassigned :: Qwen35 hybrid2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s658 [Refill2 2026-12-28: loader] owner=unassigned :: Qwen38 loader2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
+- s659 [Refill2 2026-12-28: loader] owner=unassigned :: Qwen4 loader2 :: note=Refill2 todo<=10; hypotheses before/checked, exact+paired [VM t1], no downloads/VNNI/promotion without Jon
