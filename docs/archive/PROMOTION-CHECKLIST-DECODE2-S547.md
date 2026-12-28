@@ -176,14 +176,13 @@ Jon rule 12, 2026-12-28 08:10 IST, before any s660 run:
       f32/f16/auto. Done s660 on merged main `6755d80`
       (PR #288): Paris correct; gen_sha f32/auto
       `6f9867799d6f`, f16 `4a9dee8c4031`.
-- [ ] Colab notebook executed once end-to-end with the new
+- [x] Colab notebook executed once end-to-end with the new
       default; numbers labelled [Colab tN], ggml ratio only
-      same-session interleaved. PENDING s660: Colab MCP
-      (colaboratory.googleapis.com) returned HTTP 401 invalid
-      authentication credentials 2026-12-28; tunnel route
-      uses a google.com subdomain, which Jon's rule forbids
-      (only *.prod.r.colab.dev + googleapis.com). No Colab
-      numbers claimed; promotion not blocked on this.
+      same-session interleaved. Done s672 2026-12-28 via
+      googleapis MCP proxy only: Paris PASS, gen_sha f32/auto
+      6f9867799d6f f16 4a9dee8c4031, orig 32.51/12.52 repack
+      28.04/12.82 tok/s [Colab t1], engine-only no ggml ratio.
+      Detail docs/colab-decode2-e2e-s672.md.
 - [x] Kanban announce: shipped = decode2, decode +6.4% /
       pp −1.8% paired [VM t1] s457, flags unchanged
       (`--kv f32|f16|auto`, default f32, auto T=4096).
@@ -208,8 +207,7 @@ the v17 rollback in the kvauto round.
 | HP4 | merged-main Paris + gen_sha f32/f16/auto pins | main `6755d80` [VM t1]: Paris correct; f32/auto `6f9867799d6f`, f16 `4a9dee8c4031` | held |
 | HP5 | no new speed claim; headline stays s457 | s660 runs identity-only; shipped headline decode 1.0639x / pp 0.9825x paired [VM t1] s457 | held |
 
-Colab end-to-end: pending, auth 401 via googleapis MCP;
-no [Colab tN] numbers exist for decode2 yet.
+Colab end-to-end: done s672 [Colab t1] (see §3).
 
 ## Hypotheses checked
 
