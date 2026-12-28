@@ -12,7 +12,7 @@ Colab proved-build era: a cold Bazel logic+stdlib build cost ~1904 s
 [Colab 2-core], so the warm Bazel caches were exported as a ~2.1 GB
 sha-verified archive and restored into the next runtime for a
 ~±5 min resume instead of a cold rebuild (docs/GITHUB-ACTIONS.md,
-docs/OVERNIGHT-2026-12-26.md).
+docs/archive/OVERNIGHT-2026-12-26.md).
 
 That context has partly moved on, and the procedure must say so:
 

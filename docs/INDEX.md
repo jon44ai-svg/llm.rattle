@@ -6,9 +6,10 @@ previous promotion s428 kvauto; lean waves 1–12 merged
 s260–s403, board 371 done before refill s404+; quiet attempts
 5/6/8 complete, 7 honest no-run; prefill B16 quiet s380–s382,
 VNNI/EVEX s383–s385, CI pip/proof s386–s387+s398–s399).
-Covers all 136 top-level
-dirs; verified programmatically (zero missing mentions, zero broken
-links) at this snapshot. This file is a map, not evidence:
+Archive cleanup S0-S6 complete 2026-12-28: 35 live top-level dirs;
+superseded experiment dirs in `../archive/`, superseded docs
+generations in `archive/` (manifest `../archive/manifests/s6.md`).
+This index names the live generation; archive links are history. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
 **engine-v20-vnni** (promoted 2026-12-28 s416, Jon;
 foreign-C VNNI decode/prefill TUs UNPROVED, default `--vnni auto`
@@ -19,14 +20,14 @@ build, default `--kv f32` greedy pp128/gen128
 `gen_sha 6f9867799d6f`, opt-in `--kv auto` T=4096).
 `engine-v19-kvauto-decode2` (s660) is previous shipped/rollback;
 `engine-v19-kvauto` (s428, Jon option B+) before it;
-`engine-v17` earlier (see ADOPTION).
+`engine-v17` earlier (see archive/ADOPTION-2026-12-27.md).
 
 Bench discipline everywhere below: every number is labelled
 machine+threads (`[VM t1]`, `[VM t2]`, …); afternoon runs were
 under severe parallel-worker contention on this 4-vCPU VM, so
 **paired same-round ratios are the claims, absolutes are not
 quotable** unless a dir says sequential/quiet. Never compare
-numbers across machines. Quiet paired benches (`archive/bench-quiet/`)
+numbers across machines. Quiet paired benches (`../archive/bench-quiet/`)
 [VM t1]: combine-strict dec 1.033 f32 / 0.991 f16 (s272),
 optstrict-kvguard 1.033 / 0.954 (s296), kvauto 1.040
 [1.008, 1.076] / 0.960 f16 (s332) — no f32 regression, short-ctx
@@ -34,14 +35,18 @@ f16 cost real; promotion executed s428 by Jon's B+ call.
 
 ## Start here
 
+Live docs are in `docs/`; superseded generations moved to
+`docs/archive/` in S6 (byte-identical, see manifest). Rows below
+linking into `archive/` are historical evidence, not current gates.
+
 | Doc | What it settles |
 |---|---|
 | [FINDINGS-2026-12-27.md](FINDINGS-2026-12-27.md) | Afternoon wins / nulls / blockers, wave by wave through wave 15 (s191+s215+s243) |
 | [CPU-LLMS-IDEAS.md](CPU-LLMS-IDEAS.md) | s453 CPU-llms (Lemonbuds, Apache-2.0) idea log: 18 methods ranked vs prefill/decode gaps, dead-end marks, attribution/NOTICE checklist; no code ported |
 | [DEAD-ENDS.md](DEAD-ENDS.md) | s431 dead-end registry: 20 closed levers with evidence dirs + reopen conditions; blocked/design/inconclusive items listed as not closed |
-| [ADOPTION-2026-12-27.md](ADOPTION-2026-12-27.md) | **One decision for Jon**: B+ kvauto if opt-in `--kv auto` T=4096 accepted, else B optstrict-kvguard; quiet complete s272/s296/s332 [VM t1] (s345) |
-| [RELEASE-v19-candidate.md](RELEASE-v19-candidate.md) | v19 full candidate (full-kvflag) release notes + rollback (s213+s245); not shipped |
-| [PROMOTION-DECISION.md](PROMOTION-DECISION.md) / [PROMOTION-CHECKLIST.md](PROMOTION-CHECKLIST.md) / [PROMOTION-EXECUTION.md](PROMOTION-EXECUTION.md) | Promotion options (B optstrict-kvguard recommended; kvauto successor settles `--kv auto` T=4096 opt-in), identity checklist, pointer-flip runbook + rollback (s295/s308/s331/s335); nothing promoted |
+| [ADOPTION-2026-12-27.md](archive/ADOPTION-2026-12-27.md) | Archived adoption packet: decision executed (kvauto s428, decode2 s660, v20-vnni s416 shipped) |
+| [RELEASE-v19-candidate.md](archive/RELEASE-v19-candidate.md) | Archived v19 candidate release notes, superseded by shipped engine-v20-vnni |
+| [PROMOTION-DECISION.md](archive/PROMOTION-DECISION.md) / [PROMOTION-CHECKLIST.md](archive/PROMOTION-CHECKLIST.md) / [PROMOTION-EXECUTION.md](archive/PROMOTION-EXECUTION.md) | Archived promotion generations; promotions executed, shipped engine-v20-vnni, rollback decode2 |
 | [KV-AUTO-THRESHOLD.md](KV-AUTO-THRESHOLD.md) | `--kv auto` design: opt-in T=4096 recommended, default unchanged, Jon picks (s301; implemented s314) |
 | [THREADPOOL-DESIGN.md](THREADPOOL-DESIGN.md) | s136 persistent-worker row-partition pool design for the v19 lineage: 1-thread fast path, job-kind/unit table, spin-then-park protocol, port plan + pre-registered bench hypotheses; design only, nothing integrated |
 | [FALSE-SHARING-AUDIT.md](FALSE-SHARING-AUDIT.md) | s140 static audit: pool control lines (FS-1..FS-3), activation outputs (FS-4/5), scratch (FS-6), KV caches (FS-8), load-thread repack (FS-9); exact 64 B line arithmetic + fixes, no VM numbers |
@@ -56,42 +61,32 @@ f16 cost real; promotion executed s428 by Jon's B+ call.
 | [PRODUCER-OBLIGATIONS.md](PRODUCER-OBLIGATIONS.md) | Proof-obligation discharge plan, assert-first (s197) |
 | [GGUF-METADATA-AUDIT.md](GGUF-METADATA-AUDIT.md) | GGUF metadata validation: eps discharged, duplicates/overlap/optional-type/shape gaps + 106 probes (s236) |
 | [AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md](AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md) | s374–s376 audit: sampler exact but no engine CI gate; loader check_fuzz ALL PASS, 21 flips unshipped; tokenizer compare ALL PASS, external golden open |
-| [QUEUE-AUDIT.md](QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](QUEUE-BATCH7.md) / [QUEUE-FINAL.md](QUEUE-FINAL.md) / [QUEUE-FINAL2.md](QUEUE-FINAL2.md) / [QUEUE-FINAL3.md](QUEUE-FINAL3.md) / [QUEUE-FINAL4.md](QUEUE-FINAL4.md) | Kanban audits + refill tiers; final4: 359 done/26 todo/0 doing/6 blocked (mostly gated), next work all gate-ordered, refill rule not fired (s402) |
-| [DOCS-AUDIT-2026-12-27.md](DOCS-AUDIT-2026-12-27.md) | Docs audit: 134/134 dirs indexed at s359, 0 broken links, stale quiet-gate rows fixed, doc debt listed; final6 s401: 136/136 dirs, 44/45 docs indexed (only INDEX self-omitted), duplicated header/DECODE rows deduped |
-| [FINAL-GATES-2026-12-27.md](FINAL-GATES-2026-12-27.md) | Final gates: CI inventory, proof-softmax full suite wired, notebook prep PASS, Colab still never run (s362–s364) |
-| [RUN-SUMMARY-2026-12-27.md](RUN-SUMMARY-2026-12-27.md) | Run summary: 120→359 done at lean11, wins/nulls, prefill B16 quiet, 7 decisions owed by Jon (s367, final2 s403) |
+| [QUEUE-AUDIT.md](archive/QUEUE-AUDIT.md) / [QUEUE-BATCH2.md](archive/QUEUE-BATCH2.md) / [QUEUE-BATCH3.md](archive/QUEUE-BATCH3.md) / [QUEUE-BATCH4.md](archive/QUEUE-BATCH4.md) / [QUEUE-BATCH5.md](archive/QUEUE-BATCH5.md) / [QUEUE-BATCH6.md](archive/QUEUE-BATCH6.md) / [QUEUE-BATCH7.md](archive/QUEUE-BATCH7.md) / [QUEUE-FINAL.md](archive/QUEUE-FINAL.md) / [QUEUE-FINAL2.md](archive/QUEUE-FINAL2.md) / [QUEUE-FINAL3.md](archive/QUEUE-FINAL3.md) / [QUEUE-FINAL4.md](QUEUE-FINAL4.md) | Kanban audits + refill tiers; QUEUE-FINAL4 is latest live generation, older generations archived S6 |
+| [DOCS-AUDIT-2026-12-27.md](archive/DOCS-AUDIT-2026-12-27.md) | Docs audit: 134/134 dirs indexed at s359, 0 broken links, stale quiet-gate rows fixed, doc debt listed; final6 s401: 136/136 dirs, 44/45 docs indexed (only INDEX self-omitted), duplicated header/DECODE rows deduped |
+| [FINAL-GATES-2026-12-27.md](archive/FINAL-GATES-2026-12-27.md) | Final gates: CI inventory, proof-softmax full suite wired, notebook prep PASS, Colab still never run (s362–s364) |
+| [RUN-SUMMARY-2026-12-27.md](archive/RUN-SUMMARY-2026-12-27.md) | Run summary: 120→359 done at lean11, wins/nulls, prefill B16 quiet, 7 decisions owed by Jon (s367, final2 s403) |
 | [DECODE-ATTENTION-KV-AUDIT.md](DECODE-ATTENTION-KV-AUDIT.md) | s371–s373 audit: decode kernel-bound, top-k/VNNI priced not integrated; KV-f16 opt-in, per-row Q8 closed, B+ vs B owed |
 | [CI-SPEED-AUDIT-2026-12-27.md](CI-SPEED-AUDIT-2026-12-27.md) | CI wall-clock audit: hypotheses + local step timings [VM t1], ranked no-weakening levers, no workflow change (s377) |
 | [CI-PIP-CACHE-PROOF-PARALLEL.md](CI-PIP-CACHE-PROOF-PARALLEL.md) | Pip cache implemented both jobs, pins single-sourced (s386); pip saving not isolable [GH Actions], proof trigger met 25/25 + parallel proof job implemented (s398–s399) |
 | [PROOF-HARNESS-AUDIT.md](PROOF-HARNESS-AUDIT.md) | Proof harnesses wired into CI (repack/softmax/rmsnorm/q8quant/f32), tested-not-proved labels honest (s353) |
 | [QUEUE-HYGIENE.md](QUEUE-HYGIENE.md) | Duplicate/stale/archive retirement plan, status-lag fixes (s249) |
 | [LLAMA-RESTORE.md](LLAMA-RESTORE.md) | Pinned llama.cpp restore pack unblocking s164/s165/s166 (s210) |
-| [OVERNIGHT-2026-12-26.md](OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
-| [CI-AUDIT-2026-12-27.md](CI-AUDIT-2026-12-27.md) / [CI-AUDIT-FINAL2-2026-12-27.md](CI-AUDIT-FINAL2-2026-12-27.md) / [CI-AUDIT-FINAL3-2026-12-27.md](CI-AUDIT-FINAL3-2026-12-27.md) (s354: every `tools/check_*.py` wired exactly once; proved dispatch-only + Colab execution remain accepted gaps) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
+| [OVERNIGHT-2026-12-26.md](archive/OVERNIGHT-2026-12-26.md) | Overnight loop that produced the v2→v17 lineage |
+| [CI-AUDIT-2026-12-27.md](archive/CI-AUDIT-2026-12-27.md) / [CI-AUDIT-FINAL2-2026-12-27.md](archive/CI-AUDIT-FINAL2-2026-12-27.md) / [CI-AUDIT-FINAL3-2026-12-27.md](CI-AUDIT-FINAL3-2026-12-27.md) (CI-AUDIT-FINAL3 is latest live generation; older archived S6) / [GITHUB-ACTIONS.md](GITHUB-ACTIONS.md) | CI/proof audit and Actions setup |
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
 | [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 34 candidate specs incl. kvauto default/`-auto`/`-f16` + shapepolicy + optstrict-kvguard + combine-strict `--kv` modes (s323); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
 | [`../archive/handoffs/`](../archive/handoffs/handoff-commandcode-2026-12-27.md) | Session handoff notes (commandcode 2026-12-27: board state, open lane, tooling gotchas) |
 
-Adoption summary (detail + gates in ADOPTION): the four earlier
-decisions collapsed into one — B+ promote `engine-v19-kvauto`
-if opt-in `--kv auto` T=4096 accepted, else B promote
-`engine-v19-optstrict-kvguard` (s344); both stack topk +
-parload2 + guards + `--score` + GGUF-strict + runtime
-`--kv f32|f16`, default f32 bit-identical, identity gates
-exact; quiet runs complete for combine/optstrict/kvauto
-(s272/s296/s332) — see PROMOTION-DECISION; minimal
-i16fix+topk / hold is the alternative. Nothing promoted.
-Caveats: `--kv auto` candidate exact opt-in T=4096 (s314,
-default unchanged); any default threshold is Jon's call (s301);
-`kv16_load` inf/NaN closed by s277, quiet-priced s296 (dec
-1.033 f32 / 0.954 f16 [VM t1] — f16 short-ctx cost real).
-Per-row Q8 KV is closed: do not integrate (s203); kchan128
-is bytes-only (s216).
+Adoption/promotion history is archived (`archive/ADOPTION-2026-12-27.md`,
+`archive/PROMOTION-DECISION.md`): kvauto promoted s428, decode2 s660,
+engine-v20-vnni shipped s416, rollback decode2. `--kv auto` opt-in
+T=4096, default f32; per-row Q8 KV closed (s203), kchan128
+bytes-only (s216).
 
 ## Engine lineage (shipped path)
 
-Sequential snapshots; only v17 ships. v16 is HOLD.
+Sequential snapshots; shipped is engine-v20-vnni, rollback decode2, v17 anchor. v16 is HOLD.
 
 | Dir | Step |
 |---|---|
@@ -249,10 +244,8 @@ Proofs are never weakened; labels are honest about proved vs tested.
 
 ## Open gates (one line each)
 
-- Promotion (PROMOTION-DECISION/EXECUTION): B+ kvauto
-  recommended if opt-in `--kv auto` T=4096 accepted, else
-  B optstrict-kvguard (s344); pointer flip + notebook
-  rule-11 flip only on Jon's call.
+- Promotion: executed — shipped engine-v20-vnni (s416),
+  rollback decode2; decision docs in `archive/` (S6).
 - Foreign VNNI decode trust (DISPATCH-FOREIGN-TRUST /
   VNNI-INTEGRATION): gate-2 quiet c_matvec 0.694/0.690 [VM t1]
   (s329); do not bundle with promotion.

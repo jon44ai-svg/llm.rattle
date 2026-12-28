@@ -396,7 +396,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && inputs.proved)
     # Gate since 2026-12-27: dispatch 52046339271 all-green with
     # all 5 crates + binaries/oracles, warm repeat 52047270350
-    # green; see docs/CI-AUDIT-2026-12-27.md flip criteria.
+    # green; see docs/archive/CI-AUDIT-2026-12-27.md flip criteria.
     runs-on: ubuntu-24.04
     # Generous for the measurement run; the doc's criterion for
     # keeping this job is a cold run under 30 min.

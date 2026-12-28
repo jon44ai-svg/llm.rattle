@@ -196,5 +196,5 @@ numbers are labelled [GH Actions] and not compared to [VM].
 - `qa-bench/`, `qa-final*/` — QA gate questions, scorer, bench harness
 - `archive/bench-fair*/`, `perf-*/`, `profile*/` — interleaved ggml
   comparisons and kernel perf probes
-- `docs/OVERNIGHT-2026-12-26.md` — timestamped overnight log
+- `docs/archive/OVERNIGHT-2026-12-26.md` — timestamped overnight log
 - `docs/GITHUB-ACTIONS.md` — CI evaluation + operating notes
