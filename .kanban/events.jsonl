@@ -1084,3 +1084,14 @@
 {"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "claim", "id": "s551", "detail": "wave32"}
 {"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "claim", "id": "s552", "detail": "wave32"}
 {"ts": "2026-12-28T08:50:00+02:00", "actor": "quill", "event": "claim", "id": "s553", "detail": "wave32"}
+{"ts": "2026-12-28T05:32:00+02:00", "actor": "quill", "event": "done", "id": "s547", "detail": "docs/PROMOTION-CHECKLIST-DECODE2-S547.md: hypotheses before/checked H1-H5 held; s457 paired pp0.9825/dec1.0639 [VM t1] recomputed, gates 18 PASS pins 6f9867799d6f/4a9dee8c4031, break-even 0.18 gen/pp, pointer-flip list + rollback; check_links/notebook/promotion_prep/transforms green; NOT promoted, Jon decides"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "done", "id": "s547", "detail": "wave32"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "done", "id": "s550", "detail": "wave32"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "done", "id": "s551", "detail": "wave32"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "done", "id": "s552", "detail": "wave32"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "done", "id": "s553", "detail": "wave32"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "claim", "id": "s554", "detail": "wave33"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "claim", "id": "s555", "detail": "wave33"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "claim", "id": "s556", "detail": "wave33"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "claim", "id": "s557", "detail": "wave33"}
+{"ts": "2026-12-28T09:05:00+02:00", "actor": "quill", "event": "claim", "id": "s558", "detail": "wave33"}
