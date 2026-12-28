@@ -1,0 +1,96 @@
+{
+ "baseline": "ctl-residue",
+ "hypotheses": "diet2-s709/README.md",
+ "identity": {
+  "gen_sha_from_gen_lines": true,
+  "require_equal_gen_sha": true
+ },
+ "machine": "[VM t1]",
+ "name": "s709-diet2-vs-shipped-residue",
+ "notes": "Paired interleaved AB/BA + A/A ctl arm via diet2-s709/bench_paired.py (harness manifest record, rule 14); identity gen_sha asserted every run; contended VM absolutes unquotable.",
+ "promotion": {
+  "aa_tolerance": 0.1,
+  "min_median_ratio": 1.02
+ },
+ "rounds": 7,
+ "schema": "bench-manifest/1",
+ "shapes": [
+  {
+   "depth": 0,
+   "ids_file": "engine-v20-residue/ids_pp128.txt",
+   "metric": "pp",
+   "name": "pp128-pp",
+   "pp": 128,
+   "tg": 128,
+   "threads": 1
+  },
+  {
+   "depth": 0,
+   "ids_file": "engine-v20-residue/ids_pp128.txt",
+   "metric": "tg",
+   "name": "pp128-tg",
+   "pp": 128,
+   "tg": 128,
+   "threads": 1
+  }
+ ],
+ "targets": [
+  {
+   "name": "ctl-residue",
+   "adapter": "rattle-engine",
+   "command": [
+    "taskset",
+    "-c",
+    "3",
+    "/tmp/diet2-s709/engine_ctl",
+    "{model}",
+    "--ids",
+    "{ids}",
+    "--gen",
+    "128",
+    "--vnni",
+    "all"
+   ],
+   "pins": {
+    "engine": "engine-v20-residue",
+    "base_sha": "c9aa141",
+    "model_sha256_prefix": "ac2d97712095a558",
+    "compiler": "openrattle-ci-01736db1"
+   },
+   "identity": {
+    "expect_gen_sha": "6f9867799d6f"
+   }
+  },
+  {
+   "name": "diet2",
+   "adapter": "rattle-engine",
+   "command": [
+    "taskset",
+    "-c",
+    "3",
+    "/tmp/diet2-s709/engine_diet2",
+    "{model}",
+    "--ids",
+    "{ids}",
+    "--gen",
+    "128",
+    "--vnni",
+    "all"
+   ],
+   "pins": {
+    "engine": "engine-v20-residue+diet2-s709 transform",
+    "base_sha": "c9aa141",
+    "model_sha256_prefix": "ac2d97712095a558",
+    "compiler": "openrattle-ci-01736db1"
+   },
+   "identity": {
+    "expect_gen_sha": "6f9867799d6f"
+   }
+  }
+ ],
+ "timeout_s": 600,
+ "vars": {
+  "model": "~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf"
+ },
+ "warmup": 0
+}
