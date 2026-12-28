@@ -1,0 +1,30 @@
+{"start_utc": "2026-12-28T03:51:46Z", "rounds": 5, "model": "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf", "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a", "bins": {"A": "/tmp/s567/engine_ship", "B": "/tmp/s567/engine_kvouter", "A2": "/tmp/s567/engine_ship"}, "bin_sha256": {"A": "e0da4865f50e941754da7e00bd955091963e7572239b4cff10e2b2eae534c63b", "B": "7dff65bb6b6770a796f95a8238bcdd4b161d132a9b9083ca19dfa43d09ebaa8d", "A2": "e0da4865f50e941754da7e00bd955091963e7572239b4cff10e2b2eae534c63b"}, "cpu_model": "AMD EPYC 9D64 88-Core Processor", "nproc": 4, "loadavg_start": ["5.47", "4.45", "3.88"]}
+{"pp": 3.06, "tg": 3.67, "prefill_tokens": 40, "decode_steps": 9, "mode": "orig-drop", "fallback": 0, "peak_hwm_kb": 856992, "gen_n": 10, "gen_sha": "1b5d1aac0789", "banner": "v19-kvauto attn=simd debug=false chunk=64 rope_table_bytes=36864 kv=f32 kv_auto=off kv_bytes_token=229376", "paris": true, "steal_allcpu_pct": 0.74, "steal_cpu3_pct": 0.9, "tag": "verify_A_q1", "rc": 0, "wall_s": 32.38, "load_before": ["5.47", "4.45", "3.88"], "load_after": ["7.37", "5.05", "4.10"], "start_utc": "2026-12-28T03:51:47Z"}
+{"pp": 8.05, "tg": 3.64, "prefill_tokens": 128, "decode_steps": 127, "mode": "orig-drop", "fallback": 0, "peak_hwm_kb": 872940, "gen_n": 128, "gen_sha": "6f9867799d6f", "banner": "v19-kvauto attn=simd debug=false chunk=64 rope_table_bytes=131072 kv=f32 kv_auto=off kv_bytes_token=229376", "paris": false, "steal_allcpu_pct": 0.53, "steal_cpu3_pct": 0.93, "tag": "verify_A_pp128", "rc": 0, "wall_s": 66.96, "load_before": ["7.37", "5.05", "4.10"], "load_after": ["8.23", "5.73", "4.40"], "start_utc": "2026-12-28T03:52:19Z"}
+verify A: pass=True paris=True pp128_sha=6f9867799d6f
+{"pp": 5.5, "tg": 3.65, "prefill_tokens": 40, "decode_steps": 9, "mode": "orig-drop", "fallback": 0, "peak_hwm_kb": 856936, "gen_n": 10, "gen_sha": "1b5d1aac0789", "banner": "v19-kvauto attn=simd debug=false chunk=64 rope_table_bytes=36864 kv=f32 kv_auto=off kv_bytes_token=229376", "paris": true, "steal_allcpu_pct": 0.68, "steal_cpu3_pct": 1.33, "tag": "verify_B_q1", "rc": 0, "wall_s": 25.46, "load_before": ["8.23", "5.73", "4.40"], "load_after": ["8.31", "5.95", "4.51"], "start_utc": "2026-12-28T03:53:26Z"}
+{"pp": 8.07, "tg": 3.63, "prefill_tokens": 128, "decode_steps": 127, "mode": "orig-drop", "fallback": 0, "peak_hwm_kb": 872996, "gen_n": 128, "gen_sha": "6f9867799d6f", "banner": "v19-kvauto attn=simd debug=false chunk=64 rope_table_bytes=131072 kv=f32 kv_auto=off kv_bytes_token=229376", "paris": false, "steal_allcpu_pct": 0.52, "steal_cpu3_pct": 0.95, "tag": "verify_B_pp128", "rc": 0, "wall_s": 66.16, "load_before": ["8.31", "5.95", "4.51"], "load_after": ["8.51", "6.52", "4.81"], "start_utc": "2026-12-28T03:53:51Z"}
+verify B: pass=True paris=True pp128_sha=6f9867799d6f
+quiet-wait t=0.0s load=['8.51', '6.52', '4.81']
+quiet-wait t=20.0s load=['8.14', '6.57', '4.87']
+quiet-wait t=40.0s load=['8.31', '6.71', '4.95']
+quiet-wait t=60.0s load=['8.20', '6.80', '5.02']
+quiet-wait t=80.0s load=['9.12', '7.10', '5.16']
+quiet-wait t=100.0s load=['10.01', '7.43', '5.31']
+quiet-wait t=120.0s load=['10.90', '7.81', '5.48']
+quiet-wait t=140.0s load=['11.13', '8.07', '5.61']
+quiet-wait t=160.0s load=['12.35', '8.53', '5.82']
+quiet-wait t=180.0s load=['13.73', '9.09', '6.06']
+quiet-wait t=200.0s load=['14.34', '9.53', '6.27']
+quiet-wait t=220.0s load=['16.19', '10.26', '6.58']
+quiet-wait t=240.0s load=['15.36', '10.46', '6.72']
+quiet-wait t=260.1s load=['15.79', '10.87', '6.94']
+quiet-wait t=280.1s load=['14.76', '10.96', '7.05']
+quiet-wait t=300.1s load=['13.70', '10.96', '7.14']
+quiet-wait t=320.1s load=['12.90', '10.95', '7.22']
+quiet-wait t=340.1s load=['11.86', '10.84', '7.26']
+quiet-wait t=360.1s load=['10.70', '10.62', '7.27']
+{"pp": 4.24, "tg": 1.28, "prefill_tokens": 512, "decode_steps": 17, "mode": "orig-drop", "fallback": 0, "peak_hwm_kb": 959160, "gen_n": 18, "gen_sha": "d58d6e2e9553", "banner": "v19-kvauto attn=simd debug=false chunk=64 rope_table_bytes=278528 kv=f32 kv_auto=off kv_bytes_token=229376", "paris": false, "steal_allcpu_pct": 0.58, "steal_cpu3_pct": 0.64, "tag": "r1p1_A", "rc": 0, "wall_s": 158.49, "load_before": ["10.70", "10.62", "7.27"], "load_after": ["3.39", "7.80", "6.73"], "start_utc": "2026-12-28T04:00:58Z"}
+{"pp": null, "tg": null, "prefill_tokens": null, "decode_steps": null, "mode": "orig-drop", "fallback": 0, "peak_hwm_kb": 856996, "gen_n": 0, "gen_sha": "e3b0c44298fc", "banner": "v19-kvauto attn=simd debug=false chunk=64 rope_table_bytes=278528 kv=f32 kv_auto=off kv_bytes_token=229376", "paris": false, "steal_allcpu_pct": 0.99, "steal_cpu3_pct": 0.97, "tag": "r1p2_B", "rc": -9, "wall_s": 111.2, "load_before": ["3.39", "7.80", "6.73"], "load_after": ["14.22", "9.53", "7.42"], "start_utc": "2026-12-28T04:03:36Z"}
+{"pp": null, "tg": null, "prefill_tokens": null, "decode_steps": null, "mode": "orig-drop", "fallback": 0, "peak_hwm_kb": 857188, "gen_n": 0, "gen_sha": "e3b0c44298fc", "banner": "v19-kvauto attn=simd debug=false chunk=64 rope_table_bytes=278528 kv=f32 kv_auto=off kv_bytes_token=229376", "paris": false, "steal_allcpu_pct": 0.79, "steal_cpu3_pct": 1.0, "tag": "r1p3_A2", "rc": -9, "wall_s": 64.8, "load_before": ["14.22", "9.53", "7.42"], "load_after": ["16.51", "11.24", "8.16"], "start_utc": "2026-12-28T04:05:28Z"}
+{"pp": null, "tg": null, "prefill_tokens": null, "decode_steps": null, "mode": "orig-drop", "fallback": 0, "peak_hwm_kb": 857064, "gen_n": 0, "gen_sha": "e3b0c44298fc", "banner": "v19-kvauto attn=simd debug=false chunk=64 rope_table_bytes=278528 kv=f32 kv_auto=off kv_bytes_token=229376", "paris": false, "steal_allcpu_pct": 0.7, "steal_cpu3_pct": 0.95, "tag": "r2p1_B", "rc": -9, "wall_s": 56.88, "load_before": ["16.51", "11.24", "8.16"], "load_after": ["15.33", "11.82", "8.54"], "start_utc": "2026-12-28T04:06:32Z"}
