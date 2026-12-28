@@ -158,6 +158,34 @@ jobs:
           python3 -m unittest discover -s sampler -p 'test_*.py' -v
           python3 -m unittest discover -s perf-attention -p 'test_*.py' -v
 
+  # s416: foreign VNNI TU under ASan/UBSan, exact-only (oracle
+  # bitwise + boundary rejects, perf-vnni-decode/bench.c
+  # --exact-only). SKIP-clean: harness exits 0 printing SKIP when
+  # AVX512-VNNI is unsupported, so any x86-64 runner is safe; on
+  # a VNNI runner sanitizer findings fail the job
+  # (-fno-sanitize-recover=all). Tested, not proved: foreign C
+  # stays outside the proved crates. Prefill TU joins this job
+  # when extracted with its own exact harness.
+  vnni-asan:
+    name: foreign VNNI TU ASan/UBSan exact-only (s416)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build + run exact-only under ASan/UBSan
+        run: |
+          set -euo pipefail
+          grep -m1 'model name' /proc/cpuinfo
+          grep -o 'avx512_vnni' /proc/cpuinfo | head -n 1 || echo "no avx512_vnni: expect SKIP"
+          gcc -O1 -g -march=x86-64-v2 -ffp-contract=off -Wall -Wextra \
+            -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -o "$RUNNER_TEMP/vnni_exact" \
+            perf-vnni-decode/bench.c perf-vnni-decode/vnni_decode.c -lm
+          ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=print_stacktrace=1 \
+            "$RUNNER_TEMP/vnni_exact" 1 --exact-only
+
   # s399: s387 trigger measured met [GH Actions] (25 runs:
   # python median 67s vs unproved 41s, python critical 25/25;
   # proof step median 15s). Same suites verbatim, parallel job;

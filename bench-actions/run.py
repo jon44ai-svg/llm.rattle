@@ -24,6 +24,7 @@ import json
 import os
 import platform
 import re
+import shlex
 import statistics
 import subprocess
 import sys
@@ -93,6 +94,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
     ap.add_argument("--ids", required=True)
+    ap.add_argument("--candidate")
+    ap.add_argument("--candidate-name", default="vnni")
+    ap.add_argument("--candidate-args", default="")
     ap.add_argument("--decode2", required=True)
     ap.add_argument("--kvauto", required=True)
     ap.add_argument("--v19", required=True)
@@ -107,17 +111,26 @@ def main():
     csv = ",".join(ids)
     os.makedirs(args.out, exist_ok=True)
 
-    engines = {"decode2": args.decode2, "kvauto": args.kvauto,
-               "v19": args.v19}
+    if not re.fullmatch(r"[a-z0-9_-]+", args.candidate_name):
+        ap.error("bad --candidate-name")
+    engines = {}
+    if args.candidate:
+        engines[args.candidate_name] = args.candidate
+    engines.update(decode2=args.decode2, kvauto=args.kvauto,
+                   v19=args.v19)
     cmds = {name: [exe, args.model, "--ids", csv, "--gen", "128",
                    "--prefill", "orig-drop", "--chunk", "64"]
             for name, exe in engines.items()}
+    if args.candidate:
+        cmds[args.candidate_name] += shlex.split(args.candidate_args)
     cmds["ggml"] = [args.llama_bench, "-m", args.model, "-p", "128",
                     "-n", "128", "-r", "1", "-t", "1", "-ngl", "0"]
     names = list(cmds)
 
     meta = {"label": LABEL, "cpu": cpu_info(), "pinned_cpu": args.cpu,
             "rounds": args.rounds,
+            "candidate": args.candidate_name if args.candidate else None,
+            "candidate_args": args.candidate_args,
             "model_sha256": sha256(args.model),
             "bin_sha256": {n: sha256(p) for n, p in
                            list(engines.items()) +
@@ -151,7 +164,10 @@ def main():
         r = run(f"verify_{name}_paris",
                 [exe, args.model, "--prompt",
                  "What is the capital of France?", "--gen", "32",
-                 "--prefill", "orig-drop"], parse_engine)
+                 "--prefill", "orig-drop"] +
+                (shlex.split(args.candidate_args)
+                 if name == args.candidate_name else []),
+                parse_engine)
         r["name"] = name
         verify.append(r)
         if r["rc"] != 0 or not r["paris"]:
@@ -193,9 +209,13 @@ def main():
                 "vals": vals, "median": med[name][metric]}
             lines.append(f"{LABEL} {name} {metric}: vals={vals} "
                          f"median={med[name][metric]}")
-    for a, b in [("decode2", "ggml"), ("kvauto", "ggml"),
-                 ("v19", "ggml"), ("decode2", "kvauto"),
-                 ("kvauto", "v19"), ("decode2", "v19")]:
+    pairs = [("decode2", "ggml"), ("kvauto", "ggml"),
+             ("v19", "ggml"), ("decode2", "kvauto"),
+             ("kvauto", "v19"), ("decode2", "v19")]
+    if args.candidate:
+        c = args.candidate_name
+        pairs = [(c, "ggml"), (c, "decode2"), (c, "kvauto")] + pairs
+    for a, b in pairs:
         for metric in ("pp", "tg"):
             paired = []
             for i in range(1, args.rounds + 1):
@@ -232,18 +252,19 @@ def main():
     # GitHub keeps at most 10 annotations per check run, so the
     # workflow emits these compact key lines as notices instead of
     # the full summary (full text stays in summary.txt / artifact).
-    notices = [lines[0], lines[1]]
+    notices = [lines[0] + " " + lines[1]]  # 10-annotation cap
     for name in names:
         notices.append(f"{LABEL} {name} pp={med[name]['pp']} "
                        f"tg={med[name]['tg']}")
     notices.append(f"{LABEL} ratios_vs_ggml " + " ".join(
         f"{a}_pp={summ['ratios'][f'{a}/ggml_pp']['paired_median']} "
         f"{a}_tg={summ['ratios'][f'{a}/ggml_tg']['paired_median']}"
-        for a in ("decode2", "kvauto", "v19")))
+        for a in names if a != "ggml"))
     notices.append(f"{LABEL} ratios_vs_kvauto " + " ".join(
         f"{a}_pp={summ['ratios'][f'{a}/kvauto_pp']['paired_median']} "
         f"{a}_tg={summ['ratios'][f'{a}/kvauto_tg']['paired_median']}"
-        for a in ("decode2",)) + " " +
+        for a in names
+        if a not in ("ggml", "kvauto", "v19")) + " " +
         f"kvauto/v19_pp={summ['ratios']['kvauto/v19_pp']['paired_median']} "
         f"kvauto/v19_tg={summ['ratios']['kvauto/v19_tg']['paired_median']}")
     notices.append(lines[-2])
