@@ -1188,3 +1188,4 @@
 {"ts": "2026-12-28T08:30:31+02:00", "actor": "jewel", "event": "claim", "id": "s416", "detail": "Jo foreign-C approval, 75% cap"}
 {"ts": "2026-12-28T09:01:57+02:00", "actor": "jewel", "event": "note", "id": "s416", "detail": "Actions bench 52243628725 pp held dec failed, still doing"}
 {"ts": "2026-12-28T09:34:28+02:00", "actor": "jewel", "event": "note", "id": "s416", "detail": "measured-dispatch rerun 52248069045"}
+{"ts": "2026-12-28T10:34:22+02:00", "actor": "jewel", "event": "claim", "id": "s661", "detail": "Archive S0 foundations claimed; rows s662-s669 appended todo; board todo 92>10 no refill; base d12cb1e"}
