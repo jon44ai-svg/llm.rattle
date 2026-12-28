@@ -25,13 +25,15 @@ fn make_data(n: usize) -> (Vec<i8>, Vec<u8>)
 
 /// One round: `reps` passes over the buffer in row_len chunks.
 #[unconfined]
-fn round(w: &[i8], v: &[u8], row_len: usize, reps: usize) -> i64 {
+fn round(w: &[i8], v: &[u8], row_len: usize, reps: usize) -> i64
+    requires { (length w.now ≡ length v.now) × (row_len ≤ 65536) }
+{
     let mut acc: i64 = 0;
     let mut r = 0;
     while r < reps {
         let mut off = 0;
         while off < w.len() {
-            let end = if off + row_len < w.len() { off + row_len } else { w.len() };
+            let end = off.saturating_add(row_len).min(w.len());
             let part = vnni_dot::try_dot(&w[off..end], &v[off..end]).unwrap();
             acc = acc.wrapping_add(part as i64);
             off = end;
