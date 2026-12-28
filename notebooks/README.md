@@ -2,12 +2,12 @@
 
 ## llm-rattle-bench-colab.ipynb
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/jon44ai-svg/llm.rattle/blob/main/notebooks/llm-rattle-bench-colab.ipynb)
-
-Open it in Colab (badge above, or File → Open notebook → GitHub →
-`jon44ai-svg/llm.rattle` → `notebooks/llm-rattle-bench-colab.ipynb`),
+Open it in Colab via File → Open notebook → GitHub →
+`jon44ai-svg/llm.rattle` → `notebooks/llm-rattle-bench-colab.ipynb`,
 then Runtime → Run all. Free-tier CPU runtime is enough (~2 cores);
-no GPU, no secrets, no Drive needed.
+no GPU, no secrets, no Drive needed. No badge link (s556): agent
+Colab traffic is `*.prod.r.colab.dev` + googleapis.com only
+(CLAUDE.md rule 9); no banned host is named as a route here.
 
 What it does, in order:
 
@@ -35,8 +35,11 @@ What it does, in order:
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
    with verdicts and per-dir gate specs: `engine-v19-kvauto-decode2`
-   (s413/s414, quiet paired dec 1.0639x vs shipped [VM t1] s457,
-   gen_sha identical, f32 spec only; promotion candidate),
+   (s413/s414, quiet paired dec 1.0639x / pp 0.9825x vs shipped
+   [VM t1] s457, gen_sha identical; vs ggml paired 0.5736 pp /
+   0.8124 decode [VM t1] s433 load-ramped; f32 spec only, f16
+   unverified; promotion candidate, Jon decides s547, NOT shipped;
+   example `CANDIDATE_DIRS` now decode2 first),
    `engine-v19-kvauto`
    (s314, shapepolicy + opt-in `--kv auto` T=4096, default f32
    unchanged; `-auto` entry = `--kv auto` at cap256 resolving f32,
@@ -70,7 +73,8 @@ What it does, in order:
    opt-in `--kv auto` T=4096; quiet paired benches [VM t1]:
    combine s272, optstrict s296, kvauto dec 1.040 s332).
    `engine-v17` is the previous shipped/rollback pointer.
-10. **Findings summary** — 2026-12-27 wave results (v19 stack
+10. **Findings summary** — through s547 (decode2 s433/s457/s547,
+    kvauto promotion s428, bench-fair6 s455) plus 2026-12-27 waves (v19 stack
     s184/s189/s192/s222/s234, top-k s154/s182/s193, i16 s181, KV
     s149/s150/s163/s188/s203, parload s202, roofline/dispatch, asm
     blocker, speculative NO-GO, nulls, perplexity), all **[VM t1]**
@@ -88,7 +92,9 @@ compare Colab absolutes to [VM], [GH Actions], or phone numbers.**
 Reference, different machine: shipped engine-v19-kvauto pp128
 65.75 / decode 30.55 tok/s vs ggml b13368 pp 120.17 / tg 39.50,
 paired 0.5382 pp / 0.7734 decode **[VM t1]** (`bench-fair6/`,
-s455; absolutes steal-affected, quote paired ratios).
+s455; absolutes steal-affected, quote paired ratios). decode2
+candidate vs ggml paired 0.5736 pp / 0.8124 decode **[VM t1]**
+(s433, load ramped, paired only) — candidate, not shipped.
 
 ## Update checklist (CLAUDE.md rule 11)
 
@@ -103,7 +109,13 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-28 (s434) — static validate/update only,
+Last refresh: 2026-12-28 (s556) — static decode2 update only,
+no Colab connection, no banned-host route: badge removed from
+notebook + README, decode2 named first in intro/section 9/
+findings/example `CANDIDATE_DIRS`, s433 + s547 evidence added
+[VM t1] paired, stale bench-fair5 pin comment fixed; spec count
+unchanged 35 specs, candidates off, shipped kvauto, outputs
+cleared. See `S556-DECODE2-STATIC.md`. Previous (s434) — static validate/update only,
 no Colab connection: contender relabelled v17 -> shipped kvauto
 (out_bin changed at s428 promotion; ratios were mislabelled),
 reference numbers to bench-fair6 s455, decode2 spec added
@@ -161,5 +173,6 @@ section + findings.)
 broken. CI python job runs the notebook check (s334) and the
 unproved job builds `engine-v19-kvauto` build-only (s333).
 **Still not run end-to-end in Colab** — no [Colab tN] numbers
-exist; that run (kvauto trio first, gen_sha pins, same-session
-ggml only for ratios) is the remaining notebook gate.
+exist; that run (decode2 candidate first, then kvauto trio,
+gen_sha pins, same-session ggml only for ratios) is the
+remaining notebook gate (s556 static pass does not close it).

@@ -1103,3 +1103,12 @@
 {"ts": "2026-12-28T09:20:00+02:00", "actor": "quill", "event": "done", "id": "s557", "detail": "wave33"}
 {"ts": "2026-12-28T09:20:00+02:00", "actor": "quill", "event": "done", "id": "s558", "detail": "wave33"}
 {"ts": "2026-12-28T09:20:00+02:00", "actor": "quill", "event": "claim", "id": "s559", "detail": "wave34"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "done", "id": "s559", "detail": "release packaging audit: H1/H2/H4/H5/H6 held, H3 failed (not standalone); F1 licence F2 standalone F3 automation; no promotion"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "done", "id": "s556", "detail": "wave34"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "done", "id": "s559", "detail": "wave34"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "progress", "id": "s560", "detail": "refill2 100 rows s560-s659"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "claim", "id": "s560", "detail": "wave35"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "claim", "id": "s561", "detail": "wave35"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "claim", "id": "s562", "detail": "wave35"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "claim", "id": "s563", "detail": "wave35"}
+{"ts": "2026-12-28T09:35:00+02:00", "actor": "quill", "event": "claim", "id": "s564", "detail": "wave35"}
