@@ -1186,3 +1186,4 @@
 {"ts": "2026-12-28T08:21:00+02:00", "actor": "jewel", "event": "done", "id": "s454", "detail": "GH Actions run 52238223158 success [GH Actions t1] decode2 118.34/49.60 kvauto 118.40/44.15 v19 117.06/43.48 ggml 247.80/64.54; paired decode2/ggml 0.4776/0.7663 decode2/kvauto dec 1.1218; gates PASS; north star not reached"}
 {"ts": "2026-12-28T08:30:31+02:00", "actor": "jewel", "event": "claim", "id": "s416", "detail": "Jo foreign-C approval, 75% cap"}
 {"ts": "2026-12-28T09:01:57+02:00", "actor": "jewel", "event": "note", "id": "s416", "detail": "Actions bench 52243628725 pp held dec failed, still doing"}
+{"ts": "2026-12-28T09:34:28+02:00", "actor": "jewel", "event": "note", "id": "s416", "detail": "measured-dispatch rerun 52248069045"}

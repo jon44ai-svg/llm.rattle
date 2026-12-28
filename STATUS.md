@@ -110,3 +110,5 @@ vnni/ggml paired pp 0.8584 dec 0.6512; vnni/kvauto pp 1.7834
 dec 0.9712. Identity PASS gen_sha `6f9867799d6f` Paris all.
 Prefill hypothesis held, decode hypothesis failed on Actions
 runner. No promotion; s416 doing until Jo promotion call.
+
+s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68, paired vs kvauto 2.2151/0.9854, vs ggml 0.6686/1.097, identity PASS. Portable-decode dispatch consistent. No promotion.
