@@ -16,8 +16,8 @@ fn make_data(n: usize) -> (Vec<i8>, Vec<u8>)
     let mut v = vec![0u8; n];
     let mut i = 0;
     while i < n {
-        w[i] = (((i * 37 + 11) % 255) as i32 - 127) as i8;
-        v[i] = ((i * 17 + 5) % 16) as u8;
+        w[i] = ((i.wrapping_mul(37).wrapping_add(11) % 255) as i32 - 127) as i8;
+        v[i] = (i.wrapping_mul(17).wrapping_add(5) % 16) as u8;
         i += 1;
     }
     (w, v)
@@ -55,7 +55,7 @@ fn bench(shape: &str, buf_len: usize, row_len: usize, reps: usize) {
             best_ns = took;
         }
     }
-    let elements = buf_len * reps;
+    let elements = buf_len.wrapping_mul(reps);
     println!(
         "vnni proved shape={} elements={} best_ns={} checksum={}",
         shape, elements, best_ns, checksum
