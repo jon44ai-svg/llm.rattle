@@ -34,11 +34,13 @@ Q6 down 1024x3072. Aggregate = pp128 layer-weighted sum
 k/o/v proxied by q/down shapes).
 
 Method: serial benches only, `taskset -c 3` [VM t1], paired
-interleaved AB/BA rounds per variant vs B16 in one process,
-load gate: wait for loadavg1m < 2 (bounded), else run labelled
+interleaved AB/BA per-rep vs B16 in one process (median of
+per-pair ratios; T128 61 pairs, T32 121, T512 21), load gate:
+wait for loadavg1m < 2 (bounded 300s), else run labelled
 paired-only/contended and absolutes are unquotable. Spill
-evidence: rsp-relative accesses in each lane fn from objdump.
-Files+tail: `run.log`, `results.json`, `spills.txt`.
+evidence: rsp-relative accesses in each lane fn from objdump
+(`spills.txt`). Files+tail: `run1.log`, `run2-t128.log`,
+`results.json`.
 
 ## Hypotheses
 
@@ -70,4 +72,49 @@ B=4 within 0.9-1.05x of B=8, Q6 gap smaller.
 
 ## Hypotheses checked
 
-Pending run.
+Session1 [VM t1, EPYC 9D64, loadavg1m 1.49 start -> 5.07
+after, paired-only] + session2 T128 confirm [loadavg1m 3.79
+start after 300s gate wait -> 5.98, paired-only/contended].
+Exactness bad=0 both sessions (oracle Q4/Q6 + bitwise all
+variants/shapes/T). Absolutes unquotable (steal epochs);
+paired medians + A/A are the claim.
+
+- H677a exactness: HELD. bad=0 run1+run2.
+- H677b Q4 B8 1.02-1.18 / B4 0.95-1.12 T128: FAILED high.
+  Gate B8 1.837/1.878, B4 1.832/1.829 (sessions 1/2); q B8
+  1.128/1.092, B4 1.092/1.288. B2 1.06-1.61, B1 0.54-0.80
+  (B1 range held-ish, B2 above range). Spill cost at B16 is
+  far larger than lane01 prior; weight re-read at B8/B4 is
+  nearly free at these shapes (L2/L3 resident).
+- H677c register fixes B16-nom 1.00-1.10 / B16-noaccf
+  0.98-1.06 / B8-nom 1.02-1.20: B16-nom aggregate
+  1.032/0.961, B16-noaccf 0.979/1.009 => both ~1.0, KILL
+  as fixes (removing 16 of 64 live zmm does not unspill
+  B16). B8-nom aggregate 1.178/1.280, worse than plain B8
+  (epilogue M recompute costs) => KILL.
+- H677d Q6 B8 0.98-1.10: FAILED high. Down B8 2.142/1.663,
+  B4 2.125/2.114 T128; T512 B8 1.700, B4 1.956 (tight
+  p25/p75). Q6 spills at B16 (48 live) cost more, not less.
+- H677e aggregate best 1.01-1.15, gate >=1.03, kill <1.02:
+  FAILED high, gate PASS by wide margin. Aggregate pp128
+  B8 1.631/1.532, B4 1.604/1.713 (sessions 1/2). Dispatch
+  change candidate: cap TU tile at B8 (or B4; B4 >= B8 on
+  Q6/q, tie on gate) instead of greedy B16.
+- H677f A/A 0.99-1.01: HELD (aggregate A/A 0.994/0.998;
+  per-cell 0.979-1.021). T32 q6_down cell is an epoch
+  artifact (B8 12.75) and is excluded from every claim;
+  T128/T512 cells carry the verdict.
+- H677g spills lane16 >> lane8 > lane4: HELD directionally
+  (rsp_refs lane16 554, lane16nom 451, lane16noaccf 548,
+  lane8 233, lane4 205, lane2 142, lane1 73; counts include
+  bsum stack addressing, comparative only).
+
+Verdict s677: B16 greedy tile is the prefill TU's biggest
+measured lever: B8/B4 paired exact aggregate 1.53-1.71x
+[VM t1 contended, 2 sessions]. Register fixes at B16 dead.
+Next row (not this micro): engine candidate with TU dispatch
+capped at B8/B4 (per-type choice from this data: B4 Q6,
+B8-or-B4 Q4), gen_sha identity + paired pp128/pp512, quiet
++ Actions confirm; expect pp gain below micro aggregate
+(TU ~70% of pp per s673, residue unchanged). No engine
+change in this row, no promotion.
