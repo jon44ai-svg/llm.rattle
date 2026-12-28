@@ -14,9 +14,9 @@ on:
         type: string
         default: "7"
       candidate_dir:
-        description: "s416 candidate engine dir (default: shipped decode2)"
+        description: "candidate engine dir (default: shipped engine-v20-vnni)"
         type: string
-        default: "engine-v19-kvauto-decode2"
+        default: "engine-v20-vnni"
       candidate_label:
         description: "Candidate arm label in results"
         type: string
@@ -24,7 +24,7 @@ on:
       candidate_args:
         description: "Extra candidate CLI args, e.g. --vnni auto"
         type: string
-        default: ""
+        default: "--vnni auto"
       candidate_simplify_max:
         description: "Max simplify notes for a Rattle-built candidate"
         type: string

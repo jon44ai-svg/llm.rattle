@@ -1191,3 +1191,4 @@
 {"ts": "2026-12-28T10:34:22+02:00", "actor": "jewel", "event": "claim", "id": "s661", "detail": "Archive S0 foundations claimed; rows s662-s669 appended todo; board todo 92>10 no refill; base d12cb1e"}
 {"ts": "2026-12-28T10:38:46+02:00", "actor": "jewel", "event": "done", "id": "s661", "detail": "PR #304 merged 78f5964 CI green; manifest keep31/candidate36/blocked238; S1 not started"}
 {"ts": "2026-12-28T10:40:14+02:00", "actor": "jewel", "event": "note", "id": "s661", "detail": "actual corrected ~10m vs 45-90m estimate"}
+{"ts": "2026-12-28T10:50:24+02:00", "actor": "jewel", "event": "done", "id": "s416", "detail": "promoted engine-v20-vnni shipped, Jon 10:44 IST"}

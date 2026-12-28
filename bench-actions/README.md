@@ -87,9 +87,10 @@ on). North star NOT reached [GH Actions t1]: ggml leads decode2
 Jon approved foreign-C VNNI integration 2026-12-28 (decode +
 prefill). The bench workflow takes a parameterised candidate arm:
 dispatch inputs `candidate_dir` (default shipped
-`engine-v19-kvauto-decode2`, so a default dispatch is a slot-sanity
-A/A: candidate/decode2 paired ~1.00 expected), `candidate_label`
-(default `vnni`), `candidate_args` (e.g. `--vnni auto`, appended to
+`engine-v20-vnni` since s416 promotion 2026-12-28, so a default
+dispatch benches shipped vs decode2/kvauto/v19/ggml),
+`candidate_label`
+(default `vnni`), `candidate_args` (default `--vnni auto`, appended to
 bench + Paris runs), `candidate_simplify_max` (default 1). Build
 convention: `$candidate_dir/build-actions.sh` if present (env
 `CANDIDATE_OUT`, `CANDIDATE_DIR`, `RATTLE_ROOT`; foreign-TU linking
