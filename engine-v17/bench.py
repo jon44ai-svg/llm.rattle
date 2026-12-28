@@ -23,7 +23,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.path.expanduser("~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf")
-V15 = os.path.join(HERE, "..", "engine-v15", "engine_v15")
+V15 = os.path.join(HERE, "..", "archive", "engine-v15", "engine_v15")
 V17 = os.path.join(HERE, "engine_v17")
 CPU = os.environ.get("CPU", "3")
 PP = os.environ.get("PP", "128")

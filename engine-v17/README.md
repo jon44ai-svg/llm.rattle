@@ -4,7 +4,7 @@ Machine/threads: **VM, single thread `taskset -c 3` (cross-check
 `-c 2`) [VM t1]**, unproved Rattle build (`--unproved -O3`,
 ~4 s; this build checks no proof, no theorem covers it), real
 `~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf`. Derived from
-`../engine-v15/engine.rt` (6,253 lines, sha256 `b50d9b10…99f6`)
+`../archive/engine-v15/engine.rt` (6,253 lines, sha256 `b50d9b10…99f6`)
 by anchor-asserted `transform.py` (6,451 lines, sha256
 `5a2c35ff…3307`; binary 747,392 B vs v15 739,200 B, sha256
 `fbfcc975…105f`). Nothing published, no Colab, writes only in

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Unproved build (same compiler path as ../engine-v15/build.sh).
+# Unproved build (same compiler path as ../archive/engine-v15/build.sh).
 # Tees full compiler output to build.log: gate is ZERO
 # `simplify` refusal notes (check.py greps; especially
 # attn_decode_pair / attn_decode_simd / generatable).
