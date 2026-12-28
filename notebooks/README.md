@@ -34,7 +34,10 @@ What it does, in order:
    (s133) if present on the cloned ref; skipped cleanly if not.
 9. **v18/v19 candidates (optional, off by default)** — set
    `CANDIDATE_DIRS` in the parameters cell (known dirs listed there
-   with verdicts and per-dir gate specs: `engine-v19-kvauto`
+   with verdicts and per-dir gate specs: `engine-v19-kvauto-decode2`
+   (s413/s414, quiet paired dec 1.0639x vs shipped [VM t1] s457,
+   gen_sha identical, f32 spec only; promotion candidate),
+   `engine-v19-kvauto`
    (s314, shapepolicy + opt-in `--kv auto` T=4096, default f32
    unchanged; `-auto` entry = `--kv auto` at cap256 resolving f32,
    `-f16` = `--kv f16`; exact boundary cap4095/4096/4097 tiny
@@ -57,7 +60,7 @@ What it does, in order:
    fusedgateup, fusedswiglu do-not-ship, ppl tool). Each is built
    unproved (simplify-note count within its spec allowance — 0, or 1
    known note for kvf16/kvflag dirs) and benched paired/interleaved vs the
-   v17 repack contender; paired median pp/decode/load ratios
+   shipped kvauto contender; paired median pp/decode/load ratios
    `[Colab tN]` are the claim (load ratio is the parload/full-stack
    claim; greedy harness does not measure the top-k temp gain),
    `gen_sha` must match the spec pin (`6f9867799d6f` bit-identical
@@ -82,9 +85,10 @@ What it does, in order:
 
 Every number carries machine + threads: `[Colab t1]` here. **Never
 compare Colab absolutes to [VM], [GH Actions], or phone numbers.**
-Reference, different machine: engine-v17 orig pp128 64.39 / decode
-28.45 tok/s vs ggml b13368 pp 122.01 / tg 37.89 (52.8% / 75.1%)
-**[VM t1]** (`bench-fair5/`).
+Reference, different machine: shipped engine-v19-kvauto pp128
+65.75 / decode 30.55 tok/s vs ggml b13368 pp 120.17 / tg 39.50,
+paired 0.5382 pp / 0.7734 decode **[VM t1]** (`bench-fair6/`,
+s455; absolutes steal-affected, quote paired ratios).
 
 ## Update checklist (CLAUDE.md rule 11)
 
@@ -99,7 +103,13 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-27 (s334) — prep gate
+Last refresh: 2026-12-28 (s434) — static validate/update only,
+no Colab connection: contender relabelled v17 -> shipped kvauto
+(out_bin changed at s428 promotion; ratios were mislabelled),
+reference numbers to bench-fair6 s455, decode2 spec added
+(f32 only, simplify_max 1, load-threads 2; 35 specs total),
+findings through s457. See `S434-STATIC-VALIDATE.md`.
+(s334) — prep gate
 `tools/check_notebook.py` wired into CI python job: outputs
 cleared, code cells compile, parameters cell execs, 34 specs
 dirs/pins validated; notebook still not run in Colab.
@@ -146,8 +156,8 @@ section + findings.)
 ## Final audit (s347, 2026-12-27)
 
 `python3 tools/check_notebook.py` PASS: 25 cells, 0 outputs,
-34 candidate specs, dirs+pins OK, shipped pointer still
-`engine-v17`, candidates off by default; `check_links` 0
+35 candidate specs, dirs+pins OK, shipped pointer
+`engine-v19-kvauto` (s428; audit text updated s434), candidates off by default; `check_links` 0
 broken. CI python job runs the notebook check (s334) and the
 unproved job builds `engine-v19-kvauto` build-only (s333).
 **Still not run end-to-end in Colab** — no [Colab tN] numbers

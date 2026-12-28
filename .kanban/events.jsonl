@@ -820,3 +820,11 @@
 {"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s429", "detail": "wave7"}
 {"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s434", "detail": "wave7"}
 {"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s436", "detail": "wave7"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "done", "id": "s106", "detail": "DONE synthetic Qwen3.5 loader validator 11/11 [VM t1] no download; hypotheses+checked"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "done", "id": "s113", "detail": "DONE kernels-moe routing+4quant expert exact oracle bench [VM t1] synthetic; hypotheses+checked"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "done", "id": "s434", "detail": "DONE notebook static validate shipped kvauto fair6 refs outputs cleared, no Colab connection; hypotheses+checked"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s407", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s423", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s450", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s458", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s433", "detail": "wave8 quiet"}
