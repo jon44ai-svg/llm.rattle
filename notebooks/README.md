@@ -92,7 +92,8 @@ What it does, in order:
     serves `llm.rattle-residue` + `llm.rattle-vnni-rollback` as
     OpenAI models on :8080 (fallback port if busy; startup
     failures print rc + log tail, s694); OpenWebUI is
-    pip-installed at runtime in Colab only (not vendored;
+    pip-installed at runtime in Colab only (uv-managed
+    Python 3.12 venv on a 3.13 kernel, s712; not vendored;
     check its licence) on :8081 (fallback likewise) and
     the cell prints the Colab proxy URL. In OpenWebUI: New Chat →
     model selector → add second model → both engines answer one
@@ -128,7 +129,8 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-29 (s694) — OpenWebUI startup fix
+Last refresh: 2026-12-29 (s712) — OpenWebUI uv py3.12 venv
+on Colab 3.13 kernel; previous (s694) — startup fix
 (fallback ports, proxy-bypassing health checks, log tails);
 previous (s693) — OpenWebUI side-by-side section 13
 (shim + runtime pip install, both engines), bench contenders
