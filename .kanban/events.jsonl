@@ -1370,3 +1370,4 @@
 {"ts": "2026-12-29T00:55:24+02:00", "actor": "quill", "event": "done", "id": "s683", "detail": "GH Actions run 52403267068 success; Qwen3.8 arch qwen35 65L H5120; hypotheses checked docs/later-qwen-gha-validate.md"}
 {"ts": "2026-12-29T00:55:24+02:00", "actor": "quill", "event": "progress", "id": "s442", "detail": "metadata scope unblocked+validated GH Actions run 52403267068; row blocked only on paused VM download; s684 = full-sha/load follow-up"}
 {"ts": "2026-12-29T00:45:59.511437+02:00", "actor": "quill", "event": "claim", "id": "s692", "detail": "RunPod bench 1/3 baseline residue vs ggml, hypotheses cpu3c-8-t1-eu-ro-1-residue-b1.md"}
+{"ts": "2026-12-29T00:52:43.091413+02:00", "actor": "quill", "event": "blocked", "id": "s692", "detail": "run 52402201098 noisy host preflight fail, pod deleted, hypotheses inconclusive"}
