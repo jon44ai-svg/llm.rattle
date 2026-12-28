@@ -1,6 +1,6 @@
 #!/bin/bash
 # Correctness logs [VM t1] taskset -c ${CPU:-3}; same shapes as
-# engine-v15 check logs + Q3 think regression.
+# archive/engine-v15 check logs + Q3 think regression.
 set -euo pipefail
 HERE="$HOME/workspace/llm-rattle-tier0/engine-v17"
 MODEL="$HOME/workspace/models/Qwen3-0.6B-Q4_K_M.gguf"

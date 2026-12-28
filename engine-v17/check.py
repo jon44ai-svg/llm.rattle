@@ -5,7 +5,7 @@ simplify gate on build.log, think regression.
 Strips volatile lines (timing/rss/chunk/step/quant,
 repack/load/build seconds, v15/v17 banner) and diffs rest:
 config, prompt ids, weights, gen ids, text, top5, checksum.
-Pairs (v17 log here, same-named v15 log in ../engine-v15):
+Pairs (v17 log here, same-named v15 log in ../archive/engine-v15):
 Q1 chatml gen32 {repack, orig-drop} x {simd, --attn w
 --debug}, pp128 --ids gen128 --attn w --debug {--chunk 128
 repack, orig-drop}, tail13 first-13-ids gen16 --attn w
@@ -22,7 +22,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-V15 = os.path.join(HERE, "..", "engine-v15")
+V15 = os.path.join(HERE, "..", "archive", "engine-v15")
 NAMES = [
     "run_q1_text.txt",
     "run_q1_origdefault.txt",
@@ -83,7 +83,7 @@ def main():
         sha_b, n_b = gen_sha(b_path)
         ok = a == b and sha_a == sha_b and n_a == n_b
         bad += not ok
-        print(f"{'PASS' if ok else 'FAIL'} {name} vs engine-v15/{name}: "
+        print(f"{'PASS' if ok else 'FAIL'} {name} vs archive/engine-v15/{name}: "
               f"lines {len(a)}v{len(b)} gen_n={n_a} gen_sha={sha_a} "
               f"checksum={checksum(a_path)}")
         if a != b:

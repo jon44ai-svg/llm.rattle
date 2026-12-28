@@ -32,7 +32,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-V15 = os.path.join(HERE, "..", "engine-v15", "engine.rt")
+V15 = os.path.join(HERE, "..", "archive", "engine-v15", "engine.rt")
 OUT = os.path.join(HERE, "engine.rt")
 
 

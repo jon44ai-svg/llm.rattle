@@ -94,7 +94,7 @@ Sequential snapshots; shipped is engine-v20-vnni, rollback decode2, v17 anchor. 
 | `../archive/engine-intdot/`, `../archive/engine-repack/` | Integer-dot and repacked-layout engine experiments |
 | `../archive/engine-prefill/` | Chunked batched prefill in-engine |
 | `../archive/engine-threaded/`, `../archive/engine-threaded2/` | Threading; v12 + persistent pool, row-groups/tiles |
-| `../archive/engine-v2/`, `../archive/engine-v3/`, `../archive/engine-v4/`, `../archive/engine-v5/`, `../archive/engine-v6/`, `../archive/engine-v7/`, `../archive/engine-v8/`, `../archive/engine-v9/`, `../archive/engine-v10/`, `../archive/engine-v11/`, `../archive/engine-v12/`, `../archive/engine-v13/`, `../archive/engine-v14/`, `../engine-v15/` | Kernel/prefill iterations (n4 tile, SIMD attention, Q4/Q6 decode+prefill kernels, repack slices); see each README |
+| `../archive/engine-v2/`, `../archive/engine-v3/`, `../archive/engine-v4/`, `../archive/engine-v5/`, `../archive/engine-v6/`, `../archive/engine-v7/`, `../archive/engine-v8/`, `../archive/engine-v9/`, `../archive/engine-v10/`, `../archive/engine-v11/`, `../archive/engine-v12/`, `../archive/engine-v13/`, `../archive/engine-v14/`, `../archive/engine-v15/` | Kernel/prefill iterations (n4 tile, SIMD attention, Q4/Q6 decode+prefill kernels, repack slices); see each README |
 | `../archive/engine-v16/` | v15 + Q4 decode slice-meta16-u8 — HOLD, not shipped |
 | [`../engine-v17/`](../engine-v17/README.md) | Previous shipped (rollback). v15 + decode GQA pair_fused + think-token mask fix |
 
