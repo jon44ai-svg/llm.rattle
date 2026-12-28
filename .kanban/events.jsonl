@@ -964,3 +964,13 @@
 {"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "claim", "id": "s496", "detail": "wave21"}
 {"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "claim", "id": "s497", "detail": "wave21"}
 {"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "claim", "id": "s498", "detail": "wave21"}
+{"ts": "2026-12-28T04:20:00+02:00", "actor": "quill", "event": "done", "id": "s493", "detail": "bench-s493-load-scale: t3 optimum paired .756 vs t1 contended, t4 anomaly, CPU +21% t8, exactness pass, quiet rerun owed for auto-cap"}
+{"ts": "2026-12-28T04:21:01+02:00", "actor": "quill", "event": "done", "id": "s498", "detail": "online/block attn softmax parked: 0.71-0.96x pairfused [VM t1] all configs, spill root cause, perf-attn-online-s498/README.md hypotheses checked"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "done", "id": "s493", "detail": "wave21"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "done", "id": "s494", "detail": "wave21"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "done", "id": "s498", "detail": "wave21"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "claim", "id": "s499", "detail": "wave22"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "claim", "id": "s500", "detail": "wave22"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "claim", "id": "s501", "detail": "wave22"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "claim", "id": "s502", "detail": "wave22"}
+{"ts": "2026-12-28T06:20:00+02:00", "actor": "quill", "event": "claim", "id": "s503", "detail": "wave22"}
