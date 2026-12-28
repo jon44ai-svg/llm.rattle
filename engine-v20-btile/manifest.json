@@ -1,0 +1,192 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "s697-btile-vs-residue",
+  "machine": "[GH Actions t1]",
+  "hypotheses": "engine-v20-btile/README.md",
+  "rounds": 7,
+  "warmup": 0,
+  "timeout_s": 900,
+  "notes": "s697 paired gate: btile (B8 Q4/B4 Q6) vs shipped residue baseline, ggml b13368 info arm, residue A/A auto. Vars model/bin_* substituted by bench-s697.yml at dispatch. Gates pp>=1.05 tg>=0.99 per plan sec5; pp512 same gates (kill line pp128). Identity gen_sha pin pp128 + Paris verify; pp512 gen_sha equality btile==residue read from result gen_shas.",
+  "shapes": [
+    {
+      "name": "pp128-pp",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v20-btile/ids_pp128.txt",
+      "min_median_ratio": 1.05
+    },
+    {
+      "name": "pp128-tg",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v20-btile/ids_pp128.txt",
+      "min_median_ratio": 0.99
+    },
+    {
+      "name": "pp512-pp",
+      "pp": 512,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v17/ids_pp512.txt",
+      "min_median_ratio": 1.05
+    },
+    {
+      "name": "pp512-tg",
+      "pp": 512,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v17/ids_pp512.txt",
+      "min_median_ratio": 0.99
+    }
+  ],
+  "baseline": "residue",
+  "targets": [
+    {
+      "name": "residue",
+      "adapter": "rattle-engine",
+      "gate": true,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "{bin_residue}",
+        "{model}",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "{tg}",
+        "--vnni",
+        "auto"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "{bin_residue}",
+        "{model}",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--vnni",
+        "auto"
+      ],
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "compiler": "openrattle-01736db1beb1a38876fbae7bb98eecb1c5528c08"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true,
+        "expect_gen_sha_shapes": {
+          "pp128-pp": "6f9867799d6f",
+          "pp128-tg": "6f9867799d6f"
+        }
+      }
+    },
+    {
+      "name": "btile",
+      "adapter": "rattle-engine",
+      "gate": true,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "{bin_btile}",
+        "{model}",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "{tg}",
+        "--vnni",
+        "auto"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "{bin_btile}",
+        "{model}",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--vnni",
+        "auto"
+      ],
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "compiler": "openrattle-01736db1beb1a38876fbae7bb98eecb1c5528c08"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true,
+        "expect_gen_sha_shapes": {
+          "pp128-pp": "6f9867799d6f",
+          "pp128-tg": "6f9867799d6f"
+        }
+      }
+    },
+    {
+      "name": "ggml",
+      "adapter": "ggml",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "{llama_bench}",
+        "-m",
+        "{model}",
+        "-p",
+        "{pp}",
+        "-n",
+        "{tg}",
+        "-d",
+        "{depth}",
+        "-r",
+        "1",
+        "-t",
+        "1",
+        "-ngl",
+        "0"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "\\|\\s*pp\\d+\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1",
+        "tg": "\\|\\s*tg\\d+(?: @ d\\d+)?\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1"
+      },
+      "pins": {
+        "ggml_build": "b13368",
+        "llama_tarball_sha256": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+      }
+    }
+  ],
+  "identity": {
+    "require_equal_gen_sha": false
+  },
+  "promotion": {
+    "min_median_ratio": null,
+    "aa_tolerance": 0.02
+  },
+  "vars": {
+    "model": "MODEL_PATH_SUBSTITUTE_AT_DISPATCH",
+    "bin_residue": "BIN_RESIDUE_SUBSTITUTE",
+    "bin_btile": "BIN_BTILE_SUBSTITUTE",
+    "llama_bench": "LLAMA_BENCH_SUBSTITUTE"
+  }
+}
