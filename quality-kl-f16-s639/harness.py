@@ -8,7 +8,7 @@ import ast, hashlib, json, os, pathlib, subprocess
 import numpy as np
 HERE = pathlib.Path(__file__).parent
 MODEL = os.path.expanduser("~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf")
-BIN = os.environ.get("BIN", "/tmp/s639/engine_s639")
+BIN = os.environ.get("BIN", os.path.expanduser("~/workspace/.llm-rattle-build/s639/engine_s639"))
 POS = list(range(16, 48))
 IDS = ast.literal_eval(
     (HERE.parent / "archive/quality-kl/ggml_ids.txt").read_text())

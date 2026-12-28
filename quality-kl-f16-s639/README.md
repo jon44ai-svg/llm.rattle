@@ -51,3 +51,31 @@ quality cost negligible, say so. Mean >= 0.03 or flips >= 3
 => cost is real; recommendation = name it wherever --kv auto
 is documented/promoted, Jon decides any default change.
 Between = report numbers, no default claim either way.
+
+## Hypotheses checked (`harness.log`, `results.json`) [VM t1]
+
+Loadavg 4.20 -> 5.38 (KL load-independent). Build unproved -O3
+866,072 B, one known simplify note. Raw ours_*.log (49 MB/arm)
+not committed; harness.py regenerates.
+
+| # | Predicted | Measured | Verdict |
+|---|---|---|---|
+| H1 | KL(f32\|\|f16) simd mean 0.01-0.10, top4>=0.4 | mean **0.0631**, median 0.0341, top4 0.558; reverse 0.0638 | **held** |
+| H2 | max >=0.05 at outlier pos | max **0.5712 @pos30** | **held** |
+| H3 | flips <=4/32 | **5/32** simd (3/32 exact) | **failed** |
+| H4 | exact/simd KL ratio 0.5-2.0 | 0.0484/0.0631 = 0.77 | **held**: exact order shrinks f16 cost ~23%, no explosion |
+| H5 | \|dNLL\| <=0.02 | f16 NLL 3.8185 vs f32 3.8495, diff **-0.0309** (f16 lower) | **failed as stated**: f16 is not worse on alice NLL; it is a different distribution (H1), direction on one 32-pos corpus is noise |
+| H6 | gen_sha pin | `6f9867799d6f` exact | **held** |
+
+s630 8-pos subset: KL(f32||f16) simd 0.1491, exact 0.0764 —
+the outlier-heavy subset overstates the 32-pos mean 2.4x;
+quote 32-pos. Max |lp diff| 5.886 simd / 3.316 exact (tail
+tokens; top-token gaps in results.json).
+
+Verdict per gate: mean 0.0631 >= 0.03 and flips 5 >= 3, so the
+f16-KV quality cost is **real, not negligible** — same order as
+the whole s430 KL vs ggml (0.0498). Recommendation: name this
+wherever `--kv auto` (f16 at cap>=4096) is documented or
+promoted; any default change (auto threshold, attn exact
+pairing — exact cuts f16 KL to 0.0484 and flips to 3) is Jon's
+decision. Not a correctness bug: f16 NLL on alice is lower.

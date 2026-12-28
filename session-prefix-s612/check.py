@@ -7,7 +7,7 @@ import os, statistics, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BIN = os.environ.get("BIN", "/tmp/s612/engine_s612")
+BIN = os.environ.get("BIN", os.path.expanduser("~/workspace/.llm-rattle-build/s612/engine_s612"))
 MODEL = os.path.expanduser("~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf")
 PP128 = [int(x) for x in open(os.path.join(
     ROOT, "engine-v19-kvauto-decode2", "ids_pp128.txt")).read().split()]

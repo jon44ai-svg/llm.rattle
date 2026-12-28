@@ -5,7 +5,7 @@
 set -euo pipefail
 ROOT="${OPENRATTLE_ROOT:-$HOME/workspace/openrattle-01736db1/rattle}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-OUT="${OUT:-/tmp/s612}"
+OUT="${OUT:-$HOME/workspace/.llm-rattle-build/s612}"
 mkdir -p "$OUT"
 python3 "$HERE/transform.py" 2>&1 | tee "$HERE/build.log"
 cd "$ROOT"

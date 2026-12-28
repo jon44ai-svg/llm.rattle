@@ -66,3 +66,31 @@ from probe gen ids per kv mode; stop-aware accounting
 
 Gate: integration-ready evidence iff H1,H2,H4,H5,H6,H7,H8,H9
 hold and H3 median >= 2. Promotion still Jon's call.
+
+## Hypotheses checked (`gates.txt`, check.py exit 0, 30 PASS) [VM t1]
+
+Build: unproved -O3, 870,392 B, exactly the one known simplify
+note; transform base `09b60057bb0a` -> candidate `983de4ecae41`,
+8262 lines. Loadavg 1m 1.01-7.75 across runs (sibling-contended;
+prefill ~10-15 tok/s vs ~60 quiet — paired ratios only).
+Note: /tmp tmpfs was full (sibling builds); build OUT moved to
+~/workspace/.llm-rattle-build/s612 (build.sh default updated).
+
+| # | Predicted | Measured | Verdict |
+|---|---|---|---|
+| H1 | f32 T1 pin, T2/T3 == controls, 3 rounds | identical every round; T2 `323,87457,30,151645` EOS len4, T3 gen8 as s501 | **held** |
+| H2 | switches 135 then 147, suffix 9 | exactly 135/135/135, 147/147/147 every round | **held** |
+| H3 | paired median T3 ratio >=3 (gate>=2), 3-7x | ratios 6.46/4.60/4.69, median **4.69x** | **held** (s501 5.18x, s424 4.97x — same band on decode2) |
+| H4 | f16 identity + accounting | identical T1/T2/T3 (f16 ids == f32 ids here), switches exact; single-pair ratio 4.25x | **held** |
+| H5 | exact-prefix reuse 134 suffix 1 gen==ctrl | exactly that | **held** |
+| H6 | 4 guards reject | all rc=1 | **held** |
+| H7 | single-turn pins f32/f16 pp128/gen128 | `6f9867799d6f` / `4a9dee8c4031` exact | **held**: session transform inert without the flag; shipped path untouched |
+| H8 | orig-drop session identity | T1 pin, T2 == orig control, switch 135 exact | **held**: orig-written KV reused by repack suffix prefill bit-exact at gen level |
+| H9 | divergence reuse=100 identity | fed135 lcp100 reuse100, gen `30,151645` == control | **held** |
+
+What it changes: s612 gate met — prefix-session is integrated
+onto shipped decode2 in candidate form with shipped pins,
+orig-drop and divergence identity, 4.69x paired T3 prefill skip
+[VM t1] contended. Promotion into shipped engine dir / real
+session API (cap growth, cached logits, ChatML assembly) is
+Jon's call, not done here.

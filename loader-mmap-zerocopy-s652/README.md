@@ -72,3 +72,31 @@ absolutes quotable only with loadavg.
 
 Gate: R1 revisit evidence iff H1,H2,H7 hold and H3 in band.
 Even then upstream intrinsic+spec is Jon/upstream call.
+
+## Hypotheses checked (`run.log`, `results.json`) [VM t1]
+
+Loadavg 1m ~5.2 throughout (NOT quiet — siblings; paired
+ratios + identity/RSS are the conclusions, absolutes
+steal-affected). Medians: lazy t_ready 0.0117 s RSS 6,928 KiB;
+touch t_load 0.2192 t_stream2 0.0610 RSS 388,556; populate
+t_load 0.2121; arena_pread t_load 0.9124 t_stream2 0.0487;
+arena_zero t_load 2.1047. minflt: mmap arms ~6,178, arena
+~97,580, lazy 214.
+
+| # | Predicted | Measured | Verdict |
+|---|---|---|---|
+| H1 | one checksum/table, q4k168 q6k29 data_start 5952192 | sum `daee9768eea90532` (= s530) 20/20 full arms, table_hash `27f068804ffb2851` all arms, tensors=310 kv=32 alignment=32 | **held** |
+| H2 | lazy t_ready <0.020 s, RSS <30k, paired <0.05 | 0.0117 s, 6,928 KiB, paired **0.0062** | **held**: tensor table usable ~160x sooner than arena copy, at 7 MB RSS |
+| H3 | stream2 touch/arena_pread 0.92-1.08 quiet | paired **1.0949**, rounds 0.82-1.31, loadavg 5.2 not quiet | **failed as stated / inconclusive**: much smaller than s530 x1.31 at loadavg ~15, still above band; quiet gate NOT discharged |
+| H4 | populate/touch t_load 0.4-0.9 | paired **0.8554** | **held** (edge; s530 0.4686 contended) |
+| H5 | arena_pread/arena_zero 0.3-0.9 | paired **0.4603** | **held**: zero-fill tax persists at loadavg 5; killing it (s530 option A) still the cheapest load win |
+| H6 | RSS touch~=arena, Private touch << arena, rss_after baseline | RSS ratio 1.014; Private touch 387,020 vs arena 381,716 KiB; rss_after ~1.6k all | RSS/drop **held**, Private bound **failed**: sole-mapper Private_Clean accounting (as s530 rounds 4-5); Pss touch 387,133 vs arena 381,846 — no Pss win while sole mapper at this load |
+| H7 | misaligned32 = 0 | 0 all 25 samples | **held**: zero-copy tensor pointers 32-aligned |
+
+Gate: H1/H2/H7 held, H3 not in band and not quiet — R1
+revisit evidence **not** met; s530 NO-GO stands. What is new:
+zero-copy GGUF view parses/validates (310 tensors, table hash,
+alignment audit) with t_ready 12 ms / RSS 7 MB [VM t1]
+contended, i.e. lazy start is real if upstream ever adds
+fd-mmap; engine integration remains blocked upstream, and
+the stream2 quiet rerun is still owed before any R1 build.

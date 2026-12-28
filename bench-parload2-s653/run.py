@@ -7,7 +7,7 @@ MODEL = os.path.join(WS, "models/Qwen3-0.6B-Q4_K_M.gguf")
 IDS = open(os.path.join(HERE, "..", "engine-v19-kvauto-decode2", "ids_pp128.txt")).read().split()
 assert len(IDS) == 128
 CSV = ",".join(IDS)
-EXE = os.environ.get("EXE", "/tmp/s653/engine_decode2")
+EXE = os.environ.get("EXE", os.path.expanduser("~/workspace/.llm-rattle-build/s653/engine_decode2"))
 ARMS = {f"t{t}": ["--prefill", "repack", "--chunk", "128",
                   "--load-threads", str(t)] for t in (1, 2, 3, 4)}
 ARMS["auto"] = ["--prefill", "repack", "--chunk", "128", "--load-threads", "0"]

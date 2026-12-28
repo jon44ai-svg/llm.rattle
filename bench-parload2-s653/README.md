@@ -49,3 +49,27 @@ Written before any s653 build/run (rule 12).
 
 Gate: parallel load on decode2 confirmed iff H1+H2+H7 hold.
 Cap/orig-parallel changes are Jon decisions, evidence only.
+
+## Hypotheses checked (`run.log`, `summary.txt`, `results.json`) [VM load tN]
+
+Fresh decode2 build 866,160 B sha256 `9e46387e...`, model
+`ac2d9771...`, one known simplify note. Loadavg 1m before repack
+runs 1.76-4.78 decaying (orig rounds 0.79-1.70): paired ratios
+only. Median load_s: t1 2.117, t2 1.859, t3 1.979, t4 1.833,
+auto 1.819. Paired load_s medians: t2/t1 **0.795** (5/6 <1),
+t3/t1 **0.890** (5/6), t4/t1 **0.810** (4/6), auto/t1 0.857
+(5/6), auto/t4 **1.029**, t4/t3 **0.960** (t4 faster 5/6).
+
+| # | Predicted | Measured | Verdict |
+|---|---|---|---|
+| H1 | one gen_sha a029403d25f2, auto=4 | single sha 40/40 incl orig+warmup, q4=168 q6=29 fallback=0 | **held** |
+| H2 | t3/t1 0.65-0.95, t4/t1 0.65-1.00, t2/t1 0.75-1.00, confirm <0.95 majority | 0.890 / 0.810 / 0.795, majorities <1 | **held**: parallel load pays on decode2, ~11-20% paired under decaying contention; t2 surprisingly strongest median |
+| H3 | auto/t4 0.92-1.08 | 1.029 | **held** |
+| H4 | t4/t3 0.90-1.10 | 0.960, t4 faster 5/6 | **held**: no t4 anomaly; cap 4 not indicted, no cap change proposed |
+| H5 | HWM flat 460-530k, orig 830-920k | repack medians 495,154-495,280 KiB (spread 126), orig ~872,700 KiB | **held** |
+| H6 | orig t3/t4 vs t1 paired 0.90-1.10; orig/repack-t4 >1.1 | t3/t1 median 1.018 (rounds 1.02/0.85/1.21); t4/t1 median **1.642** (1.66/0.88/1.64); orig-t1 median 2.312 / repack-t4 1.833 = **1.26** | timing-invariance **failed/inconclusive**: same serial code path, orig load_s range 2.16-3.80 s across 9 runs — arena alloc/zero-fill under memory pressure is high-variance, position-aliased (t4 last in the two slow rounds). Output invariance held (H1). Orig load tax vs repack-t4 = 1.26x median: >1.1, <1.5 — parallelizing orig-drop load is a real but second-order slice; zero-fill kill (s652 H5) first |
+| H7 | guards reject naming (0..8) | both rc=1, exact message, no weights | **held** |
+
+Gate: parallel load on shipped decode2 **confirmed**
+(H1+H2+H7). No cap change, no orig-parallel build on this
+evidence; both remain Jon decisions with numbers above.

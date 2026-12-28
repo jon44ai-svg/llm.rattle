@@ -1,0 +1,19 @@
+loadavg (4.1953125, 4.40478515625, 3.05908203125)
+ours f32_simd done
+ours f16_simd done
+ours f32_exact done
+ours f16_exact done
+gen_sha pin 6f9867799d6f n 128 rc 0
+KL(f32||f16)_simd: mean=0.0631 median=0.0341 max=0.5712@pos30 top4=0.558 flips=5/32 maxdiff=5.886
+KL(f16||f32)_simd: mean=0.0638 median=0.0300 max=0.7161@pos30 top4=0.600 flips=5/32 maxdiff=5.886
+KL(f32||f16)_exact: mean=0.0484 median=0.0261 max=0.3455@pos30 top4=0.501 flips=3/32 maxdiff=3.316
+KL(f16||f32)_exact: mean=0.0467 median=0.0236 max=0.2926@pos30 top4=0.454 flips=3/32 maxdiff=3.316
+nll f32_simd 3.8494526249999996
+nll f16_simd 3.8185325937499996
+nll f32_exact 3.7861286875
+nll f16_exact 3.7564586875000003
+KL(f32||f16)_simd s630-8pos mean 0.1491
+KL(f16||f32)_simd s630-8pos mean 0.161
+KL(f32||f16)_exact s630-8pos mean 0.0764
+KL(f16||f32)_exact s630-8pos mean 0.0707
+wrote results.json loadavg (5.3828125, 4.88671875, 3.51708984375)
