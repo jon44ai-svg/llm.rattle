@@ -181,7 +181,7 @@ numbers are labelled [GH Actions] and not compared to [VM].
   rollback pointer; `engine-v19-kvauto/` — shipped before
   that (promoted 2026-12-28 s428);
   `engine-v17/` — earlier shipped engine,
-  rollback pointer (`engine-v16/` is a
+  rollback pointer (`archive/engine-v16/` is a
   HOLD record; earlier `engine-*` dirs are the overnight
   iteration history: scalar → intdot → repack → prefill →
   v2…v17, each with bench/check logs)

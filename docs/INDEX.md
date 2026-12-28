@@ -99,8 +99,8 @@ Sequential snapshots; only v17 ships. v16 is HOLD.
 | `../engine-intdot/`, `../engine-repack/` | Integer-dot and repacked-layout engine experiments |
 | `../engine-prefill/` | Chunked batched prefill in-engine |
 | `../engine-threaded/`, `../engine-threaded2/` | Threading; v12 + persistent pool, row-groups/tiles |
-| `../engine-v2/`, `../engine-v3/`, `../engine-v4/`, `../engine-v5/`, `../engine-v6/`, `../engine-v7/`, `../engine-v8/`, `../engine-v9/`, `../engine-v10/`, `../engine-v11/`, `../engine-v12/`, `../engine-v13/`, `../engine-v14/`, `../engine-v15/` | Kernel/prefill iterations (n4 tile, SIMD attention, Q4/Q6 decode+prefill kernels, repack slices); see each README |
-| `../engine-v16/` | v15 + Q4 decode slice-meta16-u8 — HOLD, not shipped |
+| `../archive/engine-v2/`, `../archive/engine-v3/`, `../archive/engine-v4/`, `../archive/engine-v5/`, `../archive/engine-v6/`, `../archive/engine-v7/`, `../archive/engine-v8/`, `../archive/engine-v9/`, `../archive/engine-v10/`, `../archive/engine-v11/`, `../archive/engine-v12/`, `../archive/engine-v13/`, `../archive/engine-v14/`, `../engine-v15/` | Kernel/prefill iterations (n4 tile, SIMD attention, Q4/Q6 decode+prefill kernels, repack slices); see each README |
+| `../archive/engine-v16/` | v15 + Q4 decode slice-meta16-u8 — HOLD, not shipped |
 | [`../engine-v17/`](../engine-v17/README.md) | Previous shipped (rollback). v15 + decode GQA pair_fused + think-token mask fix |
 
 ## v18 candidates (one transform each, none promoted)
