@@ -915,3 +915,16 @@
 {"ts": "2026-12-28T05:05:00+02:00", "actor": "quill", "event": "claim", "id": "s476", "detail": "wave17"}
 {"ts": "2026-12-28T05:05:00+02:00", "actor": "quill", "event": "claim", "id": "s477", "detail": "wave17"}
 {"ts": "2026-12-28T05:05:00+02:00", "actor": "quill", "event": "claim", "id": "s478", "detail": "wave17"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "done", "id": "s465", "detail": "DONE s465 bench-s465-gateup/ hypotheses+checked: quad loop-order + inner n8 gate+up prefill pair both bit-identical (gen128 6f9867799d6f, gen32/repack ff4a1374eb22) [VM t1]; speed inconclusive saturated window (load 1m to 12.44, decode control quad 1.1355/inner 1.1679 failed H4; pp paired quad 0.9449 inner 0.7595 ranges span 1) - do not integrate; owed quiet rerun quad only"}
+{"ts": "2026-12-28T03:53:31+02:00", "actor": "quill", "event": "done", "id": "s475", "detail": "rope table exact probe: freqhoist/onfly bit-identical, build 2.3-2.8x paired, onfly 3.7-4us/tok; perf-rope-table-s475/README.md"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "done", "id": "s465", "detail": "wave17"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "done", "id": "s469", "detail": "wave17"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "done", "id": "s475", "detail": "wave17"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "done", "id": "s476", "detail": "wave17"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "done", "id": "s477", "detail": "wave17"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "done", "id": "s478", "detail": "wave17"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "claim", "id": "s479", "detail": "wave18"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "claim", "id": "s480", "detail": "wave18"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "claim", "id": "s481", "detail": "wave18"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "claim", "id": "s482", "detail": "wave18"}
+{"ts": "2026-12-28T05:20:00+02:00", "actor": "quill", "event": "claim", "id": "s483", "detail": "wave18"}
