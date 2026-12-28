@@ -58,7 +58,8 @@ def main() -> int:
                    "llm.rattle-residue", "llm.rattle-vnni-rollback",
                    "proxyPort({webui_port})", "RUN_OPENWEBUI",
                    "http.client", "NO_PROXY", "free_port",
-                   "openwebui-shim.log", "wait_healthy"):
+                   "openwebui-shim.log", "wait_healthy",
+                   "uv", "3.12", "openwebui-venv"):
         assert needle in whole, f"notebook missing {needle}"
     assert ns["ROLLBACK_DIR"] == "engine-v20-vnni"
     assert (ROOT / ns["ROLLBACK_DIR"] / "build.sh").is_file()
