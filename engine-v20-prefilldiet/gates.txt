@@ -1,4 +1,4 @@
-s674+s601 identity gates (check.py, all --vnni modes): pp128/gen128
+s675+s601 identity gates (check.py, all --vnni modes): pp128/gen128
 gen_sha 6f9867799d6f every mode, Paris every mode, f16 auto
 4a9dee8c4031. test_bsums.c: bsums ABI bitwise vs recompute 28/28,
 adversarial bsum moves output. Foreign-C VNNI TUs UNPROVED.

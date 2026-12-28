@@ -39,7 +39,7 @@ VnniPfMat *vnni_prefill_create(int type, int rows, int cols,
 int vnni_prefill_matmat(VnniPfMat *m, const int8_t *qs,
                         const float *ad, int T, float *out);
 
-/* s674 bsums ABI: bsums[T][blocks][16] int16, each the exact
+/* s675 bsums ABI: bsums[T][blocks][16] int16, each the exact
  * sum of its 16 qs (Q8K bsums); NULL => recompute as above.
  * Same result bitwise either way. UNPROVED foreign C. */
 int vnni_prefill_matmat_bs(VnniPfMat *m, const int8_t *qs,

@@ -1,6 +1,6 @@
-# engine-v20-prefilldiet (CANDIDATE s674+s601, NOT shipped)
+# engine-v20-prefilldiet (CANDIDATE s675+s601, NOT shipped)
 
-(Row renumbered s672->s674: s671/s672/s673 were taken by
+(Row renumbered s672->s675: s671/s672/s673 were taken by
 sibling W-next workers while this ran; profile s673.)
 
 Candidate only — NO promotion (Jon's call). Copy of shipped

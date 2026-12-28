@@ -164,7 +164,7 @@ unsafe extern "C" {
     fn vnni_prefill_matmat(m: *mut u8, qs: *const i8,
                            ad: *const f32, t: i32,
                            out: *mut f32) -> i32;
-    // s674 bsums ABI: bsums[t][block][16] exact Q8K sums.
+    // s675 bsums ABI: bsums[t][block][16] exact Q8K sums.
     fn vnni_prefill_matmat_bs(m: *mut u8, qs: *const i8,
                               ad: *const f32,
                               bsums: *const i16, t: i32,
@@ -2047,7 +2047,7 @@ fn quantize_repack(x: &[f32], n: usize, t_count: usize, cols: usize,
     stats.blocks += n * blocks;
 }
 
-/// s674 token-major acts for the VNNI prefill TU:
+/// s675 token-major acts for the VNNI prefill TU:
 /// qs[t*cols..], ad[t*blocks..], bsums[(t*blocks+b)*16..].
 /// Quantized once, shared by Q/K/V and gate/up; cols/t_count
 /// record what the buffers currently hold (0 = invalid, the
@@ -2061,7 +2061,7 @@ struct ActsTM {
     t_count: usize,
 }
 
-/// s674: same quantize_block outputs as quantize_repack,
+/// s675: same quantize_block outputs as quantize_repack,
 /// written token-major (contiguous) instead of the ActsT
 /// column-major scatter; tail lanes t>=n zeroed exactly as
 /// quantize_repack zeroes them. Bit-identical acts.
@@ -2106,7 +2106,7 @@ fn quantize_token_major(x: &[f32], n: usize, t_count: usize,
     stats.blocks += n * blocks;
 }
 
-/// s674: would matmat_any route w to the VNNI prefill TU?
+/// s675: would matmat_any route w to the VNNI prefill TU?
 fn vnni_pre_ok(w: Weight, t_count: usize) -> bool {
     w.vnni != 0 && w.vnni_pre != 0
         && t_count >= unsafe { vnni_prefill_min_t() } as usize
@@ -6161,7 +6161,7 @@ fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
     assert!(out.len() >= w.rows * t_count);
     if vnni_pre_ok(w, t_count) && tm.cols == w.cols
         && tm.t_count == t_count {
-        // s674 diet: acts already token-major + bsums via
+        // s675 diet: acts already token-major + bsums via
         // ABI; no untranspose, no alloc, no bsum recompute.
         // Preconditions (blocks<=64 in vnni_pre_ok, finite ad
         // from quantize_block) make rc==0 certain; ActsT may
@@ -8168,7 +8168,7 @@ fn main() {
             bsums: vec![0i16; (max_cols / 256 + 1) * 16 * chunk_t],
             d: vec![0.0f32; (max_cols / 256 + 1) * chunk_t],
         };
-        // s674 token-major act scratch, once per chunk run.
+        // s675 token-major act scratch, once per chunk run.
         let mut tm = ActsTM {
             qs: vec![0i8; max_cols * chunk_t],
             ad: vec![0.0f32; (max_cols / 256 + 1) * chunk_t],
@@ -8212,7 +8212,7 @@ fn main() {
                                  &mut hn_c[t * h..(t + 1) * h], h, cfg.eps);
                     t += 1;
                 }
-                // s674: Q/K/V share one token-major quantize
+                // s675: Q/K/V share one token-major quantize
                 // when all three take the TU; else ActsT.
                 if vnni_pre_ok(lw.wq, t_count)
                     && vnni_pre_ok(lw.wk, t_count)
@@ -8335,7 +8335,7 @@ fn main() {
                                  &mut hn_c[t * h..(t + 1) * h], h, cfg.eps);
                     t += 1;
                 }
-                // s674+s601: gate/up share one quantize.
+                // s675+s601: gate/up share one quantize.
                 if vnni_pre_ok(lw.wgate, t_count)
                     && vnni_pre_ok(lw.wup, t_count) {
                     quantize_token_major(&hn_c, n, t_count, h,

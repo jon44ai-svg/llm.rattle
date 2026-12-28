@@ -1,4 +1,4 @@
-/* s674 exactness: bsums ABI vs recompute, bitwise; adversarial
+/* s675 exactness: bsums ABI vs recompute, bitwise; adversarial
  * bsums must change output (proves ABI is consumed).
  * Build: cc -O2 -march=x86-64-v2 -ffp-contract=off \
  *   test_bsums.c vnni_prefill.c -lm -o /tmp/test_bsums */

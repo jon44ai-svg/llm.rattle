@@ -1,0 +1,4 @@
+s674 candidate identity gates (check.py, all --vnni modes off/auto/prefill/decode/all):
+pp128/gen128 gen_sha 6f9867799d6f every mode, Paris correct every mode,
+f16 auto gen_sha 4a9dee8c4031. Foreign-C VNNI TUs UNPROVED.
+Candidate only (copy of shipped engine-v20-vnni); NO promotion.

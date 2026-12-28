@@ -111,7 +111,7 @@ VnniPfMat *vnni_prefill_create(int type, int rows, int cols,
 
 #define TGT __attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
 
-/* s674: bsums via ABI when given (exact Q8K sums), else the
+/* s675: bsums via ABI when given (exact Q8K sums), else the
  * recomputed stack array. Indexing bsums directly also drops
  * the 64KB bsum stack traffic at B=16. */
 #define BS(BB, BLK, JJ)                                                \

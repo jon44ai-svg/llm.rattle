@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""s674 paired interleaved bench [VM t1]: candidate vs shipped
+"""s675 paired interleaved bench [VM t1]: candidate vs shipped
 engine-v20-vnni, pp128/gen128 --vnni auto, AB/BA rounds.
 Env: CAND, SHIP binaries; ROUNDS (default 7).
 Prints per-round pp/dec ratios + medians; absolutes are

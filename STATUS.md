@@ -143,3 +143,11 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
 - Notebook bugs found: cell11 zero-simplify assert (decode2 has
   1 allowed note), cell17 roofline taskset -c 3 invalid on
   2-vCPU runtime; both pass adapted. Runtime left alive for Jon.
+- s674 decode glue candidate `engine-v20-decodeglue/` (copy of
+  shipped v20, candidate only, NO promotion): Q8K-direct TU
+  matvec (no alloc/copy/bsum-recompute), broadcast acts (no
+  ab prep), fused argmax under VNNI decode. Identity ALL PASS
+  gen_sha 6f9867799d6f; paired [VM t1 contended] dec median
+  1.1228/1.1590, pp 0.9917/0.9919 vs shipped v20 auto;
+  magnitude inconclusive (s673 glue share 2.21%), quiet
+  rerun owed. Notebook-sync owed (Colab worker).
