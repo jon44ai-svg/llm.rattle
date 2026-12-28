@@ -81,3 +81,44 @@ on). North star NOT reached [GH Actions t1]: ggml leads decode2
 | H4 | decode2/ggml pp 0.48-0.60, dec 0.72-0.88 | pp 0.4776, dec 0.7663 | pp failed (just below), dec held | ggml AVX-512 backend on this runner widens pp gap vs [VM t1] 0.5382 (machine caveat); dec ratio ~fair6 class 0.7734 for kvauto->decode2 now 0.7663 |
 | H5 | engines pp 40-90 dec 20-45, ggml pp 80-160 tg 30-55 | engines pp ~117-118 dec 43-50, ggml 247.80/64.54 | failed (high) | hosted runner is much faster per core than VM; absolutes never quotable across machines, as stated |
 | H6 | loadavg 1m < 2.0 | 0.44 start, 1.00 end | held | absolutes clean for this machine; paired ratios still the claim |
+
+## s416 candidate slot + sanitizer gate
+
+Jon approved foreign-C VNNI integration 2026-12-28 (decode +
+prefill). The bench workflow takes a parameterised candidate arm:
+dispatch inputs `candidate_dir` (default shipped
+`engine-v19-kvauto-decode2`, so a default dispatch is a slot-sanity
+A/A: candidate/decode2 paired ~1.00 expected), `candidate_label`
+(default `vnni`), `candidate_args` (e.g. `--vnni auto`, appended to
+bench + Paris runs), `candidate_simplify_max` (default 1). Build
+convention: `$candidate_dir/build-actions.sh` if present (env
+`CANDIDATE_OUT`, `CANDIDATE_DIR`, `RATTLE_ROOT`; foreign-TU linking
+lives there), else Rattle-build `$candidate_dir/engine.rt` like the
+other arms. Candidate is gated identically: Paris + gen_sha
+`6f9867799d6f` every round or the run exits 4, numbers unquotable.
+Ratios add candidate/ggml, candidate/decode2, candidate/kvauto
+(paired, same session only).
+
+CI gate: job `vnni-asan` builds `perf-vnni-decode/{bench.c,
+vnni_decode.c}` with ASan+UBSan (`-fno-sanitize-recover=all`) and
+runs `--exact-only` (oracle bitwise + boundary rejects); SKIP-clean
+(exit 0) on runners without AVX512-VNNI. Prefill TU joins when
+extracted with its own exact harness. Tested, not proved.
+
+### Hypotheses template (fill BEFORE dispatch, rule 12)
+
+Copy, fill every bracket, commit before dispatching; never edit
+after results exist — add `## Hypotheses checked` instead.
+
+- H1 identity [GH Actions t1]: candidate `<dir>` + args `<args>`
+  gen_sha `6f9867799d6f` all rounds, Paris correct. Why: `<exactness
+  evidence: oracle/ASan/gen_sha pins>`.
+- H2 candidate vs shipped [GH Actions t1]: paired decode
+  `<lo>–<hi>`, paired pp `<lo>–<hi>`. Why: `<prior priced number +
+  label, e.g. matvec 1.45x quiet [VM t1], step ceiling 0.74>`.
+- H3 candidate vs ggml [GH Actions t1]: paired pp `<lo>–<hi>`,
+  decode `<lo>–<hi>` (parity = 1.00). Why: `<last same-machine
+  ratio + H2 arithmetic>`.
+- H4 load/ISA [GH Actions t1]: loadavg 1m `<bound>`; runner
+  avx512_vnni `<present/absent — if absent candidate must fall
+  back bit-identical, ratio ~1.00>`.

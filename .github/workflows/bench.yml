@@ -10,9 +10,25 @@ on:
   workflow_dispatch:
     inputs:
       rounds:
-        description: "Interleaved rounds (4 arms each)"
+        description: "Interleaved rounds (5 arms each)"
         type: string
         default: "7"
+      candidate_dir:
+        description: "s416 candidate engine dir (default: shipped decode2)"
+        type: string
+        default: "engine-v19-kvauto-decode2"
+      candidate_label:
+        description: "Candidate arm label in results"
+        type: string
+        default: "vnni"
+      candidate_args:
+        description: "Extra candidate CLI args, e.g. --vnni auto"
+        type: string
+        default: ""
+      candidate_simplify_max:
+        description: "Max simplify notes for a Rattle-built candidate"
+        type: string
+        default: "1"
 
 permissions:
   contents: read
@@ -35,7 +51,7 @@ env:
 
 jobs:
   bench:
-    name: s454 fair bench [GH Actions t1]
+    name: s454/s416 fair bench [GH Actions t1]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -107,9 +123,26 @@ jobs:
           "$LLAMA_BENCH" --version || true
       # Same build shape as ci.yml unproved. Simplify-note caps:
       # v19 zero, kvauto/decode2 the 1 known f16-attn note.
-      - name: Build decode2 + kvauto + v19 (unproved -O3)
+      # s416 candidate slot: parameterised dir, default shipped
+      # decode2 (slot sanity: candidate/decode2 ~1.0). Convention:
+      # $candidate_dir/build-actions.sh, if present, builds the
+      # candidate (foreign TU linking lives there) with env
+      # CANDIDATE_OUT/CANDIDATE_DIR/RATTLE_ROOT; otherwise the dir
+      # is Rattle-built from engine.rt like the other arms.
+      - name: Build candidate + decode2 + kvauto + v19 (unproved -O3)
+        env:
+          CANDIDATE_DIR: ${{ inputs.candidate_dir }}
+          CANDIDATE_LABEL: ${{ inputs.candidate_label }}
+          CANDIDATE_SIMPLIFY_MAX: ${{ inputs.candidate_simplify_max }}
         run: |
           set -euo pipefail
+          case "$CANDIDATE_DIR" in
+            *[!A-Za-z0-9._/-]*|*..*|/*) echo "::error::bad candidate_dir"; exit 1;;
+          esac
+          case "$CANDIDATE_LABEL" in
+            *[!a-z0-9_-]*|"") echo "::error::bad candidate_label"; exit 1;;
+          esac
+          test -d "$GITHUB_WORKSPACE/$CANDIDATE_DIR"
           ROOT="$GITHUB_WORKSPACE/openrattle/rattle"
           SRC="$GITHUB_WORKSPACE"
           build() {
@@ -130,6 +163,20 @@ jobs:
             echo "::endgroup::"
           }
           mkdir -p "$RUNNER_TEMP/bench/bin"
+          if [ -f "$SRC/$CANDIDATE_DIR/build-actions.sh" ]; then
+            echo "::group::build candidate $CANDIDATE_LABEL ($CANDIDATE_DIR, build-actions.sh)"
+            CANDIDATE_OUT="$RUNNER_TEMP/bench/bin/engine_candidate" \
+            CANDIDATE_DIR="$SRC/$CANDIDATE_DIR" RATTLE_ROOT="$ROOT" \
+              bash "$SRC/$CANDIDATE_DIR/build-actions.sh" 2>&1 | tee /tmp/candidate-build.log
+            echo "::endgroup::"
+          else
+            build engine_candidate "$SRC/$CANDIDATE_DIR/engine.rt" \
+              "$RUNNER_TEMP/bench/bin/engine_candidate" 2>&1 | tee /tmp/candidate-build.log
+            notes=$(grep -c simplify /tmp/candidate-build.log || true)
+            echo "candidate simplify notes: $notes (max $CANDIDATE_SIMPLIFY_MAX)"
+            test "$notes" -le "$CANDIDATE_SIMPLIFY_MAX"
+          fi
+          test -x "$RUNNER_TEMP/bench/bin/engine_candidate"
           build engine_decode2 "$SRC/engine-v19-kvauto-decode2/engine.rt" \
             "$RUNNER_TEMP/bench/bin/engine_decode2" 2>&1 | tee /tmp/decode2-build.log
           build engine_kvauto "$SRC/engine-v19-kvauto/engine.rt" \
@@ -145,11 +192,16 @@ jobs:
       - name: Run s454 fair bench [GH Actions t1]
         env:
           ROUNDS: ${{ inputs.rounds }}
+          CANDIDATE_LABEL: ${{ inputs.candidate_label }}
+          CANDIDATE_ARGS: ${{ inputs.candidate_args }}
         run: |
           set -uo pipefail
           python3 bench-actions/run.py \
             --model "$RUNNER_TEMP/bench/model.gguf" \
             --ids engine-v19-kvauto-decode2/ids_pp128.txt \
+            --candidate "$RUNNER_TEMP/bench/bin/engine_candidate" \
+            --candidate-name "$CANDIDATE_LABEL" \
+            --candidate-args "$CANDIDATE_ARGS" \
             --decode2 "$RUNNER_TEMP/bench/bin/engine_decode2" \
             --kvauto "$RUNNER_TEMP/bench/bin/engine_kvauto" \
             --v19 "$RUNNER_TEMP/bench/bin/engine_v19" \
