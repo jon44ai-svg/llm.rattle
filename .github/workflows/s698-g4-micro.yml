@@ -28,7 +28,14 @@ jobs:
           nproc; uptime
       - name: Run g4 micro sessions
         run: |
+          grep -m1 'model name' /proc/cpuinfo >> "$GITHUB_STEP_SUMMARY"
           for i in $(seq 1 "${{ inputs.sessions }}"); do
             echo "=== session $i ==="
-            sh perf-tu-g4-s698/run.sh "${{ inputs.rounds }}"
+            sh perf-tu-g4-s698/run.sh "${{ inputs.rounds }}" | tee "session$i.log"
+            grep -E 'aggregate|exact_bad|SKIP' "session$i.log" >> "$GITHUB_STEP_SUMMARY" || true
+            AGG=$(grep 'aggregate_speed_excl_head' "session$i.log" || echo SKIP)
+            echo "::notice title=s698-g4-session$i::$AGG"
+            AGG2=$(grep '"aggregate_speed":' "session$i.log" || echo SKIP)
+            echo "::notice title=s698-g4-incl$i::$AGG2"
           done
+          echo "::notice title=s698-g4-cpu::$(grep -m1 'model name' /proc/cpuinfo)"
