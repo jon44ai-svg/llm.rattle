@@ -1,0 +1,81 @@
+//! s285 bench: proved vnni_dot (single zmm accumulator vpdpbusd)
+//! vs C intrinsics twins (twin.c, same data/shapes/checksum).
+//! Data: w[i] = ((i*37+11) % 255) - 127 (i8), v[i] = (i*17+5) % 16
+//! (u8, Q4-shaped). Shapes are (row_len, reps) with row_len <= 65536
+//! (dot contract); stream shape chunks a 16Mi buffer into 65536 rows.
+
+#![targets("x86_64-linux")]
+
+use std::time::Instant;
+
+#[unconfined]
+fn make_data(n: usize) -> (Vec<i8>, Vec<u8>) {
+    let mut w = vec![0i8; n];
+    let mut v = vec![0u8; n];
+    let mut i = 0;
+    while i < n {
+        w[i] = (((i * 37 + 11) % 255) as i32 - 127) as i8;
+        v[i] = ((i * 17 + 5) % 16) as u8;
+        i += 1;
+    }
+    (w, v)
+}
+
+/// One round: `reps` passes over the buffer in row_len chunks.
+#[unconfined]
+fn round(w: &[i8], v: &[u8], row_len: usize, reps: usize) -> i64 {
+    let mut acc: i64 = 0;
+    let mut r = 0;
+    while r < reps {
+        let mut off = 0;
+        while off < w.len() {
+            let end = if off + row_len < w.len() { off + row_len } else { w.len() };
+            let part = vnni_dot::try_dot(&w[off..end], &v[off..end]).unwrap();
+            acc = acc.wrapping_add(part as i64);
+            off = end;
+        }
+        r += 1;
+    }
+    acc
+}
+
+#[unconfined]
+fn bench(shape: &str, buf_len: usize, row_len: usize, reps: usize) {
+    let (w, v) = make_data(buf_len);
+    let mut best_ns = u128::MAX;
+    let mut checksum = 0i64;
+    // 1 warmup + 5 timed rounds, best taken (twin.c identical).
+    for r in 0..6 {
+        let start = Instant::now();
+        checksum = round(&w, &v, row_len, reps);
+        let took = start.elapsed().as_nanos();
+        if r > 0 && took < best_ns {
+            best_ns = took;
+        }
+    }
+    let elements = buf_len * reps;
+    println!(
+        "vnni proved shape={} elements={} best_ns={} checksum={}",
+        shape, elements, best_ns, checksum
+    );
+}
+
+#[unconfined]
+fn main() {
+    // Correctness spot checks incl. empty and tail lengths.
+    let (w, v) = make_data(1000);
+    let mut expect: i64 = 0;
+    let mut i = 0;
+    while i < 1000 {
+        expect += w[i] as i64 * v[i] as i64;
+        i += 1;
+    }
+    assert!(vnni_dot::try_dot(&w, &v).unwrap() as i64 == expect);
+    assert!(vnni_dot::try_dot(&[], &[]).unwrap() == 0);
+    println!("check ok");
+    bench("row256", 256, 256, 200000);
+    bench("row1024", 1024, 1024, 50000);
+    bench("row3072", 3072, 3072, 20000);
+    bench("cache", 65536, 65536, 2000);
+    bench("stream", 16777216, 65536, 8);
+}

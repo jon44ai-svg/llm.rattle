@@ -2,7 +2,7 @@
 """s343: static proved-crate CI audit gate (stdlib, no compiler).
 
 Asserts ci.yml's proved job still stages/builds/runs exactly the
-5 proved crates, stays dispatch/schedule-only, sha-verifies the
+proved crates, stays dispatch/schedule-only, sha-verifies the
 compiler, and keys Bazel cache on crates/**. q8k-quantize is a
 skeleton (s239) and must NOT appear as proved. This catches
 drift; it does not prove anything itself.
@@ -10,7 +10,8 @@ drift; it does not prove anything itself.
 import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CI = (ROOT / ".github/workflows/ci.yml").read_text()
-CRATES = ["q4k-asm", "q4k-block", "q6k-block", "matvec-proved", "matvec-q6-proved"]
+CRATES = ["q4k-asm", "q4k-block", "q6k-block", "matvec-proved", "matvec-q6-proved",
+          "vnni-dot-proved", "vnni-bench"]
 fails = []
 def need(cond, msg):
     if not cond: fails.append(msg)

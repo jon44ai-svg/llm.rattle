@@ -492,12 +492,18 @@ jobs:
           # exist - that failed run 52024642733 at target parsing.
           # Stage this repo's copy over whatever the checkout has, so
           # CI proves llm.rattle's crates, not a stale sync.
-          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved vnni-dot-proved; do
+          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved vnni-dot-proved vnni-bench; do
             rm -rf "openrattle/rattle/examples/$c"
             mkdir -p "openrattle/rattle/examples/$c"
             cp -r "crates/$c/BUILD.bazel" "crates/$c/src" \
-                  "crates/$c/specs" "crates/$c/proofs" \
                   "openrattle/rattle/examples/$c/"
+            # vnni-bench is a bench binary over vnni-dot-proved: no
+            # specs/proofs of its own.
+            for d in specs proofs; do
+              if [ -d "crates/$c/$d" ]; then
+                cp -r "crates/$c/$d" "openrattle/rattle/examples/$c/"
+              fi
+            done
           done
           cat > openrattle/rattle/user.bazelrc <<EOF
           build --disk_cache=$RUNNER_TEMP/bazel-disk-cache
@@ -514,7 +520,8 @@ jobs:
             //examples/q6k-block:q6k_block \
             //examples/matvec-proved:matvec_proved \
             //examples/matvec-q6-proved:matvec_q6_proved \
-            //examples/vnni-dot-proved:vnni_dot > /tmp/proved-build.log 2>&1; then
+            //examples/vnni-dot-proved:vnni_dot \
+            //examples/vnni-bench:vnni_bench > /tmp/proved-build.log 2>&1; then
             tail -n 200 /tmp/proved-build.log
             python3 -c "import pathlib; t=pathlib.Path('/tmp/proved-build.log').read_text(errors='replace')[-3000:]; print('::error::'+t.replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'))"
             { echo '## proved: bazel build FAILED (tail)'; echo '```'; tail -n 100 /tmp/proved-build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -543,6 +550,30 @@ jobs:
           "$BIN/matvec-q6-proved/matvec_q6_proved" > /tmp/matvec-q6-proved.out
           python3 crates/matvec-q6-proved/oracle.py --check < /tmp/matvec-q6-proved.out
           echo "## proved: binaries + oracle checks passed" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: s285 vnni bench proved vs C twins [GH Actions t1]
+        run: |
+          set -euo pipefail
+          grep -m1 "model name" /proc/cpuinfo || true
+          FLAGS=$(grep -m1 flags /proc/cpuinfo)
+          for f in avx512f avx512bw avx512_vnni avx512_vbmi avx512_vbmi2 avx512_vpopcntdq; do
+            case " $FLAGS " in *" $f "*) ;; *)
+              echo "## s285 vnni bench SKIPPED: runner lacks $f (proved binary would SIGILL)" >> "$GITHUB_STEP_SUMMARY"
+              echo "s285 SKIP missing $f"; exit 0;; esac
+          done
+          BIN=openrattle/rattle/bazel-bin/examples/vnni-bench/vnni_bench
+          test -x "$BIN"
+          # vnni_dot_proved library inside proved bench binary:
+          objdump -d "$BIN" | grep -m1 vpdpbusd
+          cc -O3 -mavx512f -mavx512bw -mavx512vnni -mavx512vbmi \
+            -mavx512vbmi2 -mavx512vpopcntdq \
+            crates/vnni-bench/twin.c -o /tmp/vnni_twin
+          { "$BIN"; /tmp/vnni_twin; } | tee /tmp/vnni-bench.out
+          { echo "## s285 vnni bench [GH Actions t1]"
+            grep -m1 "model name" /proc/cpuinfo || true
+            python3 crates/vnni-bench/compare.py < /tmp/vnni-bench.out
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 crates/vnni-bench/compare.py < /tmp/vnni-bench.out
       # Success only: saving after a failed/partial build would lock
       # that partial cache in under the exact key (see v2 note above).
       # Tradeoff: a timed-out cold build loses its partial proofs;
