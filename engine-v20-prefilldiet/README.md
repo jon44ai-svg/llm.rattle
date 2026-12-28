@@ -1,4 +1,7 @@
-# engine-v20-prefilldiet (CANDIDATE s672+s601, NOT shipped)
+# engine-v20-prefilldiet (CANDIDATE s674+s601, NOT shipped)
+
+(Row renumbered s672->s674: s671/s672/s673 were taken by
+sibling W-next workers while this ran; profile s673.)
 
 Candidate only — NO promotion (Jon's call). Copy of shipped
 `engine-v20-vnni` (s416, rollback `engine-v19-kvauto-decode2`);
@@ -48,4 +51,31 @@ Written before any build/bench run of this candidate.
 
 ## Hypotheses checked
 
-(Pending runs.)
+- H1 held: check.py ALL PASS [VM t1] — gen_sha
+  `6f9867799d6f` all five --vnni modes, f16 auto
+  `4a9dee8c4031`, Paris all modes. TU micro
+  (test_bsums.c): bsums-ABI vs recompute BITWISE 28/28
+  (Q4+Q6 x T in 1..128 incl. pad rungs 3/5/6/7/35/37),
+  adversarial corrupted bsum moves output 28/28 (ABI is
+  really consumed). Build 1,091,216 B, same 3 simplify
+  notes as shipped.
+- H2 held (paired, contended): pp128/gen128 run2 median
+  **1.0767x** range 1.0296–1.1883, 7/7 rounds >1.02
+  [VM t1, loadavg 3.35->2.17, absolutes unquotable];
+  pp512/gen8 median 1.0717x range 0.8207–1.1824 (5 rounds);
+  first pp128 run median 1.2257x range 0.7381–2.5770 was
+  steal-dominated (decode control median 1.186x on an
+  untouched path) and is NOT quoted. Profile s673 prior:
+  act-transpose+alloc 3.56% + TU bsum 0.46% of prefill
+  (+ quantize scatter inside p_quant 6.43%) => deletable
+  share ~4%+, above the 3% kill line; measured ~1.07x is
+  consistent. Kill gate not triggered.
+- H3 held within noise: decode paired median 0.9653x
+  range 0.6178–1.0848 run2 (path untouched; steal noise).
+- H4 held: auto RSS end 662,904 KB vs shipped ~662,468 KB
+  (check.py Paris run), load medians 2.98 vs 2.81s run2
+  contended — no regression beyond noise.
+- Verdict: candidate parked for Jon, NO promotion.
+  Quiet/Actions paired rerun owed before any promotion
+  claim; notebook sync owed to Colab worker (rule 11).
+  Full logs: results.txt.
