@@ -1,0 +1,2 @@
+$ /home/hatch/workspace/.llm-rattle-build/s653/engine_decode2 /home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf --ids <ids> --gen 16 --prefill repack --load-threads 9
+error: bad --load-threads "9" (0..8)
