@@ -880,3 +880,14 @@
 {"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "claim", "id": "s445", "detail": "wave13"}
 {"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "claim", "id": "s420", "detail": "wave13"}
 {"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "progress", "id": "s459", "detail": "refill 100 rows s459-s558 todo 8->108 themes prefill/decode/kernel/threading/fusion/kv/proved/correctness/bench/loader/tokenizer/sampler/moe/qwen/docs/tools/phone/colab"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "done", "id": "s111", "detail": "synthetic QA oracle hypotheses+checked"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "done", "id": "s180", "detail": "pinning script+design VM hypotheses checked phone owed"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "done", "id": "s417", "detail": "portable regime dispatch exact selector retuned hypotheses+checked no VNNI"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "progress", "id": "s179", "detail": "PARKED execution block x2 phone script owed"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "progress", "id": "s445", "detail": "PARKED execution block proved lemmas owed"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "progress", "id": "s420", "detail": "PARKED execution/memory gate longctx owed"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "claim", "id": "s459", "detail": "wave14"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "claim", "id": "s460", "detail": "wave14"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "claim", "id": "s461", "detail": "wave14"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "claim", "id": "s462", "detail": "wave14"}
+{"ts": "2026-12-28T03:55:00+02:00", "actor": "quill", "event": "claim", "id": "s463", "detail": "wave14"}
