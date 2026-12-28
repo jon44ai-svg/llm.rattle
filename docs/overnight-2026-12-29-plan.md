@@ -221,3 +221,121 @@ exact blockers remaining. North star claimed only at
 ## Checkpoint amendments
 
 (appended during the shift; s711)
+
+### Reprioritization #1 — 2026-12-29 ~01:10 IST (s711, checkpoint 1/5)
+
+Board at origin/main `c9aa141` (PR #377 merged), last line
+per id: **671 done / 34 todo / 0 doing / 6 blocked** (711
+unique). Todo 34 > 10, so no rule-7 refill. s711 claimed
+by quill for this checkpoint (board becomes 671/33/1/6).
+Doing=0 on main while candidates run (below) means their
+claims are still in flight, not merged — coordinator to
+land claims before results, claim-first; this checkpoint
+edits no other row.
+
+What changed since the plan (PR #375):
+
+- **RunPod slot 1 consumed, INCONCLUSIVE** (s700 done,
+  PR #377; run 52402201098). Dispatched pre-plan on
+  cpu3c-8 EU-RO-1, not the cpu5c probe §3 prescribed:
+  preflight A/A IQR **16.86% >> 3% gate**, loadavg
+  465-519, EPYC 9655P, stopped at preflight, **no paired
+  ratio, no baseline denominator**. Pod deleted (both
+  delete paths green), cost **~$0.010**. This reproduces
+  the s455 cpu3c OUT verdict a second time. Per §3 it
+  counts against Jon's exactly-3: **2 slots remain, no
+  retry, no 4th**. `pod_bench` is now retargeted to
+  shipped `engine-v20-residue` (Paris pass on pod); the
+  pod harness gen_sha is not the §5 identity gate —
+  slots 2-3 must assert §5 gen_sha explicitly.
+- **Later-Qwen metadata lane landed** (s683 done,
+  PR #378; GH Actions run 52403267068, metadata only,
+  full downloads still paused): Qwen3.8 arch=`qwen35`
+  (not qwen4exp), 65 layers, hidden 5120, 866 tensors;
+  Qwen4 `qwen4exp` 40L/882 tensors histogram exact.
+  H1/H2/H4 PASS, H3 PASS with geometry correction.
+  s442 metadata scope unblocked; row stays blocked on
+  the paused VM download (below).
+- **Candidates running**: s697 B-tile (rank 1, wave1C
+  `quill/s696-btile`, claim not yet on main) and s699
+  residue reprofile lane. s698 g4 landed during this
+  checkpoint (PR #379, main `2385408`; board becomes
+  671/33/1/6 with s698 doing, still todo>10, no refill):
+  micro re-priced vs current s674 Q8K form [VM t1
+  contended, 5 sessions, exact bad=0], aggregate
+  excl-head **0.937-1.069 epoch-sensitive** — the s676
+  1.20-1.24x was mostly ab-load sharing s674 already
+  harvested. Below its >=1.05 engine gate as measured;
+  Actions confirm workflow filed. No engine work on g4
+  unless Actions paired >=1.05 exact.
+- Hypotheses: H1 pending s697; H2 untested (cpu5c never
+  probed — slot 1 burned on cpu3c); H3 unmeasured (no
+  RunPod ratio); H4 open; H5 holds (todo 34 > 10).
+
+New order (supersedes §3 timing/flavor where they differ):
+
+1. **Slots 2-3 (s701/s702) MUST be cpu5c.** No cpu3c
+   substitution under any availability pressure — cpu3c
+   is OUT twice (IQR 4.0-26.7% s455, 16.86% s700) and a
+   cpu3c dispatch would burn a slot for a known-noise
+   host. If cpu5c is unavailable in an allowed DC when a
+   slot comes due: hold the slot, run the candidate gate
+   on GH Actions paired stratum meanwhile, re-check
+   cpu5c at the next checkpoint; never dispatch cpu3c.
+2. **Slot 2 (s701) now carries the missing baseline**:
+   residue A/A preflight gate first (IQR <=3% or abort
+   inconclusive, counts), then paired interleaved
+   candidate vs shipped residue vs ggml, t1 primary,
+   pp128/pp512 + gen128 + ctx512 decode — so the
+   residue/ggml denominator H3 wanted is recovered
+   inside slot 2 instead of assumed from s648 Actions.
+   Dispatch when s697 identity + local paired evidence
+   is ready and cpu5c is available (target ~03:30 IST,
+   pull forward if ready earlier; do not dispatch before
+   the candidate is ready — an empty slot 2 wastes the
+   scarcest resource left).
+3. **Slot 3 (s702) unchanged**: ~06:00 IST, stacked
+   exact wins only vs residue vs ggml, feeds s703
+   promotion packet under §5 gates exactly as written
+   (identity, KL parity, paired pp>=1.05/dec>=0.99 or
+   dec>=1.05/pp>=0.99, CI green, rollback recorded;
+   ambiguous/noise = park, no promotion without Jon
+   beyond his conditional 00:44 IST approval).
+4. **Candidate order revised**: s697 B-tile first
+   (prefill gap, exact, micro 1.53-1.71x), s699 reprofile
+   second in parallel (prices s709/s708), s709
+   quant/silu/qk diet third, s708 head Q6 fourth (still
+   gated on s581 quiet), s710 B-tile transfer 1.7B/4B
+   after s697 verdict. **s698 g4 demoted below s709**
+   pending its Actions confirm (0.937-1.069 contended vs
+   >=1.05 gate, PR #379): Actions >=1.05 exact restores
+   it as decode stack candidate for slot 3; <1.02 kills
+   it (s674 harvested the win), 1.02-1.05 parks it. It
+   does not displace s697 for slot 2 either way.
+5. **s704 threading demoted to ride-along only**: t2/t4
+   arms inside slots 2-3 solely if t1 A/A is clean and
+   pod time remains; they never displace t1 paired arms
+   now that one slot is gone and the baseline is owed.
+6. **Parallel unblock lanes continue, off critical
+   path**: s705 RMSNorm proof (s42+s175), s706 embed Q6
+   priced-null micro (s155), s707 phone pack prep (s209,
+   execution Jon-gated). Later-Qwen: s680/s681 loader
+   fences next (metadata-only approved to morning);
+   s682/s684 stay gated — s684 needs shard sha256 from
+   the paused download, no resume tonight.
+
+Blocked updates (still 6, none edited by this checkpoint):
+s38 claude -> evidence via s704 ride-along arms, Ryzen
+confirm optional Jon-side; s42 claude + s175 jewel ->
+s705 (toolchain/harness exist, blocker stale); s155 jewel
+-> s706 micro; s209 jewel -> s707 prep, execution blocker
+is exactly Jon device time; s442 quill stays blocked,
+exact blocker = Jon-paused VM download + ~2 MiB/s egress
+cap, metadata scope now validated (PR #378), clears only
+when Jon unpauses broker resume. No blocked row is
+unblocked by assertion; each clears through its re-scoped
+row's gate or its named external blocker.
+
+Next checkpoint ~02:45 IST: s697/s698/s699 evidence,
+cpu5c availability, slot-2 dispatch decision, board
+recount + refill trigger.
