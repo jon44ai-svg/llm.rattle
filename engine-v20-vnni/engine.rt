@@ -3,8 +3,11 @@
 // Engine-v20-vnni (candidate s416): shipped decode2 +
 // foreign-C VNNI decode+prefill TUs (vnni_decode.c,
 // vnni_prefill.c, UNPROVED, Jo approved 2026-12-28).
-// --vnni auto|off default auto; per-tensor portable
-// fallback; prefill T>=4 routes to vnni_prefill_matmat
+// --vnni auto|off|prefill|decode|all default auto:
+// auto micro-benchmarks decode TU vs portable at load and
+// picks faster (prefill VNNI on; Actions decode TU lost,
+// VM won). Per-tensor portable fallback; prefill T>=4
+// routes to vnni_prefill_matmat when prefill enabled.
 // on the shared decode handle (one repack copy).
 
 // Engine-v18-fusedrope: engine-v17 + fused QK-norm +
@@ -868,6 +871,8 @@ struct Weight {
     rep_idx: usize, // index into RepStore.q4 / RepStore.q6
     fb_idx: usize, // index into retained-original fallback store
     vnni: usize, // s416 foreign VnniMat* as usize, 0 = none
+    vnni_dec: u32, // s416 route decode to TU
+    vnni_pre: u32, // s416 route prefill to TU
 }
 
 struct LayerWeights {
@@ -896,6 +901,8 @@ fn resolve(bytes: &[u8], header: &Header, name: &str) -> Weight {
         rep_idx: 0,
         fb_idx: 0,
         vnni: 0,
+        vnni_dec: 0,
+        vnni_pre: 0,
     }
 }
 
@@ -1554,7 +1561,7 @@ fn repack_one(data: &[u8], w: &mut Weight, store: &mut RepStore,
 fn matvec_q_rep(store: &RepStore, fb: &[Vec<u8>], w: Weight,
                 x: &[f32], acts: &[Q8K], y: &mut [f32]) {
     assert!(x.len() >= w.cols && y.len() >= w.rows);
-    if w.vnni != 0 {
+    if w.vnni != 0 && w.vnni_dec != 0 {
         // s416: contiguous qs/ad scratch for the foreign TU.
         let blocks = w.cols / 256;
         assert!(acts.len() >= blocks);
@@ -6080,7 +6087,7 @@ fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
               out: &mut [f32]) {
     assert!(w.cols % 256 == 0 && t_count % 32 == 0);
     assert!(out.len() >= w.rows * t_count);
-    if w.vnni != 0
+    if w.vnni != 0 && w.vnni_pre != 0
         && t_count >= unsafe { vnni_prefill_min_t() } as usize {
         // s416 prefill: ActsT (block-major) -> qs[T][cols],
         // ad[T][blocks] scratch; out already [rows][T].
@@ -7265,6 +7272,64 @@ fn parse_f32(text: &str) -> Option<f32> {
     }
 }
 
+/// s416 auto dispatch micro-bench: decode TU vs portable on
+/// one representative tensor, interleaved AB/BA reps, same
+/// quantized acts. Returns (tu_ns, portable_ns, sink).
+/// Bounded by caller reps; exactness is gated elsewhere
+/// (both paths gen_sha-identical), this only picks speed.
+fn vnni_bench_decode(store: &RepStore, fb: &[Vec<u8>], w: Weight,
+                     reps: usize) -> (u128, u128, f64) {
+    let mut x = vec![0.0f32; w.cols];
+    let mut i = 0;
+    while i < w.cols {
+        x[i] = (((i * 37) % 101) as f32 - 50.0) / 50.0;
+        i += 1;
+    }
+    let mut acts: Vec<Q8K> = Vec::new();
+    let mut b = 0;
+    while b < w.cols / 256 {
+        acts.push(q8k_zero());
+        b += 1;
+    }
+    let mut stats = QuantStats { ns: 0, calls: 0, blocks: 0 };
+    quantize_input(&x, w.cols, &mut acts, &mut stats);
+    let mut y = vec![0.0f32; w.rows];
+    let mut w_tu = w;
+    w_tu.vnni_dec = 1;
+    let mut w_po = w;
+    w_po.vnni_dec = 0;
+    // warmup both (page-in TU + portable layouts)
+    matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
+    matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
+    let mut tu_ns: u128 = 0;
+    let mut po_ns: u128 = 0;
+    let mut sink: f64 = 0.0;
+    let mut r = 0;
+    while r < reps {
+        if r % 2 == 0 {
+            let t = Instant::now();
+            matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
+            tu_ns += t.elapsed().as_nanos();
+            sink += y[r % w.rows] as f64;
+            let t = Instant::now();
+            matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
+            po_ns += t.elapsed().as_nanos();
+            sink += y[r % w.rows] as f64;
+        } else {
+            let t = Instant::now();
+            matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
+            po_ns += t.elapsed().as_nanos();
+            sink += y[r % w.rows] as f64;
+            let t = Instant::now();
+            matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
+            tu_ns += t.elapsed().as_nanos();
+            sink += y[r % w.rows] as f64;
+        }
+        r += 1;
+    }
+    (tu_ns, po_ns, sink)
+}
+
 fn main() {
     let mut argv: Vec<String> = Vec::new();
     let mut arg_it = std::env::args();
@@ -7281,7 +7346,7 @@ fn main() {
                    [--top-k N] [--seed N] \
                    [--prefill repack|orig-drop] \
                    [--chunk 32|64|128] \
-                   [--attn simd|w|exact] [--kv f32|f16|auto] [--vnni auto|off] [--debug] [--score] [prompt_csv] [gen]");
+                   [--attn simd|w|exact] [--kv f32|f16|auto] [--vnni auto|off|prefill|decode|all] [--debug] [--score] [prompt_csv] [gen]");
         std::process::exit(2);
     }
     let path = argv[1].clone();
@@ -7303,7 +7368,8 @@ fn main() {
     let mut orig_drop = false;
     let mut kv_f16 = false; // s234: --kv f16
     let mut kv_auto = false; // s314: --kv auto, T=4096
-    let mut vnni_auto = true; // s416: --vnni auto|off
+    // s416: 0 off, 1 auto, 2 prefill, 3 decode, 4 all
+    let mut vnni_mode: usize = 1;
     let mut attn_mode: usize = 0; // 0 simd, 1 w (exact dot), 2 exact; prefill+decode
     let mut chunk_t: usize = 0; // v8: max prefill chunk, 0=auto
     let mut debug = false; // top5 + checksum in the timed loop
@@ -7392,12 +7458,19 @@ fn main() {
                                  val));
                 }
             } else if arg == "--vnni" {
-                if val == "auto" {
-                    vnni_auto = true;
-                } else if val == "off" {
-                    vnni_auto = false;
+                if val == "off" {
+                    vnni_mode = 0;
+                } else if val == "auto" {
+                    vnni_mode = 1;
+                } else if val == "prefill" {
+                    vnni_mode = 2;
+                } else if val == "decode" {
+                    vnni_mode = 3;
+                } else if val == "all" {
+                    vnni_mode = 4;
                 } else {
-                    fail(format!("bad --vnni \"{}\" (auto|off)",
+                    fail(format!("bad --vnni \"{}\" \
+                                 (auto|off|prefill|decode|all)",
                                  val));
                 }
             } else if arg == "--load-threads" {
@@ -7441,6 +7514,7 @@ fn main() {
         }
         ai += 1;
     }
+    let vnni_auto = vnni_mode != 0; // build TU unless off
     if load_threads == 0 {
         load_threads = match thread::available_parallelism() {
             Ok(v) => v.get().min(4),
@@ -7695,13 +7769,68 @@ fn main() {
             li += 1;
         }
     }
-    println!("vnni mode={} tensors={} bytes={} supported={} vnni_s={:.3}",
-             if vnni_auto { "auto" } else { "off" },
+    // s416 measured dispatch: auto benches decode TU vs
+    // portable on wout (Q6, largest) + layer0 gate (Q4),
+    // bounded interleaved reps; prefill VNNI on in auto.
+    // Representative portable copies are dropped if TU
+    // wins (RSS ~all); portable win keeps both stores.
+    let mut use_dec = vnni_mode == 3 || vnni_mode == 4;
+    let mut use_pre = vnni_mode == 1 || vnni_mode == 2
+        || vnni_mode == 4;
+    let mut wout_done = false;
+    let mut gate_done = false;
+    if vnni_mode == 1 && vnni_tensors > 0 && wout.vnni != 0
+        && layers[0].wgate.vnni != 0 {
+        repack_stream(&path, data_start, &mut wout,
+                      &mut store, &mut fb, &mut rst, load_threads);
+        wout_done = true;
+        repack_stream(&path, data_start, &mut layers[0].wgate,
+                      &mut store, &mut fb, &mut rst, load_threads);
+        gate_done = true;
+        let t_bench = Instant::now();
+        let (tu1, po1, sink1) =
+            vnni_bench_decode(&store, &fb, wout, 3);
+        let (tu2, po2, sink2) =
+            vnni_bench_decode(&store, &fb, layers[0].wgate, 24);
+        use_dec = tu1 + tu2 < po1 + po2;
+        println!("vnni_bench wout_tu_ns={} wout_port_ns={} \
+                  gate_tu_ns={} gate_port_ns={} bench_s={:.3} \
+                  sink={:.4} decode_choice={}",
+                 tu1, po1, tu2, po2,
+                 t_bench.elapsed().as_nanos() as f64 / 1.0e9,
+                 sink1 + sink2,
+                 if use_dec { "vnni" } else { "portable" });
+        if use_dec {
+            store = RepStore { q4: Vec::new(), q6: Vec::new() };
+            fb = Vec::new();
+            rst = RepStats {
+                q4_tensors: 0, q6_tensors: 0, fallback: 0,
+                orig_bytes: 0, rep_bytes: 0, fb_bytes: 0,
+            };
+            wout.rep_kind = 0;
+            layers[0].wgate.rep_kind = 0;
+        }
+    }
+    if vnni_tensors == 0 {
+        use_dec = false;
+        use_pre = false;
+    }
+    println!("vnni mode={} decode={} prefill={} tensors={} \
+              bytes={} supported={} vnni_s={:.3}",
+             if vnni_mode == 0 { "off" }
+             else if vnni_mode == 1 { "auto" }
+             else if vnni_mode == 2 { "prefill" }
+             else if vnni_mode == 3 { "decode" } else { "all" },
+             if use_dec { "vnni" } else { "portable" },
+             if use_pre { "vnni" } else { "portable" },
              vnni_tensors, vnni_bytes,
              unsafe { vnni_decode_supported() },
              t_vnni.elapsed().as_nanos() as f64 / 1.0e9);
-    // Portable repack: every tensor when off; fallback only
-    // (vnni == 0) when auto. wout first (largest).
+    // Portable repack: all tensors when portable serves
+    // decode or prefill (off/prefill/decode/auto-portable);
+    // fallback only (vnni == 0) when TU serves both.
+    let need_portable_all = vnni_mode == 0 || vnni_mode == 2
+        || vnni_mode == 3 || (vnni_mode == 1 && !use_dec);
     if orig_drop && !vnni_auto {
         let arena: &[u8] = &arena_vec.as_ref().unwrap()[..];
         repack_one(arena_slice(arena, wout), &mut wout,
@@ -7730,47 +7859,76 @@ fn main() {
             li += 1;
         }
     } else {
-        if wout.vnni == 0 {
+        if !wout_done && (need_portable_all || wout.vnni == 0) {
             repack_stream(&path, data_start, &mut wout,
                           &mut store, &mut fb, &mut rst, load_threads);
         }
-        if !cfg.tied && emb.vnni == 0 {
+        if !cfg.tied && (need_portable_all || emb.vnni == 0) {
             repack_stream(&path, data_start, &mut emb,
                           &mut store, &mut fb, &mut rst, load_threads);
         }
         li = 0;
         while li < cfg.layers {
             let lw = &mut layers[li];
-            if lw.wq.vnni == 0 {
+            if need_portable_all || lw.wq.vnni == 0 {
                 repack_stream(&path, data_start, &mut lw.wq,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if lw.wk.vnni == 0 {
+            if need_portable_all || lw.wk.vnni == 0 {
                 repack_stream(&path, data_start, &mut lw.wk,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if lw.wv.vnni == 0 {
+            if need_portable_all || lw.wv.vnni == 0 {
                 repack_stream(&path, data_start, &mut lw.wv,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if lw.wo.vnni == 0 {
+            if need_portable_all || lw.wo.vnni == 0 {
                 repack_stream(&path, data_start, &mut lw.wo,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if lw.wgate.vnni == 0 {
+            if !(li == 0 && gate_done)
+                && (need_portable_all || lw.wgate.vnni == 0) {
                 repack_stream(&path, data_start, &mut lw.wgate,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if lw.wup.vnni == 0 {
+            if need_portable_all || lw.wup.vnni == 0 {
                 repack_stream(&path, data_start, &mut lw.wup,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if lw.wdown.vnni == 0 {
+            if need_portable_all || lw.wdown.vnni == 0 {
                 repack_stream(&path, data_start, &mut lw.wdown,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
             li += 1;
         }
+    }
+    // Apply measured/mode routing to every weight.
+    wout.vnni_dec = if use_dec && wout.vnni != 0 { 1 } else { 0 };
+    wout.vnni_pre = if use_pre && wout.vnni != 0 { 1 } else { 0 };
+    emb.vnni_dec = if use_dec && emb.vnni != 0 { 1 } else { 0 };
+    emb.vnni_pre = if use_pre && emb.vnni != 0 { 1 } else { 0 };
+    li = 0;
+    while li < cfg.layers {
+        let lw = &mut layers[li];
+        lw.wq.vnni_dec = if use_dec && lw.wq.vnni != 0 { 1 } else { 0 };
+        lw.wq.vnni_pre = if use_pre && lw.wq.vnni != 0 { 1 } else { 0 };
+        lw.wk.vnni_dec = if use_dec && lw.wk.vnni != 0 { 1 } else { 0 };
+        lw.wk.vnni_pre = if use_pre && lw.wk.vnni != 0 { 1 } else { 0 };
+        lw.wv.vnni_dec = if use_dec && lw.wv.vnni != 0 { 1 } else { 0 };
+        lw.wv.vnni_pre = if use_pre && lw.wv.vnni != 0 { 1 } else { 0 };
+        lw.wo.vnni_dec = if use_dec && lw.wo.vnni != 0 { 1 } else { 0 };
+        lw.wo.vnni_pre = if use_pre && lw.wo.vnni != 0 { 1 } else { 0 };
+        lw.wgate.vnni_dec =
+            if use_dec && lw.wgate.vnni != 0 { 1 } else { 0 };
+        lw.wgate.vnni_pre =
+            if use_pre && lw.wgate.vnni != 0 { 1 } else { 0 };
+        lw.wup.vnni_dec = if use_dec && lw.wup.vnni != 0 { 1 } else { 0 };
+        lw.wup.vnni_pre = if use_pre && lw.wup.vnni != 0 { 1 } else { 0 };
+        lw.wdown.vnni_dec =
+            if use_dec && lw.wdown.vnni != 0 { 1 } else { 0 };
+        lw.wdown.vnni_pre =
+            if use_pre && lw.wdown.vnni != 0 { 1 } else { 0 };
+        li += 1;
     }
     if cfg.tied {
         emb = wout;
@@ -8093,7 +8251,7 @@ fn main() {
                 }
                 rmsnorm_into(&x, &output_norm, &mut hn, h, cfg.eps);
                 let fused = temp <= 0.0 && !debug && !score
-                    && arena_opt.is_none() && wout.rep_kind == 2 && wout.vnni == 0;
+                    && arena_opt.is_none() && wout.rep_kind == 2 && wout.vnni_dec == 0;
                 if fused {
                     quantize_input(&hn, wout.cols, &mut acts, &mut qstats);
                     best = argmax_r32_q6(&store.q6[wout.rep_idx],
@@ -8285,7 +8443,7 @@ fn main() {
         if need_logits {
             rmsnorm_quant_fused(&x, &output_norm, &mut hn, h, cfg.eps,
                                 &mut acts, &mut qstats);
-            let fused = temp <= 0.0 && !debug && !score && wout.rep_kind == 2 && wout.vnni == 0;
+            let fused = temp <= 0.0 && !debug && !score && wout.rep_kind == 2 && wout.vnni_dec == 0;
             if fused {
                 best = argmax_r32_q6(&store.q6[wout.rep_idx],
                                      &acts, &mask_bias);
