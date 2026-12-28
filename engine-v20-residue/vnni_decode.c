@@ -1,0 +1,323 @@
+/* s317 foreign TU: AVX512-VNNI decode matvec, lane=row.
+ * Kernel form from s232/s302 perf-verify-vnni vnni512 N=1,
+ * specialised to one token behind a foreign ABI. UNPROVED. */
+#define _GNU_SOURCE
+#include "vnni_decode.h"
+#include <immintrin.h>
+#include <math.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct VnniMat {
+  int type, rows, cols, blocks;
+  uint8_t *w, *sc, *mn; /* w[g16][block][gc64][lane16][4k] */
+  float *d, *dmin;
+  uint8_t *ab; /* scratch: [blocks][64][64] broadcast activations */
+  int8_t *pad_qs; /* s416 prefill scratch: 8 padded act rows;
+                   * struct shared with vnni_prefill.c, keep in sync */
+  float *pad_ad, *pad_out;
+  size_t bytes;
+};
+
+int vnni_decode_supported(void) {
+  __builtin_cpu_init();
+  return __builtin_cpu_supports("avx512f") &&
+         __builtin_cpu_supports("avx512bw") &&
+         __builtin_cpu_supports("avx512vl") &&
+         __builtin_cpu_supports("avx512vnni");
+}
+
+static void *xalloc(size_t n) {
+  return aligned_alloc(64, (n + 63) & ~(size_t)63);
+}
+
+VnniMat *vnni_mat_create(int type, int rows, int cols,
+                         const uint8_t *u, const uint8_t *sc,
+                         const uint8_t *mn, const float *d,
+                         const float *dmin) {
+  if (!vnni_decode_supported()) return NULL;
+  if ((type != 4 && type != 6) || rows <= 0 || cols <= 0 ||
+      rows % 16 || cols % 256 || !u || !sc || !d ||
+      (type == 4 && (!mn || !dmin)))
+    return NULL;
+  int blocks = cols / 256, J = type == 4 ? 8 : 16;
+  uint8_t umax = type == 4 ? 15 : 63;
+  for (size_t i = 0; i < (size_t)rows * cols; i++)
+    if (u[i] > umax) return NULL;
+  if (type == 4) {
+    for (int r = 0; r < rows; r++)
+      for (int b = 0; b < blocks; b++)
+        for (int j = 0; j < 8; j++)
+          if (sc[((size_t)r * blocks + b) * 16 + j] > 63) return NULL;
+    for (size_t i = 0; i < (size_t)rows * blocks * 8; i++)
+      if (mn[i] > 63) return NULL;
+  }
+  for (size_t i = 0; i < (size_t)rows * blocks; i++)
+    if (!isfinite(d[i]) || (type == 4 && !isfinite(dmin[i])))
+      return NULL;
+  VnniMat *m = calloc(1, sizeof *m);
+  if (!m) return NULL;
+  m->type = type; m->rows = rows; m->cols = cols; m->blocks = blocks;
+  size_t gb = (size_t)(rows / 16) * blocks;
+  m->w = xalloc((size_t)rows * cols);
+  m->sc = xalloc(gb * J * 16);
+  m->mn = type == 4 ? xalloc(gb * 8 * 16) : NULL;
+  m->d = xalloc(gb * 16 * 4);
+  m->dmin = type == 4 ? xalloc(gb * 16 * 4) : NULL;
+  m->ab = xalloc((size_t)blocks * 64 * 64);
+  m->pad_qs = xalloc((size_t)8 * cols);
+  m->pad_ad = xalloc((size_t)8 * blocks * 4);
+  m->pad_out = xalloc((size_t)rows * 8 * 4);
+  if (!m->w || !m->sc || !m->d || !m->ab || !m->pad_qs ||
+      !m->pad_ad || !m->pad_out ||
+      (type == 4 && (!m->mn || !m->dmin))) {
+    vnni_mat_free(m);
+    return NULL;
+  }
+  m->bytes = (size_t)rows * cols + gb * (J * 16 + (type == 4 ? 8 * 16 : 0) +
+                                         64 + (type == 4 ? 64 : 0));
+  for (int g16 = 0; g16 < rows / 16; g16++)
+    for (int b = 0; b < blocks; b++) {
+      size_t gbb = (size_t)g16 * blocks + b;
+      for (int gc = 0; gc < 64; gc++)
+        for (int lane = 0; lane < 16; lane++) {
+          int row = g16 * 16 + lane;
+          memcpy(m->w + (gbb * 64 + gc) * 64 + lane * 4,
+                 u + (size_t)row * cols + b * 256 + gc * 4, 4);
+        }
+      for (int j = 0; j < J; j++)
+        for (int lane = 0; lane < 16; lane++) {
+          int row = g16 * 16 + lane;
+          m->sc[(gbb * J + j) * 16 + lane] =
+              sc[((size_t)row * blocks + b) * 16 + j];
+          if (type == 4)
+            m->mn[(gbb * 8 + j) * 16 + lane] =
+                mn[((size_t)row * blocks + b) * 8 + j];
+        }
+      for (int lane = 0; lane < 16; lane++) {
+        int row = g16 * 16 + lane;
+        m->d[gbb * 16 + lane] = d[(size_t)row * blocks + b];
+        if (type == 4)
+          m->dmin[gbb * 16 + lane] = dmin[(size_t)row * blocks + b];
+      }
+    }
+  return m;
+}
+
+__attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
+static void matvec512(VnniMat *m, const int8_t *qs, const float *ad,
+                      float *out) {
+  const int J = m->type == 4 ? 8 : 16, C = m->type == 4 ? 8 : 4;
+  int bsum4[64][8], bsum6[64][16]; /* blocks<=64 enforced by caller */
+  for (int b = 0; b < m->blocks; b++) {
+    for (int j = 0; j < 16; j++) {
+      int s = 0;
+      for (int k = 0; k < 16; k++) s += qs[b * 256 + j * 16 + k];
+      bsum6[b][j] = s;
+    }
+    for (int j = 0; j < 8; j++) bsum4[b][j] = bsum6[b][2 * j] + bsum6[b][2 * j + 1];
+    for (int gc = 0; gc < 64; gc++)
+      for (int lane = 0; lane < 16; lane++)
+        memcpy(m->ab + ((size_t)b * 64 + gc) * 64 + lane * 4,
+               qs + b * 256 + gc * 4, 4);
+  }
+  for (int g16 = 0; g16 < m->rows / 16; g16++) {
+    __m512 outv = _mm512_setzero_ps();
+    for (int b = 0; b < m->blocks; b++) {
+      size_t gb = (size_t)g16 * m->blocks + b;
+      __m512i S = _mm512_setzero_si512(), M = _mm512_setzero_si512();
+      for (int j = 0; j < J; j++) {
+        __m512i acc = _mm512_setzero_si512();
+        for (int chunk = 0; chunk < C; chunk++) {
+          int gc = j * C + chunk;
+          acc = _mm512_dpbusd_epi32(
+              acc, _mm512_loadu_si512(m->w + (gb * 64 + gc) * 64),
+              _mm512_loadu_si512(m->ab + ((size_t)b * 64 + gc) * 64));
+        }
+        __m512i scale = m->type == 4
+            ? _mm512_cvtepu8_epi32(_mm_loadu_si128(
+                  (const __m128i *)(m->sc + (gb * J + j) * 16)))
+            : _mm512_cvtepi8_epi32(_mm_loadu_si128(
+                  (const __m128i *)(m->sc + (gb * J + j) * 16)));
+        if (m->type == 4) {
+          __m512i minv = _mm512_cvtepu8_epi32(_mm_loadu_si128(
+              (const __m128i *)(m->mn + (gb * 8 + j) * 16)));
+          S = _mm512_add_epi32(S, _mm512_mullo_epi32(scale, acc));
+          M = _mm512_add_epi32(M, _mm512_mullo_epi32(
+              minv, _mm512_set1_epi32(bsum4[b][j])));
+        } else {
+          S = _mm512_add_epi32(S, _mm512_mullo_epi32(scale,
+              _mm512_sub_epi32(acc,
+                  _mm512_set1_epi32(32 * bsum6[b][j]))));
+        }
+      }
+      __m512 dvec = _mm512_loadu_ps(m->d + gb * 16);
+      /* s416: match engine epilogue association exactly:
+       * Q4 ad*(d*S-dmin*M); Q6 (ad*d)*S (repack kernel). */
+      __m512 term = m->type == 4
+          ? _mm512_mul_ps(_mm512_set1_ps(ad[b]),
+                _mm512_sub_ps(_mm512_mul_ps(dvec, _mm512_cvtepi32_ps(S)),
+                          _mm512_mul_ps(_mm512_loadu_ps(m->dmin + gb * 16),
+                                        _mm512_cvtepi32_ps(M))))
+          : _mm512_mul_ps(_mm512_mul_ps(_mm512_set1_ps(ad[b]), dvec),
+                          _mm512_cvtepi32_ps(S));
+      outv = _mm512_add_ps(outv, term);
+    }
+    _mm512_storeu_ps(out + g16 * 16, outv);
+  }
+}
+
+int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
+                float *out) {
+  if (!m || !qs || !ad || !out || m->blocks > 64) return -1;
+  for (int b = 0; b < m->blocks; b++)
+    if (!isfinite(ad[b])) return -1;
+  matvec512(m, qs, ad, out);
+  return 0;
+}
+
+/* s674 decode glue: Q8K-direct kernel. Kills per-call
+ * alloc/copy in the engine, the scalar ab broadcast prep
+ * (~4.60MB writes/token) and scalar bsum recompute; acts are
+ * register-broadcast per dpbusd, bsums read from Q8K.
+ * Operand bits, integer S/M and f32 epilogue association are
+ * identical to matvec512 above. UNPROVED foreign C. */
+_Static_assert(sizeof(VnniQ8k) == 292, "Q8K stride");
+_Static_assert(offsetof(VnniQ8k, d) == 0, "Q8K d offset");
+_Static_assert(offsetof(VnniQ8k, qs) == 4, "Q8K qs offset");
+_Static_assert(offsetof(VnniQ8k, bsums) == 260, "Q8K bsums offset");
+
+__attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
+static int matvec512_q8k(VnniMat *m, const VnniQ8k *acts,
+                         float *out, const float *bias) {
+  const int J = m->type == 4 ? 8 : 16, C = m->type == 4 ? 8 : 4;
+  __m512 bv = _mm512_set1_ps(-1000000.0f);
+  __m512i bi = _mm512_setzero_si512();
+  __m512i cur = _mm512_set_epi32(15, 14, 13, 12, 11, 10, 9, 8,
+                                 7, 6, 5, 4, 3, 2, 1, 0);
+  const __m512i step = _mm512_set1_epi32(16);
+  for (int g16 = 0; g16 < m->rows / 16; g16++) {
+    __m512 outv = _mm512_setzero_ps();
+    for (int b = 0; b < m->blocks; b++) {
+      size_t gb = (size_t)g16 * m->blocks + b;
+      __m512i S = _mm512_setzero_si512(), M = _mm512_setzero_si512();
+      for (int j = 0; j < J; j++) {
+        __m512i acc = _mm512_setzero_si512();
+        for (int chunk = 0; chunk < C; chunk++) {
+          int gc = j * C + chunk;
+          int32_t ab4;
+          memcpy(&ab4, acts[b].qs + gc * 4, 4);
+          acc = _mm512_dpbusd_epi32(
+              acc, _mm512_loadu_si512(m->w + (gb * 64 + gc) * 64),
+              _mm512_set1_epi32(ab4));
+        }
+        __m512i scale = m->type == 4
+            ? _mm512_cvtepu8_epi32(_mm_loadu_si128(
+                  (const __m128i *)(m->sc + (gb * J + j) * 16)))
+            : _mm512_cvtepi8_epi32(_mm_loadu_si128(
+                  (const __m128i *)(m->sc + (gb * J + j) * 16)));
+        if (m->type == 4) {
+          int bsum4 = (int)acts[b].bsums[2 * j] +
+                      (int)acts[b].bsums[2 * j + 1];
+          __m512i minv = _mm512_cvtepu8_epi32(_mm_loadu_si128(
+              (const __m128i *)(m->mn + (gb * 8 + j) * 16)));
+          S = _mm512_add_epi32(S, _mm512_mullo_epi32(scale, acc));
+          M = _mm512_add_epi32(M, _mm512_mullo_epi32(
+              minv, _mm512_set1_epi32(bsum4)));
+        } else {
+          S = _mm512_add_epi32(S, _mm512_mullo_epi32(scale,
+              _mm512_sub_epi32(acc,
+                  _mm512_set1_epi32(32 * (int)acts[b].bsums[j]))));
+        }
+      }
+      __m512 dvec = _mm512_loadu_ps(m->d + gb * 16);
+      /* Same epilogue association as matvec512 (s416). */
+      __m512 term = m->type == 4
+          ? _mm512_mul_ps(_mm512_set1_ps(acts[b].d),
+                _mm512_sub_ps(_mm512_mul_ps(dvec, _mm512_cvtepi32_ps(S)),
+                          _mm512_mul_ps(_mm512_loadu_ps(m->dmin + gb * 16),
+                                        _mm512_cvtepi32_ps(M))))
+          : _mm512_mul_ps(_mm512_mul_ps(_mm512_set1_ps(acts[b].d), dvec),
+                          _mm512_cvtepi32_ps(S));
+      outv = _mm512_add_ps(outv, term);
+    }
+    if (bias) {
+      __m512 v = _mm512_add_ps(outv, _mm512_loadu_ps(bias + g16 * 16));
+      __mmask16 mask = _mm512_cmp_ps_mask(v, bv, _CMP_GT_OQ);
+      bv = _mm512_mask_blend_ps(mask, bv, v);
+      bi = _mm512_mask_blend_epi32(mask, bi, cur);
+      cur = _mm512_add_epi32(cur, step);
+    } else {
+      _mm512_storeu_ps(out + g16 * 16, outv);
+    }
+  }
+  if (!bias) return 0;
+  /* Horizontal reduce exactly as argmax_masked_simd: strict >,
+   * tie keeps the smaller index. */
+  float vals[16];
+  int32_t idxs[16];
+  _mm512_storeu_ps(vals, bv);
+  _mm512_storeu_si512(idxs, bi);
+  int best = idxs[0];
+  float best_val = vals[0];
+  for (int lane = 1; lane < 16; lane++) {
+    if (vals[lane] > best_val ||
+        (vals[lane] == best_val && idxs[lane] < best)) {
+      best_val = vals[lane];
+      best = idxs[lane];
+    }
+  }
+  return best;
+}
+
+static int q8k_args_ok(VnniMat *m, const VnniQ8k *acts) {
+  if (!m || !acts || m->blocks > 64) return 0;
+  for (int b = 0; b < m->blocks; b++)
+    if (!isfinite(acts[b].d)) return 0;
+  return 1;
+}
+
+int vnni_matvec_q8k(VnniMat *m, const VnniQ8k *acts, float *out) {
+  if (!out || !q8k_args_ok(m, acts)) return -1;
+  matvec512_q8k(m, acts, out, NULL);
+  return 0;
+}
+
+int vnni_argmax_q8k(VnniMat *m, const VnniQ8k *acts,
+                    const float *bias) {
+  if (!bias || !q8k_args_ok(m, acts)) return -1;
+  return matvec512_q8k(m, acts, NULL, bias);
+}
+
+int vnni_embed_row(const VnniMat *m, int tok, float *out) {
+  if (!m || !out || tok < 0 || tok >= m->rows) return -1;
+  int g16 = tok / 16, lane = tok % 16;
+  for (int b = 0; b < m->blocks; b++) {
+    size_t gb = (size_t)g16 * m->blocks + b;
+    float d = m->d[gb * 16 + lane];
+    for (int pos = 0; pos < 256; pos++) {
+      int gc = pos / 4, k = pos % 4;
+      uint8_t u = m->w[((gb * 64 + gc) * 64) + lane * 4 + k];
+      if (m->type == 6) {
+        int8_t sc = (int8_t)m->sc[(gb * 16 + pos / 16) * 16 + lane];
+        out[b * 256 + pos] = d * (float)sc * (float)((int)u - 32);
+      } else {
+        int j = pos / 32;
+        float sc = (float)m->sc[(gb * 8 + j) * 16 + lane];
+        float mn = (float)m->mn[(gb * 8 + j) * 16 + lane];
+        out[b * 256 + pos] = d * sc * (float)u - m->dmin[gb * 16 + lane] * mn;
+      }
+    }
+  }
+  return 0;
+}
+
+size_t vnni_mat_bytes(const VnniMat *m) { return m ? m->bytes : 0; }
+
+void vnni_mat_free(VnniMat *m) {
+  if (!m) return;
+  free(m->w); free(m->sc); free(m->mn); free(m->d);
+  free(m->dmin); free(m->ab); free(m->pad_qs);
+  free(m->pad_ad); free(m->pad_out); free(m);
+}
