@@ -1,0 +1,18 @@
+-- The dot product that both the machine code and its reference compute, over the integers.
+
+pub mod Labels
+from Prim.Native.Nat use suc, zero, ℕ
+from RattleIntegers.Integer use pos, ℤ, ◌*ℤ◌, ◌+ℤ◌
+from native.List use get_or
+from std.List use List
+
+-- The sum of w i * x i for i below n, with no overflow and no rounding.
+unfoldable pub sum_of_products : (w : ℕ → ℤ) (x : ℕ → ℕ) (n : ℕ) → ℤ
+sum_of_products w x zero = pos 0
+sum_of_products w x (suc n) = sum_of_products w x n +ℤ w n *ℤ pos (x n)
+
+abbrev pub weight : List ℤ → ℕ → ℤ
+weight weights i = get_or weights i (pos 0)
+
+abbrev pub value : List ℕ → ℕ → ℕ
+value values i = get_or values i 0

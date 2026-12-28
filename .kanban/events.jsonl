@@ -1192,3 +1192,4 @@
 {"ts": "2026-12-28T10:38:46+02:00", "actor": "jewel", "event": "done", "id": "s661", "detail": "PR #304 merged 78f5964 CI green; manifest keep31/candidate36/blocked238; S1 not started"}
 {"ts": "2026-12-28T10:40:14+02:00", "actor": "jewel", "event": "note", "id": "s661", "detail": "actual corrected ~10m vs 45-90m estimate"}
 {"ts": "2026-12-28T10:50:24+02:00", "actor": "jewel", "event": "done", "id": "s416", "detail": "promoted engine-v20-vnni shipped, Jon 10:44 IST"}
+{"ts": "2026-12-28T11:08:37+02:00", "actor": "jewel", "event": "claim", "id": "s284", "detail": "Jon authorized claim+stage+dispatch proved CI; vpdpbusd proved dot crate, 4-acc follow-up; id collision with lean3 noted"}

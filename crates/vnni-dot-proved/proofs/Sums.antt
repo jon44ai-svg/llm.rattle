@@ -1,0 +1,110 @@
+-- The machine adds natural numbers modulo 2 ^ 32. This relates them to the sum over the integers.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.vnni_dot.specs use sum_of_products
+from RattleAssembly.Operands use sign_extended
+from RattleAssembly.State use size32, size64, size8
+from RattleIntegers.Integer use
+    modulo, negative, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌<ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use
+    negative_part-add, negative_part-mul, one_part_zero, positive_part-add, positive_part-mul
+from RattleIntegers.Proofs.Modulo use modulo-add, modulo-mul
+from native.Nat use add-mod, mod-eq_of_lt, mod-mod, mod-mul-mod, mul-mod-mod, mul-le-mul, mul-mod, mul_comm
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- f 0 + … + f (n - 1)
+unfoldable pub total : (f : ℕ → ℕ) (n : ℕ) → ℕ
+total f zero = 0
+total f (suc n) = total f n + f n
+
+pub appended : (f : ℕ → ℕ) (at n after : ℕ)
+    → after ≡ at + n
+    → total f after ≡ total f at + total (λ i. f (at + i)) n
+unfolding total
+appended f at zero after e = let same : after ≡ at = omega in rw same omega
+appended f at (suc n) after e =
+    let same : after ≡ suc (at + n) = omega in rw same (omega (appended f at n _ refl))
+
+abbrev pub IsSmall : ℤ → Type 0
+IsSmall z = negative 128 ≤ℤ z × z <ℤ pos 128
+
+-- A weight as the processor sees it, with its sign copied into 32 bits.
+abbrev pub wide : ℤ → ℕ
+wide z = modulo z (2 ^ 32)
+
+pub widened : (z : ℤ) → IsSmall z → sign_extended size8 size32 (modulo z (2 ^ 8)) ≡ wide z
+widened (pos m) small =
+    let fits : m < 128 = omega small.1.by_parts in
+    let narrow : m % 2 ^ 8 ≡ m = mod-eq_of_lt omega in
+    let whole : m % 2 ^ 32 ≡ m = mod-eq_of_lt omega in
+    rw (narrow, whole) grind_qf
+widened (negsuc m) small =
+    let fits : m < 128 = omega small.0.by_parts in
+    let narrow : m % 2 ^ 8 ≡ m = mod-eq_of_lt omega in
+    let whole : m % 2 ^ 32 ≡ m = mod-eq_of_lt omega in
+    rw (narrow, whole) grind_qf
+
+-- The same with 64 bits, of which the code then uses 32.
+narrowed : (z : ℤ) → IsSmall z → sign_extended size8 size64 (modulo z (2 ^ 8)) % 2 ^ 32 ≡ wide z
+narrowed (pos m) small =
+    let fits : m < 128 = omega small.1.by_parts in
+    let narrow : m % 2 ^ 8 ≡ m = mod-eq_of_lt omega in rw narrow grind_qf
+narrowed (negsuc m) small =
+    let fits : m < 128 = omega small.0.by_parts in
+    let narrow : m % 2 ^ 8 ≡ m = mod-eq_of_lt omega in
+    let whole : m % 2 ^ 32 ≡ m = mod-eq_of_lt omega in
+    rw (narrow, whole) grind_qf
+
+-- One step of the last loop: `imul` and then `add`, on 32 bits.
+pub single : (z : ℤ) (sum before x : ℕ)
+    → IsSmall z
+    → sum ≡ before % 2 ^ 32
+    → (sum % 2 ^ 32
+        + sign_extended size8 size64 (modulo z (2 ^ 8)) % 2 ^ 32 * (x % 2 ^ 32) % 2 ^ 32 % 2 ^ 32)
+        % 2 ^ 32
+      ≡ (before + x * wide z) % 2 ^ 32
+single z sum before x small is =
+    rw (is, narrowed z small, mul-mod-mod, mul_comm (wide z) x) (simp (mod-mod, ← add-mod) refl)
+
+parts : (z : ℤ) → IsSmall z → (positive_part z ≤ 127) × (negative_part z ≤ 128)
+parts (pos m) small = omega small.1.by_parts
+parts (negsuc m) small = omega small.0.by_parts
+
+mod _ (w : ℕ → ℤ) (x : ℕ → ℕ) where
+  -- What the machine adds at step i.
+  abbrev pub term : ℕ → ℕ
+  term i = x i * wide (w i)
+
+  pub wraps : (n : ℕ) → modulo (sum_of_products w x n) (2 ^ 32) ≡ total term n % 2 ^ 32
+  unfolding sum_of_products total
+  wraps zero = refl
+  wraps (suc n) =
+      rw (modulo-add (2 ^ 32) omega (sum_of_products w x n) (w n *ℤ pos (x n)), wraps n,
+          modulo-mul (2 ^ 32) omega (w n) (pos (x n)), mul_comm (x n) (wide (w n)))
+        (sym (add-mod _ _ _ ∙ ap (λ it. (total term n % 2 ^ 32 + it) % 2 ^ 32) (mul-mod _ _ _ ∙ mod-mul-mod _ _ _)))
+
+  pub bounded : (n : ℕ)
+      → ((i : ℕ) → i < n → IsSmall (w i) × x i < 256)
+      → (positive_part (sum_of_products w x n) ≤ 127 * 255 * n)
+        × (negative_part (sum_of_products w x n) ≤ 128 * 255 * n)
+  unfolding sum_of_products
+  bounded zero _ = omega
+  bounded (suc n) each =
+      let before = bounded n λ i is_in. each i omega in
+      let small = parts (w n) (each n omega).0 in
+      let short = (each n omega).1 in
+      let up : positive_part (w n) * x n ≤ 127 * 255 = mul-le-mul {n₂ = 127} {m₂ = 255} small.0 omega in
+      let down : negative_part (w n) * x n ≤ 128 * 255 = mul-le-mul {n₂ = 128} {m₂ = 255} small.1 omega in
+      let gain = positive_part-mul (w n) (pos (x n)) in
+      let loss = negative_part-mul (w n) (pos (x n)) in
+      (omega only (before, up, gain, loss, positive_part-add),
+        omega only (before, down, gain, loss, negative_part-add))
+
+  pub fits : (n : ℕ)
+      → n ≤ 65536
+      → ((i : ℕ) → i < n → IsSmall (w i) × x i < 256)
+      → negative (2 ^ 31) ≤ℤ sum_of_products w x n × sum_of_products w x n <ℤ pos (2 ^ 31)
+  fits n short each =
+      let bounds = bounded n each in
+      (record { by_parts = omega (bounds, one_part_zero (sum_of_products w x n)) },
+        record { by_parts = omega (bounds, one_part_zero (sum_of_products w x n)) })

@@ -1,0 +1,146 @@
+-- `dot`'s machine code computes the sum.
+
+from RattleGenerated.Prelude use ThisTarget
+mod Code {𝓁} ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
+use Rattle.vnni_dot.crate.assembly as assembly
+from Rattle.vnni_dot.crate.proofs.Lanes use Holds, added, cleared, fours, gained, merged
+from Rattle.vnni_dot.crate.proofs.Sums use IsSmall, appended, fits, single, term, total, wide, widened, wraps
+from Rattle.vnni_dot.specs use sum_of_products, value, weight
+from Rattle.vnni_dot.specs.Labels use lanes, singles, vectors
+from RattleAssembly.Body use AreValid, Implements, passed, shared_slice, signed, unsigned
+from RattleAssembly.Calls use Computes, Entry, Passed, found_in, registers_at, saved, word
+from RattleAssembly.Machine use Instruction
+from RattleAssembly.Proofs.Running use From, begin, job, run, within
+from RattleAssembly.State use Registers, r8, rax, rdi, rdx, rsi, size32, size8
+from RattleIntegers.Integer use modulo, pos, ℤ
+from RattleIntegers.Proofs.Modulo use modulo-lt
+from native.List use get_or-eq_default, length
+from native.Nat use mod-mod
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Option use some
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+abbrev code : List Instruction
+code = (assembly.dot-body {𝓁}).code
+
+mod _ (weights : List ℤ) (values : List ℕ) (same_length : length weights ≡ length values)
+    (short : length weights ≤ 65536)
+    (small : (i : ℕ) → IsSmall (weight weights i)) (bytes : (i : ℕ) → value values i < 256) where
+  abbrev count : ℕ
+  count = length weights
+
+  abbrev x : ℕ → ℕ
+  x = value values
+
+  -- A weight in memory.
+  abbrev b : ℕ → ℕ
+  b i = modulo (weight weights i) (2 ^ 8)
+
+  abbrev f : ℕ → ℕ
+  f = term (weight weights) x
+
+  abbrev pub answer : ℕ
+  answer = total f count % 2 ^ 32
+
+  abbrev call : List Passed
+  call = passed [ shared_slice (signed size8) weights, shared_slice (unsigned size8) values ] tt
+
+  mod _ (entry : Entry)
+      (below : (entry.general rdi + count < 2 ^ 64) × (entry.general rdx + count < 2 ^ 64)) where
+    abbrev At : (label : ℕ) → Registers → Type 0
+    At label s =
+        From (job code call (some (word size32 answer)) entry) label s (found_in entry call)
+
+    abbrev Before : (i : ℕ) → Registers → Type 0
+    Before i s =
+        (saved s ≡ saved (registers_at entry))
+        × ((s.general rdi ≡ entry.general rdi)
+            × (s.general rdx ≡ entry.general rdx)
+            × (s.general rsi ≡ count)
+            × (s.general r8 ≡ i)
+            × i ≤ count)
+
+    by_singles : (left i : ℕ) (s : Registers)
+        → count < i + left
+        → Before i s
+        → s.general rax ≡ total f i % 2 ^ 32
+        → At singles s
+    unfolding total
+    by_singles zero i s enough now sum = absurd omega
+    by_singles (suc left) i s enough now sum =
+        run
+          (λ is_done.
+              let done : count ≡ i = grind_qf in
+              run (now.0, rw (done, sum) (mod-mod (total f i) (2 ^ 32)), tt),
+            λ has_more.
+              let more : i < count = grind_qf in
+              within 0 i omega (
+                within 1 i omega (
+                  by_singles left (suc i) _ omega (now.0, omega) (single _ _ _ (x i) (small i) sum))))
+
+    by_lanes : (i : ℕ) (s : Registers) {g : ℕ → ℕ}
+        → Before i s
+        → Holds 16 (s.vector 0) g
+        → total g 16 ≡ total f i
+        → At lanes s
+    by_lanes i s now holds sum =
+        run (by_singles (suc count) i _ omega now (added holds ∙ ap (λ n. n % 2 ^ 32) sum))
+
+    by_vectors : (left i : ℕ) (s : Registers) {g : ℕ → ℕ}
+        → count < i + left
+        → Before i s
+        → Holds 16 (s.vector 0) g
+        → total g 16 ≡ total f i
+        → At vectors s
+    by_vectors zero i s enough now _ _ = absurd omega
+    by_vectors (suc left) i s enough now holds sum =
+        run
+          (λ _. by_lanes i _ now holds sum,
+            λ has_more.
+              let more : i + 64 ≤ count = grind_qf in
+              within 1 i omega (
+                within 0 i omega (
+                  by_vectors left (i + 64) _ omega (now.0, omega)
+                    (gained (λ k. x (i + k)) (λ k. b (i + k)) (λ k. wide (weight weights (i + k)))
+                      (λ _. bytes _) (λ _. modulo-lt (2 ^ 8) omega _) (λ k _. widened _ (small _)) holds)
+                    (merged _ _ 16
+                      ∙ omega only (sum, fours (λ k. x (i + k)) λ k. wide (weight weights (i + k)),
+                          appended f i 64 (i + 64) refl)))))
+
+  pub computes : Computes code call (some (word size32 answer))
+  computes = begin omega λ entry known.
+      let passes = known.passes in
+      by_vectors entry omega (suc count) 0 _ omega (refl, omega) cleared
+        (unfold total in refl)
+
+-- What the compiler asks of an `asm fn`.
+pub implements : (weights : List ℤ) (values : List ℕ)
+    → AreValid [ shared_slice (signed size8) weights, shared_slice (unsigned size8) values ]
+    → length weights ≡ length values
+    → length weights ≤ 65536
+    → Implements (assembly.dot-body {𝓁})
+        [ shared_slice (signed size8) weights, shared_slice (unsigned size8) values ]
+        (some (signed size32))
+        λ result _. result ≡ sum_of_products (weight weights) (value values) (length weights)
+implements weights values valid same_length short =
+    let small : (i : ℕ) → IsSmall (weight weights i) =
+      λ i.
+        let cases : (i < length weights) ⊎ (length weights ≤ i) = omega in
+        elim cases [
+          inl inside ↦ valid.0.1 i inside
+          | inr outside ↦
+            rw (get_or-eq_default weights (pos 0) outside)
+              (record { by_parts = omega }, record { by_parts = omega }) ] in
+    let bytes : (i : ℕ) → value values i < 256 =
+      λ i. grind_qf (valid.1.0.1 i, get_or-eq_default values 0 {n = i}) in
+    record {
+      result = sum_of_products (weight weights) (value values) (length weights);
+      left = tt;
+      is_valid = (fits _ _ _ short λ i _. (small i, bytes i), tt);
+      is_allowed = refl;
+      is_only = λ _ _ _ allowed. (allowed, refl);
+      computes = rw (wraps (weight weights) (value values) (length weights))
+        (computes weights values same_length short small bytes);
+    }

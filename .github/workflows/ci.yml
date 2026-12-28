@@ -492,7 +492,7 @@ jobs:
           # exist - that failed run 52024642733 at target parsing.
           # Stage this repo's copy over whatever the checkout has, so
           # CI proves llm.rattle's crates, not a stale sync.
-          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved; do
+          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved vnni-dot-proved; do
             rm -rf "openrattle/rattle/examples/$c"
             mkdir -p "openrattle/rattle/examples/$c"
             cp -r "crates/$c/BUILD.bazel" "crates/$c/src" \
@@ -513,7 +513,8 @@ jobs:
             //examples/q4k-block:q4k_block \
             //examples/q6k-block:q6k_block \
             //examples/matvec-proved:matvec_proved \
-            //examples/matvec-q6-proved:matvec_q6_proved
+            //examples/matvec-q6-proved:matvec_q6_proved \
+            //examples/vnni-dot-proved:vnni_dot
           du -sh "$RUNNER_TEMP/bazel-disk-cache" "$RUNNER_TEMP/bazel-repo-cache" || true
           {
             echo "## proved: bazel build passed"

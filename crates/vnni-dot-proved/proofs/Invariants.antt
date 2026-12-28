@@ -1,0 +1,15 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌, ◌≤◌
+from Rattle.vnni_dot.crate.given use dot-given
+from Rattle.vnni_dot.specs use sum_of_products, value, weight
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub dot {𝓁} : dot-given {𝓁, _}
+dot = record {
+  loop-i = λ now.
+      (now.i ≤ length now.weights.now)
+      × (now.total ≡ sum_of_products (weight now.weights.now) (value now.values.now) now.i);
+  loop-i-measure = λ now. length now.weights - now.i;
+}
