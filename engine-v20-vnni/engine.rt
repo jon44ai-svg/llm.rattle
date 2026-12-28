@@ -6661,47 +6661,47 @@ fn repack_stream(path: &str, data_start: usize, w: &mut Weight,
 }
 
 
-/// s416: decode one tensor's GGUF blocks into TU scratch
-/// (u/sc/mn/d/dmin row-major, sc stride 16/block) and
-/// vnni_mat_create. Returns TU bytes, 0 = portable fallback
-/// (unsupported CPU/shape or TU reject; never fails load).
-fn vnni_build_one(file: &File, data_start: usize, w: &mut Weight)
-    -> usize {
-    if w.cols % 256 != 0 || w.rows % 16 != 0
-        || (w.type_id != GGML_Q4_K && w.type_id != GGML_Q6_K) {
-        return 0;
-    }
-    if unsafe { vnni_decode_supported() } == 0 {
-        return 0;
-    }
-    let data = read_tensor_bytes(file, data_start, *w);
+
+/// s416 mem lane: decode rows [row0,row1) into TU scratch
+/// slices (disjoint per thread; local row = row-row0).
+fn vnni_decode_rows(data: &[u8], w: Weight, row0: usize,
+                    row1: usize, u_ptr: usize, sc_ptr: usize,
+                    mn_ptr: usize, d_ptr: usize,
+                    dmin_ptr: usize) {
     let blocks = w.cols / 256;
-    let mut u = vec![0u8; w.rows * w.cols];
-    let mut sc = vec![0u8; w.rows * blocks * 16];
-    let mut mn = vec![0u8; w.rows * blocks * 8];
-    let mut d = vec![0.0f32; w.rows * blocks];
-    let mut dmin = vec![0.0f32; w.rows * blocks];
-    let mut row = 0;
-    while row < w.rows {
+    let nrows = row1 - row0;
+    let u = unsafe { core::slice::from_raw_parts_mut(
+        u_ptr as *mut u8, nrows * w.cols) };
+    let sc = unsafe { core::slice::from_raw_parts_mut(
+        sc_ptr as *mut u8, nrows * blocks * 16) };
+    let mn = unsafe { core::slice::from_raw_parts_mut(
+        mn_ptr as *mut u8, nrows * blocks * 8) };
+    let d = unsafe { core::slice::from_raw_parts_mut(
+        d_ptr as *mut f32, nrows * blocks) };
+    let dmin = unsafe { core::slice::from_raw_parts_mut(
+        dmin_ptr as *mut f32, nrows * blocks) };
+    let mut lr = 0;
+    while lr < nrows {
+        let row = row0 + lr;
         let mut b = 0;
         while b < blocks {
             if w.type_id == GGML_Q4_K {
                 let blk = &data[(row * blocks + b) * 144
                     ..(row * blocks + b + 1) * 144];
-                d[row * blocks + b] = f16_to_f32(u16_at(blk, 0));
-                dmin[row * blocks + b] =
+                d[lr * blocks + b] = f16_to_f32(u16_at(blk, 0));
+                dmin[lr * blocks + b] =
                     f16_to_f32(u16_at(blk, 2));
                 let mut j = 0;
                 while j < 8 {
                     let (scale, m) = scale_min(&blk[4..16], j);
-                    sc[(row * blocks + b) * 16 + j] = scale as u8;
-                    mn[(row * blocks + b) * 8 + j] = m as u8;
+                    sc[(lr * blocks + b) * 16 + j] = scale as u8;
+                    mn[(lr * blocks + b) * 8 + j] = m as u8;
                     let qs_base = 16 + 32 * (j / 2);
                     let high = j % 2 == 1;
                     let mut k = 0;
                     while k < 32 {
                         let byte = blk[qs_base + k];
-                        u[row * w.cols + b * 256 + j * 32 + k] =
+                        u[lr * w.cols + b * 256 + j * 32 + k] =
                             if high { byte >> 4 }
                             else { byte & 0x0f };
                         k += 1;
@@ -6711,11 +6711,11 @@ fn vnni_build_one(file: &File, data_start: usize, w: &mut Weight)
             } else {
                 let blk = &data[(row * blocks + b) * 210
                     ..(row * blocks + b + 1) * 210];
-                d[row * blocks + b] =
+                d[lr * blocks + b] =
                     f16_to_f32(u16_at(blk, 208));
                 let mut j = 0;
                 while j < 16 {
-                    sc[(row * blocks + b) * 16 + j] = blk[192 + j];
+                    sc[(lr * blocks + b) * 16 + j] = blk[192 + j];
                     j += 1;
                 }
                 let mut half = 0;
@@ -6736,7 +6736,7 @@ fn vnni_build_one(file: &File, data_start: usize, w: &mut Weight)
                             let high = (blk[128 + 32 * half + k]
                                 >> qh_shift) & 3;
                             let pos = 128 * half + 32 * quad + k;
-                            u[row * w.cols + b * 256 + pos] =
+                            u[lr * w.cols + b * 256 + pos] =
                                 low | (high << 4);
                             k += 1;
                         }
@@ -6747,7 +6747,67 @@ fn vnni_build_one(file: &File, data_start: usize, w: &mut Weight)
             }
             b += 1;
         }
-        row += 1;
+        lr += 1;
+    }
+}
+
+/// s416: decode one tensor's GGUF blocks into TU scratch
+/// (u/sc/mn/d/dmin row-major, sc stride 16/block) and
+/// vnni_mat_create. Returns TU bytes, 0 = portable fallback
+/// (unsupported CPU/shape or TU reject; never fails load).
+fn vnni_build_one(file: &File, data_start: usize, w: &mut Weight,
+                  threads: usize)
+    -> usize {
+    if w.cols % 256 != 0 || w.rows % 16 != 0
+        || (w.type_id != GGML_Q4_K && w.type_id != GGML_Q6_K) {
+        return 0;
+    }
+    if unsafe { vnni_decode_supported() } == 0 {
+        return 0;
+    }
+    let data = read_tensor_bytes(file, data_start, *w);
+    let blocks = w.cols / 256;
+    let mut u = vec![0u8; w.rows * w.cols];
+    let mut sc = vec![0u8; w.rows * blocks * 16];
+    let mut mn = vec![0u8; w.rows * blocks * 8];
+    let mut d = vec![0.0f32; w.rows * blocks];
+    let mut dmin = vec![0.0f32; w.rows * blocks];
+    // s416 mem lane: parallel row decode (disjoint ranges).
+    let t = threads.min(w.rows / 16).max(1);
+    let wv = *w;
+    let u_base = u.as_mut_ptr() as usize;
+    let sc_base = sc.as_mut_ptr() as usize;
+    let mn_base = mn.as_mut_ptr() as usize;
+    let d_base = d.as_mut_ptr() as usize;
+    let dmin_base = dmin.as_mut_ptr() as usize;
+    let data_ref: &[u8] = &data;
+    if t == 1 {
+        vnni_decode_rows(data_ref, wv, 0, w.rows, u_base,
+                         sc_base, mn_base, d_base, dmin_base);
+    } else {
+        thread::scope(|scope| {
+            let mut handles = Vec::new();
+            let mut i = 1;
+            while i < t {
+                let (a, b) = group_range(w.rows / 16, t, i);
+                let (r0, r1) = (a * 16, b * 16);
+                handles.push(scope.spawn(move || {
+                    vnni_decode_rows(
+                        data_ref, wv, r0, r1,
+                        u_base + r0 * wv.cols,
+                        sc_base + r0 * blocks * 16,
+                        mn_base + r0 * blocks * 8,
+                        d_base + r0 * blocks * 4,
+                        dmin_base + r0 * blocks * 4)
+                }));
+                i += 1;
+            }
+            let (a, b) = group_range(w.rows / 16, t, 0);
+            vnni_decode_rows(data_ref, wv, a * 16, b * 16,
+                             u_base, sc_base, mn_base,
+                             d_base, dmin_base);
+            for h in handles { h.join().unwrap(); }
+        });
     }
     let is_q4 = w.type_id == GGML_Q4_K;
     let m = unsafe {
@@ -7656,35 +7716,37 @@ fn main() {
     // s416: foreign VNNI decode mats (auto only; per-tensor
     // fallback inside vnni_build_one). wout before tied copy
     // so emb inherits the handle; untied emb is embed-only.
+    let t_vnni = Instant::now();
     let mut vnni_tensors = 0usize;
     let mut vnni_bytes = 0usize;
     if vnni_auto {
-        let n = vnni_build_one(&file, data_start, &mut wout);
+        let n = vnni_build_one(&file, data_start, &mut wout, load_threads);
         if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
         li = 0;
         while li < cfg.layers {
             let lw = &mut layers[li];
-            let n = vnni_build_one(&file, data_start, &mut lw.wq);
+            let n = vnni_build_one(&file, data_start, &mut lw.wq, load_threads);
             if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wk);
+            let n = vnni_build_one(&file, data_start, &mut lw.wk, load_threads);
             if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wv);
+            let n = vnni_build_one(&file, data_start, &mut lw.wv, load_threads);
             if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wo);
+            let n = vnni_build_one(&file, data_start, &mut lw.wo, load_threads);
             if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wgate);
+            let n = vnni_build_one(&file, data_start, &mut lw.wgate, load_threads);
             if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wup);
+            let n = vnni_build_one(&file, data_start, &mut lw.wup, load_threads);
             if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wdown);
+            let n = vnni_build_one(&file, data_start, &mut lw.wdown, load_threads);
             if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
             li += 1;
         }
     }
-    println!("vnni mode={} tensors={} bytes={} supported={}",
+    println!("vnni mode={} tensors={} bytes={} supported={} vnni_s={:.3}",
              if vnni_auto { "auto" } else { "off" },
              vnni_tensors, vnni_bytes,
-             unsafe { vnni_decode_supported() });
+             unsafe { vnni_decode_supported() },
+             t_vnni.elapsed().as_nanos() as f64 / 1.0e9);
     if cfg.tied {
         emb = wout;
     }

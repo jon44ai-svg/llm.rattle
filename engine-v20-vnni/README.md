@@ -90,3 +90,38 @@ matched to engine (prefill TU had `ad*(d*S)`).
   CANDIDATE_OUT/CANDIDATE_DIR/RATTLE_ROOT), verified
   locally producing identical-size binary. Quiet/Actions
   bench owed before promotion claim.
+
+## Memory/load lane (s416) hypotheses
+
+- H5 breakdown [VM]: RSS auto-off ~ TU bytes 648.5MB;
+  portable repack store retained for prefill matmat +
+  embed, TU for decode — neither droppable without
+  prefill-on-TU layout (sibling lane). Peak RSS stays
+  ~1.11GB in this lane; claim is breakdown, not drop.
+- H6 load [VM]: vnni_build_one scalar decode is serial
+  while repack uses load_threads; parallel row ranges
+  cut vnni build time >=2x at load_threads=4, gen_sha
+  unchanged 6f9867799d6f, check.py PASS.
+
+## Memory/load checked [VM, contended]
+
+- H5 held: portable repack 457,668,608 B (prefill
+  matmat + embed) + TU 648,509,440 B (decode) =
+  1.106GB; RSS end auto ~1.11-1.15GB vs off ~0.47GB,
+  HWM 1.162GB. No arena (repack mode streams, orig
+  dropped per tensor). Neither store droppable in this
+  lane: prefill routing reads portable, decode reads
+  TU, embed reads portable wout. Real RSS cut =
+  prefill-on-TU layout then drop portable (-458MB,
+  RSS ~0.65GB) — sibling prefill lane, not done here.
+  TU w is unpacked u8 rows*cols; nibble-packing it
+  would need in-kernel unpack, unpriced.
+- H6 failed on this VM: parallel row decode by
+  load_threads implemented (disjoint ranges, vnni_s
+  banner added) but vnni_s lt1 2.30/2.54 vs lt4
+  2.09/2.81 contended — 1.5-CPU quota + serial TU
+  create (validation scan + 4B-lane transpose memcpy
+  in C) dominate. Kept: exact, helps unquota'd hosts;
+  next load lever is parallel/SIMD TU create.
+- Gates: check.py ALL PASS, gen_sha 6f9867799d6f
+  off/auto, f16 4a9dee8c4031, Paris both.
