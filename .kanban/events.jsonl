@@ -981,3 +981,20 @@
 {"ts": "2026-12-28T06:35:00+02:00", "actor": "quill", "event": "claim", "id": "s506", "detail": "wave23"}
 {"ts": "2026-12-28T06:35:00+02:00", "actor": "quill", "event": "claim", "id": "s507", "detail": "wave23"}
 {"ts": "2026-12-28T06:35:00+02:00", "actor": "quill", "event": "claim", "id": "s508", "detail": "wave23"}
+{"ts": "2026-12-28T04:35:00+02:00", "actor": "quill", "event": "blocked", "id": "s489", "detail": "quiet window never obtained in wave; inconclusive, rerun owed, see bench-s489-t2-decode-confirm"}
+{"ts": "2026-12-28T04:31:29+02:00", "actor": "quill", "event": "done", "id": "s492", "detail": "bench-s492-minbytes/: exact 7-class min-bytes map (par/step 197/155/141/85/15/1/0, asserted 90 runs), gen128 min0/min200M == pin 6f9867799d6f; two pp128/gen64 t2 sweeps both failed pre-registered A/A noise gate (1.3M vs 1.5M decode median 0.946/0.887) so no timing pick claimed; autotune selector (margin+prefill guard+post-hoc A/A>5% abstain) keeps default 1.5M, tests 6/6; next: unquota'd/quiet re-sweep or in-engine probe. Hypotheses before/checked in README."}
+{"ts": "2026-12-28T04:37:00+02:00", "actor": "quill", "event": "done", "id": "s495", "detail": "DONE s495 bench-s495-gateup-decode/ hypotheses+checked: pair (s144 port) + pairj (new j-level interleave) both bit-identical on shipped kvauto (gen128 6f9867799d6f, gen48 bb4b1ca1e452) [VM t1]; speed inconclusive saturated window (load 1m to 9.15, prefill control pair 0.7448/pairj 0.8462 failed H4; decode paired pair 0.7723 pairj 0.8605 unquotable) - do not integrate; owed quiet rerun bench.py 7 load<1.5, H4 gate"}
+{"ts": "2026-12-28T04:33:25+02:00", "actor": "quill", "event": "done", "id": "s497", "detail": "DONE bench-s497-residnorm hypotheses+checked: residual+norm fusion fscal/fsimd EXACT pp128 gen32 ff4a1374eb22 3/3, ids8 gen128 ca809844cac5 15/15, quant equal [VM t1]; perf INCONCLUSIVE load1m to 8.39 paired tg fscal med0.7785 spread0.2123 fsimd med0.9015 spread0.3685, prefill control also wild; PARKED quiet rerun owed, gate >=1.005 + >=4/5, no promotion"}
+{"ts": "2026-12-28T04:34:00.280599+02:00", "actor": "quill", "event": "done", "id": "s507", "detail": "audit-proved-q4k-s507/README.md hypotheses checked; gate misses 6/7 mutations"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s489", "detail": "wave23"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s492", "detail": "wave23"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s495", "detail": "wave23"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s497", "detail": "wave23"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s502", "detail": "wave23"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s507", "detail": "wave23"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "done", "id": "s508", "detail": "wave23"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "claim", "id": "s509", "detail": "wave24"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "claim", "id": "s510", "detail": "wave24"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "claim", "id": "s511", "detail": "wave24"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "claim", "id": "s512", "detail": "wave24"}
+{"ts": "2026-12-28T06:50:00+02:00", "actor": "quill", "event": "claim", "id": "s513", "detail": "wave24"}
