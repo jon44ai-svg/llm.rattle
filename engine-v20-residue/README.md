@@ -1,15 +1,17 @@
-# engine-v20-residue (CANDIDATE s678, NOT shipped)
+# engine-v20-residue (SHIPPED s687, promoted 2026-12-28 21:51 IST)
 
 (Row claimed as s676, renumbered s678: s676/s677 were taken by
 tu-micros, merged PR #355 while this ran; theirs kept.)
 
 Combined residue candidate: prefilldiet s675 + decodeglue s674
-merged onto shipped `engine-v20-vnni` (s416; rollback
-`engine-v19-kvauto-decode2`). **Candidate only — NO promotion;
-promotion is Jon's call.** Shipped dir untouched. Foreign-C VNNI
-decode+prefill TUs remain **UNPROVED** (oracle/gen_sha gates, not
-machine proof); no proof weakened. Notebook sync owed to the
-Colab worker (owns `notebooks/`, rule 11) — not edited here.
+merged onto then-shipped `engine-v20-vnni` (s416).
+**Shipped s687** (Jon 2026-12-28 21:51 IST) after s648 speed
+PASS [GH Actions t1] + s685 KL PASS (bitwise == v20);
+rollback `engine-v20-vnni`. Attn default NOT flipped
+(attn-exact 0.47x decode, s685). Foreign-C VNNI decode+prefill
+TUs remain **UNPROVED** (oracle/gen_sha gates, not machine
+proof); no proof weakened. Notebook synced s687 (rule 11).
+Promotion record: `docs/PROMOTION-RESIDUE-S687.md`.
 
 ## Composition (disjoint merge, no new transform)
 

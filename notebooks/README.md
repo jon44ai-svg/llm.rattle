@@ -185,5 +185,7 @@ Bench method added: `bench-s648/` fair suite [GH Actions t1]
 (v20 vs residue vs ggml, stratified shapes). Reference
 paired pp128 residue/v20 1.0446 pp / 1.0182 decode,
 v20/ggml 0.6793/1.0555 [GH Actions t1 Xeon 6975P-C];
-notebook ENGINE_DIR stays shipped `engine-v20-vnni`,
-outputs cleared, no [Colab] numbers from this suite.
+notebook ENGINE_DIR was shipped `engine-v20-vnni` then;
+s687 promotion flipped it to `engine-v20-residue`
+(ENGINE_BIN=engine_residue), outputs cleared, no [Colab]
+numbers from this suite.

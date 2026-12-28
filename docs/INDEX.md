@@ -1,6 +1,7 @@
 # llm.rattle index — docs, engines, perf, benches (s225, s248, s258, s262, optstrict s288, shapepolicy s312, kvauto s324, final2 s348, final3 s360, threadpool s136, false-sharing s140, final4 s378, final5 s389, final6 s400/s401)
 
-Snapshot: promotion s416 engine-v20-vnni (2026-12-28 10:44 IST, Jon;
+Snapshot: promotion s687 engine-v20-residue (2026-12-28 21:51 IST, Jon;
+previous promotion s416 engine-v20-vnni 10:44 IST;
 previous promotion s660 decode2 08:06 IST;
 previous promotion s428 kvauto; lean waves 1–12 merged
 s260–s403, board 371 done before refill s404+; quiet attempts
@@ -11,14 +12,15 @@ superseded experiment dirs in `../archive/`, superseded docs
 generations in `archive/` (manifest `../archive/manifests/s6.md`).
 This index names the live generation; archive links are history. This file is a map, not evidence:
 each dir's own README/results are the record. Shipped engine is
-**engine-v20-vnni** (promoted 2026-12-28 s416, Jon;
+**engine-v20-residue** (promoted 2026-12-28 s687, Jon;
 foreign-C VNNI decode/prefill TUs UNPROVED, default `--vnni auto`
-measured dispatch, `--vnni off` bit-identical; paired vs kvauto
-pp 2.2151x / decode 0.9854x [GH Actions t1] runs
-52243628725+52248069045; Qwen3-0.6B Q4_K_M, unproved `-O3`
+measured dispatch, `--vnni off` bit-identical; paired vs v20
+pp 1.0446x / decode 1.0182x [GH Actions t1] s648, KL 0.0 vs
+v20 s685; Qwen3-0.6B Q4_K_M, unproved `-O3`
 build, default `--kv f32` greedy pp128/gen128
 `gen_sha 6f9867799d6f`, opt-in `--kv auto` T=4096).
-`engine-v19-kvauto-decode2` (s660) is previous shipped/rollback;
+`engine-v20-vnni` (s416) is previous shipped/rollback;
+`engine-v19-kvauto-decode2` (s660) before it;
 `engine-v19-kvauto` (s428, Jon option B+) before it;
 `engine-v17` earlier (see archive/ADOPTION-2026-12-27.md).
 
@@ -80,13 +82,13 @@ linking into `archive/` are historical evidence, not current gates.
 
 Adoption/promotion history is archived (`archive/ADOPTION-2026-12-27.md`,
 `archive/PROMOTION-DECISION.md`): kvauto promoted s428, decode2 s660,
-engine-v20-vnni shipped s416, rollback decode2. `--kv auto` opt-in
+engine-v20-residue shipped s687, rollback engine-v20-vnni. `--kv auto` opt-in
 T=4096, default f32; per-row Q8 KV closed (s203), kchan128
 bytes-only (s216).
 
 ## Engine lineage (shipped path)
 
-Sequential snapshots; shipped is engine-v20-vnni, rollback decode2, v17 anchor. v16 is HOLD.
+Sequential snapshots; shipped is engine-v20-residue, rollback engine-v20-vnni, v17 anchor. v16 is HOLD.
 
 | Dir | Step |
 |---|---|
@@ -141,7 +143,8 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | [`../archive/engine-v19-shapepolicy/`](../archive/engine-v19-shapepolicy/README.md) | s299 optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy | Exact both modes load-threads 1/2/4, 21 probe flips, score byte-identical; load-time check only, no speed claim; not promoted |
 | [`../engine-v19-kvauto/`](../engine-v19-kvauto/README.md) | s314 shapepolicy + opt-in `--kv auto` T=4096 (s301 B) | Exact boundary cap4095/4096/4097 tiny probe, real auto == f32 pin; default f32 unchanged; shipped 2026-12-28 s428 (B+), previous shipped/rollback since s660 |
 | [`../engine-v19-kvauto-decode2/`](../engine-v19-kvauto-decode2/README.md) | s413/s414 kvauto + Q4 slice-hoist/u8 + Q6 slice-hoist/k-unroll4 | Kernel-only, gen_sha identical, Paris; quiet paired decode 1.0639x / pp 0.9825x vs kvauto [VM t1] s457; shipped 2026-12-28 s660 (Jon), previous shipped/rollback since s416 |
-| [`../engine-v20-vnni/`](../engine-v20-vnni/README.md) | s416 decode2 + foreign-C VNNI decode/prefill TUs (UNPROVED) | `--vnni auto` default measured dispatch, off bit-identical, gen_sha identical, Paris; paired vs kvauto pp 2.2151x / dec 0.9854x [GH Actions t1]; **shipped 2026-12-28 s416 (Jon)** |
+| [`../engine-v20-vnni/`](../engine-v20-vnni/README.md) | s416 decode2 + foreign-C VNNI decode/prefill TUs (UNPROVED) | `--vnni auto` default measured dispatch, off bit-identical, gen_sha identical, Paris; paired vs kvauto pp 2.2151x / dec 0.9854x [GH Actions t1]; shipped 2026-12-28 s416 (Jon), rollback since s687 |
+| [`../engine-v20-residue/`](../engine-v20-residue/README.md) | s678 prefilldiet+decodeglue on v20 | paired vs v20 pp 1.0446x / dec 1.0182x [GH Actions t1] s648; KL 0.0 bitwise vs v20 s685; **shipped 2026-12-28 s687 (Jon)** |
 
 ## Perf experiments
 
@@ -244,7 +247,7 @@ Proofs are never weakened; labels are honest about proved vs tested.
 
 ## Open gates (one line each)
 
-- Promotion: executed — shipped engine-v20-vnni (s416),
+- Promotion: executed — shipped engine-v20-residue (s687),
   rollback decode2; decision docs in `archive/` (S6).
 - Foreign VNNI decode trust (DISPATCH-FOREIGN-TRUST /
   VNNI-INTEGRATION): gate-2 quiet c_matvec 0.694/0.690 [VM t1]

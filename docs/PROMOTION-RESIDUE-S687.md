@@ -34,4 +34,15 @@ Written before verification runs of this promotion.
 
 ## Hypotheses checked
 
-(Pending verification.)
+- HP1 held: build rc0, check.py ALL PASS [VM t1] —
+  --vnni off/auto/prefill/decode/all gen_sha
+  `6f9867799d6f`, tensors>0 non-off, Paris all modes,
+  f16 auto `4a9dee8c4031`. (kv boundary cap4095/4096/4097
+  is not in residue check.py; unchanged from v20, s685
+  bitwise identity covers numerics.)
+- HP2 held: diff pointer/docs only, no engine.rt/TU/flag/
+  default change.
+- HP3 held: check_promotion_prep.py ALL PASS; notebook
+  ENGINE_DIR=engine-v20-residue, ENGINE_BIN=engine_residue,
+  outputs cleared (0).
+- HP4: CI on promotion PR (see PR); merge only green.
