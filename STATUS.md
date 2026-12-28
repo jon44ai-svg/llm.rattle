@@ -339,3 +339,20 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   `4a9dee8c4031`, Paris correct. Hypotheses HP1-HP4 in
   `docs/PROMOTION-RESIDUE-S687.md`. Rollback = revert
   promotion PR.
+
+## 2026-12-28 23:07 IST Colab e2e: engine-v20-residue (s688, Quill)
+- Fresh free CPU runtime via googleapis MCP only, left
+  alive (session s688-residue); Xeon @2.20GHz 2 vCPU
+  12 GiB, AVX2/FMA, no VNNI. Notebook defaults (shipped
+  residue) on main 8862979, hashes/clones pinned ok.
+- Cell 11 FAILS as written for shipped residue: plain
+  rattle build cannot link foreign-C VNNI TUs
+  (vnni_decode_supported undefined). Adapted via engine
+  build.sh: 1,094,960 B, 3 simplify notes. Notebook
+  build cell needs foreign-TU fix (rule 11 debt).
+- Paris PASS [Colab t1]; bench medians orig pp128
+  21.62/decode 12.59, repack 27.98/12.07 tok/s
+  [Colab t1], gen_sha 6f9867799d6f all runs; f16
+  4a9dee8c4031, auto 6f9867799d6f. No ggml ratio.
+  Hypotheses checked in docs/colab-residue-e2e-s688.md
+  (H1 failed as written, H2 held, H3 half-failed).
