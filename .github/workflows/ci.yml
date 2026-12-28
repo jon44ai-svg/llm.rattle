@@ -556,9 +556,10 @@ jobs:
           set -euo pipefail
           grep -m1 "model name" /proc/cpuinfo || true
           FLAGS=$(grep -m1 flags /proc/cpuinfo)
-          for f in avx512f avx512bw avx512_vnni avx512_vbmi avx512_vbmi2 avx512_vpopcntdq; do
+          for f in avx512f avx512bw avx512_vnni; do
             case " $FLAGS " in *" $f "*) ;; *)
               echo "## s285 vnni bench SKIPPED: runner lacks $f (proved binary would SIGILL)" >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning title=s285 vnni bench skipped::missing $f on $(grep -m1 'model name' /proc/cpuinfo)"
               echo "s285 SKIP missing $f"; exit 0;; esac
           done
           BIN=openrattle/rattle/bazel-bin/examples/vnni-bench/vnni_bench
