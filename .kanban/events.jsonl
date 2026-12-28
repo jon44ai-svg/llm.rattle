@@ -1195,3 +1195,4 @@
 {"ts": "2026-12-28T11:08:37+02:00", "actor": "jewel", "event": "claim", "id": "s284", "detail": "Jon authorized claim+stage+dispatch proved CI; vpdpbusd proved dot crate, 4-acc follow-up; id collision with lean3 noted"}
 {"ts": "2026-12-28T11:38:30+02:00", "actor": "jewel", "event": "progress", "id": "s284", "detail": "proved dispatch 52267020075 success; vnni_dot proved at pin; 4-acc follow-up remains"}
 {"ts": "2026-12-28T11:49:18+02:00", "actor": "jewel", "event": "claim", "id": "s285", "detail": "restored after ID collision; vnni bench vs C twins, Jo authorized"}
+{"ts": "2026-12-28T10:44:11+02:00", "actor": "jewel", "event": "claim", "id": "s662", "detail": "Archive S1 claimed: unreferenced dirs to archive/, vnni-prefill excluded per Jon; regenerate manifest + CodeGraph evidence before moving"}
