@@ -143,3 +143,124 @@ its named gate, not a retry of a closed form.
 | H3 | ≥5 apparent closures are actually blocked/design/gated/candidate | 10 "Not closed" bullets (foreign VNNI, proved asm, SIMD quantizer cast, fusedrope/argmax, v16 HOLD, n8/unpack-once inconclusive, decode2 candidate, long-ctx f16 speed, per-dim Q8/MTP/NEON, real-draft speculation) | Held | These keep their named gates; none may be cited as dead ends to kill a row |
 | H4 | Every entry carries a falsifiable reopen condition | 20/20 entries have a "Reopen only if" naming a hardware, compiler/upstream, denominator, model/quant, ctx, or measured-threshold change | Held | Reopening a lever requires citing which condition changed, with its measurement |
 | H5 | No claim beyond evidence; numbers labelled or omitted | Numbers copied from evidence dirs / FINDINGS / INDEX with source machine+thread labels; the two unlabelled source figures (fused gate+up ceiling, quant_repack share) are flagged as such in entries 2 and 17 | Held | Summary lines here never outrank the cited dir's own README/results |
+
+## Update s546 — dead-ends wave (2026-12-28 overnight)
+
+Scope: rows/evidence landed after s431 compiled the 20-entry
+registry above (s432–s543 done at claim time, plus
+`docs/CPU-LLMS-IDEAS.md` from s453, which the original
+registry explicitly lacked). Original sections above are
+not edited; corrections to them are recorded here as
+supersessions, per rule 12.
+
+### Hypotheses (s546, written before the systematic scan)
+
+- U1 (new closures): 3–10 additional levers from s432–s543
+  will pass the same strict closed criterion (measured
+  null/negative/NO-GO/do-not-ship/ceiling-too-small, with
+  an existing evidence dir) and be appended as entries
+  21+. Most overnight probes will instead be candidates,
+  exactness audits, or inconclusive-under-contention.
+- U2 (false closures avoided): at least 5 apparent nulls
+  in that range will fail the criterion (candidate,
+  gated, design-only, inconclusive, or superseded form)
+  and go to the s546 "Not closed" list, not the registry.
+- U3 (CPU-llms): `docs/CPU-LLMS-IDEAS.md` (s453) will
+  change at least one original-registry statement (its
+  absence note) but will close no lever by itself —
+  upstream numbers do not transfer (different model/
+  hardware/denominator), so any closure still needs a
+  local evidence dir.
+- U4 (evidence): 100% of s546-appended entries cite a
+  repo path verified to exist programmatically; every
+  quoted number carries its source machine+thread label
+  or is omitted.
+- U5 (no silent reopen): no original entry 1–20 will be
+  reopened by s432–s543 evidence in the same form/scope;
+  any apparent contradiction will resolve as a different
+  form, denominator, or ctx, recorded explicitly.
+
+### Registry additions 21–30 (s546)
+
+Same strict criterion and grouping rule as entries 1–20.
+
+| # | Lever (closed scope) | Evidence | Why closed | Reopen only if |
+|---|---|---|---|---|
+| 21 | Q4_K prefill row-tile wider than n4 (n8/n16, portable SIMD) | `perf-prefill-tile-s459/` | Exact all tiles; n8/n4 paired pp 0.9025, n16/n4 0.6541 [VM t1 contended], every round <1, decode A/A in gate; register/accumulator pressure, no quiet rerun owed | Dot form with different register budget (asm/VNNI-class) micro ≥1.03 paired vs n4 before integration |
+| 22 | Prefill epilogue bias-free scale fusion / reassociation / dv hoist | `perf-epilogue-s461/` | Measured NO-GO: FMA form inexact (56% lanes differ) for 1.02× of a ~0.5%-share epilogue (source share, no machine label); hoist exact, no gain (already CSE'd); register-accumulate exact in isolation, dies in loop-restructure arithmetic | Profile shows epilogue/out-RMW share ≫1% of prefill (e.g. T large enough out leaves L2), then quiet in-engine paired bench |
+| 23 | f16 internal storage for norms/rope; bf16 rope storage as default | `perf-f16-norm-rope-s451/` | Reject: f16 resident load 0.42× via only Rattle widening path [VM t1], rope lossy max err 2.44e-4; bf16 rope lossy 1.95e-3, speed-neutral. F16/BF16 norm *input* promote-at-load is the surviving exact form, not closed | Upstream cheap f16 widening measured ≥1.0× resident, plus a quality gate for rope loss; memory-only bf16 norm storage stays deferred, not dead |
+| 24 | Online / block-online attention softmax in decode | `perf-attn-online-s498/` | NO-SHIP extended: per-element 0.71–0.87×, block 0.83–0.96× shipped pairfused [VM t1] ctx128–8192; 32 zmm live-set spills (64–71 stack stores vs 0), saved traffic <1% of KV bytes; numerics would have passed | Register-blocking form (d-split heads) micro ≥1.0× vs pairfused; single-head online already dead via s474 pair-share 1.24–1.58× [VM t1] |
+| 25 | KV f16 with f32 recent tail (`--kv f16tail` form) | `bench-s499-kv-f16tail-hybrid/` | Do not build: recent tail is the wrong end; error sits in early K (sink) positions. Surviving form is f32 K-head 32–128 + f16 elsewhere, flag-only candidate, see "Not closed" | Evidence error mass moves to recent positions at target ctx/model, measured on real KV; tail form needs that, not a rerun |
+| 26 | Breaking sequential repack streams: single-stream interleaved meta layout; rg-panel/K-outer cache-block loop order (decode matvec) | `perf-repack-s483/`, `perf-cacheblock-s486/` (extends entry 4) | Exact but interleaved 0.41–0.55× streaming [VM t1]; rgp2 0.73–0.76×, kout 0.38–0.44× streaming [VM t1], resident never flips sign. Shipped SoA + rg-outer/b-inner gives HW prefetcher clean sequential field streams | Layout/order preserving ≥3 clean sequential streams with streaming paired >1.02 beyond A/A; soa2p schedule (meta deferred) is a different, open form |
+| 27 | Direct strided q8 quantize (write qs directly, stride-T stores) | `perf-q8reuse-s467/` | Exact but E/A 1.93 (1.83–1.97 all shapes) [VM t1]; stride-T byte stores destroy scatter loop. Tiled-transpose D form (0.731×) is the surviving candidate | Store form avoiding stride-T byte scatter, micro ≤0.90× vs shipped quantize_repack exact |
+| 28 | Priced-null decode micro-fusions as standalone rows: dequantized embed-row cache; residual+norm fuse; dispatch preresolution | `perf-embedcache-s477/`, `perf-norm-fuse-s476/`, `perf-dispatch-s478/` | Embed cache saving ~0.005% decode [VM t1 modelled], ~188× below 1.01 gate; norm fuse worth 0.02% decode, fuse+recompute dead outright; dispatch removable bound ~0.056% decode [VM t1] and preresolved fn-pointers measured 1.7× slower (anti-win, do not do) | Bundle-only if the area is restructured for other reasons (embed LRU-64 / norm fuse / drop per-block `Instant` pairs); standalone reopen needs a profile share ≥1% |
+| 29 | Heap-based MoE top-k routing (E≤1024, k≤32) | `moe-topk-s539/` | Heap slower at all k≥4 random (k32 ×1.35–1.57) and all ascending (×1.15–3.05), wins only k=1 (source ratios, no machine label); insertion is final shape | Large-k regime revisit tries threshold-select, not heap; heap needs a measured crossover at target E/k first |
+| 30 | Trimming KL outlier positions from quality gates | `correctness-kl-outliers-s514/` | Do not trim: top4 = 49.3% of KL mass [VM t1], flips concentrate at outliers, top4 mean dnll +0.36 — outliers hurt the actual target; trimming hides real quality loss. Report top4-share with any KL gate instead | A gate statistic shown to predict dnll/flips better than mean+top4-share on the same corpus; trimming itself stays closed |
+
+### Supersessions / challenges to entries 1–20 (s546)
+
+- CPU-llms absence note (registry preamble, H2): superseded.
+  `docs/CPU-LLMS-IDEAS.md` now exists (s453, ranked, Apache-2.0
+  attribution, dead-end forms marked with entry numbers). Per
+  U3 it closes nothing by itself; local evidence still governs.
+- Entry 14 (KV-slab reuse): extended, not reopened. s464
+  kvouter neutral, s502 q-register form 0.86× fine-grain
+  contended ctx480 [VM t1], ~1.03× ctx1984 — exact slab reuse
+  parked in all three forms (`perf-attn-slab-s464/`,
+  `perf-kvslab-qreg-s502/`). Reopen condition unchanged:
+  documented-order broadcast-GEMM only.
+- Entry 4 (cache blocking): extended by entry 26 (s486
+  rg-panel/K-outer forms lose 25–60% streaming [VM t1]).
+- Entry 5 (software prefetch): **challenged, not reopened.**
+  `perf-prefetch-touch-s485/` micro harness: touch d16/d32
+  paired 1.06–1.17 streaming [VM t1 contended], pf-d8
+  1.04–1.13, replicated + duplicate control, exact — the
+  s130/entry-5 null does not transfer to that harness/state.
+  Engine form stays closed until the owed engine-side paired
+  bench (touch at +1024 B, codegen-survival disassembly,
+  gen_sha identical, quiet replication) clears >1.02; win may
+  vanish without contention. Meta-touch and collapse
+  distances (Q4 d4, Q6 d8) are closed sub-forms.
+- Entries 2–3 (fused gate+up / SwiGLU+quantize): retested
+  s465/s495/s466/s496, all exact, all speed-inconclusive
+  under saturation — neither reopened nor re-closed; original
+  verdicts stand, quiet rerun owed only if bundled.
+
+### Not closed — s546 additions
+
+- Prefetch-touch engine bench (above); soa2p schedule
+  (`perf-repack-s483/`, 1.03–1.13 streaming [VM t1] micro);
+  tiled-transpose quantize D (`perf-q8reuse-s467/`);
+  f32 K-head KV hybrid flag (`bench-s499-kv-f16tail-hybrid/`,
+  KLm ~0.47× all-f16 at head128, ctx~1.1k proxy).
+- Loader mmap: NO-GO upstream now, GO zero-fill kill
+  (`loader-mmap-s530/`; populate load ×0.586 vs best pread
+  [VM t1 contended], cold loses, SIGBUS/soundness cost) —
+  gated on triggers (≥1.7B/phone RAM blocker, quiet load
+  bottleneck after zero-fill fix, upstream mmap landing),
+  not a dead end.
+- Inconclusive-under-contention, quiet rerun owed, not
+  nulls: chunk-size sweep (`bench-s463-chunk/`), gate+up /
+  SwiGLU fusions (above), t2 threaded decode
+  (`bench-s489-t2-decode-confirm/`), min-bytes autotune
+  (`bench-s492-minbytes/`), load auto-cap
+  (`bench-s493-load-scale/`, `bench-s531-parload-confirm/` —
+  do not change `min(avail,4)` on current evidence),
+  decode ctx2048 (`bench-s523-decode-ctx2048/`, parked
+  no-run), KV auto threshold (`bench-s504-kv-threshold/`,
+  keep T=4096 until quiet confirmation).
+- Candidates/audits from s432–s543 that are wins or exactness
+  work, not closures: decode2 promotion (Jon's call),
+  prefix reuse, Q5_K/Q8_0 kernels, hybrid/Qwen38 synthetic
+  candidates, tokenizer/loader/sampler audits. None may be
+  cited as dead ends.
+
+### Hypotheses checked (s546)
+
+| # | Predicted | Measured | Verdict | What it changes |
+|---|---|---|---|---|
+| U1 | 3–10 new closures pass strict criterion | 10 entries (21–30), grouped by mechanism | Held, top edge | Registry now 30; append-only continues |
+| U2 | ≥5 apparent nulls fail criterion | 15+ listed not-closed (touch, soa2p, D-quantize, K-head, mmap, 8 inconclusive benches, candidates) | Held | Each keeps its named gate |
+| U3 | CPU-llms doc changes ≥1 statement, closes nothing alone | Absence note superseded; 0 entries rest on upstream numbers | Held | s453 forms still need local evidence to close |
+| U4 | 100% appended entries cite existing path; numbers labelled/omitted | Verified programmatically at commit (see below); unlabelled source figures flagged in entries 22, 29 | Held | Cited dirs govern over summary lines |
+| U5 | No entry 1–20 reopened same form/scope | None reopened; entry 5 challenged by s485 micro (different harness/state, engine bench owed), entries 4/14 extended | Held with challenge recorded | Prefetch engine bench is the one live threat to an original closure; until it clears >1.02 quiet+paired, entry 5 stands |
