@@ -1,6 +1,11 @@
-# engine-v20-vnni (candidate, s416 decode+prefill)
+# engine-v20-vnni (SHIPPED, s416 decode+prefill)
 
-Shipped `engine-v19-kvauto-decode2` + foreign-C VNNI decode
+**Shipped engine** (promoted 2026-12-28 10:44 IST, s416, Jon).
+Previous shipped `engine-v19-kvauto-decode2` = rollback pointer.
+**Foreign TU UNPROVED** (oracle/ASan-tested, not machine-proved).
+Evidence [GH Actions t1] runs 52243628725 + 52248069045: paired
+vs kvauto pp 2.2151x / decode 0.9854x, identity PASS.
+Base: `engine-v19-kvauto-decode2` + foreign-C VNNI decode
 TU (`vnni_decode.c/.h`, 209 lines, copied from
 `perf-vnni-decode/`, UNPROVED — Jo approved foreign-C
 2026-12-28). `--vnni auto|off|prefill|decode|all`, default auto
@@ -8,7 +13,7 @@ TU (`vnni_decode.c/.h`, 209 lines, copied from
 to portable when CPU/shape unsupported, off never
 builds/calls the TU paths. Prefill wiring below.
 Build: `build.sh` (rattle bodies/object/imports + cc image
-+ `rattle link --image`). Not promoted; promotion = Jo.
++ `rattle link --image`).
 
 ## Hypotheses
 

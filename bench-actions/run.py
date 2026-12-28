@@ -4,8 +4,8 @@
 Four arms, same session, interleaved (order rotated each round),
 Qwen3-0.6B Q4_K_M, pp128 + gen128, single thread pinned with
 taskset:
-  decode2 = engine-v19-kvauto-decode2 (shipped since s660)
-  kvauto  = engine-v19-kvauto (previous shipped / rollback)
+  decode2 = engine-v19-kvauto-decode2 (previous shipped / rollback since s416)
+  kvauto  = engine-v19-kvauto (shipped before decode2)
   v19     = engine-v19 (pre-kvauto combined candidate)
   ggml    = llama-bench b13368 -p 128 -n 128 -r 1 -t 1 -ngl 0
 Engines run default --kv f32, --prefill orig-drop --chunk 64

@@ -112,3 +112,20 @@ Prefill hypothesis held, decode hypothesis failed on Actions
 runner. No promotion; s416 doing until Jo promotion call.
 
 s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68, paired vs kvauto 2.2151/0.9854, vs ggml 0.6686/1.097, identity PASS. Portable-decode dispatch consistent. No promotion.
+
+## 2026-12-28 10:44 IST promotion: engine-v20-vnni shipped (s416, Jon)
+
+- Jon decided 10:44 IST: "Promote engine-v20-vnni to shipped".
+  Pointer flip only. Shipped = `engine-v20-vnni`, default
+  `--vnni auto` (measured decode dispatch), `--vnni off`
+  bit-identical. Foreign-C VNNI decode/prefill TUs **UNPROVED**
+  (oracle/ASan-tested, not machine-proved; Jo approved
+  foreign-C 2026-12-28 08:29 IST; daily upstream Rattle
+  VNNI/CPUID check set — TU deletable when upstream lands).
+- Evidence [GH Actions t1] runs 52243628725 + 52248069045:
+  paired vs kvauto pp **2.2151x** / decode **0.9854x**,
+  identity PASS gen_sha `6f9867799d6f`, Paris all arms.
+  Runner variance dominates ggml ratios; paired vs kvauto is
+  the quotable claim.
+- Rollback pointer: `engine-v19-kvauto-decode2` (s660);
+  reverting the promotion PR restores it, gen_sha identical.

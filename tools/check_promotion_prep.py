@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Promotion gate: s335 prep, s428 kvauto, flipped s660 decode2.
+"""Promotion gate: s335 prep, s428 kvauto, s660 decode2, flipped s416 v20.
 
 Verifies the promoted state: shipped pointer is
-engine-v19-kvauto-decode2 (Jon, 2026-12-28 08:06 IST, opt-in
---kv auto T=4096, flags unchanged), previous shipped +
+engine-v20-vnni (Jon, 2026-12-28 10:44 IST, foreign-C VNNI
+TUs UNPROVED, default --vnni auto), previous shipped +
 candidate dirs present with gen_sha pins in gates.txt,
 notebook specs carry them, and the decision/checklist docs
 exist. Fails loudly if the pointer regresses without a
@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 F32_PIN = "6f9867799d6f"
 F16_PIN = "4a9dee8c4031"
-CANDIDATES = ["engine-v19-kvauto", "engine-v19-kvauto-decode2"]
+CANDIDATES = ["engine-v19-kvauto-decode2", "engine-v20-vnni"]
 
 
 def check(cond, msg, fails):
@@ -27,11 +27,11 @@ def check(cond, msg, fails):
 def main():
     fails = []
     nb = (ROOT / "notebooks/llm-rattle-bench-colab.ipynb").read_text()
-    check('ENGINE_DIR = \\"engine-v19-kvauto-decode2\\"' in nb,
-          "notebook ENGINE_DIR is engine-v19-kvauto-decode2 (promoted s660)", fails)
+    check('ENGINE_DIR = \\"engine-v20-vnni\\"' in nb,
+          "notebook ENGINE_DIR is engine-v20-vnni (promoted s416)", fails)
     readme = (ROOT / "README.md").read_text()
-    check("`engine-v19-kvauto-decode2/` — current shipped engine" in readme,
-          "README shipped pointer is engine-v19-kvauto-decode2 (s660)", fails)
+    check("`engine-v20-vnni/` — current shipped engine" in readme,
+          "README shipped pointer is engine-v20-vnni (s416)", fails)
     for cand in CANDIDATES:
         d = ROOT / cand
         check(all((d / f).exists() for f in
