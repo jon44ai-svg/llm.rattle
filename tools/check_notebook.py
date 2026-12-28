@@ -52,11 +52,13 @@ def main() -> int:
     kv = specs["engine-v19-kvauto-auto"]
     assert kv["sha"] == F32_SHA and "--kv" in kv["args"], "kvauto-auto pin"
     assert specs["engine-v19-kvauto-f16"]["sha"] == F16_SHA
-    # s692: OpenWebUI side-by-side + bench summary gates.
+    # s693/s694: OpenWebUI side-by-side + bench summary gates.
     whole = "\n".join("".join(c["source"]) for c in cells)
     for needle in ("open-webui", "openwebui_shim.py",
                    "llm.rattle-residue", "llm.rattle-vnni-rollback",
-                   "proxyPort(8081)", "RUN_OPENWEBUI"):
+                   "proxyPort({webui_port})", "RUN_OPENWEBUI",
+                   "http.client", "NO_PROXY", "free_port",
+                   "openwebui-shim.log", "wait_healthy"):
         assert needle in whole, f"notebook missing {needle}"
     assert ns["ROLLBACK_DIR"] == "engine-v20-vnni"
     assert (ROOT / ns["ROLLBACK_DIR"] / "build.sh").is_file()

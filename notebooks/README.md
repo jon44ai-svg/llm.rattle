@@ -90,8 +90,10 @@ What it does, in order:
 13. **OpenWebUI side-by-side chats** (`RUN_OPENWEBUI = True` default;
     set False for bench-only Run all) — `tools/openwebui_shim.py`
     serves `llm.rattle-residue` + `llm.rattle-vnni-rollback` as
-    OpenAI models on :8080; OpenWebUI is pip-installed at runtime
-    in Colab only (not vendored; check its licence) on :8081 and
+    OpenAI models on :8080 (fallback port if busy; startup
+    failures print rc + log tail, s694); OpenWebUI is
+    pip-installed at runtime in Colab only (not vendored;
+    check its licence) on :8081 (fallback likewise) and
     the cell prints the Colab proxy URL. In OpenWebUI: New Chat →
     model selector → add second model → both engines answer one
     prompt side by side. Honest limits: engine is one-shot (every
@@ -126,7 +128,9 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-28 (s693) — OpenWebUI side-by-side section 13
+Last refresh: 2026-12-29 (s694) — OpenWebUI startup fix
+(fallback ports, proxy-bypassing health checks, log tails);
+previous (s693) — OpenWebUI side-by-side section 13
 (shim + runtime pip install, both engines), bench contenders
 residue vs vnni-rollback paired (orig/repack legacy opt-in),
 summary plain gen_sha + paired ratio + current reference,

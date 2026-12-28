@@ -28,6 +28,7 @@ Usage:
 """
 import argparse
 import json
+import os
 import subprocess
 import threading
 import time
@@ -103,6 +104,11 @@ def run_engine(binary, system, prompt, gen, temp, top_k, seed):
             timing = dict(p.split("=", 1) for p in ln.split()[1:]
                           if "=" in p)
     return text.strip(), len(gen_ids), timing, wall
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -236,13 +242,17 @@ def main():
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--gen-default", type=int, default=256)
     a = ap.parse_args()
+    if not os.path.isfile(a.gguf):
+        ap.error(f"--gguf not a file: {a.gguf}")
     GGUF, TIMEOUT, GEN_DEFAULT = a.gguf, a.timeout, a.gen_default
     for spec in a.model:
         mid, _, binary = spec.partition("=")
         if not mid or not binary:
             ap.error(f"--model wants ID=BINARY, got {spec!r}")
+        if not os.path.isfile(binary):
+            ap.error(f"--model {mid}: binary not a file: {binary}")
         MODELS[mid] = binary
-    srv = ThreadingHTTPServer((a.host, a.port), Handler)
+    srv = Server((a.host, a.port), Handler)
     print(f"[shim] http://{a.host}:{a.port}/v1 models={list(MODELS)} "
           f"gguf={GGUF} (one-shot subprocess per request, "
           f"post-hoc streaming)", flush=True)
