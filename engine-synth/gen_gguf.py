@@ -4,7 +4,7 @@
 Shapes (task spec): H=64, L=2, NQ=4, NKV=2, D=32 (NQ*D=128 != H, as in
 Qwen3-0.6B), I=192, V=128. Norms are F32; every matvec weight including
 the tied token embedding is Q4_K, quantized here from known f32 weights
-(same LCG + fan-in scales as transformer-s1/ref.py).
+(same LCG + fan-in scales as archive/transformer-s1/ref.py).
 
 Q4_K layout note: ggml quantizes the contiguous (innermost, ne[0]) dim in
 256-element blocks. Here ne[0] < 256 for every tensor, so a block spans

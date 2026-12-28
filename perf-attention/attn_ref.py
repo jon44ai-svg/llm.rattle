@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 MASK64 = (1 << 64) - 1
 
-# Qwen3-0.6B Q4_K_M shapes (transformer/DESIGN.md) + perf-repack weight bytes
+# Qwen3-0.6B Q4_K_M shapes (archive/transformer/DESIGN.md) + perf-repack weight bytes
 QWEN3_06B = dict(layers=28, nq=16, nkv=8, d=128)
 QWEN3_QUANT_WEIGHT_BYTES = 1_490_944 * 144 + 837_120 * 210  # 390,491,136 B
 

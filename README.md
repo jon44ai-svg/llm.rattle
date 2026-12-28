@@ -82,7 +82,7 @@ JS vs TS, today's date dd-mm-yyyy, sqrt(i)):
   `<think>`/`</think>` special tokens (kind=4), so thinking
   mode could never start. Prompt ids were correct.
 - With the mask fix (now integrated in `engine-v17/`;
-  originally `qa-thinkfix/`, unmask think pair only,
+  originally `archive/qa-thinkfix/`, unmask think pair only,
   empty-think + pp128 gen_sha unchanged): **scorer 5/5 and
   fit/human 5/5 at gen512; strict complete finals 5/5 at
   gen1024** (Q5 think alone is 828 tokens) [VM t1]. Answers:
@@ -112,7 +112,7 @@ pass for:
 Honesty note: the **engine itself is an unproved build**
 (`--unproved -O3`). The proved artifacts are the kernel crates
 above; wiring them into the engine's hot path, and proving the
-transformer/loader/tokenizer, is future work. Engine correctness
+archive/transformer/loader/tokenizer, is future work. Engine correctness
 is currently checked by bit-identical ids/checksums against the
 previous engine version and Python oracles (`check.py` per
 engine dir).
@@ -190,7 +190,7 @@ numbers are labelled [GH Actions] and not compared to [VM].
   H1024 L28 I3072 nq16 nkv8 D128, vocab 151936, tied, 310 tensors)
 - `tokenizer/` — Qwen3 byte-BPE design, decode + encode slices,
   exact on the real 151936 vocab
-- `transformer/`, `transformer-s0/`, `transformer-s1/` — wiring
+- `archive/transformer/`, `archive/transformer-s0/`, `archive/transformer-s1/` — wiring
   design + synthetic layer/multi-layer references vs f64 oracle
 - `kernels/` — Q4_K/Q6_K kernel designs + exact integer references
 - `qa-bench/`, `qa-final*/` — QA gate questions, scorer, bench harness

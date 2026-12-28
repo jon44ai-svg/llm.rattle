@@ -12,7 +12,7 @@ must be measured before anyone writes the loader?
 
 Documented in this repo: only the name "Qwen4 35B-A3B", the four
 quants, and that today's loader clean-rejects MoE/hybrid tensor sets
-(`arch-audit/README.md`). No dims, layer count, expert count, top-k,
+(`archive/arch-audit/README.md`). No dims, layer count, expert count, top-k,
 or intermediate size for Qwen4 exists in-repo. So everything below is
 **parametric**: formulas in `P_total`, `P_active`, `L` (layers), `E`
 (experts/layer), `k` (top-k), `h`, `m` (MoE intermediate), `bpw`
