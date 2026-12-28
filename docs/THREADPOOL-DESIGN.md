@@ -37,7 +37,7 @@ same buffers is audited separately in
   [VM t1]) with spin-gen, vs ~6.3 ms (19%) condvar / ~9.0 ms (27%)
   barrier. Per-matvec dispatch is kept; granularity is not the
   lever.
-- `profile2/` (quoted in perf-thread-overhead): decode is 85.93%
+- `archive/profile2/` (quoted in perf-thread-overhead): decode is 85.93%
   matvec, 14.07% attention+rest (attention 10.39% at ctx ~191 and
   growing with ctx). `archive/bench-fair5/`: prefill matmat is the bigger
   gap (52.8% of ggml prefill, 75.1% decode [VM t1]), so prefill

@@ -67,7 +67,7 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
   loader hand-off shape for tokens/merges slices.
 
 ## 22:49 IST transformer wiring design
-- Delivered `transformer/DESIGN.md` (443 lines, isolated dir; q4k-asm
+- Delivered `archive/transformer/DESIGN.md` (443 lines, isolated dir; q4k-asm
   untouched, no Colab). Exact per-layer math incl. QK-norm-before-RoPE,
   NeoX rotate-half, GQA j/2 mapping, SwiGLU order, tied embedding.
 - Shapes from memory, flagged unverified, totals check out (0.596B /
@@ -187,7 +187,7 @@ prefill+decode tok/s with prompt/hardware/model/quant vs llama.cpp baselines.
   GB/s not comparable (2 B/elem unpacked vs 0.5625 B/elem Q4_K packed).
 - Kanban s1-s30 done.
 
-## 23:16 IST transformer S0 synthetic (isolated transformer-s0/)
+## 23:16 IST transformer S0 synthetic (isolated archive/transformer-s0/)
 - DESIGN §7 S0 done: 1 Qwen3-shaped layer H=256 D=64 nq=4 nkv=2 I=512,
   T=4 causal positions, f32 KV cache, plain f32 matvec. RMSNorm,
   QK-norm before RoPE, NeoX rotate-half RoPE theta=1e6, GQA j/2,
@@ -601,7 +601,7 @@ Repo main f4347f6.
   q6k-t-within instance). Proof fixer round 2 spawned.
 - qa-thinkfix: mask fix SHIP. Scorer 5/5 + fit 5/5 gen512,
   strict 5/5 gen1024 [VM t1]; Q1/Q2/Q4 + pp128 gen_sha
-  6f9867799d6f unchanged. README QA updated; qa-thinkfix/
+  6f9867799d6f unchanged. README QA updated; archive/qa-thinkfix/
   copied to repo (binary excluded), publish pending batch.
 - Published main e8506726023d84b6553a74f174cf5fde2274699792d48f0f5321b842083a5e71.
   [GH Actions] dispatch 52046339271 ALL GREEN python+unproved+

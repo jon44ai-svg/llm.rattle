@@ -5,7 +5,7 @@ Each function computes in float32 in the order a scalar Rattle kernel
 would (sequential f32 accumulation) so a Rattle port can be compared
 element by element; test_elementwise.py checks each against float64
 oracles and the algebraic properties the transformer relies on.
-Semantics follow transformer/DESIGN.md §2 (Qwen3, NeoX RoPE, eps 1e-6).
+Semantics follow archive/transformer/DESIGN.md §2 (Qwen3, NeoX RoPE, eps 1e-6).
 """
 from __future__ import annotations
 
