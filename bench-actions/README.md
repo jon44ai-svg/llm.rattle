@@ -122,3 +122,18 @@ after results exist — add `## Hypotheses checked` instead.
 - H4 load/ISA [GH Actions t1]: loadavg 1m `<bound>`; runner
   avx512_vnni `<present/absent — if absent candidate must fall
   back bit-identical, ratio ~1.00>`.
+
+### s416 vnni dispatch hypotheses (filled before dispatch, rule 12)
+
+Candidate `engine-v20-vnni`, args `--vnni auto`, main `fba618d`.
+Prior: wired prefill+decode identity PASS, paired pp 2.267 /
+dec 1.223 vs shipped [VM t1 contended]; decode matvec 1.45x
+quiet [VM t1], prefill B16 dot-loop 3.175x quiet [VM t1];
+s454 [GH Actions t1] decode2/ggml pp 0.4776 dec 0.7663.
+
+- H identity exact [GH Actions t1]: candidate gen_sha
+  `6f9867799d6f` all rounds, Paris correct.
+- H candidate/ggml [GH Actions t1]: paired pp 0.85-1.10,
+  paired dec 0.90-1.05.
+- H candidate/decode2 [GH Actions t1]: paired pp 1.8-2.4,
+  paired dec 1.15-1.30.
