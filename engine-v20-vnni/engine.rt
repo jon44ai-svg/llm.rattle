@@ -1,9 +1,11 @@
 #![dialect(Rust)]
 
 // Engine-v20-vnni (candidate s416): shipped decode2 +
-// foreign-C VNNI decode TU (vnni_decode.c, UNPROVED,
-// Jo approved 2026-12-28). --vnni auto|off default auto;
-// per-tensor portable fallback; prefill untouched.
+// foreign-C VNNI decode+prefill TUs (vnni_decode.c,
+// vnni_prefill.c, UNPROVED, Jo approved 2026-12-28).
+// --vnni auto|off default auto; per-tensor portable
+// fallback; prefill T>=4 routes to vnni_prefill_matmat
+// on the shared decode handle (one repack copy).
 
 // Engine-v18-fusedrope: engine-v17 + fused QK-norm +
 // RoPE + KV append (qk_norm_rope_kv, d==128; K RoPE output
@@ -153,6 +155,10 @@ unsafe extern "C" {
     fn vnni_matvec(m: *mut u8, qs: *const i8,
                    ad: *const f32, out: *mut f32) -> i32;
     fn vnni_mat_bytes(m: *const u8) -> usize;
+    fn vnni_prefill_min_t() -> i32;
+    fn vnni_prefill_matmat(m: *mut u8, qs: *const i8,
+                           ad: *const f32, t: i32,
+                           out: *mut f32) -> i32;
 }
 
 const GGML_F32: u32 = 0;
@@ -6072,6 +6078,38 @@ fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
               out: &mut [f32]) {
     assert!(w.cols % 256 == 0 && t_count % 32 == 0);
     assert!(out.len() >= w.rows * t_count);
+    if w.vnni != 0
+        && t_count >= unsafe { vnni_prefill_min_t() } as usize {
+        // s416 prefill: ActsT (block-major) -> qs[T][cols],
+        // ad[T][blocks] scratch; out already [rows][T].
+        // TU validates args before writing; rc!=0 -> portable.
+        let blocks = w.cols / 256;
+        let mut qs = vec![0i8; t_count * w.cols];
+        let mut ad = vec![0.0f32; t_count * blocks];
+        let mut t = 0;
+        while t < t_count {
+            let mut b = 0;
+            while b < blocks {
+                ad[t * blocks + b] = at.d[b * t_count + t];
+                let mut i = 0;
+                while i < 256 {
+                    qs[t * w.cols + b * 256 + i] =
+                        at.qs[(b * 256 + i) * t_count + t];
+                    i += 1;
+                }
+                b += 1;
+            }
+            t += 1;
+        }
+        let rc = unsafe {
+            vnni_prefill_matmat(w.vnni as *mut u8, qs.as_ptr(),
+                                ad.as_ptr(), t_count as i32,
+                                out.as_mut_ptr())
+        };
+        if rc == 0 {
+            return;
+        }
+    }
     if arena.is_some() {
         matmat_q(arena_slice(arena.unwrap(), w), w, at, t_count, out);
     } else if w.rep_kind == 1 {

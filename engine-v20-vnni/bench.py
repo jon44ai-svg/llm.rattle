@@ -1,5 +1,5 @@
 import subprocess,os,statistics,re
-BIN='/tmp/vnni-decode/engine_v20vnni'; M=os.path.expanduser('~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf')
+BIN=os.environ.get('BIN','/tmp/vnni-decode/engine_v20vnni'); M=os.path.expanduser('~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf')
 IDS=','.join(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'ids_pp128.txt')).read().split())
 def run(mode):
  r=subprocess.run(['taskset','-c','3',BIN,M,'--ids',IDS,'--gen','128','--vnni',mode],capture_output=True,text=True)

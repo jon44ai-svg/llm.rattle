@@ -13,6 +13,9 @@ struct VnniMat {
   uint8_t *w, *sc, *mn; /* w[g16][block][gc64][lane16][4k] */
   float *d, *dmin;
   uint8_t *ab; /* scratch: [blocks][64][64] broadcast activations */
+  int8_t *pad_qs; /* s416 prefill scratch: 8 padded act rows;
+                   * struct shared with vnni_prefill.c, keep in sync */
+  float *pad_ad, *pad_out;
   size_t bytes;
 };
 
@@ -62,7 +65,11 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
   m->d = xalloc(gb * 16 * 4);
   m->dmin = type == 4 ? xalloc(gb * 16 * 4) : NULL;
   m->ab = xalloc((size_t)blocks * 64 * 64);
-  if (!m->w || !m->sc || !m->d || !m->ab ||
+  m->pad_qs = xalloc((size_t)8 * cols);
+  m->pad_ad = xalloc((size_t)8 * blocks * 4);
+  m->pad_out = xalloc((size_t)rows * 8 * 4);
+  if (!m->w || !m->sc || !m->d || !m->ab || !m->pad_qs ||
+      !m->pad_ad || !m->pad_out ||
       (type == 4 && (!m->mn || !m->dmin))) {
     vnni_mat_free(m);
     return NULL;
@@ -174,5 +181,6 @@ size_t vnni_mat_bytes(const VnniMat *m) { return m ? m->bytes : 0; }
 void vnni_mat_free(VnniMat *m) {
   if (!m) return;
   free(m->w); free(m->sc); free(m->mn); free(m->d);
-  free(m->dmin); free(m->ab); free(m);
+  free(m->dmin); free(m->ab); free(m->pad_qs);
+  free(m->pad_ad); free(m->pad_out); free(m);
 }
