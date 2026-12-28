@@ -112,6 +112,9 @@ jobs:
       # notebook itself is still never run in Colab by CI.
       - name: Colab notebook prep validation
         run: python3 tools/check_notebook.py
+      # s693: OpenWebUI shim vs fake one-shot engine (localhost).
+      - name: OpenWebUI shim check
+        run: python3 tools/check_openwebui_shim.py
       # s332: Runpod bench workflow scripts vs a local mock of the
       # Runpod API (no network, no spend; runpod-bench.yml is manual).
       - name: runpod-bench controller/report tests (mock API)

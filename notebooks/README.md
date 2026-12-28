@@ -23,9 +23,12 @@ What it does, in order:
 5. **Build engine (unproved)** — `--unproved -O3`; gate is zero
    `simplify` notes in the build log.
 6. **QA gate** — "What is the capital of France?" must answer Paris.
-7. **Bench pp128/gen128** — orig-drop vs repack, interleaved rounds
+7. **Bench pp128/gen128** — shipped `engine-v20-residue` vs rollback
+   `engine-v20-vnni` (built by the bench cell), interleaved rounds
    (default 5, order rotated), `taskset`-pinned, median tok/s,
-   `gen_sha` checked against the pinned expectation. If you set
+   paired residue/rollback ratio, `gen_sha` checked on both.
+   Same-binary orig/repack modes are legacy opt-in
+   (`BENCH_LEGACY_MODES = True`, off by default). If you set
    `LLAMA_BENCH` to a `llama-bench` binary built/downloaded **in the
    same session**, ggml runs interleaved in the same rounds and ratios
    are reported; otherwise the run is engine-only and no ggml ratio
@@ -81,22 +84,34 @@ What it does, in order:
 11. **Proved crates (optional, off by default)** — pointer to the
     `proved` job in `.github/workflows/ci.yml`; `jobs=2` on free tier.
 12. **Results summary** — a markdown table labelled `[Colab t1]` /
-    `[Colab t2]` (plus candidate ratios when run), ready to paste
-    into a kanban note or report.
+    `[Colab t2]` (residue, vnni-rollback, paired ratio, ggml ratios
+    only if same-session; plus candidate ratios when run), ready to
+    paste into a kanban note or report.
+13. **OpenWebUI side-by-side chats** (`RUN_OPENWEBUI = True` default;
+    set False for bench-only Run all) — `tools/openwebui_shim.py`
+    serves `llm.rattle-residue` + `llm.rattle-vnni-rollback` as
+    OpenAI models on :8080; OpenWebUI is pip-installed at runtime
+    in Colab only (not vendored; check its licence) on :8081 and
+    the cell prints the Colab proxy URL. In OpenWebUI: New Chat →
+    model selector → add second model → both engines answer one
+    prompt side by side. Honest limits: engine is one-shot (every
+    message pays load+prefill, history flattened, streaming is
+    post-hoc chunks, requests serialize on 2 vCPU); temp 0 gives
+    identical words (bitwise), compare speed/feel. Stop cell at
+    the end terminates both processes.
 
 ## Labelling rules
 
 Every number carries machine + threads: `[Colab t1]` here. **Never
 compare Colab absolutes to [VM], [GH Actions], or phone numbers.**
-Reference, different machine: previous shipped engine-v19-kvauto-decode2
-quiet paired dec 1.0639x / pp 0.9825x vs previous shipped
-kvauto **[VM t1]** (s457; medians kvauto pp 67.80/dec 31.90,
-decode2 pp 66.43/dec 33.74 tok/s). Previous shipped kvauto
-pp128 65.75 / decode 30.55 vs ggml b13368 pp 120.17 / tg 39.50,
-paired 0.5382 pp / 0.7734 decode **[VM t1]** (`bench-fair6/`,
-s455, history; absolutes steal-affected, quote paired ratios).
-No same-session decode2-vs-ggml headline is claimed by chaining
-sessions.
+Reference, different machines (do not compare absolutes):
+v20 paired vs kvauto pp 2.2151x / dec 0.9854x **[GH Actions
+t1]**; vs ggml stratum-dependent — Xeon pp 0.6686 / dec 1.097,
+EPYC pp 0.8584 / dec 0.6512 **[GH Actions t1]**; residue
+bitwise == v20, KL 0.0 (s685), shipped s687, rollback
+`engine-v20-vnni`. Colab e2e residue s688 [Colab t1] exists;
+OpenWebUI section not yet run in Colab by an agent — Jon is
+the tester there.
 
 ## Update checklist (CLAUDE.md rule 11)
 
@@ -111,7 +126,12 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-28 (s556) — static decode2 update only,
+Last refresh: 2026-12-28 (s693) — OpenWebUI side-by-side section 13
+(shim + runtime pip install, both engines), bench contenders
+residue vs vnni-rollback paired (orig/repack legacy opt-in),
+summary plain gen_sha + paired ratio + current reference,
+check_notebook extended + shim CI check; 29 cells, 35 specs,
+outputs cleared, not run in Colab by Jewel. Previous (s556) — static decode2 update only,
 no Colab connection, no banned-host route: badge removed from
 notebook + README, decode2 named first in intro/section 9/
 findings/example `CANDIDATE_DIRS`, s433 + s547 evidence added

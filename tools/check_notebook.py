@@ -52,11 +52,27 @@ def main() -> int:
     kv = specs["engine-v19-kvauto-auto"]
     assert kv["sha"] == F32_SHA and "--kv" in kv["args"], "kvauto-auto pin"
     assert specs["engine-v19-kvauto-f16"]["sha"] == F16_SHA
+    # s692: OpenWebUI side-by-side + bench summary gates.
+    whole = "\n".join("".join(c["source"]) for c in cells)
+    for needle in ("open-webui", "openwebui_shim.py",
+                   "llm.rattle-residue", "llm.rattle-vnni-rollback",
+                   "proxyPort(8081)", "RUN_OPENWEBUI"):
+        assert needle in whole, f"notebook missing {needle}"
+    assert ns["ROLLBACK_DIR"] == "engine-v20-vnni"
+    assert (ROOT / ns["ROLLBACK_DIR"] / "build.sh").is_file()
+    assert ns["BENCH_LEGACY_MODES"] is False
+    assert '"residue"' in whole and '"vnni-rollback"' in whole
+    assert "gen_sha={sorted(shas)}" not in whole, "list-repr gen_sha"
+    assert "bench-fair6 history" not in whole, "stale reference"
+    assert "2.2151x" in whole and "KL 0.0" in whole
+    shim = ROOT / "tools" / "openwebui_shim.py"
+    compile(shim.read_text(), str(shim), "exec")
+    assert (ROOT / "tools" / "check_openwebui_shim.py").is_file()
     readme = README.read_text()
     assert f"{len(specs)} specs" in readme, "README spec count stale"
     assert "engine-v19-kvauto" in readme
     print(f"check_notebook: {len(cells)} cells, 0 outputs, "
-          f"{len(specs)} candidate specs, dirs+pins OK; "
+          f"{len(specs)} candidate specs, openwebui+summary OK; "
           f"not run in Colab")
     return 0
 
