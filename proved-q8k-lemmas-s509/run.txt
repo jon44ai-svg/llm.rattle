@@ -1,0 +1,27 @@
+H1 defs found q8k: ['AllQ8', 'BsumsOf', 'Within', 'at_q', 'qsum_from'] q4k: ['AllQ8', 'BsumsOf', 'Within', 'at_q', 'qsum_from']
+H1 at_q: identical=True
+H1 Within: identical=True
+H1 AllQ8: identical=True
+H1 qsum_from: identical=True
+H1 BsumsOf: identical=True
+H2 pub all-q8-replicate: True
+H2 pub all-q8-set: True
+H2 pub qsum-from-bound: True
+H2 pub qsum-from-split: True
+H2 pub bsums-bound: True
+H2 pub within-add: True
+H2 holes in q4k proofs/Lib.antt: []
+H3 q8k proofs/ exists: False
+H3 q8k BUILD.bazel exists: False
+H3 q8k in proved job: False | in unproved/python: True
+H3 gate asserts q8k excluded: True
+H3 src requires/ensures contract (code, comments stripped): False | unconfined count: 4
+H3 proved-proofs mention 'nearest_int': []
+H3 proved-proofs mention 'HypothesisH': []
+H3 proved-proofs mention 'round-half-even': []
+H4 nearest_int==rhe grid [-128,128] step 2^-10: n=262145 mismatches=0
+H4 ties: 128 -128 0 2 0 -2
+H4 quantize under H: trials=1202 AllQ8/BsumsOf violations=0 max|bsum|=2032
+H4 below-H counterexample (exp, amax, iscale, q0): (-122, 1.88079096131566e-37, -inf, -4194304)
+H5 python3 -I crates/q8k-quantize/harness.py rc= 0 ['PASS 7 vectors AllQ8+BsumsOf exact']
+H5 python3 tools/check_proved_ci.py rc= 0 ['proved-ci audit PASS: 5 crates staged+built+run, dispatch/schedule-only, q8k-quantize excluded']
