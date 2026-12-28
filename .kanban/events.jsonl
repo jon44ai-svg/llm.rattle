@@ -1341,3 +1341,4 @@
 {"ts": "2026-12-28T20:42:00+02:00", "actor": "quill", "event": "progress", "id": "s680", "detail": "created from s442 real-file deltas (s680-s684 gated todo, no duplicates vs s105-s115/s436-s545 synthetic rows)"}
 {"ts": "2026-12-28T20:37:28+02:00", "actor": "quill", "event": "done", "id": "s648", "detail": "Actions fair suite run 52355110766; residue gate PASS pp1.0446/dec1.0182 paired [GH Actions t1]; promotion Jon call"}
 {"ts": "2026-12-28T21:23:04+02:00", "actor": "quill", "event": "claim", "id": "s685", "detail": "KL parity gate residue; hypotheses before runs; no promotion"}
+{"ts": "2026-12-28T21:33:54+02:00", "actor": "quill", "event": "done", "id": "s685", "detail": "KL parity PASS bitwise; residue promotion-ready, Jon decides"}

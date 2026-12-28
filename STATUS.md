@@ -290,3 +290,20 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   identity+A/A); north-star >=1.05 both vs ggml NOT met
   (prefill 0.713). Promotion Jon's call, KL parity owed.
   Shipped unchanged `engine-v20-vnni`.
+## 2026-12-28 night IST s685 KL parity gate [VM t1] (Quill)
+- Jon held residue promotion pending KL parity (21:21 IST).
+  s630/s639 harness widened 32 alice pos, residue vs shipped
+  v20 vs ggml b13368. Residue logits BITWISE == v20 every
+  arm (direct KL 0.0, flips 0, max diff 0.0). KL(ggml-default
+  || ours f32 simd) 0.0501 both, top20 17.78, flips 4/32;
+  KL(ggml f32KV+FAoff || ours) 0.0302 both. f16-KV cost
+  KL 0.0631 flips 5/32 both (s639 reproduced). Hypotheses
+  H1/H2/H4/H5 held, H3 half-failed (exact advantage vs
+  ggml-default only; 32-pos f32KV+FAoff exact 0.0312 worse
+  than simd 0.0302), H6/H7 failed (attn exact/w speed
+  median decode 0.47x/0.73x simd contended — no cheap
+  exact-order default; flip recommended against, Jon's call).
+- **KL parity PASS** vs pre-registered line; residue
+  promotion-ready on quality+speed (s648). No promotion,
+  no default flips. Detail `quality-kl-residue-s685/`.
+  Shipped unchanged `engine-v20-vnni`.
