@@ -1,0 +1,15 @@
+loadavg 1.02 3.23 3.24 5/464 42096
+round 0 pp_ratio 2.1601 dec_ratio 1.2678 ship pp/dec 23.30/7.17 cand pp/dec 50.33/9.09
+round 1 pp_ratio 1.0926 dec_ratio 1.0722 ship pp/dec 31.54/7.89 cand pp/dec 34.46/8.46
+round 2 pp_ratio 0.9795 dec_ratio 0.9267 ship pp/dec 31.22/7.78 cand pp/dec 30.58/7.21
+round 3 pp_ratio 0.9631 dec_ratio 1.0551 ship pp/dec 32.83/9.98 cand pp/dec 31.62/10.53
+round 4 pp_ratio 0.9648 dec_ratio 1.2728 ship pp/dec 34.67/7.55 cand pp/dec 33.45/9.61
+round 5 pp_ratio 1.0442 dec_ratio 1.3475 ship pp/dec 31.70/7.77 cand pp/dec 33.10/10.47
+round 6 pp_ratio 1.3356 dec_ratio 1.1641 ship pp/dec 31.56/10.85 cand pp/dec 42.15/12.63
+round 7 pp_ratio 1.0186 dec_ratio 1.0087 ship pp/dec 51.70/15.01 cand pp/dec 52.66/15.14
+round 8 pp_ratio 0.9894 dec_ratio 2.0787 ship pp/dec 35.87/7.37 cand pp/dec 35.49/15.32
+loadavg 3.37 3.22 3.21 2/465 44606
+pp median 1.0186 range 0.9631-2.1601
+dec median 1.1641 range 0.9267-2.0787
+ship med pp/dec 31.70/7.78 load 7.83
+cand med pp/dec 34.46/10.47 load 7.12
