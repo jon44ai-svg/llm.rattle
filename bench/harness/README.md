@@ -1,0 +1,64 @@
+# bench/harness — llm.rattle benchmark harness (s690, Phase 1)
+
+One runner for every bench experiment, replacing bespoke per-experiment
+`run.py` copies (46 at inventory time, see `docs/BENCH-INVENTORY.md`).
+Stdlib-only Python. Semantics converged with agent-tools
+`scripts/bench_interleaved.py`; this package adds manifests, pins, identity
+gates, A/A control, and promotion verdicts.
+
+## Hypotheses
+
+- H1: One harness subsumes the bespoke runners' core (census ≥87% feature
+  overlap) without importing engine internals — targets are external commands.
+- H2: Synthetic paired-ratio verdict is exact (110 vs 100 → 1.1000x, A/A 1.0).
+- H3: Phase 1 takes 120–180 min (plan estimate, pre-registered).
+
+## Usage
+
+    python3 bench/harness/harness.py path/to/manifest.json --out result.json
+    python3 bench/harness/harness.py path/to/manifest.json --markdown
+
+Exit 0 = every candidate verdict `pass`; 1 = run failure or non-pass
+verdict; 2 = manifest/rule error. See `examples/manifest.example.json`.
+
+## Manifest (`bench-manifest/1`)
+
+- `machine`: bracketed machine+thread label, e.g. `"[VM t1]"` — required.
+- `hypotheses`: file containing `## Hypotheses` — required, checked first.
+- `rounds` / `warmup` / `timeout_s`.
+- `shapes`: grid of `{name, pp, tg, depth, threads}`; command placeholders
+  `{pp} {tg} {depth} {threads} {shape}`.
+- `targets`: `{name, adapter, command, parse_regex?, pins, identity}`.
+  Adapters: `generic` (command+regex), `rattle-engine` (tok/s + gen_sha),
+  `ggml` (llama-bench table). Pins record engine SHA, model
+  repo/revision/sha256, ggml build, compiler pin — whatever reproduces it.
+- `identity`: per target `{expect_gen_sha, require_gen_sha, output_contains}`;
+  manifest-level `identity.require_equal_gen_sha` for cross-target equality.
+- `promotion`: `{min_median_ratio, aa_tolerance}` — verdict only, never
+  auto-promotion (Jon's call).
+
+## Result (`bench-result/1`)
+
+Embeds the full manifest, environment (CPU/OS/Python/timestamp), per-shape
+raw per-round values, paired ratios vs baseline, A/A control ratio,
+identity verdicts, and per-candidate verdict:
+`pass | below-gate | identity-fail | inconclusive-aa`.
+Identity is checked before any speed verdict. Cross-machine comparison is
+refused (`compare_results`). A result file alone must reproduce the run.
+
+## Methodology (non-negotiable)
+
+Interleaved round-robin, warmup discarded, paired ratios headline,
+machine+thread label on every number, hypotheses pre-registered,
+identity before speed, no cross-machine ratios.
+
+## Hypotheses checked
+
+- H1 held: adapters are external commands; census features covered
+  (inventory §"must subsume" 1–11; RSS capture deferred — optional per
+  target, not in Phase 1 scope).
+- H2 held: 10/10 unit tests, synthetic ratio exactly 1.1, A/A exactly 1.0,
+  identity-fail blocks verdict while keeping the ratio.
+- H3 failed (favourably): ~35 min actual vs 120–180 estimate — converging
+  with bench_interleaved semantics removed most design risk. Update:
+  harness-shaped work with a reference implementation ≈ 1/4 estimate.

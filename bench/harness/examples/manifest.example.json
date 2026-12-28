@@ -1,0 +1,26 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "example-candidate-vs-shipped",
+  "machine": "[VM t1]",
+  "hypotheses": "bench/harness/examples/hypotheses.example.md",
+  "rounds": 5, "warmup": 1, "timeout_s": 600,
+  "shapes": [
+    {"name": "pp128", "pp": 128, "tg": 0, "depth": 0, "threads": 1},
+    {"name": "tg128", "pp": 0, "tg": 128, "depth": 0, "threads": 1}
+  ],
+  "baseline": "shipped",
+  "targets": [
+    {"name": "shipped", "adapter": "rattle-engine",
+     "command": ["./engine-shipped", "--pp", "{pp}", "--tg", "{tg}", "--threads", "{threads}"],
+     "pins": {"engine_sha": "<git sha>", "model_sha256": "<sha256>", "compiler": "openrattle-ci-01736db1"},
+     "identity": {"expect_gen_sha": "<gen_sha>", "output_contains": "Paris"}},
+    {"name": "candidate", "adapter": "rattle-engine",
+     "command": ["./engine-candidate", "--pp", "{pp}", "--tg", "{tg}", "--threads", "{threads}"],
+     "pins": {"engine_sha": "<git sha>", "model_sha256": "<sha256>"},
+     "identity": {"expect_gen_sha": "<gen_sha>", "output_contains": "Paris"}},
+    {"name": "ggml", "adapter": "ggml",
+     "command": ["llama-bench", "-m", "model.gguf", "-p", "{pp}", "-n", "{tg}", "-t", "{threads}"],
+     "pins": {"ggml_build": "b13368"}}
+  ],
+  "promotion": {"min_median_ratio": 1.03, "aa_tolerance": 0.02}
+}
