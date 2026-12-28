@@ -1348,3 +1348,5 @@
 {"ts": "2026-12-28T21:55:00+02:00", "actor": "quill", "event": "done", "id": "s687", "detail": "residue shipped pointer flip; identity ALL PASS; rollback v20"}
 {"ts": "2026-12-28T22:58:00+02:00", "actor": "quill", "event": "claim", "id": "s688", "detail": "Colab residue e2e; hypotheses before run"}
 {"ts": "2026-12-28T23:10:00+02:00", "actor": "quill", "event": "done", "id": "s688", "detail": "Colab residue e2e Paris/gen_sha exact; notebook cell11 foreign-TU build fail adapted"}
+{"ts": "2026-12-28T21:24:20Z", "actor": "quill", "event": "claim", "id": "s689", "detail": "Jon approved bench hybrid extraction phases 0-1; branch quill/bench-harness-p01"}
+{"ts": "2026-12-28T21:24:20Z", "actor": "quill", "event": "claim", "id": "s690", "detail": "Jon approved bench hybrid extraction phases 0-1; branch quill/bench-harness-p01"}
