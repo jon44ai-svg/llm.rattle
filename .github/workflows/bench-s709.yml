@@ -127,7 +127,7 @@ jobs:
       - name: Identity gate (gen_sha + Paris, both arms)
         run: |
           set -euo pipefail
-          IDS=$(tr '\n' ',' < engine-v20-residue/ids_pp128.txt | sed 's/,$//')
+          IDS=$(tr ' \n' ',,' < engine-v20-residue/ids_pp128.txt | sed 's/,,*/,/g;s/^,//;s/,$//')
           for bin in engine_shipped engine_candidate; do
             taskset -c 0 "$RUNNER_TEMP/bench/bin/$bin" \
               "$RUNNER_TEMP/bench/model.gguf" --ids "$IDS" \
@@ -144,7 +144,7 @@ jobs:
               "$RUNNER_TEMP/bench/model.gguf" --vnni auto \
               > "/tmp/$bin-paris.log" 2>&1
             grep -q Paris "/tmp/$bin-paris.log"
-            echo "$bin identity PASS"
+            echo "$bin identity PASS"; echo "::notice title=s709-identity::$bin PASS"
           done
       - name: Paired bench via harness [GH Actions t1]
         env:
