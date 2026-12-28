@@ -574,6 +574,9 @@ jobs:
             python3 crates/vnni-bench/compare.py < /tmp/vnni-bench.out
           } >> "$GITHUB_STEP_SUMMARY"
           python3 crates/vnni-bench/compare.py < /tmp/vnni-bench.out
+          export TABLE=$(python3 crates/vnni-bench/compare.py < /tmp/vnni-bench.out)
+          export CPU=$(grep -m1 "model name" /proc/cpuinfo || true)
+          python3 -c "import os; m=os.environ['CPU']+chr(10)+os.environ['TABLE']; print('::notice title=s285 vnni bench::'+m.replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'))"
       # Success only: saving after a failed/partial build would lock
       # that partial cache in under the exact key (see v2 note above).
       # Tradeoff: a timed-out cold build loses its partial proofs;

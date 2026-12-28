@@ -1,0 +1,34 @@
+-- s285 bench invariants: lengths stay fixed across writes/rounds.
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌≤◌
+from Rattle.vnni_bench.crate.given use bench-given, make_data-given, round-given
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub make_data {𝓁} : make_data-given {𝓁, _}
+make_data = record {
+  loop-i = λ now.
+      (length now.w ≡ now.n)
+      × (length now.v ≡ now.n)
+      × now.i ≤ now.n;
+}
+
+abbrev pub round {𝓁} : round-given {𝓁, _}
+round = record {
+  loop-r = λ now.
+      (length now.args.w.now ≡ length now.args.v.now)
+      × now.args.row_len ≤ 65536;
+  loop-off = λ now.
+      (now.off ≤ length now.args.w.now)
+      × (length now.args.w.now ≡ length now.args.v.now)
+      × now.args.row_len ≤ 65536;
+}
+
+abbrev pub bench {𝓁} : bench-given {𝓁, _}
+bench = record {
+  loop-r = λ now.
+      (length now.w ≡ now.buf_len)
+      × (length now.v ≡ now.buf_len)
+      × now.row_len ≤ 65536;
+}
