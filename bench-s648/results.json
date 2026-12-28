@@ -1,0 +1,4666 @@
+{
+ "meta": {
+  "label": "[GH Actions t1]",
+  "cpu": {
+   "model": "Intel(R) Xeon(R) 6975P-C",
+   "simd": [
+    "avx2",
+    "avx512f",
+    "avx512_vnni",
+    "avx_vnni",
+    "fma",
+    "f16c"
+   ],
+   "vnni": true,
+   "nproc": 4,
+   "kernel": "7.0.0-1018-aws"
+  },
+  "pinned_cpu": "0",
+  "rounds": 7,
+  "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+  "bin_sha256": {
+   "v20": "f1aaaa98b35cf98553c4996b084b7ff2635dab46bea846cd6765a4f2f338179a",
+   "residue": "861bc13e26e31de3b9c15f80687a14381f482477d5c9e1e49c4d4a6cbb30d60b",
+   "ggml": "f181340cd1623bce3735073c42fc56eb025e15780cd0e4db721a4596c6dd907f"
+  },
+  "loadavg_start": [
+   "0.71",
+   "0.27",
+   "0.10"
+  ],
+  "start_utc": "2026-12-28T18:11:53Z",
+  "loadavg_end": [
+   "1.04",
+   "1.03",
+   "0.86"
+  ],
+  "end_utc": "2026-12-28T18:35:37Z"
+ },
+ "verify": [
+  {
+   "pp": 112.09,
+   "tg": 23.16,
+   "gen_sha": "1b5d1aac0789",
+   "gen_n": 10,
+   "paris": true,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867716,
+   "tag": "verify_v20_paris",
+   "rc": 0,
+   "wall_s": 1.99,
+   "load_before": [
+    "0.71",
+    "0.27",
+    "0.10"
+   ],
+   "load_after": [
+    "0.71",
+    "0.27",
+    "0.10"
+   ],
+   "name": "v20"
+  },
+  {
+   "pp": 114.23,
+   "tg": 23.38,
+   "gen_sha": "1b5d1aac0789",
+   "gen_n": 10,
+   "paris": true,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867696,
+   "tag": "verify_residue_paris",
+   "rc": 0,
+   "wall_s": 1.95,
+   "load_before": [
+    "0.71",
+    "0.27",
+    "0.10"
+   ],
+   "load_after": [
+    "0.71",
+    "0.27",
+    "0.10"
+   ],
+   "name": "residue"
+  }
+ ],
+ "runs": [
+  {
+   "pp": 167.63,
+   "tg": 21.38,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867656,
+   "tag": "pp128_r1p1_v20",
+   "rc": 0,
+   "wall_s": 7.95,
+   "load_before": [
+    "0.71",
+    "0.27",
+    "0.10"
+   ],
+   "load_after": [
+    "0.75",
+    "0.30",
+    "0.11"
+   ],
+   "name": "v20",
+   "shape": "pp128",
+   "round": 1,
+   "pos": 1
+  },
+  {
+   "pp": 167.14,
+   "tg": 21.5,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867576,
+   "tag": "pp128_r1p2_residue",
+   "rc": 0,
+   "wall_s": 7.91,
+   "load_before": [
+    "0.75",
+    "0.30",
+    "0.11"
+   ],
+   "load_after": [
+    "0.79",
+    "0.32",
+    "0.12"
+   ],
+   "name": "residue",
+   "shape": "pp128",
+   "round": 1,
+   "pos": 2
+  },
+  {
+   "pp": 233.53,
+   "tg": 20.11,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r1p3_ggml",
+   "rc": 0,
+   "wall_s": 7.91,
+   "load_before": [
+    "0.79",
+    "0.32",
+    "0.12"
+   ],
+   "load_after": [
+    "0.81",
+    "0.33",
+    "0.13"
+   ],
+   "name": "ggml",
+   "shape": "pp128",
+   "round": 1,
+   "pos": 3
+  },
+  {
+   "pp": 166.24,
+   "tg": 21.27,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867664,
+   "tag": "pp128_r1p4_v20aa",
+   "rc": 0,
+   "wall_s": 7.96,
+   "load_before": [
+    "0.81",
+    "0.33",
+    "0.13"
+   ],
+   "load_after": [
+    "0.84",
+    "0.35",
+    "0.14"
+   ],
+   "name": "v20aa",
+   "shape": "pp128",
+   "round": 1,
+   "pos": 4
+  },
+  {
+   "pp": 231.33,
+   "tg": 20.08,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r1p5_ggmlaa",
+   "rc": 0,
+   "wall_s": 7.94,
+   "load_before": [
+    "0.84",
+    "0.35",
+    "0.14"
+   ],
+   "load_after": [
+    "0.85",
+    "0.36",
+    "0.14"
+   ],
+   "name": "ggmlaa",
+   "shape": "pp128",
+   "round": 1,
+   "pos": 5
+  },
+  {
+   "pp": 173.39,
+   "tg": 21.96,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "pp128_r2p1_residue",
+   "rc": 0,
+   "wall_s": 7.74,
+   "load_before": [
+    "0.85",
+    "0.36",
+    "0.14"
+   ],
+   "load_after": [
+    "0.87",
+    "0.39",
+    "0.15"
+   ],
+   "name": "residue",
+   "shape": "pp128",
+   "round": 2,
+   "pos": 1
+  },
+  {
+   "pp": 244.65,
+   "tg": 19.8,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r2p2_ggml",
+   "rc": 0,
+   "wall_s": 7.95,
+   "load_before": [
+    "0.87",
+    "0.39",
+    "0.15"
+   ],
+   "load_after": [
+    "0.89",
+    "0.41",
+    "0.16"
+   ],
+   "name": "ggml",
+   "shape": "pp128",
+   "round": 2,
+   "pos": 2
+  },
+  {
+   "pp": 163.27,
+   "tg": 21.48,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867660,
+   "tag": "pp128_r2p3_v20aa",
+   "rc": 0,
+   "wall_s": 7.93,
+   "load_before": [
+    "0.89",
+    "0.41",
+    "0.16"
+   ],
+   "load_after": [
+    "0.90",
+    "0.42",
+    "0.17"
+   ],
+   "name": "v20aa",
+   "shape": "pp128",
+   "round": 2,
+   "pos": 3
+  },
+  {
+   "pp": 244.33,
+   "tg": 20.2,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r2p4_ggmlaa",
+   "rc": 0,
+   "wall_s": 7.82,
+   "load_before": [
+    "0.90",
+    "0.42",
+    "0.17"
+   ],
+   "load_after": [
+    "0.92",
+    "0.44",
+    "0.18"
+   ],
+   "name": "ggmlaa",
+   "shape": "pp128",
+   "round": 2,
+   "pos": 4
+  },
+  {
+   "pp": 165.99,
+   "tg": 21.65,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867716,
+   "tag": "pp128_r2p5_v20",
+   "rc": 0,
+   "wall_s": 7.86,
+   "load_before": [
+    "0.92",
+    "0.44",
+    "0.18"
+   ],
+   "load_after": [
+    "0.92",
+    "0.45",
+    "0.18"
+   ],
+   "name": "v20",
+   "shape": "pp128",
+   "round": 2,
+   "pos": 5
+  },
+  {
+   "pp": 246.56,
+   "tg": 20.35,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r3p1_ggml",
+   "rc": 0,
+   "wall_s": 7.77,
+   "load_before": [
+    "0.92",
+    "0.45",
+    "0.18"
+   ],
+   "load_after": [
+    "0.94",
+    "0.46",
+    "0.19"
+   ],
+   "name": "ggml",
+   "shape": "pp128",
+   "round": 3,
+   "pos": 1
+  },
+  {
+   "pp": 163.43,
+   "tg": 21.45,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867720,
+   "tag": "pp128_r3p2_v20aa",
+   "rc": 0,
+   "wall_s": 7.94,
+   "load_before": [
+    "0.94",
+    "0.46",
+    "0.19"
+   ],
+   "load_after": [
+    "0.94",
+    "0.47",
+    "0.20"
+   ],
+   "name": "v20aa",
+   "shape": "pp128",
+   "round": 3,
+   "pos": 2
+  },
+  {
+   "pp": 242.54,
+   "tg": 20.54,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r3p3_ggmlaa",
+   "rc": 0,
+   "wall_s": 7.73,
+   "load_before": [
+    "0.94",
+    "0.47",
+    "0.20"
+   ],
+   "load_after": [
+    "0.95",
+    "0.49",
+    "0.20"
+   ],
+   "name": "ggmlaa",
+   "shape": "pp128",
+   "round": 3,
+   "pos": 3
+  },
+  {
+   "pp": 169.55,
+   "tg": 21.38,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867616,
+   "tag": "pp128_r3p4_v20",
+   "rc": 0,
+   "wall_s": 7.92,
+   "load_before": [
+    "0.95",
+    "0.49",
+    "0.20"
+   ],
+   "load_after": [
+    "0.96",
+    "0.50",
+    "0.21"
+   ],
+   "name": "v20",
+   "shape": "pp128",
+   "round": 3,
+   "pos": 4
+  },
+  {
+   "pp": 174.34,
+   "tg": 21.77,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867600,
+   "tag": "pp128_r3p5_residue",
+   "rc": 0,
+   "wall_s": 7.81,
+   "load_before": [
+    "0.96",
+    "0.50",
+    "0.21"
+   ],
+   "load_after": [
+    "0.96",
+    "0.52",
+    "0.22"
+   ],
+   "name": "residue",
+   "shape": "pp128",
+   "round": 3,
+   "pos": 5
+  },
+  {
+   "pp": 172.32,
+   "tg": 21.66,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867684,
+   "tag": "pp128_r4p1_v20aa",
+   "rc": 0,
+   "wall_s": 7.83,
+   "load_before": [
+    "0.96",
+    "0.52",
+    "0.22"
+   ],
+   "load_after": [
+    "0.97",
+    "0.53",
+    "0.23"
+   ],
+   "name": "v20aa",
+   "shape": "pp128",
+   "round": 4,
+   "pos": 1
+  },
+  {
+   "pp": 249.13,
+   "tg": 21.01,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r4p2_ggmlaa",
+   "rc": 0,
+   "wall_s": 7.55,
+   "load_before": [
+    "0.97",
+    "0.53",
+    "0.23"
+   ],
+   "load_after": [
+    "0.97",
+    "0.54",
+    "0.23"
+   ],
+   "name": "ggmlaa",
+   "shape": "pp128",
+   "round": 4,
+   "pos": 2
+  },
+  {
+   "pp": 167.35,
+   "tg": 22.11,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867636,
+   "tag": "pp128_r4p3_v20",
+   "rc": 0,
+   "wall_s": 7.73,
+   "load_before": [
+    "0.97",
+    "0.54",
+    "0.23"
+   ],
+   "load_after": [
+    "0.98",
+    "0.56",
+    "0.24"
+   ],
+   "name": "v20",
+   "shape": "pp128",
+   "round": 4,
+   "pos": 3
+  },
+  {
+   "pp": 175.66,
+   "tg": 22.51,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867596,
+   "tag": "pp128_r4p4_residue",
+   "rc": 0,
+   "wall_s": 7.59,
+   "load_before": [
+    "0.98",
+    "0.56",
+    "0.24"
+   ],
+   "load_after": [
+    "0.98",
+    "0.56",
+    "0.24"
+   ],
+   "name": "residue",
+   "shape": "pp128",
+   "round": 4,
+   "pos": 4
+  },
+  {
+   "pp": 246.36,
+   "tg": 20.33,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r4p5_ggml",
+   "rc": 0,
+   "wall_s": 7.78,
+   "load_before": [
+    "0.98",
+    "0.56",
+    "0.24"
+   ],
+   "load_after": [
+    "0.98",
+    "0.58",
+    "0.25"
+   ],
+   "name": "ggml",
+   "shape": "pp128",
+   "round": 4,
+   "pos": 5
+  },
+  {
+   "pp": 249.21,
+   "tg": 20.75,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r5p1_ggmlaa",
+   "rc": 0,
+   "wall_s": 7.64,
+   "load_before": [
+    "0.98",
+    "0.58",
+    "0.25"
+   ],
+   "load_after": [
+    "0.98",
+    "0.59",
+    "0.26"
+   ],
+   "name": "ggmlaa",
+   "shape": "pp128",
+   "round": 5,
+   "pos": 1
+  },
+  {
+   "pp": 168.25,
+   "tg": 21.59,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867684,
+   "tag": "pp128_r5p2_v20",
+   "rc": 0,
+   "wall_s": 7.87,
+   "load_before": [
+    "0.98",
+    "0.59",
+    "0.26"
+   ],
+   "load_after": [
+    "0.99",
+    "0.60",
+    "0.27"
+   ],
+   "name": "v20",
+   "shape": "pp128",
+   "round": 5,
+   "pos": 2
+  },
+  {
+   "pp": 178.43,
+   "tg": 22.52,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "pp128_r5p3_residue",
+   "rc": 0,
+   "wall_s": 7.58,
+   "load_before": [
+    "0.99",
+    "0.60",
+    "0.27"
+   ],
+   "load_after": [
+    "0.99",
+    "0.61",
+    "0.27"
+   ],
+   "name": "residue",
+   "shape": "pp128",
+   "round": 5,
+   "pos": 3
+  },
+  {
+   "pp": 249.99,
+   "tg": 20.88,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r5p4_ggml",
+   "rc": 0,
+   "wall_s": 7.59,
+   "load_before": [
+    "0.99",
+    "0.61",
+    "0.27"
+   ],
+   "load_after": [
+    "0.99",
+    "0.62",
+    "0.28"
+   ],
+   "name": "ggml",
+   "shape": "pp128",
+   "round": 5,
+   "pos": 4
+  },
+  {
+   "pp": 168.76,
+   "tg": 22.27,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867660,
+   "tag": "pp128_r5p5_v20aa",
+   "rc": 0,
+   "wall_s": 7.68,
+   "load_before": [
+    "0.99",
+    "0.62",
+    "0.28"
+   ],
+   "load_after": [
+    "0.99",
+    "0.63",
+    "0.28"
+   ],
+   "name": "v20aa",
+   "shape": "pp128",
+   "round": 5,
+   "pos": 5
+  },
+  {
+   "pp": 170.84,
+   "tg": 21.77,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867684,
+   "tag": "pp128_r6p1_v20",
+   "rc": 0,
+   "wall_s": 7.8,
+   "load_before": [
+    "0.99",
+    "0.63",
+    "0.28"
+   ],
+   "load_after": [
+    "0.99",
+    "0.64",
+    "0.29"
+   ],
+   "name": "v20",
+   "shape": "pp128",
+   "round": 6,
+   "pos": 1
+  },
+  {
+   "pp": 175.87,
+   "tg": 22.17,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867644,
+   "tag": "pp128_r6p2_residue",
+   "rc": 0,
+   "wall_s": 7.68,
+   "load_before": [
+    "0.99",
+    "0.64",
+    "0.29"
+   ],
+   "load_after": [
+    "1.00",
+    "0.65",
+    "0.30"
+   ],
+   "name": "residue",
+   "shape": "pp128",
+   "round": 6,
+   "pos": 2
+  },
+  {
+   "pp": 249.15,
+   "tg": 20.72,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r6p3_ggml",
+   "rc": 0,
+   "wall_s": 7.64,
+   "load_before": [
+    "1.00",
+    "0.65",
+    "0.30"
+   ],
+   "load_after": [
+    "1.00",
+    "0.66",
+    "0.30"
+   ],
+   "name": "ggml",
+   "shape": "pp128",
+   "round": 6,
+   "pos": 3
+  },
+  {
+   "pp": 170.72,
+   "tg": 22.2,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867684,
+   "tag": "pp128_r6p4_v20aa",
+   "rc": 0,
+   "wall_s": 7.68,
+   "load_before": [
+    "1.00",
+    "0.66",
+    "0.30"
+   ],
+   "load_after": [
+    "1.00",
+    "0.67",
+    "0.31"
+   ],
+   "name": "v20aa",
+   "shape": "pp128",
+   "round": 6,
+   "pos": 4
+  },
+  {
+   "pp": 248.27,
+   "tg": 20.83,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r6p5_ggmlaa",
+   "rc": 0,
+   "wall_s": 7.6,
+   "load_before": [
+    "1.00",
+    "0.67",
+    "0.31"
+   ],
+   "load_after": [
+    "1.00",
+    "0.68",
+    "0.31"
+   ],
+   "name": "ggmlaa",
+   "shape": "pp128",
+   "round": 6,
+   "pos": 5
+  },
+  {
+   "pp": 180.15,
+   "tg": 22.51,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "pp128_r7p1_residue",
+   "rc": 0,
+   "wall_s": 7.57,
+   "load_before": [
+    "1.00",
+    "0.68",
+    "0.31"
+   ],
+   "load_after": [
+    "1.00",
+    "0.69",
+    "0.32"
+   ],
+   "name": "residue",
+   "shape": "pp128",
+   "round": 7,
+   "pos": 1
+  },
+  {
+   "pp": 248.64,
+   "tg": 20.73,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r7p2_ggml",
+   "rc": 0,
+   "wall_s": 7.64,
+   "load_before": [
+    "1.00",
+    "0.69",
+    "0.32"
+   ],
+   "load_after": [
+    "1.00",
+    "0.69",
+    "0.33"
+   ],
+   "name": "ggml",
+   "shape": "pp128",
+   "round": 7,
+   "pos": 2
+  },
+  {
+   "pp": 171.06,
+   "tg": 22.02,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867600,
+   "tag": "pp128_r7p3_v20aa",
+   "rc": 0,
+   "wall_s": 7.73,
+   "load_before": [
+    "1.00",
+    "0.69",
+    "0.33"
+   ],
+   "load_after": [
+    "1.00",
+    "0.70",
+    "0.33"
+   ],
+   "name": "v20aa",
+   "shape": "pp128",
+   "round": 7,
+   "pos": 3
+  },
+  {
+   "pp": 248.68,
+   "tg": 20.31,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp128_r7p4_ggmlaa",
+   "rc": 0,
+   "wall_s": 7.78,
+   "load_before": [
+    "1.00",
+    "0.70",
+    "0.33"
+   ],
+   "load_after": [
+    "1.00",
+    "0.71",
+    "0.34"
+   ],
+   "name": "ggmlaa",
+   "shape": "pp128",
+   "round": 7,
+   "pos": 4
+  },
+  {
+   "pp": 167.34,
+   "tg": 21.88,
+   "gen_sha": "6f9867799d6f",
+   "gen_n": 128,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867784,
+   "tag": "pp128_r7p5_v20",
+   "rc": 0,
+   "wall_s": 7.8,
+   "load_before": [
+    "1.00",
+    "0.71",
+    "0.34"
+   ],
+   "load_after": [
+    "1.00",
+    "0.72",
+    "0.34"
+   ],
+   "name": "v20",
+   "shape": "pp128",
+   "round": 7,
+   "pos": 5
+  },
+  {
+   "pp": 159.7,
+   "tg": 21.02,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867696,
+   "tag": "pp256_r1p1_v20",
+   "rc": 0,
+   "wall_s": 3.64,
+   "load_before": [
+    "1.00",
+    "0.72",
+    "0.34"
+   ],
+   "load_after": [
+    "1.00",
+    "0.72",
+    "0.35"
+   ],
+   "name": "v20",
+   "shape": "pp256",
+   "round": 1,
+   "pos": 1
+  },
+  {
+   "pp": 164.94,
+   "tg": 22.04,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867584,
+   "tag": "pp256_r1p2_residue",
+   "rc": 0,
+   "wall_s": 3.56,
+   "load_before": [
+    "1.00",
+    "0.72",
+    "0.35"
+   ],
+   "load_after": [
+    "1.00",
+    "0.72",
+    "0.35"
+   ],
+   "name": "residue",
+   "shape": "pp256",
+   "round": 1,
+   "pos": 2
+  },
+  {
+   "pp": 246.64,
+   "tg": 21.49,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp256_r1p3_ggml",
+   "rc": 0,
+   "wall_s": 8.47,
+   "load_before": [
+    "1.00",
+    "0.72",
+    "0.35"
+   ],
+   "load_after": [
+    "1.00",
+    "0.73",
+    "0.36"
+   ],
+   "name": "ggml",
+   "shape": "pp256",
+   "round": 1,
+   "pos": 3
+  },
+  {
+   "pp": 166.66,
+   "tg": 22.33,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "pp256_r2p1_residue",
+   "rc": 0,
+   "wall_s": 3.5,
+   "load_before": [
+    "1.00",
+    "0.73",
+    "0.36"
+   ],
+   "load_after": [
+    "1.00",
+    "0.74",
+    "0.36"
+   ],
+   "name": "residue",
+   "shape": "pp256",
+   "round": 2,
+   "pos": 1
+  },
+  {
+   "pp": 244.83,
+   "tg": 21.45,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp256_r2p2_ggml",
+   "rc": 0,
+   "wall_s": 8.49,
+   "load_before": [
+    "1.00",
+    "0.74",
+    "0.36"
+   ],
+   "load_after": [
+    "1.00",
+    "0.74",
+    "0.36"
+   ],
+   "name": "ggml",
+   "shape": "pp256",
+   "round": 2,
+   "pos": 2
+  },
+  {
+   "pp": 160.67,
+   "tg": 21.77,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867728,
+   "tag": "pp256_r2p3_v20",
+   "rc": 0,
+   "wall_s": 3.59,
+   "load_before": [
+    "1.00",
+    "0.74",
+    "0.36"
+   ],
+   "load_after": [
+    "1.00",
+    "0.75",
+    "0.37"
+   ],
+   "name": "v20",
+   "shape": "pp256",
+   "round": 2,
+   "pos": 3
+  },
+  {
+   "pp": 239.38,
+   "tg": 21.41,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp256_r3p1_ggml",
+   "rc": 0,
+   "wall_s": 8.55,
+   "load_before": [
+    "1.00",
+    "0.75",
+    "0.37"
+   ],
+   "load_after": [
+    "1.00",
+    "0.76",
+    "0.37"
+   ],
+   "name": "ggml",
+   "shape": "pp256",
+   "round": 3,
+   "pos": 1
+  },
+  {
+   "pp": 161.52,
+   "tg": 22.03,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867604,
+   "tag": "pp256_r3p2_v20",
+   "rc": 0,
+   "wall_s": 3.57,
+   "load_before": [
+    "1.00",
+    "0.76",
+    "0.37"
+   ],
+   "load_after": [
+    "1.00",
+    "0.76",
+    "0.37"
+   ],
+   "name": "v20",
+   "shape": "pp256",
+   "round": 3,
+   "pos": 2
+  },
+  {
+   "pp": 168.38,
+   "tg": 22.51,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867776,
+   "tag": "pp256_r3p3_residue",
+   "rc": 0,
+   "wall_s": 3.48,
+   "load_before": [
+    "1.00",
+    "0.76",
+    "0.37"
+   ],
+   "load_after": [
+    "1.00",
+    "0.76",
+    "0.38"
+   ],
+   "name": "residue",
+   "shape": "pp256",
+   "round": 3,
+   "pos": 3
+  },
+  {
+   "pp": 153.76,
+   "tg": 21.19,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867668,
+   "tag": "pp256_r4p1_v20",
+   "rc": 0,
+   "wall_s": 3.68,
+   "load_before": [
+    "1.00",
+    "0.76",
+    "0.38"
+   ],
+   "load_after": [
+    "1.00",
+    "0.76",
+    "0.38"
+   ],
+   "name": "v20",
+   "shape": "pp256",
+   "round": 4,
+   "pos": 1
+  },
+  {
+   "pp": 165.99,
+   "tg": 21.74,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867604,
+   "tag": "pp256_r4p2_residue",
+   "rc": 0,
+   "wall_s": 3.55,
+   "load_before": [
+    "1.00",
+    "0.76",
+    "0.38"
+   ],
+   "load_after": [
+    "1.00",
+    "0.77",
+    "0.38"
+   ],
+   "name": "residue",
+   "shape": "pp256",
+   "round": 4,
+   "pos": 2
+  },
+  {
+   "pp": 245.29,
+   "tg": 20.44,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp256_r4p3_ggml",
+   "rc": 0,
+   "wall_s": 8.79,
+   "load_before": [
+    "1.00",
+    "0.77",
+    "0.38"
+   ],
+   "load_after": [
+    "1.00",
+    "0.77",
+    "0.39"
+   ],
+   "name": "ggml",
+   "shape": "pp256",
+   "round": 4,
+   "pos": 3
+  },
+  {
+   "pp": 166.82,
+   "tg": 21.8,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867708,
+   "tag": "pp256_r5p1_residue",
+   "rc": 0,
+   "wall_s": 3.54,
+   "load_before": [
+    "1.00",
+    "0.77",
+    "0.39"
+   ],
+   "load_after": [
+    "1.00",
+    "0.78",
+    "0.39"
+   ],
+   "name": "residue",
+   "shape": "pp256",
+   "round": 5,
+   "pos": 1
+  },
+  {
+   "pp": 246.78,
+   "tg": 20.51,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp256_r5p2_ggml",
+   "rc": 0,
+   "wall_s": 8.75,
+   "load_before": [
+    "1.00",
+    "0.78",
+    "0.39"
+   ],
+   "load_after": [
+    "1.00",
+    "0.78",
+    "0.40"
+   ],
+   "name": "ggml",
+   "shape": "pp256",
+   "round": 5,
+   "pos": 2
+  },
+  {
+   "pp": 158.57,
+   "tg": 22.06,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867668,
+   "tag": "pp256_r5p3_v20",
+   "rc": 0,
+   "wall_s": 3.61,
+   "load_before": [
+    "1.00",
+    "0.78",
+    "0.40"
+   ],
+   "load_after": [
+    "1.00",
+    "0.79",
+    "0.40"
+   ],
+   "name": "v20",
+   "shape": "pp256",
+   "round": 5,
+   "pos": 3
+  },
+  {
+   "pp": 248.09,
+   "tg": 21.49,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp256_r6p1_ggml",
+   "rc": 0,
+   "wall_s": 8.45,
+   "load_before": [
+    "1.00",
+    "0.79",
+    "0.40"
+   ],
+   "load_after": [
+    "1.00",
+    "0.79",
+    "0.41"
+   ],
+   "name": "ggml",
+   "shape": "pp256",
+   "round": 6,
+   "pos": 1
+  },
+  {
+   "pp": 161.77,
+   "tg": 20.99,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867728,
+   "tag": "pp256_r6p2_v20",
+   "rc": 0,
+   "wall_s": 3.6,
+   "load_before": [
+    "1.00",
+    "0.79",
+    "0.41"
+   ],
+   "load_after": [
+    "1.00",
+    "0.80",
+    "0.41"
+   ],
+   "name": "v20",
+   "shape": "pp256",
+   "round": 6,
+   "pos": 2
+  },
+  {
+   "pp": 162.03,
+   "tg": 22.28,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867708,
+   "tag": "pp256_r6p3_residue",
+   "rc": 0,
+   "wall_s": 3.56,
+   "load_before": [
+    "1.00",
+    "0.80",
+    "0.41"
+   ],
+   "load_after": [
+    "1.00",
+    "0.80",
+    "0.41"
+   ],
+   "name": "residue",
+   "shape": "pp256",
+   "round": 6,
+   "pos": 3
+  },
+  {
+   "pp": 158.39,
+   "tg": 22.14,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867668,
+   "tag": "pp256_r7p1_v20",
+   "rc": 0,
+   "wall_s": 3.6,
+   "load_before": [
+    "1.00",
+    "0.80",
+    "0.41"
+   ],
+   "load_after": [
+    "1.00",
+    "0.80",
+    "0.41"
+   ],
+   "name": "v20",
+   "shape": "pp256",
+   "round": 7,
+   "pos": 1
+  },
+  {
+   "pp": 166.71,
+   "tg": 22.35,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867604,
+   "tag": "pp256_r7p2_residue",
+   "rc": 0,
+   "wall_s": 3.5,
+   "load_before": [
+    "1.00",
+    "0.80",
+    "0.41"
+   ],
+   "load_after": [
+    "1.00",
+    "0.80",
+    "0.42"
+   ],
+   "name": "residue",
+   "shape": "pp256",
+   "round": 7,
+   "pos": 2
+  },
+  {
+   "pp": 247.82,
+   "tg": 21.63,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp256_r7p3_ggml",
+   "rc": 0,
+   "wall_s": 8.42,
+   "load_before": [
+    "1.00",
+    "0.80",
+    "0.42"
+   ],
+   "load_after": [
+    "1.00",
+    "0.81",
+    "0.42"
+   ],
+   "name": "ggml",
+   "shape": "pp256",
+   "round": 7,
+   "pos": 3
+  },
+  {
+   "pp": 133.69,
+   "tg": 20.07,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867680,
+   "tag": "pp512_r1p1_v20",
+   "rc": 0,
+   "wall_s": 5.89,
+   "load_before": [
+    "1.00",
+    "0.81",
+    "0.42"
+   ],
+   "load_after": [
+    "1.00",
+    "0.81",
+    "0.43"
+   ],
+   "name": "v20",
+   "shape": "pp512",
+   "round": 1,
+   "pos": 1
+  },
+  {
+   "pp": 137.7,
+   "tg": 20.97,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867620,
+   "tag": "pp512_r1p2_residue",
+   "rc": 0,
+   "wall_s": 5.75,
+   "load_before": [
+    "1.00",
+    "0.81",
+    "0.43"
+   ],
+   "load_after": [
+    "1.00",
+    "0.82",
+    "0.43"
+   ],
+   "name": "residue",
+   "shape": "pp512",
+   "round": 1,
+   "pos": 2
+  },
+  {
+   "pp": 212.32,
+   "tg": 21.55,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp512_r1p3_ggml",
+   "rc": 0,
+   "wall_s": 11.2,
+   "load_before": [
+    "1.00",
+    "0.82",
+    "0.43"
+   ],
+   "load_after": [
+    "1.00",
+    "0.82",
+    "0.44"
+   ],
+   "name": "ggml",
+   "shape": "pp512",
+   "round": 1,
+   "pos": 3
+  },
+  {
+   "pp": 138.39,
+   "tg": 20.99,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867668,
+   "tag": "pp512_r2p1_residue",
+   "rc": 0,
+   "wall_s": 5.73,
+   "load_before": [
+    "1.00",
+    "0.82",
+    "0.44"
+   ],
+   "load_after": [
+    "1.00",
+    "0.83",
+    "0.44"
+   ],
+   "name": "residue",
+   "shape": "pp512",
+   "round": 2,
+   "pos": 1
+  },
+  {
+   "pp": 220.54,
+   "tg": 20.64,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp512_r2p2_ggml",
+   "rc": 0,
+   "wall_s": 11.29,
+   "load_before": [
+    "1.00",
+    "0.83",
+    "0.44"
+   ],
+   "load_after": [
+    "1.00",
+    "0.84",
+    "0.45"
+   ],
+   "name": "ggml",
+   "shape": "pp512",
+   "round": 2,
+   "pos": 2
+  },
+  {
+   "pp": 129.34,
+   "tg": 20.02,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867740,
+   "tag": "pp512_r2p3_v20",
+   "rc": 0,
+   "wall_s": 6.03,
+   "load_before": [
+    "1.00",
+    "0.84",
+    "0.45"
+   ],
+   "load_after": [
+    "1.00",
+    "0.84",
+    "0.45"
+   ],
+   "name": "v20",
+   "shape": "pp512",
+   "round": 2,
+   "pos": 3
+  },
+  {
+   "pp": 218.01,
+   "tg": 21.5,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp512_r3p1_ggml",
+   "rc": 0,
+   "wall_s": 11.09,
+   "load_before": [
+    "1.00",
+    "0.84",
+    "0.45"
+   ],
+   "load_after": [
+    "1.00",
+    "0.84",
+    "0.46"
+   ],
+   "name": "ggml",
+   "shape": "pp512",
+   "round": 3,
+   "pos": 1
+  },
+  {
+   "pp": 127.15,
+   "tg": 20.09,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867676,
+   "tag": "pp512_r3p2_v20",
+   "rc": 0,
+   "wall_s": 6.08,
+   "load_before": [
+    "1.00",
+    "0.84",
+    "0.46"
+   ],
+   "load_after": [
+    "1.00",
+    "0.85",
+    "0.46"
+   ],
+   "name": "v20",
+   "shape": "pp512",
+   "round": 3,
+   "pos": 2
+  },
+  {
+   "pp": 137.3,
+   "tg": 20.64,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867620,
+   "tag": "pp512_r3p3_residue",
+   "rc": 0,
+   "wall_s": 5.76,
+   "load_before": [
+    "1.00",
+    "0.85",
+    "0.46"
+   ],
+   "load_after": [
+    "1.00",
+    "0.85",
+    "0.47"
+   ],
+   "name": "residue",
+   "shape": "pp512",
+   "round": 3,
+   "pos": 3
+  },
+  {
+   "pp": 133.2,
+   "tg": 20.31,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867680,
+   "tag": "pp512_r4p1_v20",
+   "rc": 0,
+   "wall_s": 5.9,
+   "load_before": [
+    "1.00",
+    "0.85",
+    "0.47"
+   ],
+   "load_after": [
+    "1.00",
+    "0.86",
+    "0.47"
+   ],
+   "name": "v20",
+   "shape": "pp512",
+   "round": 4,
+   "pos": 1
+  },
+  {
+   "pp": 137.92,
+   "tg": 20.98,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867724,
+   "tag": "pp512_r4p2_residue",
+   "rc": 0,
+   "wall_s": 5.73,
+   "load_before": [
+    "1.00",
+    "0.86",
+    "0.47"
+   ],
+   "load_after": [
+    "1.00",
+    "0.86",
+    "0.47"
+   ],
+   "name": "residue",
+   "shape": "pp512",
+   "round": 4,
+   "pos": 2
+  },
+  {
+   "pp": 219.28,
+   "tg": 21.42,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp512_r4p3_ggml",
+   "rc": 0,
+   "wall_s": 11.09,
+   "load_before": [
+    "1.00",
+    "0.86",
+    "0.47"
+   ],
+   "load_after": [
+    "1.00",
+    "0.86",
+    "0.48"
+   ],
+   "name": "ggml",
+   "shape": "pp512",
+   "round": 4,
+   "pos": 3
+  },
+  {
+   "pp": 134.26,
+   "tg": 19.67,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867616,
+   "tag": "pp512_r5p1_residue",
+   "rc": 0,
+   "wall_s": 5.9,
+   "load_before": [
+    "1.00",
+    "0.86",
+    "0.48"
+   ],
+   "load_after": [
+    "1.00",
+    "0.87",
+    "0.48"
+   ],
+   "name": "residue",
+   "shape": "pp512",
+   "round": 5,
+   "pos": 1
+  },
+  {
+   "pp": 217.76,
+   "tg": 20.09,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp512_r5p2_ggml",
+   "rc": 0,
+   "wall_s": 11.55,
+   "load_before": [
+    "1.00",
+    "0.87",
+    "0.48"
+   ],
+   "load_after": [
+    "1.00",
+    "0.87",
+    "0.49"
+   ],
+   "name": "ggml",
+   "shape": "pp512",
+   "round": 5,
+   "pos": 2
+  },
+  {
+   "pp": 131.66,
+   "tg": 19.51,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867744,
+   "tag": "pp512_r5p3_v20",
+   "rc": 0,
+   "wall_s": 5.99,
+   "load_before": [
+    "1.00",
+    "0.87",
+    "0.49"
+   ],
+   "load_after": [
+    "1.00",
+    "0.87",
+    "0.49"
+   ],
+   "name": "v20",
+   "shape": "pp512",
+   "round": 5,
+   "pos": 3
+  },
+  {
+   "pp": 214.88,
+   "tg": 20.25,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp512_r6p1_ggml",
+   "rc": 0,
+   "wall_s": 11.55,
+   "load_before": [
+    "1.00",
+    "0.87",
+    "0.49"
+   ],
+   "load_after": [
+    "1.00",
+    "0.88",
+    "0.50"
+   ],
+   "name": "ggml",
+   "shape": "pp512",
+   "round": 6,
+   "pos": 1
+  },
+  {
+   "pp": 131.2,
+   "tg": 19.18,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867616,
+   "tag": "pp512_r6p2_v20",
+   "rc": 0,
+   "wall_s": 6.02,
+   "load_before": [
+    "1.00",
+    "0.88",
+    "0.50"
+   ],
+   "load_after": [
+    "1.00",
+    "0.88",
+    "0.50"
+   ],
+   "name": "v20",
+   "shape": "pp512",
+   "round": 6,
+   "pos": 2
+  },
+  {
+   "pp": 130.57,
+   "tg": 19.88,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867580,
+   "tag": "pp512_r6p3_residue",
+   "rc": 0,
+   "wall_s": 6.01,
+   "load_before": [
+    "1.00",
+    "0.88",
+    "0.50"
+   ],
+   "load_after": [
+    "1.00",
+    "0.88",
+    "0.51"
+   ],
+   "name": "residue",
+   "shape": "pp512",
+   "round": 6,
+   "pos": 3
+  },
+  {
+   "pp": 129.47,
+   "tg": 19.08,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867744,
+   "tag": "pp512_r7p1_v20",
+   "rc": 0,
+   "wall_s": 6.09,
+   "load_before": [
+    "1.00",
+    "0.88",
+    "0.51"
+   ],
+   "load_after": [
+    "1.00",
+    "0.89",
+    "0.51"
+   ],
+   "name": "v20",
+   "shape": "pp512",
+   "round": 7,
+   "pos": 1
+  },
+  {
+   "pp": 130.96,
+   "tg": 19.81,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867836,
+   "tag": "pp512_r7p2_residue",
+   "rc": 0,
+   "wall_s": 6.01,
+   "load_before": [
+    "1.00",
+    "0.89",
+    "0.51"
+   ],
+   "load_after": [
+    "1.00",
+    "0.89",
+    "0.52"
+   ],
+   "name": "residue",
+   "shape": "pp512",
+   "round": 7,
+   "pos": 2
+  },
+  {
+   "pp": 212.57,
+   "tg": 20.18,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp512_r7p3_ggml",
+   "rc": 0,
+   "wall_s": 11.62,
+   "load_before": [
+    "1.00",
+    "0.89",
+    "0.52"
+   ],
+   "load_after": [
+    "1.00",
+    "0.89",
+    "0.52"
+   ],
+   "name": "ggml",
+   "shape": "pp512",
+   "round": 7,
+   "pos": 3
+  },
+  {
+   "pp": 97.07,
+   "tg": 16.35,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867616,
+   "tag": "pp1024_r1p1_v20",
+   "rc": 0,
+   "wall_s": 12.83,
+   "load_before": [
+    "1.00",
+    "0.89",
+    "0.52"
+   ],
+   "load_after": [
+    "1.00",
+    "0.90",
+    "0.53"
+   ],
+   "name": "v20",
+   "shape": "pp1024",
+   "round": 1,
+   "pos": 1
+  },
+  {
+   "pp": 95.98,
+   "tg": 17.03,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867700,
+   "tag": "pp1024_r1p2_residue",
+   "rc": 0,
+   "wall_s": 12.9,
+   "load_before": [
+    "1.00",
+    "0.90",
+    "0.53"
+   ],
+   "load_after": [
+    "1.00",
+    "0.90",
+    "0.54"
+   ],
+   "name": "residue",
+   "shape": "pp1024",
+   "round": 1,
+   "pos": 2
+  },
+  {
+   "pp": 176.0,
+   "tg": 19.52,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp1024_r1p3_ggml",
+   "rc": 0,
+   "wall_s": 18.64,
+   "load_before": [
+    "1.00",
+    "0.90",
+    "0.54"
+   ],
+   "load_after": [
+    "1.00",
+    "0.91",
+    "0.55"
+   ],
+   "name": "ggml",
+   "shape": "pp1024",
+   "round": 1,
+   "pos": 3
+  },
+  {
+   "pp": 98.56,
+   "tg": 16.94,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867768,
+   "tag": "pp1024_r2p1_residue",
+   "rc": 0,
+   "wall_s": 12.63,
+   "load_before": [
+    "1.00",
+    "0.91",
+    "0.55"
+   ],
+   "load_after": [
+    "1.00",
+    "0.92",
+    "0.55"
+   ],
+   "name": "residue",
+   "shape": "pp1024",
+   "round": 2,
+   "pos": 1
+  },
+  {
+   "pp": 174.59,
+   "tg": 20.38,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp1024_r2p2_ggml",
+   "rc": 0,
+   "wall_s": 18.51,
+   "load_before": [
+    "1.00",
+    "0.92",
+    "0.55"
+   ],
+   "load_after": [
+    "1.00",
+    "0.92",
+    "0.56"
+   ],
+   "name": "ggml",
+   "shape": "pp1024",
+   "round": 2,
+   "pos": 2
+  },
+  {
+   "pp": 97.83,
+   "tg": 16.68,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867684,
+   "tag": "pp1024_r2p3_v20",
+   "rc": 0,
+   "wall_s": 12.71,
+   "load_before": [
+    "1.00",
+    "0.92",
+    "0.56"
+   ],
+   "load_after": [
+    "1.00",
+    "0.93",
+    "0.57"
+   ],
+   "name": "v20",
+   "shape": "pp1024",
+   "round": 2,
+   "pos": 3
+  },
+  {
+   "pp": 171.82,
+   "tg": 19.04,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp1024_r3p1_ggml",
+   "rc": 0,
+   "wall_s": 19.06,
+   "load_before": [
+    "1.00",
+    "0.93",
+    "0.57"
+   ],
+   "load_after": [
+    "1.00",
+    "0.93",
+    "0.58"
+   ],
+   "name": "ggml",
+   "shape": "pp1024",
+   "round": 3,
+   "pos": 1
+  },
+  {
+   "pp": 95.92,
+   "tg": 16.16,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867616,
+   "tag": "pp1024_r3p2_v20",
+   "rc": 0,
+   "wall_s": 12.98,
+   "load_before": [
+    "1.00",
+    "0.93",
+    "0.58"
+   ],
+   "load_after": [
+    "1.00",
+    "0.93",
+    "0.58"
+   ],
+   "name": "v20",
+   "shape": "pp1024",
+   "round": 3,
+   "pos": 2
+  },
+  {
+   "pp": 95.43,
+   "tg": 16.35,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867720,
+   "tag": "pp1024_r3p3_residue",
+   "rc": 0,
+   "wall_s": 13.02,
+   "load_before": [
+    "1.00",
+    "0.93",
+    "0.58"
+   ],
+   "load_after": [
+    "1.00",
+    "0.94",
+    "0.59"
+   ],
+   "name": "residue",
+   "shape": "pp1024",
+   "round": 3,
+   "pos": 3
+  },
+  {
+   "pp": 88.21,
+   "tg": 15.83,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "pp1024_r4p1_v20",
+   "rc": 0,
+   "wall_s": 13.94,
+   "load_before": [
+    "1.00",
+    "0.94",
+    "0.59"
+   ],
+   "load_after": [
+    "1.00",
+    "0.94",
+    "0.60"
+   ],
+   "name": "v20",
+   "shape": "pp1024",
+   "round": 4,
+   "pos": 1
+  },
+  {
+   "pp": 96.79,
+   "tg": 16.28,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867620,
+   "tag": "pp1024_r4p2_residue",
+   "rc": 0,
+   "wall_s": 12.9,
+   "load_before": [
+    "1.00",
+    "0.94",
+    "0.60"
+   ],
+   "load_after": [
+    "1.00",
+    "0.94",
+    "0.60"
+   ],
+   "name": "residue",
+   "shape": "pp1024",
+   "round": 4,
+   "pos": 2
+  },
+  {
+   "pp": 170.88,
+   "tg": 19.14,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp1024_r4p3_ggml",
+   "rc": 0,
+   "wall_s": 19.18,
+   "load_before": [
+    "1.00",
+    "0.94",
+    "0.60"
+   ],
+   "load_after": [
+    "1.00",
+    "0.95",
+    "0.61"
+   ],
+   "name": "ggml",
+   "shape": "pp1024",
+   "round": 4,
+   "pos": 3
+  },
+  {
+   "pp": 97.24,
+   "tg": 16.53,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867724,
+   "tag": "pp1024_r5p1_residue",
+   "rc": 0,
+   "wall_s": 12.83,
+   "load_before": [
+    "1.00",
+    "0.95",
+    "0.61"
+   ],
+   "load_after": [
+    "1.00",
+    "0.95",
+    "0.62"
+   ],
+   "name": "residue",
+   "shape": "pp1024",
+   "round": 5,
+   "pos": 1
+  },
+  {
+   "pp": 171.46,
+   "tg": 18.97,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp1024_r5p2_ggml",
+   "rc": 0,
+   "wall_s": 19.2,
+   "load_before": [
+    "1.00",
+    "0.95",
+    "0.62"
+   ],
+   "load_after": [
+    "1.00",
+    "0.95",
+    "0.63"
+   ],
+   "name": "ggml",
+   "shape": "pp1024",
+   "round": 5,
+   "pos": 2
+  },
+  {
+   "pp": 92.26,
+   "tg": 16.12,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867680,
+   "tag": "pp1024_r5p3_v20",
+   "rc": 0,
+   "wall_s": 13.42,
+   "load_before": [
+    "1.00",
+    "0.95",
+    "0.63"
+   ],
+   "load_after": [
+    "1.00",
+    "0.96",
+    "0.64"
+   ],
+   "name": "v20",
+   "shape": "pp1024",
+   "round": 5,
+   "pos": 3
+  },
+  {
+   "pp": 171.04,
+   "tg": 19.15,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp1024_r6p1_ggml",
+   "rc": 0,
+   "wall_s": 19.14,
+   "load_before": [
+    "1.00",
+    "0.96",
+    "0.64"
+   ],
+   "load_after": [
+    "1.00",
+    "0.96",
+    "0.64"
+   ],
+   "name": "ggml",
+   "shape": "pp1024",
+   "round": 6,
+   "pos": 1
+  },
+  {
+   "pp": 95.32,
+   "tg": 16.38,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867744,
+   "tag": "pp1024_r6p2_v20",
+   "rc": 0,
+   "wall_s": 13.05,
+   "load_before": [
+    "1.00",
+    "0.96",
+    "0.64"
+   ],
+   "load_after": [
+    "1.00",
+    "0.96",
+    "0.65"
+   ],
+   "name": "v20",
+   "shape": "pp1024",
+   "round": 6,
+   "pos": 2
+  },
+  {
+   "pp": 98.42,
+   "tg": 17.08,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867624,
+   "tag": "pp1024_r6p3_residue",
+   "rc": 0,
+   "wall_s": 12.63,
+   "load_before": [
+    "1.00",
+    "0.96",
+    "0.65"
+   ],
+   "load_after": [
+    "1.00",
+    "0.97",
+    "0.65"
+   ],
+   "name": "residue",
+   "shape": "pp1024",
+   "round": 6,
+   "pos": 3
+  },
+  {
+   "pp": 96.44,
+   "tg": 16.09,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867684,
+   "tag": "pp1024_r7p1_v20",
+   "rc": 0,
+   "wall_s": 12.9,
+   "load_before": [
+    "1.00",
+    "0.97",
+    "0.65"
+   ],
+   "load_after": [
+    "1.00",
+    "0.97",
+    "0.66"
+   ],
+   "name": "v20",
+   "shape": "pp1024",
+   "round": 7,
+   "pos": 1
+  },
+  {
+   "pp": 97.66,
+   "tg": 16.59,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867620,
+   "tag": "pp1024_r7p2_residue",
+   "rc": 0,
+   "wall_s": 12.78,
+   "load_before": [
+    "1.00",
+    "0.97",
+    "0.66"
+   ],
+   "load_after": [
+    "1.00",
+    "0.97",
+    "0.66"
+   ],
+   "name": "residue",
+   "shape": "pp1024",
+   "round": 7,
+   "pos": 2
+  },
+  {
+   "pp": 172.83,
+   "tg": 19.64,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "pp1024_r7p3_ggml",
+   "rc": 0,
+   "wall_s": 18.88,
+   "load_before": [
+    "1.00",
+    "0.97",
+    "0.66"
+   ],
+   "load_after": [
+    "1.00",
+    "0.97",
+    "0.67"
+   ],
+   "name": "ggml",
+   "shape": "pp1024",
+   "round": 7,
+   "pos": 3
+  },
+  {
+   "pp": 123.61,
+   "tg": 18.96,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867672,
+   "tag": "ctx512_r1p1_v20",
+   "rc": 0,
+   "wall_s": 6.28,
+   "load_before": [
+    "1.00",
+    "0.97",
+    "0.67"
+   ],
+   "load_after": [
+    "1.00",
+    "0.97",
+    "0.67"
+   ],
+   "name": "v20",
+   "shape": "ctx512",
+   "round": 1,
+   "pos": 1
+  },
+  {
+   "pp": 125.46,
+   "tg": 18.97,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867616,
+   "tag": "ctx512_r1p2_residue",
+   "rc": 0,
+   "wall_s": 6.22,
+   "load_before": [
+    "1.00",
+    "0.97",
+    "0.67"
+   ],
+   "load_after": [
+    "1.00",
+    "0.97",
+    "0.68"
+   ],
+   "name": "residue",
+   "shape": "ctx512",
+   "round": 1,
+   "pos": 2
+  },
+  {
+   "pp": null,
+   "tg": 13.89,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "ctx512_r1p3_ggml",
+   "rc": 0,
+   "wall_s": 12.18,
+   "load_before": [
+    "1.00",
+    "0.97",
+    "0.68"
+   ],
+   "load_after": [
+    "1.00",
+    "0.97",
+    "0.68"
+   ],
+   "name": "ggml",
+   "shape": "ctx512",
+   "round": 1,
+   "pos": 3
+  },
+  {
+   "pp": 124.5,
+   "tg": 19.17,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867752,
+   "tag": "ctx512_r2p1_residue",
+   "rc": 0,
+   "wall_s": 6.23,
+   "load_before": [
+    "1.00",
+    "0.97",
+    "0.68"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.68"
+   ],
+   "name": "residue",
+   "shape": "ctx512",
+   "round": 2,
+   "pos": 1
+  },
+  {
+   "pp": null,
+   "tg": 14.58,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "ctx512_r2p2_ggml",
+   "rc": 0,
+   "wall_s": 11.69,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.68"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.69"
+   ],
+   "name": "ggml",
+   "shape": "ctx512",
+   "round": 2,
+   "pos": 2
+  },
+  {
+   "pp": 130.22,
+   "tg": 19.58,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867680,
+   "tag": "ctx512_r2p3_v20",
+   "rc": 0,
+   "wall_s": 6.02,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.69"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.69"
+   ],
+   "name": "v20",
+   "shape": "ctx512",
+   "round": 2,
+   "pos": 3
+  },
+  {
+   "pp": null,
+   "tg": 14.71,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "ctx512_r3p1_ggml",
+   "rc": 0,
+   "wall_s": 11.55,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.69"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.69"
+   ],
+   "name": "ggml",
+   "shape": "ctx512",
+   "round": 3,
+   "pos": 1
+  },
+  {
+   "pp": 130.37,
+   "tg": 19.62,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "ctx512_r3p2_v20",
+   "rc": 0,
+   "wall_s": 6.02,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.69"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.70"
+   ],
+   "name": "v20",
+   "shape": "ctx512",
+   "round": 3,
+   "pos": 2
+  },
+  {
+   "pp": 135.31,
+   "tg": 20.19,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867620,
+   "tag": "ctx512_r3p3_residue",
+   "rc": 0,
+   "wall_s": 5.85,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.70"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.70"
+   ],
+   "name": "residue",
+   "shape": "ctx512",
+   "round": 3,
+   "pos": 3
+  },
+  {
+   "pp": 126.77,
+   "tg": 19.65,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867740,
+   "tag": "ctx512_r4p1_v20",
+   "rc": 0,
+   "wall_s": 6.13,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.70"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.70"
+   ],
+   "name": "v20",
+   "shape": "ctx512",
+   "round": 4,
+   "pos": 1
+  },
+  {
+   "pp": 134.12,
+   "tg": 19.45,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867724,
+   "tag": "ctx512_r4p2_residue",
+   "rc": 0,
+   "wall_s": 5.91,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.70"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.70"
+   ],
+   "name": "residue",
+   "shape": "ctx512",
+   "round": 4,
+   "pos": 2
+  },
+  {
+   "pp": null,
+   "tg": 14.29,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "ctx512_r4p3_ggml",
+   "rc": 0,
+   "wall_s": 11.88,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.70"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.71"
+   ],
+   "name": "ggml",
+   "shape": "ctx512",
+   "round": 4,
+   "pos": 3
+  },
+  {
+   "pp": 133.02,
+   "tg": 19.7,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867720,
+   "tag": "ctx512_r5p1_residue",
+   "rc": 0,
+   "wall_s": 5.94,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.71"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.71"
+   ],
+   "name": "residue",
+   "shape": "ctx512",
+   "round": 5,
+   "pos": 1
+  },
+  {
+   "pp": null,
+   "tg": 14.34,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "ctx512_r5p2_ggml",
+   "rc": 0,
+   "wall_s": 11.81,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.71"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.72"
+   ],
+   "name": "ggml",
+   "shape": "ctx512",
+   "round": 5,
+   "pos": 2
+  },
+  {
+   "pp": 127.69,
+   "tg": 19.09,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867684,
+   "tag": "ctx512_r5p3_v20",
+   "rc": 0,
+   "wall_s": 6.14,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.72"
+   ],
+   "load_after": [
+    "1.00",
+    "0.98",
+    "0.72"
+   ],
+   "name": "v20",
+   "shape": "ctx512",
+   "round": 5,
+   "pos": 3
+  },
+  {
+   "pp": null,
+   "tg": 14.1,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "ctx512_r6p1_ggml",
+   "rc": 0,
+   "wall_s": 12.02,
+   "load_before": [
+    "1.00",
+    "0.98",
+    "0.72"
+   ],
+   "load_after": [
+    "1.00",
+    "0.99",
+    "0.72"
+   ],
+   "name": "ggml",
+   "shape": "ctx512",
+   "round": 6,
+   "pos": 1
+  },
+  {
+   "pp": 121.8,
+   "tg": 18.8,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867640,
+   "tag": "ctx512_r6p2_v20",
+   "rc": 0,
+   "wall_s": 6.36,
+   "load_before": [
+    "1.00",
+    "0.99",
+    "0.72"
+   ],
+   "load_after": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "name": "v20",
+   "shape": "ctx512",
+   "round": 6,
+   "pos": 2
+  },
+  {
+   "pp": 130.79,
+   "tg": 19.14,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867724,
+   "tag": "ctx512_r6p3_residue",
+   "rc": 0,
+   "wall_s": 6.05,
+   "load_before": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "load_after": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "name": "residue",
+   "shape": "ctx512",
+   "round": 6,
+   "pos": 3
+  },
+  {
+   "pp": 127.8,
+   "tg": 18.63,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867708,
+   "tag": "ctx512_r7p1_v20",
+   "rc": 0,
+   "wall_s": 6.17,
+   "load_before": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "load_after": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "name": "v20",
+   "shape": "ctx512",
+   "round": 7,
+   "pos": 1
+  },
+  {
+   "pp": 132.02,
+   "tg": 19.55,
+   "gen_sha": "d58d6e2e9553",
+   "gen_n": 18,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867724,
+   "tag": "ctx512_r7p2_residue",
+   "rc": 0,
+   "wall_s": 6.0,
+   "load_before": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "load_after": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "name": "residue",
+   "shape": "ctx512",
+   "round": 7,
+   "pos": 2
+  },
+  {
+   "pp": null,
+   "tg": 14.24,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "ctx512_r7p3_ggml",
+   "rc": 0,
+   "wall_s": 11.93,
+   "load_before": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "load_after": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "name": "ggml",
+   "shape": "ctx512",
+   "round": 7,
+   "pos": 3
+  },
+  {
+   "pp": 170.13,
+   "tg": 21.25,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867660,
+   "tag": "longgen_r1p1_v20",
+   "rc": 0,
+   "wall_s": 13.28,
+   "load_before": [
+    "1.00",
+    "0.99",
+    "0.73"
+   ],
+   "load_after": [
+    "1.00",
+    "0.99",
+    "0.74"
+   ],
+   "name": "v20",
+   "shape": "longgen",
+   "round": 1,
+   "pos": 1
+  },
+  {
+   "pp": 177.73,
+   "tg": 21.79,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867752,
+   "tag": "longgen_r1p2_residue",
+   "rc": 0,
+   "wall_s": 12.97,
+   "load_before": [
+    "1.00",
+    "0.99",
+    "0.74"
+   ],
+   "load_after": [
+    "1.08",
+    "1.01",
+    "0.75"
+   ],
+   "name": "residue",
+   "shape": "longgen",
+   "round": 1,
+   "pos": 2
+  },
+  {
+   "pp": 238.27,
+   "tg": 17.99,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "longgen_r1p3_ggml",
+   "rc": 0,
+   "wall_s": 29.99,
+   "load_before": [
+    "1.08",
+    "1.01",
+    "0.75"
+   ],
+   "load_after": [
+    "1.05",
+    "1.01",
+    "0.76"
+   ],
+   "name": "ggml",
+   "shape": "longgen",
+   "round": 1,
+   "pos": 3
+  },
+  {
+   "pp": 174.4,
+   "tg": 21.66,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "longgen_r2p1_residue",
+   "rc": 0,
+   "wall_s": 13.04,
+   "load_before": [
+    "1.05",
+    "1.01",
+    "0.76"
+   ],
+   "load_after": [
+    "1.04",
+    "1.00",
+    "0.76"
+   ],
+   "name": "residue",
+   "shape": "longgen",
+   "round": 2,
+   "pos": 1
+  },
+  {
+   "pp": 246.68,
+   "tg": 17.79,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "longgen_r2p2_ggml",
+   "rc": 0,
+   "wall_s": 30.27,
+   "load_before": [
+    "1.04",
+    "1.00",
+    "0.76"
+   ],
+   "load_after": [
+    "1.02",
+    "1.00",
+    "0.77"
+   ],
+   "name": "ggml",
+   "shape": "longgen",
+   "round": 2,
+   "pos": 2
+  },
+  {
+   "pp": 168.73,
+   "tg": 20.21,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867748,
+   "tag": "longgen_r2p3_v20",
+   "rc": 0,
+   "wall_s": 13.88,
+   "load_before": [
+    "1.02",
+    "1.00",
+    "0.77"
+   ],
+   "load_after": [
+    "1.02",
+    "1.00",
+    "0.77"
+   ],
+   "name": "v20",
+   "shape": "longgen",
+   "round": 2,
+   "pos": 3
+  },
+  {
+   "pp": 243.41,
+   "tg": 17.02,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "longgen_r3p1_ggml",
+   "rc": 0,
+   "wall_s": 31.61,
+   "load_before": [
+    "1.02",
+    "1.00",
+    "0.77"
+   ],
+   "load_after": [
+    "1.01",
+    "1.00",
+    "0.78"
+   ],
+   "name": "ggml",
+   "shape": "longgen",
+   "round": 3,
+   "pos": 1
+  },
+  {
+   "pp": 165.87,
+   "tg": 20.52,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867660,
+   "tag": "longgen_r3p2_v20",
+   "rc": 0,
+   "wall_s": 13.74,
+   "load_before": [
+    "1.01",
+    "1.00",
+    "0.78"
+   ],
+   "load_after": [
+    "1.01",
+    "1.00",
+    "0.79"
+   ],
+   "name": "v20",
+   "shape": "longgen",
+   "round": 3,
+   "pos": 2
+  },
+  {
+   "pp": 175.59,
+   "tg": 21.81,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867640,
+   "tag": "longgen_r3p3_residue",
+   "rc": 0,
+   "wall_s": 12.96,
+   "load_before": [
+    "1.01",
+    "1.00",
+    "0.79"
+   ],
+   "load_after": [
+    "1.00",
+    "1.00",
+    "0.79"
+   ],
+   "name": "residue",
+   "shape": "longgen",
+   "round": 3,
+   "pos": 3
+  },
+  {
+   "pp": 172.37,
+   "tg": 21.52,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867648,
+   "tag": "longgen_r4p1_v20",
+   "rc": 0,
+   "wall_s": 13.13,
+   "load_before": [
+    "1.00",
+    "1.00",
+    "0.79"
+   ],
+   "load_after": [
+    "1.00",
+    "1.00",
+    "0.79"
+   ],
+   "name": "v20",
+   "shape": "longgen",
+   "round": 4,
+   "pos": 1
+  },
+  {
+   "pp": 178.61,
+   "tg": 21.89,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867680,
+   "tag": "longgen_r4p2_residue",
+   "rc": 0,
+   "wall_s": 12.9,
+   "load_before": [
+    "1.00",
+    "1.00",
+    "0.79"
+   ],
+   "load_after": [
+    "1.00",
+    "1.00",
+    "0.80"
+   ],
+   "name": "residue",
+   "shape": "longgen",
+   "round": 4,
+   "pos": 2
+  },
+  {
+   "pp": 247.58,
+   "tg": 18.08,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "longgen_r4p3_ggml",
+   "rc": 0,
+   "wall_s": 29.79,
+   "load_before": [
+    "1.00",
+    "1.00",
+    "0.80"
+   ],
+   "load_after": [
+    "1.00",
+    "1.00",
+    "0.81"
+   ],
+   "name": "ggml",
+   "shape": "longgen",
+   "round": 4,
+   "pos": 3
+  },
+  {
+   "pp": 172.67,
+   "tg": 21.97,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "longgen_r5p1_residue",
+   "rc": 0,
+   "wall_s": 12.88,
+   "load_before": [
+    "1.00",
+    "1.00",
+    "0.81"
+   ],
+   "load_after": [
+    "1.15",
+    "1.03",
+    "0.82"
+   ],
+   "name": "residue",
+   "shape": "longgen",
+   "round": 5,
+   "pos": 1
+  },
+  {
+   "pp": 241.14,
+   "tg": 18.1,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "longgen_r5p2_ggml",
+   "rc": 0,
+   "wall_s": 29.79,
+   "load_before": [
+    "1.15",
+    "1.03",
+    "0.82"
+   ],
+   "load_after": [
+    "1.09",
+    "1.03",
+    "0.83"
+   ],
+   "name": "ggml",
+   "shape": "longgen",
+   "round": 5,
+   "pos": 2
+  },
+  {
+   "pp": 168.72,
+   "tg": 21.27,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867600,
+   "tag": "longgen_r5p3_v20",
+   "rc": 0,
+   "wall_s": 13.25,
+   "load_before": [
+    "1.09",
+    "1.03",
+    "0.83"
+   ],
+   "load_after": [
+    "1.07",
+    "1.03",
+    "0.83"
+   ],
+   "name": "v20",
+   "shape": "longgen",
+   "round": 5,
+   "pos": 3
+  },
+  {
+   "pp": 245.7,
+   "tg": 18.14,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "longgen_r6p1_ggml",
+   "rc": 0,
+   "wall_s": 29.7,
+   "load_before": [
+    "1.07",
+    "1.03",
+    "0.83"
+   ],
+   "load_after": [
+    "1.04",
+    "1.02",
+    "0.83"
+   ],
+   "name": "ggml",
+   "shape": "longgen",
+   "round": 6,
+   "pos": 1
+  },
+  {
+   "pp": 169.33,
+   "tg": 21.83,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867724,
+   "tag": "longgen_r6p2_v20",
+   "rc": 0,
+   "wall_s": 12.96,
+   "load_before": [
+    "1.04",
+    "1.02",
+    "0.83"
+   ],
+   "load_after": [
+    "1.03",
+    "1.02",
+    "0.84"
+   ],
+   "name": "v20",
+   "shape": "longgen",
+   "round": 6,
+   "pos": 2
+  },
+  {
+   "pp": 177.3,
+   "tg": 22.07,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867680,
+   "tag": "longgen_r6p3_residue",
+   "rc": 0,
+   "wall_s": 12.81,
+   "load_before": [
+    "1.03",
+    "1.02",
+    "0.84"
+   ],
+   "load_after": [
+    "1.11",
+    "1.04",
+    "0.84"
+   ],
+   "name": "residue",
+   "shape": "longgen",
+   "round": 6,
+   "pos": 3
+  },
+  {
+   "pp": 173.88,
+   "tg": 22.18,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867660,
+   "tag": "longgen_r7p1_v20",
+   "rc": 0,
+   "wall_s": 12.77,
+   "load_before": [
+    "1.11",
+    "1.04",
+    "0.84"
+   ],
+   "load_after": [
+    "1.08",
+    "1.04",
+    "0.85"
+   ],
+   "name": "v20",
+   "shape": "longgen",
+   "round": 7,
+   "pos": 1
+  },
+  {
+   "pp": 175.46,
+   "tg": 22.17,
+   "gen_sha": "f4af38b3e0c9",
+   "gen_n": 241,
+   "paris": false,
+   "dispatch": "decode=vnni prefill=vnni",
+   "hwm_kb": 867704,
+   "tag": "longgen_r7p2_residue",
+   "rc": 0,
+   "wall_s": 12.78,
+   "load_before": [
+    "1.08",
+    "1.04",
+    "0.85"
+   ],
+   "load_after": [
+    "1.06",
+    "1.03",
+    "0.85"
+   ],
+   "name": "residue",
+   "shape": "longgen",
+   "round": 7,
+   "pos": 2
+  },
+  {
+   "pp": 248.96,
+   "tg": 18.48,
+   "backend": "libggml-cpu-sapphirerapids.so",
+   "build": "7b923e60a (13368)",
+   "tag": "longgen_r7p3_ggml",
+   "rc": 0,
+   "wall_s": 29.18,
+   "load_before": [
+    "1.06",
+    "1.03",
+    "0.85"
+   ],
+   "load_after": [
+    "1.04",
+    "1.03",
+    "0.86"
+   ],
+   "name": "ggml",
+   "shape": "longgen",
+   "round": 7,
+   "pos": 3
+  }
+ ],
+ "summary": {
+  "medians": {
+   "pp128_ggml_pp": {
+    "vals": [
+     233.53,
+     244.65,
+     246.56,
+     246.36,
+     249.99,
+     249.15,
+     248.64
+    ],
+    "median": 246.56
+   },
+   "pp128_ggml_tg": {
+    "vals": [
+     20.11,
+     19.8,
+     20.35,
+     20.33,
+     20.88,
+     20.72,
+     20.73
+    ],
+    "median": 20.35
+   },
+   "pp128_ggmlaa_pp": {
+    "vals": [
+     231.33,
+     244.33,
+     242.54,
+     249.13,
+     249.21,
+     248.27,
+     248.68
+    ],
+    "median": 248.27
+   },
+   "pp128_ggmlaa_tg": {
+    "vals": [
+     20.08,
+     20.2,
+     20.54,
+     21.01,
+     20.75,
+     20.83,
+     20.31
+    ],
+    "median": 20.54
+   },
+   "pp128_residue_pp": {
+    "vals": [
+     167.14,
+     173.39,
+     174.34,
+     175.66,
+     178.43,
+     175.87,
+     180.15
+    ],
+    "median": 175.66
+   },
+   "pp128_residue_tg": {
+    "vals": [
+     21.5,
+     21.96,
+     21.77,
+     22.51,
+     22.52,
+     22.17,
+     22.51
+    ],
+    "median": 22.17
+   },
+   "pp128_v20_pp": {
+    "vals": [
+     167.63,
+     165.99,
+     169.55,
+     167.35,
+     168.25,
+     170.84,
+     167.34
+    ],
+    "median": 167.63
+   },
+   "pp128_v20_tg": {
+    "vals": [
+     21.38,
+     21.65,
+     21.38,
+     22.11,
+     21.59,
+     21.77,
+     21.88
+    ],
+    "median": 21.65
+   },
+   "pp128_v20aa_pp": {
+    "vals": [
+     166.24,
+     163.27,
+     163.43,
+     172.32,
+     168.76,
+     170.72,
+     171.06
+    ],
+    "median": 168.76
+   },
+   "pp128_v20aa_tg": {
+    "vals": [
+     21.27,
+     21.48,
+     21.45,
+     21.66,
+     22.27,
+     22.2,
+     22.02
+    ],
+    "median": 21.66
+   },
+   "pp256_ggml_pp": {
+    "vals": [
+     246.64,
+     244.83,
+     239.38,
+     245.29,
+     246.78,
+     248.09,
+     247.82
+    ],
+    "median": 246.64
+   },
+   "pp256_ggml_tg": {
+    "vals": [
+     21.49,
+     21.45,
+     21.41,
+     20.44,
+     20.51,
+     21.49,
+     21.63
+    ],
+    "median": 21.45
+   },
+   "pp256_residue_pp": {
+    "vals": [
+     164.94,
+     166.66,
+     168.38,
+     165.99,
+     166.82,
+     162.03,
+     166.71
+    ],
+    "median": 166.66
+   },
+   "pp256_residue_tg": {
+    "vals": [
+     22.04,
+     22.33,
+     22.51,
+     21.74,
+     21.8,
+     22.28,
+     22.35
+    ],
+    "median": 22.28
+   },
+   "pp256_v20_pp": {
+    "vals": [
+     159.7,
+     160.67,
+     161.52,
+     153.76,
+     158.57,
+     161.77,
+     158.39
+    ],
+    "median": 159.7
+   },
+   "pp256_v20_tg": {
+    "vals": [
+     21.02,
+     21.77,
+     22.03,
+     21.19,
+     22.06,
+     20.99,
+     22.14
+    ],
+    "median": 21.77
+   },
+   "pp512_ggml_pp": {
+    "vals": [
+     212.32,
+     220.54,
+     218.01,
+     219.28,
+     217.76,
+     214.88,
+     212.57
+    ],
+    "median": 217.76
+   },
+   "pp512_ggml_tg": {
+    "vals": [
+     21.55,
+     20.64,
+     21.5,
+     21.42,
+     20.09,
+     20.25,
+     20.18
+    ],
+    "median": 20.64
+   },
+   "pp512_residue_pp": {
+    "vals": [
+     137.7,
+     138.39,
+     137.3,
+     137.92,
+     134.26,
+     130.57,
+     130.96
+    ],
+    "median": 137.3
+   },
+   "pp512_residue_tg": {
+    "vals": [
+     20.97,
+     20.99,
+     20.64,
+     20.98,
+     19.67,
+     19.88,
+     19.81
+    ],
+    "median": 20.64
+   },
+   "pp512_v20_pp": {
+    "vals": [
+     133.69,
+     129.34,
+     127.15,
+     133.2,
+     131.66,
+     131.2,
+     129.47
+    ],
+    "median": 131.2
+   },
+   "pp512_v20_tg": {
+    "vals": [
+     20.07,
+     20.02,
+     20.09,
+     20.31,
+     19.51,
+     19.18,
+     19.08
+    ],
+    "median": 20.02
+   },
+   "pp1024_ggml_pp": {
+    "vals": [
+     176.0,
+     174.59,
+     171.82,
+     170.88,
+     171.46,
+     171.04,
+     172.83
+    ],
+    "median": 171.82
+   },
+   "pp1024_ggml_tg": {
+    "vals": [
+     19.52,
+     20.38,
+     19.04,
+     19.14,
+     18.97,
+     19.15,
+     19.64
+    ],
+    "median": 19.15
+   },
+   "pp1024_residue_pp": {
+    "vals": [
+     95.98,
+     98.56,
+     95.43,
+     96.79,
+     97.24,
+     98.42,
+     97.66
+    ],
+    "median": 97.24
+   },
+   "pp1024_residue_tg": {
+    "vals": [
+     17.03,
+     16.94,
+     16.35,
+     16.28,
+     16.53,
+     17.08,
+     16.59
+    ],
+    "median": 16.59
+   },
+   "pp1024_v20_pp": {
+    "vals": [
+     97.07,
+     97.83,
+     95.92,
+     88.21,
+     92.26,
+     95.32,
+     96.44
+    ],
+    "median": 95.92
+   },
+   "pp1024_v20_tg": {
+    "vals": [
+     16.35,
+     16.68,
+     16.16,
+     15.83,
+     16.12,
+     16.38,
+     16.09
+    ],
+    "median": 16.16
+   },
+   "ctx512_residue_pp": {
+    "vals": [
+     125.46,
+     124.5,
+     135.31,
+     134.12,
+     133.02,
+     130.79,
+     132.02
+    ],
+    "median": 132.02
+   },
+   "ctx512_residue_tg": {
+    "vals": [
+     18.97,
+     19.17,
+     20.19,
+     19.45,
+     19.7,
+     19.14,
+     19.55
+    ],
+    "median": 19.45
+   },
+   "ctx512_v20_pp": {
+    "vals": [
+     123.61,
+     130.22,
+     130.37,
+     126.77,
+     127.69,
+     121.8,
+     127.8
+    ],
+    "median": 127.69
+   },
+   "ctx512_v20_tg": {
+    "vals": [
+     18.96,
+     19.58,
+     19.62,
+     19.65,
+     19.09,
+     18.8,
+     18.63
+    ],
+    "median": 19.09
+   },
+   "longgen_ggml_pp": {
+    "vals": [
+     238.27,
+     246.68,
+     243.41,
+     247.58,
+     241.14,
+     245.7,
+     248.96
+    ],
+    "median": 245.7
+   },
+   "longgen_ggml_tg": {
+    "vals": [
+     17.99,
+     17.79,
+     17.02,
+     18.08,
+     18.1,
+     18.14,
+     18.48
+    ],
+    "median": 18.08
+   },
+   "longgen_residue_pp": {
+    "vals": [
+     177.73,
+     174.4,
+     175.59,
+     178.61,
+     172.67,
+     177.3,
+     175.46
+    ],
+    "median": 175.59
+   },
+   "longgen_residue_tg": {
+    "vals": [
+     21.79,
+     21.66,
+     21.81,
+     21.89,
+     21.97,
+     22.07,
+     22.17
+    ],
+    "median": 21.89
+   },
+   "longgen_v20_pp": {
+    "vals": [
+     170.13,
+     168.73,
+     165.87,
+     172.37,
+     168.72,
+     169.33,
+     173.88
+    ],
+    "median": 169.33
+   },
+   "longgen_v20_tg": {
+    "vals": [
+     21.25,
+     20.21,
+     20.52,
+     21.52,
+     21.27,
+     21.83,
+     22.18
+    ],
+    "median": 21.27
+   },
+   "ctx512_ggml_tg": {
+    "vals": [
+     13.89,
+     14.58,
+     14.71,
+     14.29,
+     14.34,
+     14.1,
+     14.24
+    ],
+    "median": 14.29
+   }
+  },
+  "ratios": {
+   "pp128_residue/v20_pp": {
+    "paired": [
+     0.9971,
+     1.0446,
+     1.0283,
+     1.0497,
+     1.0605,
+     1.0294,
+     1.0766
+    ],
+    "paired_median": 1.0446,
+    "range": [
+     0.9971,
+     1.0766
+    ]
+   },
+   "pp128_residue/v20_tg": {
+    "paired": [
+     1.0056,
+     1.0143,
+     1.0182,
+     1.0181,
+     1.0431,
+     1.0184,
+     1.0288
+    ],
+    "paired_median": 1.0182,
+    "range": [
+     1.0056,
+     1.0431
+    ]
+   },
+   "pp128_v20/ggml_pp": {
+    "paired": [
+     0.7178,
+     0.6785,
+     0.6877,
+     0.6793,
+     0.673,
+     0.6857,
+     0.673
+    ],
+    "paired_median": 0.6793,
+    "range": [
+     0.673,
+     0.7178
+    ]
+   },
+   "pp128_v20/ggml_tg": {
+    "paired": [
+     1.0632,
+     1.0934,
+     1.0506,
+     1.0876,
+     1.034,
+     1.0507,
+     1.0555
+    ],
+    "paired_median": 1.0555,
+    "range": [
+     1.034,
+     1.0934
+    ]
+   },
+   "pp128_residue/ggml_pp": {
+    "paired": [
+     0.7157,
+     0.7087,
+     0.7071,
+     0.713,
+     0.7137,
+     0.7059,
+     0.7245
+    ],
+    "paired_median": 0.713,
+    "range": [
+     0.7059,
+     0.7245
+    ]
+   },
+   "pp128_residue/ggml_tg": {
+    "paired": [
+     1.0691,
+     1.1091,
+     1.0698,
+     1.1072,
+     1.0785,
+     1.07,
+     1.0859
+    ],
+    "paired_median": 1.0785,
+    "range": [
+     1.0691,
+     1.1091
+    ]
+   },
+   "pp256_residue/v20_pp": {
+    "paired": [
+     1.0328,
+     1.0373,
+     1.0425,
+     1.0795,
+     1.052,
+     1.0016,
+     1.0525
+    ],
+    "paired_median": 1.0425,
+    "range": [
+     1.0016,
+     1.0795
+    ]
+   },
+   "pp256_residue/v20_tg": {
+    "paired": [
+     1.0485,
+     1.0257,
+     1.0218,
+     1.026,
+     0.9882,
+     1.0615,
+     1.0095
+    ],
+    "paired_median": 1.0257,
+    "range": [
+     0.9882,
+     1.0615
+    ]
+   },
+   "pp256_v20/ggml_pp": {
+    "paired": [
+     0.6475,
+     0.6563,
+     0.6747,
+     0.6268,
+     0.6426,
+     0.6521,
+     0.6391
+    ],
+    "paired_median": 0.6475,
+    "range": [
+     0.6268,
+     0.6747
+    ]
+   },
+   "pp256_v20/ggml_tg": {
+    "paired": [
+     0.9781,
+     1.0149,
+     1.029,
+     1.0367,
+     1.0756,
+     0.9767,
+     1.0236
+    ],
+    "paired_median": 1.0236,
+    "range": [
+     0.9767,
+     1.0756
+    ]
+   },
+   "pp256_residue/ggml_pp": {
+    "paired": [
+     0.6687,
+     0.6807,
+     0.7034,
+     0.6767,
+     0.676,
+     0.6531,
+     0.6727
+    ],
+    "paired_median": 0.676,
+    "range": [
+     0.6531,
+     0.7034
+    ]
+   },
+   "pp256_residue/ggml_tg": {
+    "paired": [
+     1.0256,
+     1.041,
+     1.0514,
+     1.0636,
+     1.0629,
+     1.0368,
+     1.0333
+    ],
+    "paired_median": 1.041,
+    "range": [
+     1.0256,
+     1.0636
+    ]
+   },
+   "pp512_residue/v20_pp": {
+    "paired": [
+     1.03,
+     1.07,
+     1.0798,
+     1.0354,
+     1.0197,
+     0.9952,
+     1.0115
+    ],
+    "paired_median": 1.03,
+    "range": [
+     0.9952,
+     1.0798
+    ]
+   },
+   "pp512_residue/v20_tg": {
+    "paired": [
+     1.0448,
+     1.0485,
+     1.0274,
+     1.033,
+     1.0082,
+     1.0365,
+     1.0383
+    ],
+    "paired_median": 1.0365,
+    "range": [
+     1.0082,
+     1.0485
+    ]
+   },
+   "pp512_v20/ggml_pp": {
+    "paired": [
+     0.6297,
+     0.5865,
+     0.5832,
+     0.6074,
+     0.6046,
+     0.6106,
+     0.6091
+    ],
+    "paired_median": 0.6074,
+    "range": [
+     0.5832,
+     0.6297
+    ]
+   },
+   "pp512_v20/ggml_tg": {
+    "paired": [
+     0.9313,
+     0.97,
+     0.9344,
+     0.9482,
+     0.9711,
+     0.9472,
+     0.9455
+    ],
+    "paired_median": 0.9472,
+    "range": [
+     0.9313,
+     0.9711
+    ]
+   },
+   "pp512_residue/ggml_pp": {
+    "paired": [
+     0.6485,
+     0.6275,
+     0.6298,
+     0.629,
+     0.6166,
+     0.6076,
+     0.6161
+    ],
+    "paired_median": 0.6275,
+    "range": [
+     0.6076,
+     0.6485
+    ]
+   },
+   "pp512_residue/ggml_tg": {
+    "paired": [
+     0.9731,
+     1.017,
+     0.96,
+     0.9795,
+     0.9791,
+     0.9817,
+     0.9817
+    ],
+    "paired_median": 0.9795,
+    "range": [
+     0.96,
+     1.017
+    ]
+   },
+   "pp1024_residue/v20_pp": {
+    "paired": [
+     0.9888,
+     1.0075,
+     0.9949,
+     1.0973,
+     1.054,
+     1.0325,
+     1.0127
+    ],
+    "paired_median": 1.0127,
+    "range": [
+     0.9888,
+     1.0973
+    ]
+   },
+   "pp1024_residue/v20_tg": {
+    "paired": [
+     1.0416,
+     1.0156,
+     1.0118,
+     1.0284,
+     1.0254,
+     1.0427,
+     1.0311
+    ],
+    "paired_median": 1.0284,
+    "range": [
+     1.0118,
+     1.0427
+    ]
+   },
+   "pp1024_v20/ggml_pp": {
+    "paired": [
+     0.5515,
+     0.5603,
+     0.5583,
+     0.5162,
+     0.5381,
+     0.5573,
+     0.558
+    ],
+    "paired_median": 0.5573,
+    "range": [
+     0.5162,
+     0.5603
+    ]
+   },
+   "pp1024_v20/ggml_tg": {
+    "paired": [
+     0.8376,
+     0.8184,
+     0.8487,
+     0.8271,
+     0.8498,
+     0.8554,
+     0.8192
+    ],
+    "paired_median": 0.8376,
+    "range": [
+     0.8184,
+     0.8554
+    ]
+   },
+   "pp1024_residue/ggml_pp": {
+    "paired": [
+     0.5453,
+     0.5645,
+     0.5554,
+     0.5664,
+     0.5671,
+     0.5754,
+     0.5651
+    ],
+    "paired_median": 0.5651,
+    "range": [
+     0.5453,
+     0.5754
+    ]
+   },
+   "pp1024_residue/ggml_tg": {
+    "paired": [
+     0.8724,
+     0.8312,
+     0.8587,
+     0.8506,
+     0.8714,
+     0.8919,
+     0.8447
+    ],
+    "paired_median": 0.8587,
+    "range": [
+     0.8312,
+     0.8919
+    ]
+   },
+   "ctx512_residue/v20_pp": {
+    "paired": [
+     1.015,
+     0.9561,
+     1.0379,
+     1.058,
+     1.0417,
+     1.0738,
+     1.033
+    ],
+    "paired_median": 1.0379,
+    "range": [
+     0.9561,
+     1.0738
+    ]
+   },
+   "ctx512_residue/v20_tg": {
+    "paired": [
+     1.0005,
+     0.9791,
+     1.0291,
+     0.9898,
+     1.032,
+     1.0181,
+     1.0494
+    ],
+    "paired_median": 1.0181,
+    "range": [
+     0.9791,
+     1.0494
+    ]
+   },
+   "longgen_residue/v20_pp": {
+    "paired": [
+     1.0447,
+     1.0336,
+     1.0586,
+     1.0362,
+     1.0234,
+     1.0471,
+     1.0091
+    ],
+    "paired_median": 1.0362,
+    "range": [
+     1.0091,
+     1.0586
+    ]
+   },
+   "longgen_residue/v20_tg": {
+    "paired": [
+     1.0254,
+     1.0717,
+     1.0629,
+     1.0172,
+     1.0329,
+     1.011,
+     0.9995
+    ],
+    "paired_median": 1.0254,
+    "range": [
+     0.9995,
+     1.0717
+    ]
+   },
+   "longgen_v20/ggml_pp": {
+    "paired": [
+     0.714,
+     0.684,
+     0.6814,
+     0.6962,
+     0.6997,
+     0.6892,
+     0.6984
+    ],
+    "paired_median": 0.6962,
+    "range": [
+     0.6814,
+     0.714
+    ]
+   },
+   "longgen_v20/ggml_tg": {
+    "paired": [
+     1.1812,
+     1.136,
+     1.2056,
+     1.1903,
+     1.1751,
+     1.2034,
+     1.2002
+    ],
+    "paired_median": 1.1903,
+    "range": [
+     1.136,
+     1.2056
+    ]
+   },
+   "longgen_residue/ggml_pp": {
+    "paired": [
+     0.7459,
+     0.707,
+     0.7214,
+     0.7214,
+     0.7161,
+     0.7216,
+     0.7048
+    ],
+    "paired_median": 0.7214,
+    "range": [
+     0.7048,
+     0.7459
+    ]
+   },
+   "longgen_residue/ggml_tg": {
+    "paired": [
+     1.2112,
+     1.2175,
+     1.2814,
+     1.2107,
+     1.2138,
+     1.2166,
+     1.1997
+    ],
+    "paired_median": 1.2138,
+    "range": [
+     1.1997,
+     1.2814
+    ]
+   },
+   "pp128_v20aa/v20_pp": {
+    "paired": [
+     0.9917,
+     0.9836,
+     0.9639,
+     1.0297,
+     1.003,
+     0.9993,
+     1.0222
+    ],
+    "paired_median": 0.9993,
+    "range": [
+     0.9639,
+     1.0297
+    ]
+   },
+   "pp128_v20aa/v20_tg": {
+    "paired": [
+     0.9949,
+     0.9921,
+     1.0033,
+     0.9796,
+     1.0315,
+     1.0198,
+     1.0064
+    ],
+    "paired_median": 1.0033,
+    "range": [
+     0.9796,
+     1.0315
+    ]
+   },
+   "pp128_ggmlaa/ggml_pp": {
+    "paired": [
+     0.9906,
+     0.9987,
+     0.9837,
+     1.0112,
+     0.9969,
+     0.9965,
+     1.0002
+    ],
+    "paired_median": 0.9969,
+    "range": [
+     0.9837,
+     1.0112
+    ]
+   },
+   "pp128_ggmlaa/ggml_tg": {
+    "paired": [
+     0.9985,
+     1.0202,
+     1.0093,
+     1.0334,
+     0.9938,
+     1.0053,
+     0.9797
+    ],
+    "paired_median": 1.0053,
+    "range": [
+     0.9797,
+     1.0334
+    ]
+   },
+   "ctx512_v20/ggml_tg": {
+    "paired": [
+     1.365,
+     1.3429,
+     1.3338,
+     1.3751,
+     1.3312,
+     1.3333,
+     1.3083
+    ],
+    "paired_median": 1.3338,
+    "range": [
+     1.3083,
+     1.3751
+    ]
+   },
+   "ctx512_residue/ggml_tg": {
+    "paired": [
+     1.3657,
+     1.3148,
+     1.3725,
+     1.3611,
+     1.3738,
+     1.3574,
+     1.3729
+    ],
+    "paired_median": 1.3657,
+    "range": [
+     1.3148,
+     1.3738
+    ]
+   }
+  }
+ },
+ "gates": [],
+ "reparse_note": "ctx512 ggml tg reparsed from raw artifact logs: harness regex missed 'tg128 @ d512' label, run exited 4 on that parse gate only; parser fixed in this commit, no rerun, same-session data"
+}

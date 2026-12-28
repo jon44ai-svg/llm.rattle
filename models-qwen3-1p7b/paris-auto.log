@@ -1,0 +1,34 @@
+config H=2048 L=28 NQ=16 NKV=8 D=128 I=6144 V=151936 tied=true bos=none eos=151645
+tokenizer vocab=151936 merges=151387 im_start=151644 im_end=151645 think=151667 think_end=151668 endoftext=151643 stops=151645,151643 build_s=0.220
+prompt source=chatml prompt_len=40 gen_count=20 temp=0.000 top_k=0 seed=11400714819323198485 prefill_mode=repack attn=simd debug=false
+prompt_ids 151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6722,315,9625,30,151645,198,151644,77091,198,151667,271,151668,271
+vnni_bench wout_tu_ns=75731820 wout_port_ns=44646750 gate_tu_ns=17307239 gate_port_ns=12737648 bench_s=0.192 sink=-3.4220 decode_choice=portable
+vnni mode=auto decode=portable prefill=vnni tensors=197 bytes=1873670144 supported=1 vnni_s=47.775
+weights mode=repack load_threads=1 q4_tensors=168 q6_tensors=29 fallback=0 orig_bytes=1100961792 repacked_bytes=1271787520 fallback_bytes=0 arena_bytes=0 resident_bytes=3145457664 repack_s=50.918 load_s=51.471
+rss stage=after_load rss_kb=3092572 hwm_kb=3101440
+v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=30720 kv=f32 kv_auto=off kv_bytes_token=229376
+chunk pos=0 n=40 t=64 phase=prefill ms=1822.1 next=785
+rss stage=after_prefill rss_kb=3104108 hwm_kb=3110176
+step pos=40 tok=785 phase=decode ms=89.6 next=6722
+step pos=41 tok=6722 phase=decode ms=76.6 next=315
+step pos=42 tok=315 phase=decode ms=81.7 next=9625
+step pos=43 tok=9625 phase=decode ms=75.7 next=374
+step pos=44 tok=374 phase=decode ms=81.0 next=12095
+step pos=45 tok=12095 phase=decode ms=74.6 next=13
+step pos=46 tok=13 phase=decode ms=81.2 next=151645
+gen 0 785
+gen 1 6722
+gen 2 315
+gen 3 9625
+gen 4 374
+gen 5 12095
+gen 6 13
+gen 7 151645
+text_begin
+The capital of France is Paris.
+text_end
+checksum 0.0000000000
+timing prefill_tokens=40 prefill_s=1.822 prefill_tok_s=21.95 decode_steps=7 decode_s=0.560 decode_tok_s=12.49 total_s=2.384
+quant calls=5272 blocks=63232 total_ms=59.360 ns_per_block=938.8 ms_per_step=1.2630 share_of_step_pct=2.492
+rss stage=end rss_kb=3105004 hwm_kb=3110176
+done gen=8

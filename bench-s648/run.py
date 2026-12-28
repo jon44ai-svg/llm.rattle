@@ -68,7 +68,7 @@ def parse_engine(text):
 
 def parse_ggml(text, p, n):
     pp = re.search(r"\|\s*pp%d\s*\|\s*([\d.]+)\s*±" % p, text) if p else None
-    tg = re.search(r"\|\s*tg%d\s*\|\s*([\d.]+)\s*±" % n, text)
+    tg = re.search(r"\|\s*tg%d(?: @ d\d+)?\s*\|\s*([\d.]+)\s*±" % n, text)
     be = re.search(r"loaded CPU backend from (\S+)", text)
     bd = re.search(r"build: (\S+ \(\d+\))", text)
     return {"pp": float(pp.group(1)) if pp else None,
@@ -111,7 +111,7 @@ def main():
         g = parse_ggml("| pp128 | 100.0 ± 1 |\n| tg128 | 40.0 ± 1 |",
                        128, 128)
         assert g["pp"] == 100.0 and g["tg"] == 40.0
-        g2 = parse_ggml("| tg128 | 38.0 ± 1 |", 0, 128)
+        g2 = parse_ggml("| tg128 @ d512 | 38.0 ± 1 |", 0, 128)
         assert g2["pp"] is None and g2["tg"] == 38.0
         print("self-test PASS"); return 0
 

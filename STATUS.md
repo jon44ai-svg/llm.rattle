@@ -222,3 +222,104 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   (~82 rows closed across 2 waves, incl. 56 prune closures;
   new rows s671-s678), 655/18/0/6 after this wrap restores
   s678 and closes s679. Todo 18 > 10, no refill (rule 7).
+
+## 2026-12-28 ~20:30 IST Qwen3-1.7B validated (s167, Quill)
+
+- Jon lifted model-download gate 20:08 IST. Downloaded
+  unsloth Qwen3-1.7B Q4_K_M to VM
+  `~/workspace/models/Qwen3-1.7B-Q4_K_M.gguf`
+  (not committed): 1,107,409,472 B, sha256
+  `b139949c...f181897` exact vs HF LFS oid (pin
+  re-verified via HF API before download).
+- Arch from GGUF: H=2048 L=28 NQ=16 NKV=8 D=128
+  I=6144 ctx=40960 vocab=151936 tied, 310 tensors
+  (F32 113/Q4_K 168/Q6_K 29). Shipped
+  `engine-v20-vnni` loads unmodified, Paris correct
+  `--vnni auto` (decode dispatch=portable, prefill
+  VNNI), auto/off gen_sha identical `7398e12e9589`
+  pp128/gen128. No engine change.
+- Bench [VM t1] pp128/gen128 5 AB/BA interleaved vs
+  ggml b13368: engine medians pp 35.98 / dec 12.07,
+  ggml 41.80 / 15.61 tok/s; paired engine/ggml pp
+  **0.8696**, decode **0.7744**. Loadavg fell
+  16.13->1.84 (balloon deflate), quote paired.
+  North star not reached on 1.7B. Auto RSS ~3.15 GB
+  (TU+portable both resident, portable decode won);
+  `--vnni off` RSS 1.31 GB, pp ~19.85 single-run.
+- Hypotheses pre-registered + checked in
+  `models-qwen3-1p7b/README.md` (H4 pp failed high,
+  H6 RSS failed high, rest held). Notebook rule 11:
+  no change (default model/method unchanged).
+
+## 2026-12-28 evening IST later-Qwen identification (s442, Quill)
+
+- Jon lifted download gate 20:08 IST. HF: Qwen3.5/Qwen3.8/Qwen4
+  GGUFs all exist. Write-up + hypotheses + identification table:
+  `models-later-qwen/README.md`.
+- Qwen3.5-0.8B Q4_K_M (unsloth, 532,517,120 B, sha256 bd258782 =
+  LFS oid) in `~/workspace/models/`: arch qwen35, 24 layers hybrid,
+  ggml b13368 Paris ✓, pp128 95.54 / tg128 23.93 [VM t1 contended];
+  s106 validator rejects Q5_K fence; shipped engine refuses
+  (generic header error).
+- Qwen4-35B-A3B Q4_K_M (ggml-org split, 32,897,838,496 B total —
+  not ~20 GB; PLE table 11.52 GB IQ4_NL): shard 1 sha-verified,
+  full metadata + 882-tensor inventory validated from headers
+  (qwen4exp, 40 layers, experts 256/8, hc 4/256, indexer 4x128
+  top_k 2048, PLE layer 1). Shards 2/3 downloading detached
+  resumable (`~/workspace/models/qwen4-download.log`); VM egress
+  ~1.2–2.4 MB/s aggregate = multi-hour. s442 blocked on that, NOT
+  done; no ggml load attempted (RAM gate).
+- New gated rows s680–s684 (real-file loader fences, hybrid trunk
+  candidate, Qwen3.8 header ID, Qwen4 ggml load after sha).
+  Notebook unchanged (rule 11: shipped bench method/model same).
+## 2026-12-28 evening IST s648 fair suite [GH Actions t1] (Quill)
+- Jon approved 20:06 IST. Run 52355110766 on main `52518fc`
+  (PR #360 harness+hypotheses merged CI-green before dispatch),
+  Xeon 6975P-C, avx512_vnni present, dispatch vnni/vnni,
+  loadavg 0.71->1.04, 7 interleaved rounds, A/A held.
+- pp128 medians: v20 167.63 pp/21.65 dec, residue
+  175.66/22.17, ggml 246.56/20.35 tok/s [GH Actions t1].
+  Paired residue/v20 pp **1.0446** / dec **1.0182**;
+  v20/ggml 0.6793/1.0555; residue/ggml 0.7130/1.0785.
+  ctx512 decode v20/ggml 1.3338, residue/ggml 1.3657;
+  longgen decode residue/ggml 1.2138. Identity exact,
+  Paris true. Hypotheses H1/H2/H3/H6 held, H4/H5 failed
+  (prefill ratio decays with length; ggml decode decays
+  with depth, engine does not). Detail `bench-s648/`.
+- **Residue promotion gate PASS** (pp>=1.03, dec>=1.00,
+  identity+A/A); north-star >=1.05 both vs ggml NOT met
+  (prefill 0.713). Promotion Jon's call, KL parity owed.
+  Shipped unchanged `engine-v20-vnni`.
+## 2026-12-28 night IST s685 KL parity gate [VM t1] (Quill)
+- Jon held residue promotion pending KL parity (21:21 IST).
+  s630/s639 harness widened 32 alice pos, residue vs shipped
+  v20 vs ggml b13368. Residue logits BITWISE == v20 every
+  arm (direct KL 0.0, flips 0, max diff 0.0). KL(ggml-default
+  || ours f32 simd) 0.0501 both, top20 17.78, flips 4/32;
+  KL(ggml f32KV+FAoff || ours) 0.0302 both. f16-KV cost
+  KL 0.0631 flips 5/32 both (s639 reproduced). Hypotheses
+  H1/H2/H4/H5 held, H3 half-failed (exact advantage vs
+  ggml-default only; 32-pos f32KV+FAoff exact 0.0312 worse
+  than simd 0.0302), H6/H7 failed (attn exact/w speed
+  median decode 0.47x/0.73x simd contended — no cheap
+  exact-order default; flip recommended against, Jon's call).
+- **KL parity PASS** vs pre-registered line; residue
+  promotion-ready on quality+speed (s648). No promotion,
+  no default flips. Detail `quality-kl-residue-s685/`.
+  Shipped unchanged `engine-v20-vnni`.
+
+## 2026-12-28 evening IST s168 Qwen3-4B Q4_K_M (Quill)
+- Downloaded pinned unsloth/Qwen3-4B-GGUF rev
+  `22c9fc8a` single-stream resumable, 2,497,281,312 B,
+  sha256 `f6f85177...5813a` exact; GGUF 398 tensors,
+  H2560 L36 NQ32 NKV8 D128 I9728 V151936 tied.
+  Chunk/.part leftovers removed (broker queue hook).
+- Shipped `engine-v20-vnni --vnni off` Paris PASS,
+  RSS 2.79 GB; `--vnni auto` OOM-killed rc -9 at RSS
+  4.30 GB (portable 2.82 GB + TU ~4.0 GB peak > RAM).
+  No loader fix needed; follow-up s686 auto-RAM/quiet.
+- Bench [VM t1 contended] pp128/gen128 off vs ggml
+  b13368, RAM gate per leg: 2 paired rounds, pp ratio
+  0.384, decode 0.736; round-2 ggml leg aborted after
+  VM restart (MemAvailable 1.27 GB < 3.571 GB gate).
+  Detail `models-qwen3-4b/README.md`.

@@ -1,0 +1,81 @@
+magic b'GGUF' version 3 tensors 398 kv 32
+kv general.architecture = qwen3
+kv general.type = model
+kv general.name = Qwen3-4B
+kv general.basename = Qwen3-4B
+kv general.quantized_by = Unsloth
+kv general.size_label = 4B
+kv general.repo_url = https://huggingface.co/unsloth
+kv qwen3.block_count = 36
+kv qwen3.context_length = 40960
+kv qwen3.embedding_length = 2560
+kv qwen3.feed_forward_length = 9728
+kv qwen3.attention.head_count = 32
+kv qwen3.attention.head_count_kv = 8
+kv qwen3.rope.freq_base = 1000000.0
+kv qwen3.attention.layer_norm_rms_epsilon = 9.999999974752427e-07
+kv qwen3.attention.key_length = 128
+kv qwen3.attention.value_length = 128
+kv tokenizer.ggml.model = gpt2
+kv tokenizer.ggml.pre = qwen2
+kv tokenizer.ggml.tokens = array[str] len=151936 first=['!', '"', '#']
+kv tokenizer.ggml.token_type = array[i32] len=151936 first=[1, 1, 1]
+kv tokenizer.ggml.merges = array[str] len=151387 first=['Ġ Ġ', 'ĠĠ ĠĠ', 'i n']
+kv tokenizer.ggml.eos_token_id = 151645
+kv tokenizer.ggml.padding_token_id = 151654
+kv tokenizer.ggml.add_bos_token = 0
+kv tokenizer.chat_template = {%- if tools %}
+    {{- '<|im_start|>system\n' }}
+    {%- if messages[0].role == 'system' %}
+        {{- messages[0].con
+kv general.quantization_version = 2
+kv general.file_type = 15
+kv quantize.imatrix.file = Qwen3-4B-GGUF/imatrix_unsloth.dat
+kv quantize.imatrix.dataset = unsloth_calibration_Qwen3-4B.txt
+kv quantize.imatrix.entries_count = 252
+kv quantize.imatrix.chunks_count = 685
+tensor output_norm.weight [2560] type 0 off 0
+tensor token_embd.weight [2560, 151936] type 14 off 10240
+tensor blk.0.attn_k.weight [2560, 1024] type 12 off 319075840
+tensor blk.0.attn_k_norm.weight [128] type 0 off 320550400
+tensor blk.0.attn_norm.weight [2560] type 0 off 320550912
+tensor blk.0.attn_output.weight [4096, 2560] type 12 off 320561152
+tensor blk.1.attn_output.weight [4096, 2560] type 12 off 384449536
+tensor blk.2.attn_output.weight [4096, 2560] type 12 off 448337920
+tensor blk.3.attn_output.weight [4096, 2560] type 12 off 512226304
+tensor blk.4.attn_output.weight [4096, 2560] type 12 off 576114688
+tensor blk.5.attn_output.weight [4096, 2560] type 12 off 632906752
+tensor blk.6.attn_output.weight [4096, 2560] type 12 off 689698816
+tensor blk.7.attn_output.weight [4096, 2560] type 12 off 753587200
+tensor blk.8.attn_output.weight [4096, 2560] type 12 off 810379264
+tensor blk.9.attn_output.weight [4096, 2560] type 12 off 867171328
+tensor blk.10.attn_output.weight [4096, 2560] type 12 off 931059712
+tensor blk.11.attn_output.weight [4096, 2560] type 12 off 987851776
+tensor blk.12.attn_output.weight [4096, 2560] type 12 off 1044643840
+tensor blk.13.attn_output.weight [4096, 2560] type 12 off 1108532224
+tensor blk.14.attn_output.weight [4096, 2560] type 12 off 1165324288
+tensor blk.15.attn_output.weight [4096, 2560] type 12 off 1222116352
+tensor blk.16.attn_output.weight [4096, 2560] type 12 off 1286004736
+tensor blk.17.attn_output.weight [4096, 2560] type 12 off 1342796800
+tensor blk.18.attn_output.weight [4096, 2560] type 12 off 1399588864
+tensor blk.19.attn_output.weight [4096, 2560] type 12 off 1463477248
+tensor blk.20.attn_output.weight [4096, 2560] type 12 off 1520269312
+tensor blk.21.attn_output.weight [4096, 2560] type 12 off 1577061376
+tensor blk.22.attn_output.weight [4096, 2560] type 12 off 1640949760
+tensor blk.23.attn_output.weight [4096, 2560] type 12 off 1697741824
+tensor blk.24.attn_output.weight [4096, 2560] type 12 off 1754533888
+tensor blk.25.attn_output.weight [4096, 2560] type 12 off 1818422272
+tensor blk.26.attn_output.weight [4096, 2560] type 12 off 1875214336
+tensor blk.27.attn_output.weight [4096, 2560] type 12 off 1932006400
+tensor blk.28.attn_output.weight [4096, 2560] type 12 off 1995894784
+tensor blk.29.attn_output.weight [4096, 2560] type 12 off 2052686848
+tensor blk.30.attn_output.weight [4096, 2560] type 12 off 2109478912
+tensor blk.31.attn_output.weight [4096, 2560] type 12 off 2173367296
+tensor blk.32.attn_output.weight [4096, 2560] type 12 off 2237255680
+tensor blk.33.attn_output.weight [4096, 2560] type 12 off 2301144064
+tensor blk.34.attn_output.weight [4096, 2560] type 12 off 2365032448
+tensor blk.35.attn_output.weight [4096, 2560] type 12 off 2428920832
+tensor_type_counts {0: 145, 14: 37, 12: 216}
+first_tensors ['output_norm.weight', 'token_embd.weight', 'blk.0.attn_k.weight', 'blk.0.attn_k_norm.weight', 'blk.0.attn_norm.weight', 'blk.0.attn_output.weight', 'blk.0.attn_q.weight', 'blk.0.attn_q_norm.weight', 'blk.0.attn_v.weight', 'blk.0.ffn_down.weight', 'blk.0.ffn_gate.weight', 'blk.0.ffn_norm.weight']
+last_tensors ['blk.35.attn_v.weight', 'blk.35.ffn_down.weight', 'blk.35.ffn_gate.weight', 'blk.35.ffn_norm.weight', 'blk.35.ffn_up.weight']
+has_output_weight False

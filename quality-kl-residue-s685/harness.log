@@ -1,0 +1,95 @@
+loadavg (1.8193359375, 1.20703125, 0.78125)
+model sha256 ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a
+ours v20 f32_simd done
+ours v20 f32_exact done
+ours v20 f16_simd done
+ours residue f32_simd done
+ours residue f32_exact done
+ours residue f16_simd done
+ggml default 16
+ggml default 17
+ggml default 18
+ggml default 19
+ggml default 20
+ggml default 21
+ggml default 22
+ggml default 23
+ggml default 24
+ggml default 25
+ggml default 26
+ggml default 27
+ggml default 28
+ggml default 29
+ggml default 30
+ggml default 31
+ggml default 32
+ggml default 33
+ggml default 34
+ggml default 35
+ggml default 36
+ggml default 37
+ggml default 38
+ggml default 39
+ggml default 40
+ggml default 41
+ggml default 42
+ggml default 43
+ggml default 44
+ggml default 45
+ggml default 46
+ggml default 47
+ggml f32kv_faoff 16
+ggml f32kv_faoff 17
+ggml f32kv_faoff 18
+ggml f32kv_faoff 19
+ggml f32kv_faoff 20
+ggml f32kv_faoff 21
+ggml f32kv_faoff 22
+ggml f32kv_faoff 23
+ggml f32kv_faoff 24
+ggml f32kv_faoff 25
+ggml f32kv_faoff 26
+ggml f32kv_faoff 27
+ggml f32kv_faoff 28
+ggml f32kv_faoff 29
+ggml f32kv_faoff 30
+ggml f32kv_faoff 31
+ggml f32kv_faoff 32
+ggml f32kv_faoff 33
+ggml f32kv_faoff 34
+ggml f32kv_faoff 35
+ggml f32kv_faoff 36
+ggml f32kv_faoff 37
+ggml f32kv_faoff 38
+ggml f32kv_faoff 39
+ggml f32kv_faoff 40
+ggml f32kv_faoff 41
+ggml f32kv_faoff 42
+ggml f32kv_faoff 43
+ggml f32kv_faoff 44
+ggml f32kv_faoff 45
+ggml f32kv_faoff 46
+ggml f32kv_faoff 47
+ggml_default__v20_f32_simd                   KL=0.050135 p95=0.1674 max=0.3189@30 flips=4 top20=17.78 maxdiff=5.308397
+ggml_default__v20_f32_exact                  KL=0.034882 p95=0.0939 max=0.1539@18 flips=4 top20=17.81 maxdiff=4.421995
+ggml_default__v20_f16_simd                   KL=0.030465 p95=0.0914 max=0.1323@32 flips=3 top20=18.03 maxdiff=4.460027
+ggml_default__residue_f32_simd               KL=0.050135 p95=0.1674 max=0.3189@30 flips=4 top20=17.78 maxdiff=5.308397
+ggml_default__residue_f32_exact              KL=0.034882 p95=0.0939 max=0.1539@18 flips=4 top20=17.81 maxdiff=4.421995
+ggml_default__residue_f16_simd               KL=0.030465 p95=0.0914 max=0.1323@32 flips=3 top20=18.03 maxdiff=4.460027
+ggml_f32kv_faoff__v20_f32_simd               KL=0.030180 p95=0.0872 max=0.1549@30 flips=6 top20=18.19 maxdiff=3.694870
+ggml_f32kv_faoff__v20_f32_exact              KL=0.031238 p95=0.0940 max=0.1064@42 flips=7 top20=18.28 maxdiff=3.791669
+ggml_f32kv_faoff__v20_f16_simd               KL=0.042125 p95=0.1374 max=0.2462@30 flips=8 top20=18.06 maxdiff=4.105752
+ggml_f32kv_faoff__residue_f32_simd           KL=0.030180 p95=0.0872 max=0.1549@30 flips=6 top20=18.19 maxdiff=3.694870
+ggml_f32kv_faoff__residue_f32_exact          KL=0.031238 p95=0.0940 max=0.1064@42 flips=7 top20=18.28 maxdiff=3.791669
+ggml_f32kv_faoff__residue_f16_simd           KL=0.042125 p95=0.1374 max=0.2462@30 flips=8 top20=18.06 maxdiff=4.105752
+residue_f32_simd__v20_f32_simd               KL=0.000000 p95=0.0000 max=0.0000@16 flips=0 top20=20.00 maxdiff=0.000000
+v20_f32_simd__residue_f32_simd               KL=0.000000 p95=0.0000 max=0.0000@16 flips=0 top20=20.00 maxdiff=0.000000
+residue_f32_exact__v20_f32_exact             KL=0.000000 p95=0.0000 max=0.0000@16 flips=0 top20=20.00 maxdiff=0.000000
+v20_f32_exact__residue_f32_exact             KL=0.000000 p95=0.0000 max=0.0000@16 flips=0 top20=20.00 maxdiff=0.000000
+residue_f16_simd__v20_f16_simd               KL=0.000000 p95=0.0000 max=0.0000@16 flips=0 top20=20.00 maxdiff=0.000000
+v20_f16_simd__residue_f16_simd               KL=0.000000 p95=0.0000 max=0.0000@16 flips=0 top20=20.00 maxdiff=0.000000
+v20_f32_simd__v20_f16_simd                   KL=0.063085 p95=0.2278 max=0.5712@30 flips=5 top20=17.62 maxdiff=5.885921
+v20_f32_exact__v20_f32_simd                  KL=0.025700 p95=0.0814 max=0.1571@30 flips=4 top20=18.44 maxdiff=3.893139
+residue_f32_simd__residue_f16_simd           KL=0.063085 p95=0.2278 max=0.5712@30 flips=5 top20=17.62 maxdiff=5.885921
+residue_f32_exact__residue_f32_simd          KL=0.025700 p95=0.0814 max=0.1571@30 flips=4 top20=18.44 maxdiff=3.893139
+wrote results.json loadavg (2.97998046875, 1.72802734375, 1.03955078125)

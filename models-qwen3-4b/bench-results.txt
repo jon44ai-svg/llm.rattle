@@ -1,0 +1,198 @@
+leg engine MemAvailable=5275226112 gate=3571023136 pass=True
+36 merges=151387 im_start=151644 im_end=151645 think=151667 think_end=151668 endoftext=151643 stops=151645,151643 build_s=0.550
+prompt source=ids prompt_len=128 gen_count=128 temp=0.000 top_k=0 seed=11400714819323198485 prefill_mode=repack attn=simd debug=false
+prompt_ids 151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948
+vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000
+weights mode=repack load_threads=1 q4_tensors=216 q6_tensors=37 fallback=0 orig_bytes=2490539520 repacked_bytes=2816609280 fallback_bytes=0 arena_bytes=0 resident_bytes=2816609280 repack_s=52.386 load_s=53.369
+rss stage=after_load rss_kb=2763880 hwm_kb=2781260
+v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=131072 kv=f32 kv_auto=off kv_bytes_token=294912
+chunk pos=0 n=128 t=128 phase=prefill ms=27886.3 next=198
+rss stage=after_prefill rss_kb=2803832 hwm_kb=2827240
+step pos=128 tok=198 phase=decode ms=221.7 next=2610
+step pos=129 tok=2610 phase=decode ms=223.9 next=525
+step pos=130 tok=525 phase=decode ms=227.1 next=1207
+step pos=131 tok=1207 phase=decode ms=208.1 next=16948
+step pos=132 tok=16948 phase=decode ms=205.5 next=11
+step pos=133 tok=11 phase=decode ms=193.7 next=3465
+step pos=134 tok=3465 phase=decode ms=213.5 next=553
+step pos=135 tok=553 phase=decode ms=238.2 next=54364
+step pos=136 tok=54364 phase=decode ms=356.5 next=14817
+step pos=137 tok=14817 phase=decode ms=223.8 next=13
+step pos=138 tok=13 phase=decode ms=218.8 next=1446
+step pos=139 tok=1446 phase=decode ms=200.0 next=525
+step pos=140 tok=525 phase=decode ms=188.2 next=264
+step pos=141 tok=264 phase=decode ms=195.7 next=10950
+step pos=142 tok=10950 phase=decode ms=196.0 next=17847
+step pos=143 tok=17847 phase=decode ms=191.8 next=13
+step pos=144 tok=13 phase=decode ms=217.9 next=151645
+gen 0 198
+gen 1 2610
+gen 2 525
+gen 3 1207
+gen 4 16948
+gen 5 11
+gen 6 3465
+gen 7 553
+gen 8 54364
+gen 9 14817
+gen 10 13
+gen 11 1446
+gen 12 525
+gen 13 264
+gen 14 10950
+gen 15 17847
+gen 16 13
+gen 17 151645
+text_begin
+
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.
+text_end
+checksum 0.0000000000
+timing prefill_tokens=128 prefill_s=27.886 prefill_tok_s=4.59 decode_steps=17 decode_s=3.720 decode_tok_s=4.57 total_s=31.611
+quant calls=20898 blocks=386460 total_ms=510.631 ns_per_block=1321.3 ms_per_step=3.5216 share_of_step_pct=1.616
+rss stage=end rss_kb=2808532 hwm_kb=2827240
+done gen=18
+
+RSS_MAX_KB=2827240 WALL_S=85.4 RC=0
+engine rc 0 wall 85.5
+leg ggml MemAvailable=5929177088 gate=3571023136 pass=True
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| qwen3 4B Q4_K - Medium         |   2.32 GiB |     4.02 B | CPU        |       1 |           pp128 |         15.87 ± 0.00 |
+| qwen3 4B Q4_K - Medium         |   2.32 GiB |     4.02 B | CPU        |       1 |           tg128 |          6.63 ± 0.00 |
+
+build: 7b923e60a (13368)
+
+RSS_MAX_KB=4271880 WALL_S=55.3 RC=0
+ggml rc 0 wall 55.4
+round 0 {'engine': (4.59, 4.57), 'ggml': (15.87, 6.63)}
+leg ggml MemAvailable=5877731328 gate=3571023136 pass=True
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| qwen3 4B Q4_K - Medium         |   2.32 GiB |     4.02 B | CPU        |       1 |           pp128 |         16.28 ± 0.00 |
+| qwen3 4B Q4_K - Medium         |   2.32 GiB |     4.02 B | CPU        |       1 |           tg128 |          6.66 ± 0.00 |
+
+build: 7b923e60a (13368)
+
+RSS_MAX_KB=4271808 WALL_S=39.1 RC=0
+ggml rc 0 wall 39.2
+leg engine MemAvailable=5543493632 gate=3571023136 pass=True
+51936 merges=151387 im_start=151644 im_end=151645 think=151667 think_end=151668 endoftext=151643 stops=151645,151643 build_s=0.202
+prompt source=ids prompt_len=128 gen_count=128 temp=0.000 top_k=0 seed=11400714819323198485 prefill_mode=repack attn=simd debug=false
+prompt_ids 151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948
+vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000
+weights mode=repack load_threads=1 q4_tensors=216 q6_tensors=37 fallback=0 orig_bytes=2490539520 repacked_bytes=2816609280 fallback_bytes=0 arena_bytes=0 resident_bytes=2816609280 repack_s=7.424 load_s=7.647
+rss stage=after_load rss_kb=2763948 hwm_kb=2781324
+v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=131072 kv=f32 kv_auto=off kv_bytes_token=294912
+chunk pos=0 n=128 t=128 phase=prefill ms=16412.8 next=198
+rss stage=after_prefill rss_kb=2803900 hwm_kb=2827308
+step pos=128 tok=198 phase=decode ms=181.8 next=2610
+step pos=129 tok=2610 phase=decode ms=182.5 next=525
+step pos=130 tok=525 phase=decode ms=182.1 next=1207
+step pos=131 tok=1207 phase=decode ms=178.8 next=16948
+step pos=132 tok=16948 phase=decode ms=183.6 next=11
+step pos=133 tok=11 phase=decode ms=209.7 next=3465
+step pos=134 tok=3465 phase=decode ms=235.1 next=553
+step pos=135 tok=553 phase=decode ms=183.2 next=54364
+step pos=136 tok=54364 phase=decode ms=179.8 next=14817
+step pos=137 tok=14817 phase=decode ms=180.7 next=13
+step pos=138 tok=13 phase=decode ms=181.9 next=1446
+step pos=139 tok=1446 phase=decode ms=179.0 next=525
+step pos=140 tok=525 phase=decode ms=211.4 next=264
+step pos=141 tok=264 phase=decode ms=183.1 next=10950
+step pos=142 tok=10950 phase=decode ms=183.3 next=17847
+step pos=143 tok=17847 phase=decode ms=210.1 next=13
+step pos=144 tok=13 phase=decode ms=218.1 next=151645
+gen 0 198
+gen 1 2610
+gen 2 525
+gen 3 1207
+gen 4 16948
+gen 5 11
+gen 6 3465
+gen 7 553
+gen 8 54364
+gen 9 14817
+gen 10 13
+gen 11 1446
+gen 12 525
+gen 13 264
+gen 14 10950
+gen 15 17847
+gen 16 13
+gen 17 151645
+text_begin
+
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.
+text_end
+checksum 0.0000000000
+timing prefill_tokens=128 prefill_s=16.413 prefill_tok_s=7.80 decode_steps=17 decode_s=3.264 decode_tok_s=5.21 total_s=19.681
+quant calls=20898 blocks=386460 total_ms=325.560 ns_per_block=842.4 ms_per_step=2.2452 share_of_step_pct=1.655
+rss stage=end rss_kb=2808600 hwm_kb=2827308
+done gen=18
+
+RSS_MAX_KB=2827308 WALL_S=27.6 RC=0
+engine rc 0 wall 27.7
+round 1 {'ggml': (16.28, 6.66), 'engine': (7.8, 5.21)}
+leg engine MemAvailable=5401059328 gate=3571023136 pass=True
+1936 merges=151387 im_start=151644 im_end=151645 think=151667 think_end=151668 endoftext=151643 stops=151645,151643 build_s=0.259
+prompt source=ids prompt_len=128 gen_count=128 temp=0.000 top_k=0 seed=11400714819323198485 prefill_mode=repack attn=simd debug=false
+prompt_ids 151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948
+vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000
+weights mode=repack load_threads=1 q4_tensors=216 q6_tensors=37 fallback=0 orig_bytes=2490539520 repacked_bytes=2816609280 fallback_bytes=0 arena_bytes=0 resident_bytes=2816609280 repack_s=9.918 load_s=10.329
+rss stage=after_load rss_kb=2763952 hwm_kb=2781328
+v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=131072 kv=f32 kv_auto=off kv_bytes_token=294912
+chunk pos=0 n=128 t=128 phase=prefill ms=16194.5 next=198
+rss stage=after_prefill rss_kb=2803900 hwm_kb=2827312
+step pos=128 tok=198 phase=decode ms=201.9 next=2610
+step pos=129 tok=2610 phase=decode ms=215.2 next=525
+step pos=130 tok=525 phase=decode ms=190.5 next=1207
+step pos=131 tok=1207 phase=decode ms=186.9 next=16948
+step pos=132 tok=16948 phase=decode ms=187.5 next=11
+step pos=133 tok=11 phase=decode ms=186.2 next=3465
+step pos=134 tok=3465 phase=decode ms=188.9 next=553
+step pos=135 tok=553 phase=decode ms=187.0 next=54364
+step pos=136 tok=54364 phase=decode ms=182.2 next=14817
+step pos=137 tok=14817 phase=decode ms=183.8 next=13
+step pos=138 tok=13 phase=decode ms=185.6 next=1446
+step pos=139 tok=1446 phase=decode ms=193.0 next=525
+step pos=140 tok=525 phase=decode ms=180.7 next=264
+step pos=141 tok=264 phase=decode ms=185.7 next=10950
+step pos=142 tok=10950 phase=decode ms=185.4 next=17847
+step pos=143 tok=17847 phase=decode ms=190.5 next=13
+step pos=144 tok=13 phase=decode ms=184.8 next=151645
+gen 0 198
+gen 1 2610
+gen 2 525
+gen 3 1207
+gen 4 16948
+gen 5 11
+gen 6 3465
+gen 7 553
+gen 8 54364
+gen 9 14817
+gen 10 13
+gen 11 1446
+gen 12 525
+gen 13 264
+gen 14 10950
+gen 15 17847
+gen 16 13
+gen 17 151645
+text_begin
+
+You are Qwen, created by Alibaba Cloud. You are a helpful assistant.
+text_end
+checksum 0.0000000000
+timing prefill_tokens=128 prefill_s=16.194 prefill_tok_s=7.90 decode_steps=17 decode_s=3.216 decode_tok_s=5.29 total_s=19.414
+quant calls=20898 blocks=386460 total_ms=307.021 ns_per_block=794.4 ms_per_step=2.1174 share_of_step_pct=1.582
+rss stage=end rss_kb=2808600 hwm_kb=2827312
+done gen=18
+
+RSS_MAX_KB=2827312 WALL_S=30.0 RC=0
+engine rc 0 wall 30.1
+leg ggml MemAvailable=5571325952 gate=3571023136 pass=True
+round 2 ggml leg ABORTED: VM/service restart during leg (sigterm), post-restart MemAvailable 1270592 kB < gate 3571023136 B, leg not rerun per RAM gate.
+paired_rounds 2 (rounds 0-1 complete; round 2 engine only 7.90/5.29)
+pp engine_med 6.195 ggml_med 16.075 paired_med 0.3840 range 0.2892-0.4790
+dec engine_med 4.89 ggml_med 6.645 paired_med 0.7359 range 0.6893-0.7824
