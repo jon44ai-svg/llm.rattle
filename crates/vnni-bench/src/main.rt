@@ -9,7 +9,9 @@
 use std::time::Instant;
 
 #[unconfined]
-fn make_data(n: usize) -> (Vec<i8>, Vec<u8>) {
+fn make_data(n: usize) -> (Vec<i8>, Vec<u8>)
+    ensures { (length result.0 ≡ n) × (length result.1 ≡ n) }
+{
     let mut w = vec![0i8; n];
     let mut v = vec![0u8; n];
     let mut i = 0;
