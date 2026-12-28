@@ -70,3 +70,13 @@ s452 RSS orig 873MiB vs repack 513MiB contended pp).
 - Previous shipped `engine-v19-kvauto` (s428) = rollback
   pointer; reverting the promotion PR restores it, gen_sha
   identical either way.
+
+- s660 completion: PR #288 merged, main `6755d80`, CI green
+  (python/unproved/proof-suites; proved skipped by design).
+  Merged-main verify [VM t1]: Paris correct, pp128/gen128
+  gen_sha f32/auto `6f9867799d6f`, f16 `4a9dee8c4031`.
+  Hypotheses HP1-HP5 held (checklist). Colab end-to-end
+  PENDING: MCP auth HTTP 401 2026-12-28, tunnel route
+  forbidden (google.com subdomain); no [Colab tN] numbers.
+  Shipped = `engine-v19-kvauto-decode2`, decode +6.4% /
+  pp -1.8% paired [VM t1] s457, flags unchanged.
