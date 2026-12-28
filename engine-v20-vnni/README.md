@@ -125,3 +125,38 @@ matched to engine (prefill TU had `ad*(d*S)`).
   next load lever is parallel/SIMD TU create.
 - Gates: check.py ALL PASS, gen_sha 6f9867799d6f
   off/auto, f16 4a9dee8c4031, Paris both.
+
+## RSS lane (s416) hypotheses (before runs)
+
+- H9 identity [VM t1]: dropping portable repack for
+  VNNI-served tensors keeps off/auto gen_sha
+  `6f9867799d6f`, f16 auto `4a9dee8c4031`, Paris both,
+  check.py ALL PASS. Embed row served from TU layout
+  with portable expression/order.
+- H10 RSS [VM t1]: auto RSS ~0.65GB (TU 648.5MB +
+  KV/acts/tokenizer), down from ~1.11GB; off ~0.47GB
+  unchanged. Portable bytes retained only for tensors
+  where VNNI build fell back (expect 0 here).
+- H11 speed [VM t1 contended]: paired auto/off pp/dec
+  no regression vs wiring lane (pp ~2.27x, dec ~1.22x
+  medians); load_s auto drops (no portable repack of
+  VNNI tensors).
+
+## RSS lane checked [VM t1]
+
+- H9 held: check.py ALL PASS — off/auto gen_sha
+  `6f9867799d6f`, f16 auto `4a9dee8c4031`, Paris both.
+  Embed (tied wout; untied emb also TU-built) served by
+  new `vnni_embed_row`; portable repack only for
+  VNNI-fallback tensors (auto here: q4=q6=fallback=0,
+  repacked_bytes=0, resident=648,509,440).
+- H10 held: RSS end auto 662,628 KB (~0.66GB, HWM
+  715,492 KB from create scratch) vs off 469,816 KB;
+  was ~1.11GB auto. Remaining portable bytes: 0.
+- H11 held/no regression: paired auto/off pp median
+  **3.079x** range 2.600–3.505, dec **1.214x** range
+  1.178–1.611, 7 AB/BA pp128/gen128 [VM t1 contended,
+  loadavg 1.08→0.82]; absolutes unquotable. Load
+  median auto 2.20s vs off 1.82s contended (TU create
+  dominates; portable repack saved but not visible).
+- Build 1,047,792 B, same 3 simplify notes.

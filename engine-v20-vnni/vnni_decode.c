@@ -176,6 +176,29 @@ int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
   return 0;
 }
 
+int vnni_embed_row(const VnniMat *m, int tok, float *out) {
+  if (!m || !out || tok < 0 || tok >= m->rows) return -1;
+  int g16 = tok / 16, lane = tok % 16;
+  for (int b = 0; b < m->blocks; b++) {
+    size_t gb = (size_t)g16 * m->blocks + b;
+    float d = m->d[gb * 16 + lane];
+    for (int pos = 0; pos < 256; pos++) {
+      int gc = pos / 4, k = pos % 4;
+      uint8_t u = m->w[((gb * 64 + gc) * 64) + lane * 4 + k];
+      if (m->type == 6) {
+        int8_t sc = (int8_t)m->sc[(gb * 16 + pos / 16) * 16 + lane];
+        out[b * 256 + pos] = d * (float)sc * (float)((int)u - 32);
+      } else {
+        int j = pos / 32;
+        float sc = (float)m->sc[(gb * 8 + j) * 16 + lane];
+        float mn = (float)m->mn[(gb * 8 + j) * 16 + lane];
+        out[b * 256 + pos] = d * sc * (float)u - m->dmin[gb * 16 + lane] * mn;
+      }
+    }
+  }
+  return 0;
+}
+
 size_t vnni_mat_bytes(const VnniMat *m) { return m ? m->bytes : 0; }
 
 void vnni_mat_free(VnniMat *m) {

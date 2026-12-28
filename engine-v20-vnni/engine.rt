@@ -154,6 +154,8 @@ unsafe extern "C" {
                        dmin: *const f32) -> *mut u8;
     fn vnni_matvec(m: *mut u8, qs: *const i8,
                    ad: *const f32, out: *mut f32) -> i32;
+    fn vnni_embed_row(m: *const u8, tok: i32,
+                      out: *mut f32) -> i32;
     fn vnni_mat_bytes(m: *const u8) -> usize;
     fn vnni_prefill_min_t() -> i32;
     fn vnni_prefill_matmat(m: *mut u8, qs: *const i8,
@@ -6135,7 +6137,15 @@ fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
 fn embed_any(store: &RepStore, fb: &[Vec<u8>], emb: Weight,
              tok: usize, x: &mut [f32]) {
     assert!(tok < emb.rows);
-    if emb.rep_kind == 2 {
+    if emb.vnni != 0 {
+        // s416 RSS: embed served from TU layout, exact
+        // portable expression/order in vnni_embed_row.
+        let rc = unsafe {
+            vnni_embed_row(emb.vnni as *const u8, tok as i32,
+                           x.as_mut_ptr())
+        };
+        assert!(rc == 0);
+    } else if emb.rep_kind == 2 {
         let rep = &store.q6[emb.rep_idx];
         let rg = tok / 32;
         let lane = tok % 32;
@@ -7629,17 +7639,15 @@ fn main() {
     drop(prefix);
     drop(header);
 
-    // ---- Weights: repack everything, keep no original arena ----
-    // repack mode streams one tensor at a time from the file
-    // (embedding/output first, the largest, so the streamed
-    // original never stacks on a full repacked store) and drops
-    // each original after conversion. orig-drop mode loads the
-    // whole arena, repacks from it, keeps it only through the
-    // first (batched) prefill, then drops it before decode.
-    // Fallback shapes keep their original bytes in fb either way;
-    // norms were already copied out above; embed reads repack.
+    // ---- Weights: VNNI first (auto), portable repack only
+    // for fallback tensors (s416 RSS: VNNI-served tensors keep
+    // no portable copy; embed/decode/prefill all read TU).
+    // --vnni off is the previous path verbatim: repack
+    // everything (orig-drop arena kept through prefill).
+    // auto+orig-drop: arena never loaded; fallback tensors
+    // stream-repack, identity unchanged.
     let mut arena_vec: Option<Vec<u8, Mapped>> = None;
-    if orig_drop {
+    if orig_drop && !vnni_auto {
         let mut arena: Vec<u8, Mapped> =
             Vec::with_capacity_in(data_len, Mapped);
         arena.resize(data_len, 0);
@@ -7657,9 +7665,44 @@ fn main() {
         q4_tensors: 0, q6_tensors: 0, fallback: 0,
         orig_bytes: 0, rep_bytes: 0, fb_bytes: 0,
     };
-    // wout first (tied: this is also the embedding). Untied emb
-    // is repacked too so embed_any never needs the original.
-    if orig_drop {
+    let t_vnni = Instant::now();
+    let mut vnni_tensors = 0usize;
+    let mut vnni_bytes = 0usize;
+    if vnni_auto {
+        let n = vnni_build_one(&file, data_start, &mut wout, load_threads);
+        if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+        if !cfg.tied {
+            let n = vnni_build_one(&file, data_start, &mut emb, load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+        }
+        li = 0;
+        while li < cfg.layers {
+            let lw = &mut layers[li];
+            let n = vnni_build_one(&file, data_start, &mut lw.wq, load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            let n = vnni_build_one(&file, data_start, &mut lw.wk, load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            let n = vnni_build_one(&file, data_start, &mut lw.wv, load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            let n = vnni_build_one(&file, data_start, &mut lw.wo, load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            let n = vnni_build_one(&file, data_start, &mut lw.wgate, load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            let n = vnni_build_one(&file, data_start, &mut lw.wup, load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            let n = vnni_build_one(&file, data_start, &mut lw.wdown, load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            li += 1;
+        }
+    }
+    println!("vnni mode={} tensors={} bytes={} supported={} vnni_s={:.3}",
+             if vnni_auto { "auto" } else { "off" },
+             vnni_tensors, vnni_bytes,
+             unsafe { vnni_decode_supported() },
+             t_vnni.elapsed().as_nanos() as f64 / 1.0e9);
+    // Portable repack: every tensor when off; fallback only
+    // (vnni == 0) when auto. wout first (largest).
+    if orig_drop && !vnni_auto {
         let arena: &[u8] = &arena_vec.as_ref().unwrap()[..];
         repack_one(arena_slice(arena, wout), &mut wout,
                    &mut store, &mut fb, &mut rst);
@@ -7687,78 +7730,61 @@ fn main() {
             li += 1;
         }
     } else {
-        repack_stream(&path, data_start, &mut wout,
-                      &mut store, &mut fb, &mut rst, load_threads);
-        if !cfg.tied {
+        if wout.vnni == 0 {
+            repack_stream(&path, data_start, &mut wout,
+                          &mut store, &mut fb, &mut rst, load_threads);
+        }
+        if !cfg.tied && emb.vnni == 0 {
             repack_stream(&path, data_start, &mut emb,
                           &mut store, &mut fb, &mut rst, load_threads);
         }
         li = 0;
         while li < cfg.layers {
             let lw = &mut layers[li];
-            repack_stream(&path, data_start, &mut lw.wq,
-                          &mut store, &mut fb, &mut rst, load_threads);
-            repack_stream(&path, data_start, &mut lw.wk,
-                          &mut store, &mut fb, &mut rst, load_threads);
-            repack_stream(&path, data_start, &mut lw.wv,
-                          &mut store, &mut fb, &mut rst, load_threads);
-            repack_stream(&path, data_start, &mut lw.wo,
-                          &mut store, &mut fb, &mut rst, load_threads);
-            repack_stream(&path, data_start, &mut lw.wgate,
-                          &mut store, &mut fb, &mut rst, load_threads);
-            repack_stream(&path, data_start, &mut lw.wup,
-                          &mut store, &mut fb, &mut rst, load_threads);
-            repack_stream(&path, data_start, &mut lw.wdown,
-                          &mut store, &mut fb, &mut rst, load_threads);
+            if lw.wq.vnni == 0 {
+                repack_stream(&path, data_start, &mut lw.wq,
+                              &mut store, &mut fb, &mut rst, load_threads);
+            }
+            if lw.wk.vnni == 0 {
+                repack_stream(&path, data_start, &mut lw.wk,
+                              &mut store, &mut fb, &mut rst, load_threads);
+            }
+            if lw.wv.vnni == 0 {
+                repack_stream(&path, data_start, &mut lw.wv,
+                              &mut store, &mut fb, &mut rst, load_threads);
+            }
+            if lw.wo.vnni == 0 {
+                repack_stream(&path, data_start, &mut lw.wo,
+                              &mut store, &mut fb, &mut rst, load_threads);
+            }
+            if lw.wgate.vnni == 0 {
+                repack_stream(&path, data_start, &mut lw.wgate,
+                              &mut store, &mut fb, &mut rst, load_threads);
+            }
+            if lw.wup.vnni == 0 {
+                repack_stream(&path, data_start, &mut lw.wup,
+                              &mut store, &mut fb, &mut rst, load_threads);
+            }
+            if lw.wdown.vnni == 0 {
+                repack_stream(&path, data_start, &mut lw.wdown,
+                              &mut store, &mut fb, &mut rst, load_threads);
+            }
             li += 1;
         }
     }
-    // s416: foreign VNNI decode mats (auto only; per-tensor
-    // fallback inside vnni_build_one). wout before tied copy
-    // so emb inherits the handle; untied emb is embed-only.
-    let t_vnni = Instant::now();
-    let mut vnni_tensors = 0usize;
-    let mut vnni_bytes = 0usize;
-    if vnni_auto {
-        let n = vnni_build_one(&file, data_start, &mut wout, load_threads);
-        if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-        li = 0;
-        while li < cfg.layers {
-            let lw = &mut layers[li];
-            let n = vnni_build_one(&file, data_start, &mut lw.wq, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wk, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wv, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wo, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wgate, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wup, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wdown, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            li += 1;
-        }
-    }
-    println!("vnni mode={} tensors={} bytes={} supported={} vnni_s={:.3}",
-             if vnni_auto { "auto" } else { "off" },
-             vnni_tensors, vnni_bytes,
-             unsafe { vnni_decode_supported() },
-             t_vnni.elapsed().as_nanos() as f64 / 1.0e9);
     if cfg.tied {
         emb = wout;
     }
     let repack_s = t_repack.elapsed().as_nanos() as f64 / 1.0e9;
-    let arena_bytes = if orig_drop { data_len } else { 0 };
+    let arena_bytes = if arena_vec.is_some() { data_len } else { 0 };
     println!("weights mode={} load_threads={} q4_tensors={} q6_tensors={} fallback={} \
               orig_bytes={} repacked_bytes={} fallback_bytes={} \
               arena_bytes={} resident_bytes={} repack_s={:.3} load_s={:.3}",
              if orig_drop { "orig-drop" } else { "repack" },
              load_threads, rst.q4_tensors, rst.q6_tensors, rst.fallback,
              rst.orig_bytes, rst.rep_bytes, rst.fb_bytes,
-             arena_bytes, rst.rep_bytes + rst.fb_bytes + arena_bytes,
+             arena_bytes,
+             rst.rep_bytes + rst.fb_bytes + arena_bytes + vnni_bytes,
              repack_s, t_load.elapsed().as_nanos() as f64 / 1.0e9);
     print_rss("after_load");
 
