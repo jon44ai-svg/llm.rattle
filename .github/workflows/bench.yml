@@ -14,9 +14,9 @@ on:
         type: string
         default: "7"
       candidate_dir:
-        description: "candidate engine dir (default: shipped engine-v20-vnni)"
+        description: "candidate engine dir (default: shipped engine-v20-residue)"
         type: string
-        default: "engine-v20-vnni"
+        default: "engine-v20-residue"
       candidate_label:
         description: "Candidate arm label in results"
         type: string

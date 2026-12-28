@@ -3,16 +3,21 @@
 Verified Rattle LLM engine: Qwen-class inference with proved AVX2
 quantized kernels (`asm fn`), built overnight 2026-12-26/27.
 
-**The model works.** Shipped engine is `engine-v20-vnni`
-(promoted 2026-12-28 10:44 IST, s416, Jon's decision): previous
-shipped `engine-v19-kvauto-decode2` (s660) + foreign-C VNNI
+**The model works.** Shipped engine is `engine-v20-residue`
+(promoted 2026-12-28 21:51 IST, s687, Jon's decision after
+s648 speed PASS + s685 KL PASS): previous shipped
+`engine-v20-vnni` (s416) + prefill data-movement diet +
+decode glue (identity-exact, KL 0.0 vs v20), foreign-C VNNI
 decode/prefill TUs (**UNPROVED foreign TU** — oracle/ASan-tested,
 not machine-proved; Jo approved foreign-C 2026-12-28), default
 `--vnni auto` (measured decode dispatch, per-tensor portable
 fallback, `--vnni off` bit-identical, gen_sha identical).
-Evidence [GH Actions t1] runs 52243628725 + 52248069045:
-paired vs kvauto pp **2.2151x** / decode **0.9854x**, identity
-PASS. Rollback pointer: `engine-v19-kvauto-decode2`. Base:
+Evidence: s648 [GH Actions t1] paired residue/v20 pp128 pp
+**1.0446x** / decode **1.0182x**, residue/ggml 0.7130/1.0785;
+s685 [VM t1] logits bitwise == v20, direct KL 0.0. Rollback
+pointer: `engine-v20-vnni`. (v20 evidence [GH Actions t1]
+runs 52243628725 + 52248069045: paired vs kvauto pp 2.2151x /
+decode 0.9854x.) Base:
 `engine-v19-kvauto` (promoted 2026-12-28,
 s428, Jon's option B+) + Q4/Q6 slice-hoist kernels; the v19
 stack on `engine-v17`
@@ -117,7 +122,7 @@ is currently checked by bit-identical ids/checksums against the
 previous engine version and Python oracles (`check.py` per
 engine dir).
 
-## Run the shipped engine (engine-v20-vnni)
+## Run the shipped engine (engine-v20-residue)
 
 Needs: Open Rattle compiler checkout and the model file
 `Qwen3-0.6B-Q4_K_M.gguf` (unsloth/Qwen3-0.6B-GGUF,
@@ -128,9 +133,9 @@ Needs: Open Rattle compiler checkout and the model file
 adjust `ROOT`/`HERE` for other machines.
 
 ```bash
-cd engine-v20-vnni
-bash build.sh   # binary to /tmp/vnni-decode/engine_v20vnni (OUT= to override)
-taskset -c 1 /tmp/vnni-decode/engine_v20vnni ~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf \
+cd engine-v20-residue
+bash build.sh   # binary to /tmp/residue-combined/engine_residue (OUT= to override)
+taskset -c 1 /tmp/residue-combined/engine_residue ~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf \
   --prompt "What is the capital of France?" --gen 32
 python3 check.py   # gen_sha pins both --kv modes, probe flips
 ```
@@ -141,7 +146,8 @@ foreign TU UNPROVED, off bit-identical), `--kv f32|f16|auto`
 `--load-threads N`, `--score`. Extreme
 inputs fail loud (`error: guard:`); duplicate/overlap/wrong-typed
 GGUF metadata clean-rejects. Previous shipped
-`engine-v19-kvauto-decode2/` (s660) is the rollback pointer;
+`engine-v20-vnni/` (s416) is the rollback pointer;
+`engine-v19-kvauto-decode2/` (s660) before it;
 `engine-v19-kvauto/` (s428) before it; `engine-v17/` keeps
 its own run section history (`bench.py`, `run_checks.sh`).
 
@@ -174,9 +180,11 @@ numbers are labelled [GH Actions] and not compared to [VM].
 ## Layout
 
 - `crates/` — proved kernel crates (above)
-- `engine-v20-vnni/` — current shipped engine
-  (promoted 2026-12-28 s416; foreign-C VNNI TUs UNPROVED,
-  `--vnni auto` default); `engine-v19-kvauto-decode2/` —
+- `engine-v20-residue/` — current shipped engine
+  (promoted 2026-12-28 s687; foreign-C VNNI TUs UNPROVED,
+  `--vnni auto` default); `engine-v20-vnni/` — previous
+  shipped engine (promoted 2026-12-28 s416), rollback
+  pointer; `engine-v19-kvauto-decode2/` —
   previous shipped engine (promoted 2026-12-28 s660),
   rollback pointer; `engine-v19-kvauto/` — shipped before
   that (promoted 2026-12-28 s428);

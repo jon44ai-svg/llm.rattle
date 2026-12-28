@@ -323,3 +323,19 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   0.384, decode 0.736; round-2 ggml leg aborted after
   VM restart (MemAvailable 1.27 GB < 3.571 GB gate).
   Detail `models-qwen3-4b/README.md`.
+
+## 2026-12-28 21:51 IST promotion: engine-v20-residue shipped (s687, Quill)
+- Jon decided 21:51 IST: "Promote engine-v20-residue as
+  shipped" after s648 + s685. Pointer flip only; shipped =
+  `engine-v20-residue`, rollback `engine-v20-vnni`, default
+  `--kv f32`, `--vnni auto`, attn default NOT flipped
+  (attn-exact 0.47x decode [VM t1 contended], s685).
+- Evidence: s648 [GH Actions t1 Xeon 6975P-C] paired
+  residue/v20 pp128 pp 1.0446x / decode 1.0182x,
+  residue/ggml 0.7130/1.0785, identity exact, A/A held;
+  s685 [VM t1] logits bitwise == v20, direct KL 0.0.
+- Verification s687 [VM t1]: residue check.py ALL PASS,
+  gen_sha f32/auto `6f9867799d6f` all --vnni modes, f16
+  `4a9dee8c4031`, Paris correct. Hypotheses HP1-HP4 in
+  `docs/PROMOTION-RESIDUE-S687.md`. Rollback = revert
+  promotion PR.

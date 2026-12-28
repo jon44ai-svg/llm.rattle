@@ -374,8 +374,10 @@ jobs:
           build check_producers /tmp/check_producers.rt \
             /tmp/ci-bin/check_producers ""
           /tmp/ci-bin/check_producers
-          # s333/s660: shipped engine builds in CI (decode2
-          # since s660 promotion). Build-only: no model on
+          # s333/s660: rollback engine builds in CI (decode2;
+          # shipped engine-v20-residue s687 + v20 s416 link
+          # foreign-C VNNI TUs, not single-crate CI-built).
+          # Build-only: no model on
           # the runner, so gen_sha exactness stays the local /
           # notebook gate; simplify notes capped at the 1 known
           # f16-attn note (s149/s314).
