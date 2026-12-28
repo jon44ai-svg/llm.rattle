@@ -41,9 +41,9 @@ def main():
         check(F32_PIN in gates and F16_PIN in gates,
               f"{cand} gates.txt pins f32 {F32_PIN} + f16 {F16_PIN}", fails)
         check(cand in nb, f"notebook specs include {cand} (rule 11)", fails)
-    for doc in ["docs/PROMOTION-DECISION.md", "docs/PROMOTION-CHECKLIST.md",
-                "docs/PROMOTION-EXECUTION.md", "docs/RELEASE-v19-candidate.md",
-                "docs/PROMOTION-CHECKLIST-DECODE2-S547.md"]:
+    for doc in ["docs/archive/PROMOTION-DECISION.md", "docs/archive/PROMOTION-CHECKLIST.md",
+                "docs/archive/PROMOTION-EXECUTION.md", "docs/archive/RELEASE-v19-candidate.md",
+                "docs/archive/PROMOTION-CHECKLIST-DECODE2-S547.md"]:
         check((ROOT / doc).exists(), f"{doc} exists", fails)
     print("ALL PASS" if not fails else f"{len(fails)} FAILURES")
     return 1 if fails else 0

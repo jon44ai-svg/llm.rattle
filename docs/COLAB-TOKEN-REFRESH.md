@@ -1,7 +1,7 @@
 # Colab token refresh procedure (s96)
 
 Docs-only runbook, written 2026-12-28 from the recorded 2026-12-26/27
-overnight evidence (`docs/OVERNIGHT-2026-12-26.md`). No live Colab
+overnight evidence (`docs/archive/OVERNIGHT-2026-12-26.md`). No live Colab
 connection was made for this row and no credential was read, printed,
 or stored. This procedure is for the next time an agent actually needs
 a Colab runtime; until then it is unexecuted.
@@ -128,7 +128,7 @@ intact once the proxy token was refreshed (01:02 IST).
 
 ## Hypotheses checked
 
-Checked against `docs/OVERNIGHT-2026-12-26.md` only; no live
+Checked against `docs/archive/OVERNIGHT-2026-12-26.md` only; no live
 connection was attempted for this row (no credentials in scope), so
 current connector state is explicitly unverified.
 

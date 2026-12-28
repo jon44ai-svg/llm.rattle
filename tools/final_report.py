@@ -201,7 +201,7 @@ def generate(root, final=False, generated_at="unspecified"):
         "Per-experiment `## Hypotheses` / `## Hypotheses checked` live "
         "in each bench/experiment README (CLAUDE rule 12); cite them "
         "here at wrap, do not rewrite them. s102 generator hypotheses: "
-        "`docs/final-report-s102/README.md`.",
+        "`docs/archive/final-report-s102/README.md`.",
         "", "## Decisions / next steps (human, fill at wrap)", "",
         "- [ ] Verdict vs north star, in one line, [VM t1] paired ratios.",
         "- [ ] Promotion decision (decode2 / other candidate): Jon's call.",

@@ -15,7 +15,7 @@ From the 2026-12-26 Colab proved-build era: a cold Bazel build cost
 ~1904 s [Colab 2-core], so warm Bazel caches were exported as a
 ~2.1 GB sha-verified archive (`docs/CACHE-REEXPORT-S98.md`) and public
 Gofile copies were used to move it (Jon had no Drive space for it;
-download-to-VM was his chosen route). `docs/OVERNIGHT-2026-12-26.md`
+download-to-VM was his chosen route). `docs/archive/OVERNIGHT-2026-12-26.md`
 closes with "Gofile public cache copies still to delete (Jon
 approval)". s99 and s178 are the same deletion; queue hygiene
 proposes retiring s99 and keeping s178, whose title carries the
@@ -66,10 +66,10 @@ reproduced (none were found; see Hypotheses checked).
 | Gofile public cache copy/copies (plural in overnight log; exact count unknown) | ~2.1 GB warm Bazel cache archive parts from 2026-12-26 Colab proved build | none (no URL/code) | archive ~2.1 GB total only; no per-copy size/sha256 | none found; [GH Actions] cache is the replacement route (s98) | **No — Jon approval + copy list required** |
 
 Mentioning files (process references only): `.kanban/items.jsonl`,
-`docs/INDEX.md`, `docs/OVERNIGHT-2026-12-26.md`,
-`docs/QUEUE-AUDIT.md`, `docs/QUEUE-BATCH2.md` … `QUEUE-BATCH7.md`,
-`docs/QUEUE-FINAL.md` … `QUEUE-FINAL4.md`, `docs/QUEUE-HYGIENE.md`,
-`docs/RUN-SUMMARY-2026-12-27.md`. (This file adds itself to that set
+`docs/INDEX.md`, `docs/archive/OVERNIGHT-2026-12-26.md`,
+`docs/archive/QUEUE-AUDIT.md`, `docs/archive/QUEUE-BATCH2.md` … `QUEUE-BATCH7.md`,
+`docs/archive/QUEUE-FINAL.md` … `QUEUE-FINAL4.md`, `docs/QUEUE-HYGIENE.md`,
+`docs/archive/RUN-SUMMARY-2026-12-27.md`. (This file adds itself to that set
 once committed; counts in Hypotheses checked are pre-commit.)
 
 ## Deletion checklist (for when Jon approves; not executed)

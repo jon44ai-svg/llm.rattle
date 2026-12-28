@@ -12,7 +12,7 @@ naming the copies, per every queue audit since 2026-12-27.
 ## Why a checklist, not a deletion
 
 The copies are the public ~2.1 GB proved-build cache exports from
-the 2026-12-26 Colab era (docs/OVERNIGHT-2026-12-26.md:
+the 2026-12-26 Colab era (docs/archive/OVERNIGHT-2026-12-26.md:
 "Gofile public cache copies still to delete (Jon approval)").
 Deleting a public copy is irreversible from our side, and the
 row title makes it conditional: *after restore verified*. The
