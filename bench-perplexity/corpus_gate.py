@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = os.path.expanduser(
     "~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf")
 ENGINES = {
-    "v17": os.path.join(HERE, "..", "engine-v18-ppl",
+    "v17": os.path.join(HERE, "..", "archive/engine-v18-ppl",
                         "engine_v18ppl"),
     "kvf16": os.path.join(HERE, "..", "archive", "perf-kvf16-gate",
                           "engine_kvf16ppl"),

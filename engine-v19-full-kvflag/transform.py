@@ -52,7 +52,7 @@ FULL_SHA = ("b47d25ec0aafba93f0882a5a20a185028bf9a443a0897b0e"
 
 
 def load_kvflag():
-    path = os.path.join(ROOT, "engine-v18-kvflag", "transform.py")
+    path = os.path.join(ROOT, "archive/engine-v18-kvflag", "transform.py")
     mod = types.ModuleType("engine_v18_kvflag_transform")
     mod.__file__ = path
     exec(compile(open(path).read(), path, "exec"), mod.__dict__)

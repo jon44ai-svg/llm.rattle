@@ -9,7 +9,7 @@ first (cheap, loud), prove second (extract crate), never weaken an
 existing proof to close a gap.**
 
 **Update s270 (2026-12-27):** P0 guards implemented (s208,
-`engine-v18-guards/`, 13/13 guard cases, gen_sha bit-identical)
+`archive/engine-v18-guards/`, 13/13 guard cases, gen_sha bit-identical)
 and carried into the final candidate
 `engine-v19-full-combine-strict/` (s255; guards 13/13 +
 `--temp nan` rejects, transforms 27/27). Producer memcmp gate

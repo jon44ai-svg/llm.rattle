@@ -56,8 +56,8 @@ against a different form; it is listed under "Not closed".
 | # | Lever (closed scope) | Evidence | Why closed | Reopen only if |
 |---|---|---|---|---|
 | 1 | Fused QKV projection | `archive/perf-fusedqkv/` | Already single-pass in v17; ceiling ~0.03% of decode [VM t1 arithmetic]; no variant built | A profile shows QKV passes above ~1% of decode, or the projection layout changes so fusion removes a real pass |
-| 2 | Fused gate+up | `engine-v18-fusedgateup/` | Bit-identical experiment, no measurable gain under contention; traffic ceiling ~0.03% (source summary, no machine label on the ceiling) | Quiet paired bench [VM t1] or a profile showing gate/up traffic share ≫0.03% |
-| 3 | Fused SwiGLU+quantize | `engine-v18-fusedswiglu/` | Bit-identical but do-not-ship: fusion destroys autovectorization, micro 0.65–0.79× decode / 0.74–0.76× prefill [VM t1] | Compiler/codegen change that preserves vectorization, shown by micro ≥1.0× [VM t1] before any engine integration |
+| 2 | Fused gate+up | `archive/engine-v18-fusedgateup/` | Bit-identical experiment, no measurable gain under contention; traffic ceiling ~0.03% (source summary, no machine label on the ceiling) | Quiet paired bench [VM t1] or a profile showing gate/up traffic share ≫0.03% |
+| 3 | Fused SwiGLU+quantize | `archive/engine-v18-fusedswiglu/` | Bit-identical but do-not-ship: fusion destroys autovectorization, micro 0.65–0.79× decode / 0.74–0.76× prefill [VM t1] | Compiler/codegen change that preserves vectorization, shown by micro ≥1.0× [VM t1] before any engine integration |
 | 4 | Cache blocking / decode row-tile resize | `archive/perf-cacheblock/` | Flat within ~±1% paired [VM t1]; decode tile ~1.00–1.03× [VM t1]; keep v17 small tile, avoid token-outer | Different cache hierarchy or working set (model/quant change) with a tile sweep showing >2% paired spread |
 | 5 | Software prefetch — weight stream and attention KV | `archive/perf-prefetch/`, `archive/perf-lean52/` (s421) | No prefetch distance wins [VM t1], HW prefetcher tracks the sequential repacked stream; attention prefetch-only paired 0.916× ctx1024 / 0.992× ctx4096 [VM t1] | Non-sequential access pattern, different prefetcher hardware, or a layout where the stream is no longer HW-trackable, with paired >1.02× |
 | 6 | Page advice for the sequential stream: madvise `SEQUENTIAL`/`WILLNEED`, hugepage stream benefit | `archive/perf-madvise/`, `archive/perf-arena/` (s304), `archive/perf-hugepages/` | madvise paired ~1.00 [VM t1] (warm ×1.00±0.03 [VM t1]), cold plain pread best; arena huge/nohuge paired median 1.003 at 85.4% THP coverage [VM t1], not reproducing s156 contended ratios. Arena coverage/layout hygiene stands; decode-speed claim does not | TLB-stress pattern (attention/KV random access) priced separately, or in-engine A/B on a quiet machine showing paired decode >1.02×; upstream `advise_pages` alone does not reopen the speed claim |
@@ -93,11 +93,11 @@ its named gate, not a retry of a closed form.
   (`archive/perf-q4asm-spike/`, `archive/perf-q6asm-spike/`, s444).
 - SIMD quantize_block full win: integrated form 1.11× micro
   [VM t1], blocked on upstream vector f32→i32 cast
-  (`archive/perf-q8quant/`, `engine-v18-simdquant/`).
+  (`archive/perf-q8quant/`, `archive/engine-v18-simdquant/`).
 - Fused RoPE and fused argmax candidates: identical,
   ceilings ~1.6% prefill / ~0.2% decode in source summaries,
   speed unproven, quiet pricing owed
-  (`engine-v18-fusedrope/`, `engine-v18-argmax/`). Argmax
+  (`archive/engine-v18-fusedrope/`, `archive/engine-v18-argmax/`). Argmax
   caveat: breaks `--score` unless disabled there.
 - engine-v16 slice-meta16-u8: HOLD, do not ship as-is
   (+45.5 MiB RSS for pooled decode 0.996–1.004 [VM t1]),
@@ -125,8 +125,8 @@ its named gate, not a retry of a closed form.
 
 ## Superseded forms (not levers)
 
-- `engine-v18-parload/` fragment-concat load (t1 ~+10%
-  cost) superseded by disjoint-slice `engine-v18-parload2/`;
+- `archive/engine-v18-parload/` fragment-concat load (t1 ~+10%
+  cost) superseded by disjoint-slice `archive/engine-v18-parload2/`;
   parallel load itself is adopted.
 - `archive/perf-kvq8/` synthetic per-row Q8 quality evidence
   superseded by real-KV `archive/perf-real-kv/` (entry 8).

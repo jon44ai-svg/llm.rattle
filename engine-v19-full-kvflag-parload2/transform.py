@@ -68,8 +68,8 @@ def main():
     try:
         # 1. Full stack with parload2 as stage 6.
         full = load_transform("engine-v19-full")
-        assert full.STAGES[-1] == "engine-v18-parload", full.STAGES
-        full.STAGES = full.STAGES[:-1] + ["engine-v18-parload2"]
+        assert full.STAGES[-1] == "archive/engine-v18-parload", full.STAGES
+        full.STAGES = full.STAGES[:-1] + ["archive/engine-v18-parload2"]
         full.V17 = os.path.join(ROOT, "engine-v17", "engine.rt")
         full.OUT = inter
         assert full.main() in (None, 0)

@@ -40,9 +40,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 V17 = os.path.join(ROOT, "engine-v17", "engine.rt")
 OUT = os.path.join(HERE, "engine.rt")
-STAGES = ["engine-v18-i16fix", "engine-v18-fusedrope",
-          "engine-v18-argmax", "engine-v18-simdquant",
-          "engine-v18-topk", "engine-v18-kvf16"]
+STAGES = ["archive/engine-v18-i16fix", "archive/engine-v18-fusedrope",
+          "archive/engine-v18-argmax", "archive/engine-v18-simdquant",
+          "archive/engine-v18-topk", "archive/engine-v18-kvf16"]
 
 
 def normalize_labels(src):
@@ -116,7 +116,7 @@ def run_stage(name, src_path, out_path):
     if hasattr(mod, "SRC"):
         mod.SRC = src_path
     mod.OUT = out_path
-    if name == "engine-v18-kvf16":
+    if name == "archive/engine-v18-kvf16":
         orig_sub_n = mod.sub_n
 
         def sub_n(src, old, new, what, n):
@@ -136,7 +136,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="v19kv-") as td:
         cur = V17
         for i, name in enumerate(STAGES):
-            if name == "engine-v18-kvf16":
+            if name == "archive/engine-v18-kvf16":
                 adapted = adapt_qk_norm_rope_kv(open(cur).read())
                 cur = os.path.join(td, "adapted.rt")
                 open(cur, "w").write(adapted)

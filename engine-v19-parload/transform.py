@@ -35,9 +35,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..")
 V17 = os.path.join(ROOT, "engine-v17", "engine.rt")
 OUT = os.path.join(HERE, "engine.rt")
-STAGES = ["engine-v18-i16fix", "engine-v18-fusedrope",
-          "engine-v18-argmax", "engine-v18-simdquant",
-          "engine-v18-topk", "engine-v18-parload"]
+STAGES = ["archive/engine-v18-i16fix", "archive/engine-v18-fusedrope",
+          "archive/engine-v18-argmax", "archive/engine-v18-simdquant",
+          "archive/engine-v18-topk", "archive/engine-v18-parload"]
 MARKERS = ["s181 i16fix", "qk_norm_rope_kv(", "argmax_r32_q6",
            "quantize_block_scalar", "select_topk_masked",
            "fill_q4_groups", "fill_q6_groups", "--load-threads",

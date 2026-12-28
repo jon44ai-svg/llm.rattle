@@ -8,7 +8,7 @@ measurement is claimed.
 
 Port target is the current promotion lineage
 (`engine-v19-full-combine-strict` / `engine-v19-kvauto`), because
-the only matvec pool in the repo (`engine-threaded2/`) is based on
+the only matvec pool in the repo (`archive/engine-threaded2/`) is based on
 `archive/engine-v12/`, and the v19 engines' only threads are the
 `--load-threads` weight-load path. The false-sharing side of the
 same buffers is audited separately in
@@ -23,7 +23,7 @@ same buffers is audited separately in
   spin barrier in std, so the pool is engine-local. Spawn-per-matvec
   is dead on arrival (~10-50 us/launch on normal Linux, ms under the
   VM scheduler).
-- `engine-threaded2/README.md` + s137 — the working reference:
+- `archive/engine-threaded2/README.md` + s137 — the working reference:
   persistent pool over `engine-v12`, static row-group / row-tile
   partition, bit-identical `gen_sha 6f9867799d6f` at t1/t2/t4
   (`check.py` PASS), interleaved pp128gen128: t2 paired prefill
@@ -225,7 +225,7 @@ in [FALSE-SHARING-AUDIT.md](FALSE-SHARING-AUDIT.md) FS-4/FS-8.
    kvauto (latest candidate, built in CI unproved job) so the pool
    stacks on the shapepolicy + strict + guards base, not on s255.
 2. Apply anchor-asserted substitutions exactly once each (as in
-   `engine-threaded2/transform.py`): range forms for the kernels in
+   `archive/engine-threaded2/transform.py`): range forms for the kernels in
    section 4, Pool + `pool_new` / `pool_run` / `pool_exec` /
    `pool_worker` / `pool_start` / `pool_shutdown`, wrapper hooks in
    `matvec_q_rep` / `matmat_any` / `argmax_r32_q6`, aligned

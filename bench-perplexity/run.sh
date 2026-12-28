@@ -5,7 +5,7 @@
 # beyond engine defaults; ids from the in-engine tokenizer.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ENGINE="${ENGINE:-$HERE/../engine-v18-ppl/engine_v18ppl}"
+ENGINE="${ENGINE:-$HERE/../archive/engine-v18-ppl/engine_v18ppl}"
 MODEL="${MODEL:-$HOME/workspace/models/Qwen3-0.6B-Q4_K_M.gguf}"
 sha256sum "$MODEL" "$HERE/text.txt"
 taskset -c 3 "$ENGINE" "$MODEL" --raw \
