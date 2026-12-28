@@ -17,7 +17,7 @@ ghost {
 pub const LIMIT: usize = 65536;
 
 /// The sum of `weights[i] * values[i]`.
-pub asm fn vnni_dot(weights: &[i8], values: &[u8]) -> i32
+pub asm fn dot(weights: &[i8], values: &[u8]) -> i32
     requires same_length { length weights.now ≡ length values.now }
     requires short { length weights.now ≤ 65536 }
     ensures {
@@ -79,7 +79,7 @@ pub asm fn vnni_dot(weights: &[i8], values: &[u8]) -> i32
 }
 
 /// The same for any slices: `None` if their lengths differ or pass `LIMIT`.
-pub fn try_vnni_dot(weights: &[i8], values: &[u8]) -> Option<i32>
+pub fn try_dot(weights: &[i8], values: &[u8]) -> Option<i32>
     ensures computed {
         length weights.now ≡ length values.now
         → length weights.now ≤ 65536
@@ -87,5 +87,5 @@ pub fn try_vnni_dot(weights: &[i8], values: &[u8]) -> Option<i32>
           ≡ Some (specs.sum_of_products (specs.weight weights.now) (specs.value values.now) (length weights.now))
     }
 {
-    if weights.len() == values.len() && weights.len() <= LIMIT { Some(vnni_dot(weights, values)) } else { None }
+    if weights.len() == values.len() && weights.len() <= LIMIT { Some(dot(weights, values)) } else { None }
 }
