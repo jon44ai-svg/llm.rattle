@@ -1209,3 +1209,4 @@
 {"ts": "2026-12-28T12:46:41+02:00", "actor": "jewel", "event": "done", "id": "s667", "detail": "PR #332 merged 7ed4ca3; 18 dirs/209 files/158966 lines archived; dropped none; CI green"}
 {"ts": "2026-12-28T12:49:00+02:00", "actor": "jewel", "event": "claim", "id": "s668", "detail": "S5 archive long-tail; branch jewel/archive-s5-long-tail; base dcb1c8e"}
 {"ts": "2026-12-28T13:03:00+02:00", "actor": "jewel", "event": "done", "id": "s668", "detail": "PR #335 merged db3ee54; 57 dirs/371 files/78105 lines; dropped fuzz-tokenizer+qa-bench; CI green"}
+{"ts": "2026-12-28T13:00:17+02:00", "actor": "jewel", "event": "claim", "id": "s669", "detail": "Claimed S6 docs archive on a7d31f7; branch jewel/archive-s6-docs; estimate 15-30m."}
