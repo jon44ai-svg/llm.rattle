@@ -12,14 +12,14 @@ are not quotable without a sequential quiet-VM re-run.
 | # | Ask | Source | Priority | Unlock |
 |---|---|---|---|---|
 | 1 | Vector f32→i32 cast or public `Simd::to_bits` bitcast | `engine-v18-simdquant/` (s183) | **P1, small** | SIMD quantizer 1.11× → C-AVX2-class 2.2–2.5× |
-| 2 | `advise_pages` core intrinsic (madvise surface) | `perf-madvise/` (s157), `perf-hugepages/` (s156) | **P1, small** | MADV_HUGEPAGE on repacked store, stream ratio 0.82–0.87 [VM t1] |
-| 3 | Mixed verdict / proved-library linking (asm bodies in unproved program) | `perf-q4asm-spike/` (s121), `perf-q6asm-spike/` (s122) | **P1, large** | Proved maddubs asm actually executes in engine |
-| 4 | `--unproved` + asm explicit opt-in (fallback if #3 is too big) | `perf-q4asm-spike/` (s121) | P2 | Same execution, no theorem cover, labelled |
-| 5 | aarch64 codegen + NEON/SDOT asm surface + SIMD in A64 model | `perf-neon/` (s134) | P3, large | Phone path inside Rattle at all |
+| 2 | `advise_pages` core intrinsic (madvise surface) | `archive/perf-madvise/` (s157), `archive/perf-hugepages/` (s156) | **P1, small** | MADV_HUGEPAGE on repacked store, stream ratio 0.82–0.87 [VM t1] |
+| 3 | Mixed verdict / proved-library linking (asm bodies in unproved program) | `archive/perf-q4asm-spike/` (s121), `archive/perf-q6asm-spike/` (s122) | **P1, large** | Proved maddubs asm actually executes in engine |
+| 4 | `--unproved` + asm explicit opt-in (fallback if #3 is too big) | `archive/perf-q4asm-spike/` (s121) | P2 | Same execution, no theorem cover, labelled |
+| 5 | aarch64 codegen + NEON/SDOT asm surface + SIMD in A64 model | `archive/perf-neon/` (s134) | P3, large | Phone path inside Rattle at all |
 
 Explicit non-asks, measured null so upstream doesn't build them for
 us: madvise `SEQUENTIAL`/`WILLNEED` (paired ×1.00±0.03 [VM t1],
-`perf-madvise/`), load-time `fadvise` (already exposed via
+`archive/perf-madvise/`), load-time `fadvise` (already exposed via
 `std::os::linux::fadvise64`, buys ×0.95–0.99 cold [VM t1] — not
 adopted).
 
@@ -60,7 +60,7 @@ closing a general Simd hole cheaply, not a decode lever by itself.
 
 ## 2. `advise_pages(ptr, len, advice)` intrinsic
 
-**Evidence** (`perf-madvise/README.md`, `perf-hugepages/README.md`):
+**Evidence** (`archive/perf-madvise/README.md`, `archive/perf-hugepages/README.md`):
 no madvise surface exists @01736db1 — `library/os` is
 lock/semaphore/thread_local/intrinsics only, `std::os::linux` has
 zero madvise hits, runtime uses `SYS_MADVISE` internally for page
@@ -100,8 +100,8 @@ streams per token.
 
 ## 3. Mixed verdict / proved-library linking
 
-**Evidence** (`perf-q4asm-spike/README.md`,
-`perf-q6asm-spike/README.md`): proved `asm fn` bodies only run in a
+**Evidence** (`archive/perf-q4asm-spike/README.md`,
+`archive/perf-q6asm-spike/README.md`): proved `asm fn` bodies only run in a
 verdict (whole-program proved) build. Engine-v17 is `--unproved`
 (6,451-line single crate, no contracts), and an unproved build
 silently runs the asm fn's scalar reference body — upstream docs
@@ -158,7 +158,7 @@ truth).
 
 ## 5. aarch64 codegen + NEON/SDOT surface + A64 model SIMD
 
-**Evidence** (`perf-neon/DESIGN.md`): compiler targets are x86-only
+**Evidence** (`archive/perf-neon/DESIGN.md`): compiler targets are x86-only
 @01736db1 — `--processor` accepts `x86-64-v3` /
 `x86-64-v4+vbmi2+vnni+vpopcntdq`, `asm fn` bodies name
 `for "x86-64-v3"` and the resolver errors on anything else, crates
@@ -182,7 +182,7 @@ saturation stage), so the proof side is lighter than x86.
 
 **Workaround cost today**: phone path is entirely outside Rattle —
 ship NEON as labelled unproved C behind the same integer contract
-if/when an aarch64 host shim exists; C reference in `perf-neon/` is
+if/when an aarch64 host shim exists; C reference in `archive/perf-neon/` is
 the spec/oracle. Additive only; nothing weakens x86 proofs.
 
 **Priority: P3** — largest scope, gated on phone being a real

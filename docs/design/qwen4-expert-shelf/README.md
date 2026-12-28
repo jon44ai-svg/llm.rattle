@@ -28,7 +28,7 @@ or intermediate size for Qwen4 exists in-repo. So everything below is
   Q8_0 8.5. Q4_K_M/Q5_K_M mix some Q6_K tensors, so real files run a
   few % above the pure-bpw figure; treat file sizes as lower bounds.
 - Bandwidths, each labelled: DRAM [VM t1] 38.10 GB/s triad measured
-  (`perf-roofline/`); PC/phone DRAM and all disk figures are
+  (`archive/perf-roofline/`); PC/phone DRAM and all disk figures are
   **assumptions to measure**, stated inline. GB = 1e9 B throughout.
 
 ## Hypotheses

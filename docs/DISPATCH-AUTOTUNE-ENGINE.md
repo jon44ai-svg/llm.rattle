@@ -1,7 +1,7 @@
 # Dispatch + autotune engine design (s340, 2026-12-27)
 
 Design only; no engine change, no new bench. How the measured
-dispatch library (`perf-dispatch-integrate/`, s230) wires into
+dispatch library (`archive/perf-dispatch-integrate/`, s230) wires into
 the engine once a body exists to select. Blockers unchanged:
 Rattle has no CPUID surface, no `vpdpbusd` body, asm does not
 execute unproved (s121/s122); wiring needs upstream surface

@@ -91,12 +91,12 @@ Final state of the decode lane, no new bench:
 
 ## s385 — dispatch EVEX probe
 
-Probe: `perf-dispatch/evex_probe.c` (raw CPUID + XCR0 +
+Probe: `archive/perf-dispatch/evex_probe.c` (raw CPUID + XCR0 +
 `__builtin_cpu_supports`, forked children executing EVEX-VL
 ymm, VEX ymm, and EVEX zmm `vpdpbusd` with an exactness
-check). Run [VM t1]: `bash perf-dispatch/build-evex.sh &&
-taskset -c 3 ./perf-dispatch/evex_probe`, output in
-`perf-dispatch/evex-probe-run.txt`.
+check). Run [VM t1]: `bash archive/perf-dispatch/build-evex.sh &&
+taskset -c 3 ./archive/perf-dispatch/evex_probe`, output in
+`archive/perf-dispatch/evex-probe-run.txt`.
 
 Results [VM t1] (loadavg1 1.47; `evex-probe-run.txt`):
 AVX512F/BW/VL=1, AVX512_VNNI=1, AVX_VNNI=0; XCR0=0x2ff (ymm +

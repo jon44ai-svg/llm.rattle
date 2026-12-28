@@ -28,7 +28,7 @@ not re-vectorize. Phase split [VM t1]: the qs pass is 1,597 of
 1,955 ns/block (~82%) — i.e. the scalar cast *is* the kernel.
 
 Evidence of record: `engine-v18-simdquant/README.md`,
-`perf-q8quant/` (C reference), `docs/UPSTREAM-ASKS.md` §1 in
+`archive/perf-q8quant/` (C reference), `docs/UPSTREAM-ASKS.md` §1 in
 github.com/jon44ai-svg/llm.rattle.
 
 ### Request (either suffices)

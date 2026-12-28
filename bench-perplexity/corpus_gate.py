@@ -8,7 +8,7 @@ Pride and Prejudice, Tale of Two Cities, Alice, Moby-Dick
 openings; transcriptions as committed, sha256 in README).
 
 Baseline = ../engine-v18-ppl/engine_v18ppl (v17 + --score).
-Candidate = ../perf-kvf16-gate/engine_kvf16ppl (kvf16 +
+Candidate = ../archive/perf-kvf16-gate/engine_kvf16ppl (kvf16 +
 --score). Each text scored separately, raw, teacher-forced;
 aggregate is token-weighted over all texts. Per-token dNLL
 stats pooled. Sequential taskset -c 3 [VM t1]; quality
@@ -28,7 +28,7 @@ MODEL = os.path.expanduser(
 ENGINES = {
     "v17": os.path.join(HERE, "..", "engine-v18-ppl",
                         "engine_v18ppl"),
-    "kvf16": os.path.join(HERE, "..", "perf-kvf16-gate",
+    "kvf16": os.path.join(HERE, "..", "archive", "perf-kvf16-gate",
                           "engine_kvf16ppl"),
 }
 TEXTS = [("gettysburg", os.path.join(HERE, "text.txt"))] + [

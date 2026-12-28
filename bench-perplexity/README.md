@@ -36,7 +36,7 @@ soliloquy, Moby-Dick, Pride and Prejudice, Tale of Two
 Cities openings; transcriptions as committed, sha256 per
 text in `corpus_result.txt`). `corpus_gate.py` scores each
 text separately, raw teacher-forced, v17 (`engine-v18-ppl`)
-vs KV-f16 (`perf-kvf16-gate/engine_kvf16ppl`), sequential
+vs KV-f16 (`archive/perf-kvf16-gate/engine_kvf16ppl`), sequential
 `taskset -c 3` [VM t1]; model sha256 `ac2d9771…524a`.
 Gettysburg reproduced s83/s188 exactly (23.2243 / 21.9530),
 anchoring the run. Per-run logs in `corpus_logs/`.

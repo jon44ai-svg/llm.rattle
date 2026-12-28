@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """s278: CI forced-rung dispatch gate.
 
-Builds perf-dispatch-integrate/test_dispatch (baseline x86-64, runtime
+Builds archive/perf-dispatch-integrate/test_dispatch (baseline x86-64, runtime
 dispatch) and runs it once. The binary itself forces every rung the
 host supports via RATTLE_DISPATCH=scalar|avx2|avx-vnni-256|
 avx512-vnni-512 (both regimes, source=override, 0 overhead), plus
@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "perf-dispatch-integrate"
+SRC = ROOT / "archive" / "perf-dispatch-integrate"
 
 
 def main() -> int:

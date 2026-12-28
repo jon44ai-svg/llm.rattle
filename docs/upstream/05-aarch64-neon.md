@@ -29,8 +29,8 @@ tok/s DRAM-bound on Dimensity 7050 (modeled, no phone measured —
 we label it as such). The NEON proof obligation is lighter than
 x86: no maddubs saturation stage, |S| ≤ 30.7M, |T| ≤ 132M ≪ i32.
 
-Evidence of record: `perf-neon/DESIGN.md`,
-`perf-neon-repack/` (layout converter, exact round-trip),
+Evidence of record: `archive/perf-neon/DESIGN.md`,
+`archive/perf-neon-repack/` (layout converter, exact round-trip),
 `docs/UPSTREAM-ASKS.md` §5 in github.com/jon44ai-svg/llm.rattle.
 
 ### Request (staged)

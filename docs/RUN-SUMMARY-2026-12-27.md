@@ -86,7 +86,7 @@ gated) / 0 doing / 6 blocked, 379 total** (was 321 done
 above). Shipped engine still **engine-v17**; nothing
 promoted, no decision above taken or bundled.
 
-- **Prefill matmat spike** (`perf-prefill4/`, s368–s370):
+- **Prefill matmat spike** (`archive/perf-prefill4/`, s368–s370):
   unproved foreign-C VNNI token-blocked matmat, exact vs
   oracle + full memcmp; stream paired medians vs per-token
   vnni512 [VM t1 contended, absolutes unquotable]:

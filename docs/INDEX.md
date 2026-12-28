@@ -157,62 +157,62 @@ levers. Design-only dirs contain no measurements of the target.
 
 | Dir | Finding |
 |---|---|
-| `../perf-roofline/` | s118: decode kernel-bound, not DRAM-bound (triad 38.10 GB/s [VM t1]) |
-| `../perf-dispatch/` | s133: per-machine measured dispatch; AVX512-VNNI ~0.47× streaming here [VM t1] |
-| `../perf-autotune/` | s199: autotune prototype, 10/10 picks decode VNNI-256 / prefill AVX512 [VM t1] |
-| `../perf-dispatch-integrate/` | s230: dispatch library, 5/5 auto picks VNNI-256/AVX512 [VM t1]; engine wiring blocked on upstream CPUID/asm surface or foreign-C trust call |
-| `../perf-q8quant/` | s120: SIMD Q8 quantizer identical to scalar, ~2.5× micro [VM t1] |
-| `../perf-decode2/`, `../perf-decode-next/`, `../perf-decode-q6/` | Q4/Q6 decode kernel iterations feeding v7–v15 |
-| `../perf-intdot/` | Integer Q8×Q4/Q6 matvec prototype |
-| `../perf-prefill/`, `../perf-prefill2/`, `../perf-prefill3/`, `../perf-prefill4/`, `../perf-next/` | Batched prefill matmat prototypes; perf-prefill4 (s368–s382, s392–s397): foreign VNNI token-blocked, exact, B=16 quiet dot-loop 3.175× [VM t1]; unpack noise, naive row-major epilogue dead (6.4–8.5× dot time), lane=row epilogue 1.30–1.53× dot ceiling / 5.9× vs foreign per-token [VM t1 contended]; tails exact + padded remainder {3,5,6,7}, small-T threshold T≥4, dispatch.h selector, EVEX-VL probe finding, not integrated |
-| `../perf-repack/`, `../perf-repack-q6n8/` | Repacked decode/prefill layouts |
-| `../perf-slimq6/` | s198 **negative**: slim Q6 layouts 0.41–0.78×; traffic saving doesn't pay unpack |
-| `../perf-logits/` | token_embd Q6→Q4 requant eval |
-| `../perf-cacheblock/` | s139 **null**: row tiles flat ±1% [VM t1] |
-| `../perf-prefetch/` | s130 **null**: no prefetch distance wins; HW prefetcher tracks stream [VM t1] |
+| `../archive/perf-roofline/` | s118: decode kernel-bound, not DRAM-bound (triad 38.10 GB/s [VM t1]) |
+| `../archive/perf-dispatch/` | s133: per-machine measured dispatch; AVX512-VNNI ~0.47× streaming here [VM t1] |
+| `../archive/perf-autotune/` | s199: autotune prototype, 10/10 picks decode VNNI-256 / prefill AVX512 [VM t1] |
+| `../archive/perf-dispatch-integrate/` | s230: dispatch library, 5/5 auto picks VNNI-256/AVX512 [VM t1]; engine wiring blocked on upstream CPUID/asm surface or foreign-C trust call |
+| `../archive/perf-q8quant/` | s120: SIMD Q8 quantizer identical to scalar, ~2.5× micro [VM t1] |
+| `../archive/perf-decode2/`, `../archive/perf-decode-next/`, `../archive/perf-decode-q6/` | Q4/Q6 decode kernel iterations feeding v7–v15 |
+| `../archive/perf-intdot/` | Integer Q8×Q4/Q6 matvec prototype |
+| `../archive/perf-prefill/`, `../archive/perf-prefill2/`, `../archive/perf-prefill3/`, `../archive/perf-prefill4/`, `../archive/perf-next/` | Batched prefill matmat prototypes; perf-prefill4 (s368–s382, s392–s397): foreign VNNI token-blocked, exact, B=16 quiet dot-loop 3.175× [VM t1]; unpack noise, naive row-major epilogue dead (6.4–8.5× dot time), lane=row epilogue 1.30–1.53× dot ceiling / 5.9× vs foreign per-token [VM t1 contended]; tails exact + padded remainder {3,5,6,7}, small-T threshold T≥4, dispatch.h selector, EVEX-VL probe finding, not integrated |
+| `../archive/perf-repack/`, `../archive/perf-repack-q6n8/` | Repacked decode/prefill layouts |
+| `../archive/perf-slimq6/` | s198 **negative**: slim Q6 layouts 0.41–0.78×; traffic saving doesn't pay unpack |
+| `../archive/perf-logits/` | token_embd Q6→Q4 requant eval |
+| `../archive/perf-cacheblock/` | s139 **null**: row tiles flat ±1% [VM t1] |
+| `../archive/perf-prefetch/` | s130 **null**: no prefetch distance wins; HW prefetcher tracks stream [VM t1] |
 
 ### Fusion (mostly closed)
 
 | Dir | Finding |
 |---|---|
-| `../perf-fusedqkv/` | s143: QKV already single-pass; fusion ceiling ~0.03% decode |
-| `../perf-topk/` | s154: threshold-select micro 215–389×; the afternoon's big win (→ v18-topk) |
+| `../archive/perf-fusedqkv/` | s143: QKV already single-pass; fusion ceiling ~0.03% decode |
+| `../archive/perf-topk/` | s154: threshold-select micro 215–389×; the afternoon's big win (→ v18-topk) |
 | `../engine-v18-fusedgateup/`, `../engine-v18-fusedswiglu/` | See v18 table: no gain / do-not-ship |
 
 ### KV cache and attention
 
 | Dir | Finding |
 |---|---|
-| `../perf-kvq8/` | s150 per-row Q8 KV prototype — **superseded**: fails real-KV gate (s203) |
-| `../perf-real-kv/` | s203: per-row Q8 fails (outlier K channels); per-channel kchan128 passes quality, same bytes |
-| `../perf-kchan/` | s216: kchan128 **bytes only** — 59,136 B/tok but ~0.87× ctx1k / ~0.92× ctx4k vs f16 [VM t1 contended]; f16 stays default |
-| `../perf-kvf16-gate/` | s188 KV-f16 quality gate: ppl 21.9530 vs 23.2243, FLAG not improvement |
-| `../perf-attention/`, `../perf-attention-next/` | Online-softmax single pass, GQA KV-share/pair-share |
+| `../archive/perf-kvq8/` | s150 per-row Q8 KV prototype — **superseded**: fails real-KV gate (s203) |
+| `../archive/perf-real-kv/` | s203: per-row Q8 fails (outlier K channels); per-channel kchan128 passes quality, same bytes |
+| `../archive/perf-kchan/` | s216: kchan128 **bytes only** — 59,136 B/tok but ~0.87× ctx1k / ~0.92× ctx4k vs f16 [VM t1 contended]; f16 stays default |
+| `../archive/perf-kvf16-gate/` | s188 KV-f16 quality gate: ppl 21.9530 vs 23.2243, FLAG not improvement |
+| `../perf-attention/`, `../archive/perf-attention-next/` | Online-softmax single pass, GQA KV-share/pair-share |
 | `../archive/bench-longctx/` | s163: f32 KV 224 KiB/token, ctx32k infeasible on VM; attention half of decode by ~ctx2.8k |
-| `../perf-longctx-kvf16/` | s231: KV-f16 RSS halved exact ctx2k/4k; ctx4096 speed still owed — 4 memory-blocked honest no-runs (s273/s290/s328/s336, MemAvailable <1.59 GiB need); schedule idle VM/Colab |
+| `../archive/perf-longctx-kvf16/` | s231: KV-f16 RSS halved exact ctx2k/4k; ctx4096 speed still owed — 4 memory-blocked honest no-runs (s273/s290/s328/s336, MemAvailable <1.59 GiB need); schedule idle VM/Colab |
 
 ### Memory, load, threads
 
 | Dir | Finding |
 |---|---|
-| `../perf-hugepages/` | s156: MADV_HUGEPAGE stream paired 0.822/0.869 [VM t1]; upstream surface blocker |
-| `../perf-madvise/` | s157 **null**: SEQUENTIAL/WILLNEED ~1.00 paired; only HUGEPAGE is a candidate |
-| `../perf-arena/` | s201: bump arena 99.9% THP-coverable vs 42.6% per-alloc; speed not claimed |
-| `../perf-loadtime/` | s158: parallel pread warm-only win; cold flat (VM IO throttle) → v18-parload |
-| `../perf-threads/` | Threading probe + fair ggml baseline |
-| `../perf-thread-overhead/` | s138: spin dispatch 0.144 µs [VM t2]; granularity is not the lever, bandwidth/quota is |
+| `../archive/perf-hugepages/` | s156: MADV_HUGEPAGE stream paired 0.822/0.869 [VM t1]; upstream surface blocker |
+| `../archive/perf-madvise/` | s157 **null**: SEQUENTIAL/WILLNEED ~1.00 paired; only HUGEPAGE is a candidate |
+| `../archive/perf-arena/` | s201: bump arena 99.9% THP-coverable vs 42.6% per-alloc; speed not claimed |
+| `../archive/perf-loadtime/` | s158: parallel pread warm-only win; cold flat (VM IO throttle) → v18-parload |
+| `../archive/perf-threads/` | Threading probe + fair ggml baseline |
+| `../archive/perf-thread-overhead/` | s138: spin dispatch 0.144 µs [VM t2]; granularity is not the lever, bandwidth/quota is |
 
 ### Speculation, phone, asm (blocked/design)
 
 | Dir | Finding |
 |---|---|
-| `../perf-speculative/` | s169 **NO-GO**: prompt-lookup 1.20 tok/round vs verify ~15 decode steps [VM t1] |
-| `../perf-verify/` | s200 gate FAIL: batched verify c(k=4)≈4.2 steps vs ≤2.2 needed; speculation stays NO-GO |
-| `../perf-verify-vnni/` | s232+s302: vnni512nib verify c_step_est 2.174/2.177 vs ≤2.2 PASS reproducible [VM t1]; vs foreign VNNI decode (s329) re-gate c≈2.94, break-even α≈0.73 (s339), prompt-lookup NO-GO |
+| `../archive/perf-speculative/` | s169 **NO-GO**: prompt-lookup 1.20 tok/round vs verify ~15 decode steps [VM t1] |
+| `../archive/perf-verify/` | s200 gate FAIL: batched verify c(k=4)≈4.2 steps vs ≤2.2 needed; speculation stays NO-GO |
+| `../archive/perf-verify-vnni/` | s232+s302: vnni512nib verify c_step_est 2.174/2.177 vs ≤2.2 PASS reproducible [VM t1]; vs foreign VNNI decode (s329) re-gate c≈2.94, break-even α≈0.73 (s339), prompt-lookup NO-GO |
 | `../perf-vnni-decode/` | s317: foreign-C VNNI decode prototype exact, paired c_matvec median 0.670/0.637 [VM t1], layout 1.417×; s305 gate (1) met at prototype level, integration gated on Jon foreign-C trust / upstream surface |
-| `../perf-mtp/` | s170 MTP design only; gated on download authorisation |
-| `../perf-neon/`, `../perf-neon-repack/` | s134/s135 NEON SDOT design + ARM repack exact vs oracle; no phone numbers, compiler x86-only |
-| `../perf-q4asm-spike/`, `../perf-q6asm-spike/` | s121/s122: proved maddubs asm cannot run in unproved engine today (`vpmaddubsw`=0); upstream ask |
+| `../archive/perf-mtp/` | s170 MTP design only; gated on download authorisation |
+| `../archive/perf-neon/`, `../archive/perf-neon-repack/` | s134/s135 NEON SDOT design + ARM repack exact vs oracle; no phone numbers, compiler x86-only |
+| `../archive/perf-q4asm-spike/`, `../archive/perf-q6asm-spike/` | s121/s122: proved maddubs asm cannot run in unproved engine today (`vpmaddubsw`=0); upstream ask |
 
 ## Benches, QA, fuzz
 

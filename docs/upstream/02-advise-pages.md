@@ -32,8 +32,8 @@ Measured nulls so scope stays minimal: `SEQUENTIAL`/`WILLNEED`
 paired ×1.00±0.03 [VM t1] — not requested. `fadvise64` already
 exists and buys nothing here — not requested.
 
-Evidence of record: `perf-madvise/README.md`,
-`perf-hugepages/README.md`, `docs/UPSTREAM-ASKS.md` §2 in
+Evidence of record: `archive/perf-madvise/README.md`,
+`archive/perf-hugepages/README.md`, `docs/UPSTREAM-ASKS.md` §2 in
 github.com/jon44ai-svg/llm.rattle.
 
 ### Request

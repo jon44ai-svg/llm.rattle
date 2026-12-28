@@ -16,7 +16,7 @@ same buffers is audited separately in
 
 ## Evidence the design is built on
 
-- `perf-threads/README.md` — Rattle std has `std::thread::spawn` /
+- `archive/perf-threads/README.md` — Rattle std has `std::thread::spawn` /
   `spawn_with_stack` / `scope`, `park` / `unpark`,
   `available_parallelism`, `Atomic*`, `core::hint::spin_loop`,
   `Mutex`, and a futex `Barrier`. There is no thread pool and no
@@ -29,7 +29,7 @@ same buffers is audited separately in
   (`check.py` PASS), interleaved pp128gen128: t2 paired prefill
   +23-25% / decode +4-15% vs t1; t4 decode 0.74-0.79x is the VM's
   ~1.5-CPU shared-quota artifact, not a design verdict.
-- `perf-thread-overhead/README.md` (s138) — empty-dispatch cost,
+- `archive/perf-thread-overhead/README.md` (s138) — empty-dispatch cost,
   median of 7 order-rotated rounds: spin-generation 0.144 us
   [VM t2] vs condvar 31.8/40.2 us, barrier 45.5/36.2 us, spawn
   30.0/27.1 us. At 197 matvec dispatches/step (7 x 28 layers +
@@ -42,7 +42,7 @@ same buffers is audited separately in
   growing with ctx). `archive/bench-fair5/`: prefill matmat is the bigger
   gap (52.8% of ggml prefill, 75.1% decode [VM t1]), so prefill
   matmat tiles are part of the same pool.
-- `perf-thread-overhead/` Amdahl ceiling: step(s) = 33.333 *
+- `archive/perf-thread-overhead/` Amdahl ceiling: step(s) = 33.333 *
   (0.141 + 0.859/s) + n*sync, base 30 tok/s normed [VM t1]:
   s=1.32 -> 37.9 tok/s (1.26x), s=1.5 -> 42.0 (1.40x), s=2.0 ->
   52.5 (1.75x) at n=197 spin dispatch. It is the model the port

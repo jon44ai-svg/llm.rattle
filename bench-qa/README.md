@@ -2,7 +2,7 @@
 
 Static factual/math/code prompts with an expected-substring gate,
 for candidate quality checks (promotion, numerics changes like
-KV-f16). Supersedes the ad-hoc 8-prompt set in `perf-kvf16-gate/`
+KV-f16). Supersedes the ad-hoc 8-prompt set in `archive/perf-kvf16-gate/`
 for pass-rate purposes; that gate's agreement method lives on
 here as multi-engine gen-id agreement.
 

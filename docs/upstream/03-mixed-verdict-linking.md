@@ -31,8 +31,8 @@ reference body doesn't vectorize). Proved routes error out:
 `rattle theorem` needs `--logic-hashes`, and the supported Bazel
 path still requires proving the whole program, engine included.
 
-Evidence of record: `perf-q4asm-spike/README.md`,
-`perf-q6asm-spike/README.md`, `docs/UPSTREAM-ASKS.md` §3 in
+Evidence of record: `archive/perf-q4asm-spike/README.md`,
+`archive/perf-q6asm-spike/README.md`, `docs/UPSTREAM-ASKS.md` §3 in
 github.com/jon44ai-svg/llm.rattle.
 
 ### Request (design discussion)
