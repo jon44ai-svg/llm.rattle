@@ -867,3 +867,16 @@
 {"ts": "2026-12-28T03:15:00+02:00", "actor": "quill", "event": "claim", "id": "s115", "detail": "wave12"}
 {"ts": "2026-12-28T03:15:00+02:00", "actor": "quill", "event": "claim", "id": "s177", "detail": "wave12"}
 {"ts": "2026-12-28T03:15:00+02:00", "actor": "quill", "event": "claim", "id": "s178", "detail": "wave12"}
+{"ts": "2026-12-28T03:30:00+02:00", "actor": "quill", "event": "done", "id": "s99", "detail": "wave12"}
+{"ts": "2026-12-28T03:30:00+02:00", "actor": "quill", "event": "done", "id": "s104", "detail": "wave12"}
+{"ts": "2026-12-28T03:30:00+02:00", "actor": "quill", "event": "done", "id": "s109", "detail": "wave12"}
+{"ts": "2026-12-28T03:30:00+02:00", "actor": "quill", "event": "done", "id": "s108", "detail": "wave12"}
+{"ts": "2026-12-28T03:30:00+02:00", "actor": "quill", "event": "done", "id": "s115", "detail": "wave12"}
+{"ts": "2026-12-28T03:30:00+02:00", "actor": "quill", "event": "done", "id": "s177", "detail": "wave12"}
+{"ts": "2026-12-28T03:30:00+02:00", "actor": "quill", "event": "done", "id": "s178", "detail": "wave12"}
+{"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "claim", "id": "s179", "detail": "wave13"}
+{"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "claim", "id": "s180", "detail": "wave13"}
+{"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "claim", "id": "s417", "detail": "wave13"}
+{"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "claim", "id": "s445", "detail": "wave13"}
+{"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "claim", "id": "s420", "detail": "wave13"}
+{"ts": "2026-12-28T03:35:00+02:00", "actor": "quill", "event": "progress", "id": "s459", "detail": "refill 100 rows s459-s558 todo 8->108 themes prefill/decode/kernel/threading/fusion/kv/proved/correctness/bench/loader/tokenizer/sampler/moe/qwen/docs/tools/phone/colab"}
