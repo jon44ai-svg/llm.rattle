@@ -179,3 +179,11 @@ exist; that run (decode2 candidate first, then kvauto trio,
 gen_sha pins, same-session ggml only for ratios) is the
 remaining notebook gate (s556 static pass does not close it;
 s660 promotion did not run it — Colab status in STATUS.md).
+
+## s648 reference (2026-12-28)
+Bench method added: `bench-s648/` fair suite [GH Actions t1]
+(v20 vs residue vs ggml, stratified shapes). Reference
+paired pp128 residue/v20 1.0446 pp / 1.0182 decode,
+v20/ggml 0.6793/1.0555 [GH Actions t1 Xeon 6975P-C];
+notebook ENGINE_DIR stays shipped `engine-v20-vnni`,
+outputs cleared, no [Colab] numbers from this suite.

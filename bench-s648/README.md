@@ -72,4 +72,35 @@ stratum (design); this suite alone does not promote.
 
 ## Hypotheses checked
 
-Pending dispatch.
+Run 52355110766, main `52518fc`, 2026-12-28 evening
+IST. Runner Intel Xeon 6975P-C, avx512_vnni+avx_vnni
+present, dispatch decode=vnni prefill=vnni both
+engines, nproc 4 pinned cpu0, loadavg 0.71->1.04.
+Raw artifact `s648-bench-52355110766-1`; committed
+`results.json` + `summary.txt`. Harness exited 4 on
+a parser bug only (`tg128 @ d512` label missed);
+ctx512 ggml tg reparsed from raw logs, parser fixed
++ self-test, no rerun — same-session data.
+
+Medians [GH Actions t1] pp128: v20 167.63 pp / 21.65
+decode, residue 175.66 / 22.17, ggml 246.56 / 20.35
+tok/s. pp512: v20 131.2/20.02, residue 137.3/20.64,
+ggml 217.76/20.64. pp1024: v20 95.92/16.16, residue
+97.24/16.59, ggml 171.82/19.15. ctx512 decode: v20
+19.09, residue 19.45, ggml 14.29. Longgen decode:
+v20 21.27, residue 21.89, ggml 18.08.
+
+| # | Predicted | Measured [GH Actions t1] | Verdict | What changes |
+|---|---|---|---|---|
+| H1 | Paris, pin sha, residue==v20 sha all shapes | Paris true/true, pp128 gen_sha `6f9867799d6f`, all shapes/rounds sha equal | held | identity gate clean |
+| H2 | residue/v20 pp128 pp 1.02-1.12, dec 0.99-1.06 | pp **1.0446**, dec **1.0182** paired | held | contended VM 1.166/1.156 was steal-inflated; real gain ~4.5% pp / 1.8% dec |
+| H3 | v20/ggml pp 0.60-0.95, dec 0.85-1.10 | pp **0.6793**, dec **1.0555** | held | Xeon stratum; decode already >ggml, prefill is the gap |
+| H4 | pp512/1024 v20/ggml within +-0.10 of pp128, pp1024<=pp128; residue pp512/1024 >= pp128-0.03 | pp512 0.6074 (-0.072 ok), pp1024 0.5573 (-0.122 out); residue pp512 1.0300 ok, pp1024 1.0127 (line 1.0146, miss 0.0019) | failed | prefill ratio decays with length faster than design; diet gain fades at pp1024 — chunk/attention rows outrank |
+| H5 | ctx512 dec ratio <= ctx128, gap 0-0.08; longgen within +-0.03 | ctx512 v20/ggml dec **1.3338** (ggml depth penalty huge, 14.29 tok/s); longgen 1.1903 vs gen128 1.0555 (+0.135) | failed | opposite direction: ggml decode decays with depth/gen, engine does not; decode north-star already passed in this stratum |
+| H6 | A/A medians 0.98-1.02, range width <8% | v20aa/v20 0.9993 pp / 1.0033 dec, ggmlaa/ggml 0.9969 / 1.0053, widths <=6.6% | held | session quotable |
+
+Promotion gate: **PASS** — H1+H6 held, residue/v20
+pp128 pp 1.0446 >= 1.03, decode 1.0182 >= 1.00.
+Residue/ggml pp128 0.7130 pp / 1.0785 decode:
+north-star >=1.05 both axes NOT met (prefill).
+Promotion is Jon's call; KL parity still owed.

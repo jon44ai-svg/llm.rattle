@@ -1336,3 +1336,4 @@
 {"ts": "2026-12-28T20:11:00+02:00", "actor": "quill", "event": "claim", "id": "s167", "detail": "branch quill/s167-qwen3-1p7b from origin/main 2a18c92; download+validate+QA+bench Qwen3-1.7B Q4_K_M; hypotheses pre-registered before download"}
 {"ts": "2026-12-28T20:08:08+02:00", "actor": "quill", "event": "claim", "id": "s648", "detail": "GH Actions fair suite approved by Jon 20:06 IST; branch quill/s648-fair-actions"}
 {"ts": "2026-12-28T20:31:00+02:00", "actor": "quill", "event": "done", "id": "s167", "detail": "Qwen3-1.7B Q4_K_M verified+Paris+bench [VM t1] paired pp0.8696 dec0.7744 vs ggml; hypotheses checked models-qwen3-1p7b/README.md; no engine change"}
+{"ts": "2026-12-28T20:37:28+02:00", "actor": "quill", "event": "done", "id": "s648", "detail": "Actions fair suite run 52355110766; residue gate PASS pp1.0446/dec1.0182 paired [GH Actions t1]; promotion Jon call"}
