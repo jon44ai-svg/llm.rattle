@@ -508,13 +508,19 @@ jobs:
           # Bazel version is pinned by the repo's .bazelversion (9.3.1);
           # bazelisk fetches it. --jobs=4 matches the runner's 4 vCPU
           # (Colab proved runs used --jobs=2 on 2 vCPU).
-          time bazel --batch build --jobs=4 \
+          if ! time bazel --batch build --jobs=4 \
             //examples/q4k-asm:q4k_asm \
             //examples/q4k-block:q4k_block \
             //examples/q6k-block:q6k_block \
             //examples/matvec-proved:matvec_proved \
             //examples/matvec-q6-proved:matvec_q6_proved \
-            //examples/vnni-dot-proved:vnni_dot
+            //examples/vnni-dot-proved:vnni_dot > /tmp/proved-build.log 2>&1; then
+            tail -n 200 /tmp/proved-build.log
+            python3 -c "import pathlib; t=pathlib.Path('/tmp/proved-build.log').read_text(errors='replace')[-3000:]; print('::error::'+t.replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'))"
+            { echo '## proved: bazel build FAILED (tail)'; echo '```'; tail -n 100 /tmp/proved-build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          tail -n 20 /tmp/proved-build.log
           du -sh "$RUNNER_TEMP/bazel-disk-cache" "$RUNNER_TEMP/bazel-repo-cache" || true
           {
             echo "## proved: bazel build passed"
