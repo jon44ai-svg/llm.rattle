@@ -129,3 +129,17 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   the quotable claim.
 - Rollback pointer: `engine-v19-kvauto-decode2` (s660);
   reverting the promotion PR restores it, gen_sha identical.
+
+## 2026-12-28 ~17:00 IST Colab e2e decode2 (s672, closes s660)
+
+- Via colaboratory.googleapis.com MCP proxy only (no google.com
+  subdomains). CPU STANDARD, Xeon @2.20GHz 2 vCPU/12 GiB, no VNNI.
+  Notebook main 375f6d1, ENGINE_DIR overridden to
+  engine-v19-kvauto-decode2 (shipped now engine-v20-vnni).
+- Paris PASS; gen_sha f32/auto `6f9867799d6f`, f16
+  `4a9dee8c4031` [Colab t1]. Medians orig pp128 32.51 / decode
+  12.52, repack 28.04 / 12.82 tok/s [Colab t1], 5 rounds.
+  Engine-only, no ggml ratio. Detail docs/colab-decode2-e2e-s672.md.
+- Notebook bugs found: cell11 zero-simplify assert (decode2 has
+  1 allowed note), cell17 roofline taskset -c 3 invalid on
+  2-vCPU runtime; both pass adapted. Runtime left alive for Jon.

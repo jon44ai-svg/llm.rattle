@@ -1,0 +1,36 @@
+## PREFILL pp128 shares % [VM t1] median (range), n=4
+_sum                   100.00  (100.00-100.00)
+p_mm                    74.72  (73.74-75.79)
+p_attn                   7.73  (7.10-7.97)
+p_quant                  7.07  (5.18-7.44)
+p_qk                     3.46  (2.81-5.58)
+p_silu                   2.91  (2.81-4.06)
+p_transpose              1.77  (1.42-1.95)
+p_norm                   0.98  (0.49-1.34)
+p_final                  0.87  (0.74-1.11)
+p_resid                  0.27  (0.23-0.43)
+p_embed_zero             0.02  (0.02-0.18)
+
+## DECODE gen128 ctx128-254 shares % [VM t1] median (range), n=4
+_sum                    99.94  (99.94-99.97)
+d_mv                    66.13  (65.43-66.80)
+d_mv_head               22.75  (22.31-22.94)
+d_attn                   7.47  (7.05-7.84)
+d_qk                     1.27  (0.92-1.53)
+d_resid_silu             0.94  (0.68-1.12)
+d_quant_wo_down          0.87  (0.64-0.90)
+d_norm_quant             0.58  (0.53-0.73)
+d_sample                 0.06  (0.04-0.13)
+d_embed                  0.01  (0.00-0.06)
+
+## derived %
+prefill TU body+bsum / prefill                70.78  (70.09-71.09)
+prefill TU bsum / prefill                      0.54  (0.32-0.74)
+prefill act-transpose+alloc (mm-TU) / prefill   4.17  (3.09-4.78)
+prefill non-TU residue / prefill              29.22  (28.91-29.91)
+decode TU body / decode                       86.31  (85.97-87.15)
+decode TU prep(ab+bsum) / decode               1.92  (1.44-2.23)
+decode alloc/copy glue (mv+head-TU) / decode   0.51  (0.42-0.54)
+decode glue+prep / decode                      2.40  (1.96-2.74)
+prof absolutes (steal-affected if load>=2): pp med 36.16 dec med 10.17
+gen_sha (sha256 ids[:12]): {'6f9867799d6f'} dispatch: {'vnni'}
