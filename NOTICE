@@ -1,0 +1,46 @@
+llm.rattle
+Copyright (c) 2026 Jon (jon44ai-svg) and contributors.
+
+This project currently has no project-wide LICENSE file; the
+licence choice for llm.rattle itself is Jon's to make. This
+NOTICE exists so that work inspired by or derived from
+third-party projects carries its attribution from day one,
+before any such code lands.
+
+Third-party inspiration / derivation policy
+--------------------------------------------
+
+CPU-llms by Lemonbuds — https://github.com/Lemonbuds/CPU-llms
+(and https://huggingface.co/Lemonbuds/T-Qwen4-35B-A3B-CPU-LLMs)
+
+  The CPU-llms code is licensed under the Apache License,
+  Version 2.0 (its README and NOTICE say so; full text at
+  https://www.apache.org/licenses/LICENSE-2.0). Its patches/
+  directory changes/extends llama.cpp+ggml under the MIT
+  licence, and knowledge of Apple's matrix unit is credited
+  there to Peter Cawley's corsix/amx (MIT). Model weights are
+  not in that repo; each model keeps its maker's licence —
+  an idea taken from a model card does not license weights.
+
+  llm.rattle's standing rule (Jo-approved 2026-12-28):
+  reimplement ideas in Rattle with a citation to the CPU-llms
+  file/document that described them; do not copy code. The
+  idea map of record is docs/CPU-LLMS-IDEAS.md (s453), which
+  copied, ported and executed no CPU-llms code.
+
+  If any file in this repo ever does derive from CPU-llms
+  (or another Apache-2.0/MIT source), that change must, in
+  the same PR:
+    1. include the full licence text for the derived work
+       (Apache-2.0 and/or MIT as applicable),
+    2. retain all copyright, patent, trademark and
+       attribution notices from the source files,
+    3. mark the changed files as changed (Apache-2.0 §4(b)),
+    4. reproduce the source project's NOTICE attributions
+       here (Apache-2.0 §4(d)), including the MIT notice if
+       anything derives from CPU-llms patches/ or corsix/amx,
+    5. name the derivation in the experiment dir README and
+       the kanban row note.
+  Upstream performance ratios from CPU-llms are never quoted
+  as llm.rattle predictions or results; local claims need
+  local paired, labelled measurements.
