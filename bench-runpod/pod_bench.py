@@ -206,6 +206,7 @@ def setup(nproc):
     outdir = f"{W}/v20build"
     out = f"{outdir}/engine_v20vnni"
     env = dict(os.environ, OPENRATTLE_ROOT=root, OUT=outdir)
+    t0 = time.time()
     r = subprocess.run(["python3", os.path.join(HERE, ENGINE_DIR, "build.py")],
                        capture_output=True, text=True, env=env)
     blog = r.stdout + r.stderr
