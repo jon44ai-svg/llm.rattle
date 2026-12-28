@@ -37,8 +37,10 @@ class T(unittest.TestCase):
 
     def test_interleaved_order_and_warmup_discarded(self):
         r = H.run_manifest(self.manifest())
-        self.assertEqual(r["shapes"]["pp128"]["order"],
-                         ["base", "cand", "base__aa"] * 3)
+        self.assertEqual(r["shapes"]["pp128"]["order"],  # rotated per round (s691)
+                         ["base", "cand", "base__aa",
+                          "cand", "base__aa", "base",
+                          "base__aa", "base", "cand"])
         self.assertEqual(r["shapes"]["pp128"]["targets"]["cand"]["n"], 3)
 
     def test_identity_fail_blocks_speed_verdict(self):
@@ -97,6 +99,36 @@ class T(unittest.TestCase):
         r = H.run_manifest(m)
         self.assertEqual(r["shapes"]["pp128"]["targets"]["base"]["median"], 128.0)
         self.assertAlmostEqual(r["shapes"]["pp128"]["verdicts"]["cand"]["median_ratio"], 1.1)
+
+    def test_metric_shapes_ids_gen_lines_verify_info_gate(self):
+        # Phase 2 extensions: per-metric parse, {ids}, gen_sha from gen
+        # lines, verify_command, per-shape gate, gate=false -> info.
+        ids = str(Path(self.tmp.name) / "ids.txt")
+        Path(ids).write_text("1 2 3\n")
+        eng = [sys.executable, "-c",
+               "import sys; assert sys.argv[1]=='1,2,3';"
+               "print('timing prefill_tok_s=60.0 decode_tok_s=30.0');"
+               "print('gen 0 123 x'); print('gen 1 456 y')", "{ids}"]
+        import hashlib
+        sha = hashlib.sha256("123,456".encode()).hexdigest()[:12]
+        m = self.manifest(warmup=0, rounds=2)
+        m["shapes"] = [{"name": "pp128-pp", "pp": 128, "tg": 128, "metric": "pp",
+                        "ids_file": ids, "min_median_ratio": 0.5},
+                       {"name": "pp128-tg", "pp": 128, "tg": 128, "metric": "tg",
+                        "ids_file": ids, "min_median_ratio": 2.0}]
+        by = {"pp": r"prefill_tok_s=(?P<value>[0-9.]+)",
+              "tg": r"decode_tok_s=(?P<value>[0-9.]+)"}
+        for t, gate in ((m["targets"][0], True), (m["targets"][1], False)):
+            t["command"] = eng; t["parse_regex_by_metric"] = by; t["gate"] = gate
+            t["identity"] = {"expect_gen_sha": sha, "gen_sha_from_gen_lines": True,
+                             "output_contains": "Paris"}
+            t["verify_command"] = [sys.executable, "-c", "print('Paris')"]
+        r = H.run_manifest(m)
+        self.assertEqual(r["shapes"]["pp128-pp"]["targets"]["base"]["median"], 60.0)
+        self.assertEqual(r["shapes"]["pp128-tg"]["targets"]["base"]["median"], 30.0)
+        self.assertTrue(r["shapes"]["pp128-pp"]["identity_ok"])
+        self.assertEqual(r["verify"]["base"]["identity_problems"], [])
+        self.assertEqual(r["shapes"]["pp128-tg"]["verdicts"]["cand"]["verdict"], "info")
 
 if __name__ == "__main__":
     unittest.main()
