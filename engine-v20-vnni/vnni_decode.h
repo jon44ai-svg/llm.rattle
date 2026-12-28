@@ -29,6 +29,11 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
 int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
                 float *out);
 
+/* s416 RSS: dequantize embedding row tok into out[cols],
+ * portable embed expression/order exactly (Q6 d*sc*(u-32);
+ * Q4 d*sc*u - dmin*mn). Returns 0 ok, -1 bad argument. */
+int vnni_embed_row(const VnniMat *m, int tok, float *out);
+
 size_t vnni_mat_bytes(const VnniMat *m);
 void vnni_mat_free(VnniMat *m);
 #endif
