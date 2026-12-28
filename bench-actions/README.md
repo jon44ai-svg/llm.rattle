@@ -137,3 +137,20 @@ s454 [GH Actions t1] decode2/ggml pp 0.4776 dec 0.7663.
   paired dec 0.90-1.05.
 - H candidate/decode2 [GH Actions t1]: paired pp 1.8-2.4,
   paired dec 1.15-1.30.
+
+#### s416 vnni hypotheses checked
+
+Run 52243628725
+(https://github.com/jon44ai-svg/llm.rattle/actions/runs/52243628725)
+success on main `0d3e538` (PR #298 hypotheses merged CI green).
+[GH Actions t1] AMD EPYC 9V45, pinned cpu 0, 7 rounds, loadavg
+1.44 -> 1.18. Medians pp/dec tok/s: vnni 166.62/33.83,
+decode2 92.12/40.41, kvauto 93.14/34.62, v19 91.27/34.14,
+ggml 193.20/51.59. Paired ratios vs ggml: vnni pp 0.8584
+dec 0.6512; decode2 0.4749/0.7756. Vs kvauto: vnni pp 1.7834
+dec 0.9712. Identity PASS: gen_sha `6f9867799d6f`, Paris all.
+Verdicts: identity held; candidate/ggml pp held (0.8584 in
+0.85-1.10), dec FAILED (0.6512 vs 0.90-1.05); candidate/
+decode2 pp ~1.81 median-ratio held, dec ~0.84 FAILED vs
+1.15-1.30 — prefill VNNI lands, decode VNNI does not transfer
+to this runner as wired. No promotion; s416 stays doing.

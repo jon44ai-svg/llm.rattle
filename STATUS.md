@@ -100,3 +100,13 @@ s452 RSS orig 873MiB vs repack 513MiB contended pp).
   here (AVX-512 ggml backend, machine caveat), decode2 decode
   gain over kvauto larger here (+12.2% paired) than [VM t1]
   s457 (+6.4%). Detail: `bench-actions/README.md`.
+
+## s416 vnni Actions bench 2026-12-28
+
+Run 52243628725 success [GH Actions t1] main `0d3e538`:
+vnni pp/dec 166.62/33.83, decode2 92.12/40.41, kvauto
+93.14/34.62, v19 91.27/34.14, ggml 193.20/51.59 tok/s.
+vnni/ggml paired pp 0.8584 dec 0.6512; vnni/kvauto pp 1.7834
+dec 0.9712. Identity PASS gen_sha `6f9867799d6f` Paris all.
+Prefill hypothesis held, decode hypothesis failed on Actions
+runner. No promotion; s416 doing until Jo promotion call.
