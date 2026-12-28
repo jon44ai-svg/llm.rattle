@@ -75,4 +75,41 @@ alone); decode TU body+head ~87% of decode step (s673).
 
 ## Hypotheses checked
 
-(to fill after runs; never edit Hypotheses above)
+VM sessions 1-5 [VM t1 contended, EPYC 9D64] + GH Actions
+confirm runs 52405812043 [EPYC 9V45] / 52405974270
+[EPYC 9V74], t1, 201 pairs/shape, 5 sessions each
+(`results-actions.json`; annotations API, log download
+redirects refused by PAT helper).
+
+- H1 exactness: HELD. exact_bad=0 every VM + Actions
+  session, oracle bad=0.
+- H2 g4 aggregate 1.05-1.18, gate >=1.05, kill <1.02:
+  FAILED / KILL. VM excl-head 0.937/1.025/1.043/1.010/
+  1.069 (median 1.025, epoch-sensitive, PR #379);
+  Actions excl-head 0.943/0.971/0.952 [9V45] and
+  0.948/0.950/0.933/0.956/0.953 [9V74], incl-head
+  0.921-0.940 [9V74]. Clean stratum is decisively
+  below the 1.02 kill line: s674 register-broadcast
+  already harvested the ab-load sharing that powered
+  s676 g4 1.20-1.24 on the old form; remaining
+  broadcast-share + ILP does not pay, 4 w-streams cost.
+  g2 also dead on Actions (0.963-0.971 [9V74]).
+- H3 A/A 0.99-1.01: HELD on Actions excl-head
+  (0.998-1.007); VM A/A held excl-head, head shard
+  steal-bimodal as predicted.
+- H4 engine: NOT RUN, gate failed before engine work
+  per row kill line. No `engine-v20-g4`, identity/KL
+  not applicable (micro exact, shipped untouched).
+- H5 promotion: NO. Nothing to promote; shipped
+  `engine-v20-residue` unchanged, rollback n/a.
+
+Verdict s698: KILL decode TU g4/g2 row-group interleave
+vs shipped s674 Q8K form (DEAD-ENDS #31). Demoted in
+reprioritization #1 (PR #380) was correct; Actions
+confirm closes it. Next decode lever is not row-group
+interleave on this form.
+
+Archive note (rule 13): mention-scan outside dir = only
+`.github/workflows/s698-g4-micro.yml` (path updated to
+archive/), no sys.path wiring, kanban s698 closes in this
+PR; moved byte-identical via git mv.

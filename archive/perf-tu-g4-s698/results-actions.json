@@ -1,0 +1,94 @@
+{
+ "schema": "s698-actions-confirm/1",
+ "gate": "aggregate excl-head >=1.05 engine; 1.02-1.05 park; <1.02 kill",
+ "runs": [
+  {
+   "run_id": 52405812043,
+   "cpu": "AMD EPYC 9V45 96-Core",
+   "label": "GH Actions t1",
+   "note": "sessions 4-5 annotations truncated by 10/step cap; sessions 1-3 shown",
+   "sessions": [
+    {
+     "n": 1,
+     "g4_excl_head": 0.9432,
+     "g2_excl_head": 1.0059,
+     "aa_excl_head": 1.0058,
+     "exact_bad": 0
+    },
+    {
+     "n": 2,
+     "g4_excl_head": 0.9709,
+     "g2_excl_head": 1.0195,
+     "aa_excl_head": 1.0027,
+     "exact_bad": 0
+    },
+    {
+     "n": 3,
+     "g4_excl_head": 0.9523,
+     "g2_excl_head": 1.0108,
+     "aa_excl_head": 1.0066,
+     "exact_bad": 0
+    }
+   ]
+  },
+  {
+   "run_id": 52405974270,
+   "cpu": "AMD EPYC 9V74 80-Core",
+   "label": "GH Actions t1",
+   "sessions": [
+    {
+     "n": 1,
+     "g4": 0.928,
+     "g4_excl_head": 0.9476,
+     "g2_excl_head": 0.9632,
+     "aa_excl_head": 1.0,
+     "exact_bad": 0
+    },
+    {
+     "n": 2,
+     "g4": 0.9363,
+     "g4_excl_head": 0.9501,
+     "g2_excl_head": 0.9642,
+     "aa_excl_head": 1.0008,
+     "exact_bad": 0
+    },
+    {
+     "n": 3,
+     "g4": 0.9209,
+     "g4_excl_head": 0.9327,
+     "g2_excl_head": 0.9629,
+     "aa_excl_head": 0.9981,
+     "exact_bad": 0
+    },
+    {
+     "n": 4,
+     "g4": 0.9398,
+     "g4_excl_head": 0.9561,
+     "g2_excl_head": 0.9708,
+     "aa_excl_head": 1.0014,
+     "exact_bad": 0
+    },
+    {
+     "n": 5,
+     "g4": 0.9359,
+     "g4_excl_head": 0.9529,
+     "g2_excl_head": 0.9649,
+     "aa_excl_head": 0.9993,
+     "exact_bad": 0
+    }
+   ]
+  }
+ ],
+ "vm_prior": {
+  "label": "VM t1 contended",
+  "g4_excl_head": [
+   0.9369,
+   1.0247,
+   1.0432,
+   1.01,
+   1.0694
+  ],
+  "exact_bad": 0
+ },
+ "verdict": "KILL g4 (and g2) vs shipped s674 Q8K form: Actions g4 excl-head 0.933-0.971 across 8 sessions/2 CPUs, median ~0.95, below 1.02 kill line; s674 broadcast already harvested ab-load sharing. No engine candidate, no promotion."
+}

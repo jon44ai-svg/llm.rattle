@@ -1,5 +1,5 @@
 # [GH Actions] s698 decode TU g4 micro-confirm vs shipped s674
-# Q8K form. Hypotheses: perf-tu-g4-s698/README.md (rule 12).
+# Q8K form. Hypotheses: archive/perf-tu-g4-s698/README.md (rule 12).
 # Micro only: no model, no downloads, no secrets.
 # Gate: aggregate excl-head >=1.05 engine, 1.02-1.05 park, <1.02 kill.
 # Results emitted as ::notice:: annotations (log download redirects
@@ -8,7 +8,7 @@ name: s698-g4-micro
 on:
   push:
     branches: [quill/s698-g4-actions]
-    paths: ["perf-tu-g4-s698/**", ".github/workflows/s698-g4-micro.yml"]
+    paths: ["archive/perf-tu-g4-s698/**", ".github/workflows/s698-g4-micro.yml"]
   workflow_dispatch:
     inputs:
       rounds:
@@ -39,7 +39,7 @@ jobs:
         run: |
           for i in $(seq 1 "$SESSIONS"); do
             echo "=== session $i ==="
-            sh perf-tu-g4-s698/run.sh "$ROUNDS" | tee "session$i.log"
+            sh archive/perf-tu-g4-s698/run.sh "$ROUNDS" | tee "session$i.log"
             line=$(grep -E 'aggregate_speed_excl_head|aggregate_speed"|exact_bad' "session$i.log" | tr '\n' ' ')
             echo "::notice::s698 session$i $line"
           done
