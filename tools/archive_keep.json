@@ -1,0 +1,58 @@
+{
+ "comment": "Single source for archive keep-list. Read by tools/archive_manifest.py. Exact names and prefixes never archive; reasons are reviewed once here, not per slice. Manifest outputs are excluded from stats so dry-runs reproduce.",
+ "keep_exact": {
+  ".github": "CI workflows",
+  ".kanban": "shared agent board, source of truth",
+  "archive": "the archive itself",
+  "bench-actions": "live CI bench lane",
+  "bench-fair6": "live fair-bench; numbers back current ratios",
+  "bench-qa": "live QA bench lane",
+  "bench-runpod": "live bench lane",
+  "colab-cache-manifest-s557": "audit-reported validate_manifest.py dependency; fold into tools/ in S5 and re-verify before archiving",
+  "crates": "proved crates, proof surface",
+  "docs": "live docs generations (superseded families move in S6, not the dir)",
+  "engine-v17": "CI-referenced, ids_pp128.txt live input, gen_sha anchor",
+  "engine-v19-kvauto": "rollback; shipped transform.py builds from its engine.rt",
+  "engine-v19-kvauto-decode2": "shipped engine",
+  "fuzz-gguf": "metadata_probes.py sys.path-imported by shipped check.py",
+  "kernels": "CI-referenced shared kernels",
+  "loader": "shared loader incl. gguf/gguf_ref.py hotspot",
+  "notebooks": "Colab bench notebook, CLAUDE rule 11",
+  "perf-attention": "CI-live",
+  "perf-vnni-decode": "CI-live foreign-C lane",
+  "sampler": "shared sampler reference + tests",
+  "tokenizer": "shared tokenizer",
+  "tools": "CI gates and shared tooling"
+ },
+ "keep_prefixes": {
+  "proof-": "proof surface, never weakened or archived",
+  "proved-": "proved surface, never weakened or archived"
+ },
+ "mention_example_cap": 5,
+ "scan_exclude_dirs": [
+  ".git",
+  ".kanban",
+  "archive"
+ ],
+ "scan_exclude_files": [
+  "tools/archive_keep.json"
+ ],
+ "scan_extensions": [
+  ".antt",
+  ".ipynb",
+  ".json",
+  ".jsonl",
+  ".md",
+  ".py",
+  ".rt",
+  ".sh",
+  ".toml",
+  ".txt",
+  ".yaml",
+  ".yml",
+  ".zsh"
+ ],
+ "stats_exclude_relpaths": [
+  "archive/manifests"
+ ]
+}

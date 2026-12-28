@@ -102,6 +102,9 @@ jobs:
       # s294: relative markdown links resolve (docs rot gate).
       - name: docs link audit
         run: python3 tools/check_links.py
+      # s661: archive manifest verdict logic (synthetic fixture).
+      - name: archive manifest tests
+        run: python3 tools/test_archive_manifest.py
       # s334: Colab notebook prep gate (outputs cleared, params
       # exec, candidate specs/dirs/pins). Validates only; the
       # notebook itself is still never run in Colab by CI.

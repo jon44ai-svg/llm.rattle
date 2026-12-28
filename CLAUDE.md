@@ -102,3 +102,18 @@ shared source of truth all agents write.
       the Before section after results exist.
     - Kanban notes for experiment rows cite the write-up, and a row is
       not done until `## Hypotheses checked` is filled in.
+13. Archive, don't fork forever (Jon 2026-12-28): an experiment is a
+    branch + patch + bench dir against the shipped engine, not a new
+    engine-dir fork. When a kanban row closes, its landed/rejected
+    experiment dir moves to `archive/<dir>` (flat mirror, byte-identical
+    `git mv`, evidence never stripped) in the same PR that closes the
+    row; resurrect with one `git mv` back when a row needs it live.
+    Before any archive move, run the three-part safety check and commit
+    the manifest (`tools/archive_manifest.py`, keep-list
+    `tools/archive_keep.json`, manifests in `archive/manifests/`):
+    (1) mention-scan of docs/CI/STATUS/notebooks/proof docs/code
+    outside the dir, (2) open kanban rows naming the dir block the move,
+    (3) `sys.path` grep plus CodeGraph dependents — CodeGraph alone
+    never suffices (blind to .rt/.sh/.md/kanban/sys.path imports), and
+    every codegraph run sets `CODEGRAPH_TELEMETRY=0`. Kanban history is
+    not rewritten; old paths resolve by prepending `archive/`.
