@@ -12,6 +12,7 @@
     "colab-cache-manifest-s557": "audit-reported validate_manifest.py dependency; fold into tools/ in S5 and re-verify before archiving",
     "crates": "proved crates, proof surface",
     "docs": "live docs generations (superseded families move in S6, not the dir)",
+    "engine-v15": "live input to keep engine-v17: transform.py builds from ../engine-v15/engine.rt, check.py reads v15 logs, bench.py v15 binary; dropped from S4a, archive only with v17 reader updates",
     "engine-v17": "CI-referenced, ids_pp128.txt live input, gen_sha anchor",
     "engine-v19-kvauto": "previous rollback; decode2 transform.py builds from its engine.rt (lineage)",
     "engine-v19-kvauto-decode2": "rollback pointer for engine-v20-vnni (PR #307)",

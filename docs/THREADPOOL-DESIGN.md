@@ -9,7 +9,7 @@ measurement is claimed.
 Port target is the current promotion lineage
 (`engine-v19-full-combine-strict` / `engine-v19-kvauto`), because
 the only matvec pool in the repo (`engine-threaded2/`) is based on
-`engine-v12/`, and the v19 engines' only threads are the
+`archive/engine-v12/`, and the v19 engines' only threads are the
 `--load-threads` weight-load path. The false-sharing side of the
 same buffers is audited separately in
 [FALSE-SHARING-AUDIT.md](FALSE-SHARING-AUDIT.md) (s140).

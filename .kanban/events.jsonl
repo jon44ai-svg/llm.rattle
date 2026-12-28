@@ -1201,3 +1201,4 @@
 {"ts": "2026-12-28T12:04:56+02:00", "actor": "jewel", "event": "done", "id": "s663", "detail": "PR #317 merged cb964d4; 42 dirs/1032 files/223419 lines archived; bench-perplexity dropped+keep-listed; CI green"}
 {"ts": "2026-12-28T12:09:36+02:00", "actor": "jewel", "event": "claim", "id": "s664", "detail": "Archive S3 perf remainder; branch jewel/archive-s3-perf; base 68c9392"}
 {"ts": "2026-12-28T12:18:07+02:00", "actor": "jewel", "event": "done", "id": "s664", "detail": "PR #321 merged 7a4a4ca; 82 dirs/710 files/267204 lines archived; dropped none; CI green"}
+{"ts": "2026-12-28T12:20:40+02:00", "actor": "jewel", "event": "claim", "id": "s665", "detail": "Archive S4a engine v2-v16 history; branch jewel/archive-s4a-engine-history; base 4143903"}

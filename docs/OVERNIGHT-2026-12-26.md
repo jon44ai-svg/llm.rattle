@@ -651,7 +651,7 @@ Repo main f4347f6.
   +47,710,208 B (+45.5 MiB, keep-u8+add-i16; perf README
   +23.9 MB assumed i16 replacing u8). Options: drop u8
   (+23.9 MB) + quiet re-bench, or slice-u8 fallback.
-  engine-v16/ copied to repo as HOLD record (no binary).
+  archive/engine-v16/ copied to repo as HOLD record (no binary).
 - Spawned engine-v17 = v15 + pair_fused decode attention +
   think-token mask fix (canonical integration), gates:
   simplify clean, gen_sha 6f9867799d6f, Q3 --think first

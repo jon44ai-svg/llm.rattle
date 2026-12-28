@@ -102,7 +102,7 @@ its named gate, not a retry of a closed form.
 - engine-v16 slice-meta16-u8: HOLD, do not ship as-is
   (+45.5 MiB RSS for pooled decode 0.996–1.004 [VM t1]),
   with named options (drop u8 scales/mins, slice-u8
-  fallback, quiet/other-machine re-bench) — `engine-v16/`.
+  fallback, quiet/other-machine re-bench) — `archive/engine-v16/`.
   The slice-u8 line continued into the decode2 candidate.
 - Portable Q4 prefill n8 tile (s404) and Q6 unpack-once
   pair (s408): exact, speed inconclusive under contention,
