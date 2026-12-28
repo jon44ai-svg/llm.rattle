@@ -1391,3 +1391,4 @@
 {"ts": "2026-12-29T01:52:00+02:00", "actor": "quill", "event": "progress", "id": "s709", "detail": "PR389 replication pp1.0150/1.0110 below gate; row restored doing for primary lane PR388 bench"}
 {"ts": "2026-12-29T01:53:22+02:00", "actor": "quill", "event": "done", "id": "s697", "detail": "PR #386 merged b1f5462 CI green; identity ALL PASS, KL 0.0 vs residue; Actions paired pp128 1.1852/tg128 0.9905 pp512 1.1248/tg512 1.0066 run 52410563374; ready slot2 cpu5c, no flip"}
 {"ts": "2026-12-29T01:53:22+02:00", "actor": "quill", "event": "claim", "id": "s703", "detail": "promotion packet drafted docs/PROMOTION-BTILE-S703-PACKET.md; gates PASS on Actions stratum, flip waits slot2/coordinator"}
+{"ts": "2026-12-29T01:54:00+02:00", "actor": "quill", "event": "claim", "id": "s711", "detail": "checkpoint 2/5 reprioritization #2 claimed, branch quill/s711-reprio2 off origin/main 4d572c4; board 674/29/4/6 todo>10 no refill"}
