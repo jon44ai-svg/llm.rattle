@@ -264,3 +264,14 @@ Same strict criterion and grouping rule as entries 1–20.
 | U3 | CPU-llms doc changes ≥1 statement, closes nothing alone | Absence note superseded; 0 entries rest on upstream numbers | Held | s453 forms still need local evidence to close |
 | U4 | 100% appended entries cite existing path; numbers labelled/omitted | Verified programmatically at commit (see below); unlabelled source figures flagged in entries 22, 29 | Held | Cited dirs govern over summary lines |
 | U5 | No entry 1–20 reopened same form/scope | None reopened; entry 5 challenged by s485 micro (different harness/state, engine bench owed), entries 4/14 extended | Held with challenge recorded | Prefetch engine bench is the one live threat to an original closure; until it clears >1.02 quiet+paired, entry 5 stands |
+
+## Update s709 — entry 31 (2026-12-29 overnight, landing s698)
+
+Landed by s709 from the s698 close (PR #382 merged the kill,
+archive and row; the DEAD-ENDS entry + EPYC 9V74 stratum
+existed only in closed duplicate PR #383's comment — this
+section is that entry, append-only, numbers verbatim).
+
+| # | Lever (closed scope) | Evidence | Why closed | Reopen only if |
+|---|---|---|---|---|
+| 31 | Decode TU row-group interleave g4 (and g2) on the s674 Q8K broadcast form | `archive/perf-tu-g4-s698/` | Exact (bad=0 every session) but below the >=1.05 engine gate on every clean stratum: [GH Actions t1 Xeon 6975P-C, run 52405703374] g4 excl-head 1.014-1.025; [GH Actions t1 EPYC 9V45, run 52405812043] g4 excl-head 0.943-0.971; [GH Actions t1 EPYC 9V74, run 52405974270] g4 excl-head 0.948/0.950/0.933/0.956/0.953 (5 sessions), incl-head 0.921-0.940, g2 excl-head 0.963-0.971, A/A excl-head 0.998-1.001, exact_bad=0. s674 register-broadcast already harvested the shared-load win the s676 exploratory g4 priced at 1.20-1.24x on the pre-s674 ab-load form; <1.02 kill line (reprio #1) met on EPYC strata, Xeon 1.02-1.05 park band also below gate. No engine candidate built, shipped residue untouched, no promotion | A decode form whose shared-load/ILP term is not already harvested by s674 (different layout or dispatch, e.g. s708 head Q6), with micro >=1.05 paired exact on a clean stratum before any engine work; re-running g4/g2 interleave on the s674 form hoping for a different CPU is not a reopen |

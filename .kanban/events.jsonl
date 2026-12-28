@@ -1377,6 +1377,7 @@
 {"ts": "2026-12-29T01:05:03+02:00", "actor": "quill", "event": "progress", "id": "s711", "detail": "checkpoint 1/5 reprio appended; board 671/34/0/6 no refill; slots2-3 cpu5c only"}
 {"ts": "2026-12-29T00:57:10+02:00", "actor": "quill", "event": "claim", "id": "s698", "detail": "wave2 overnight; s697 claimed by wave1C, fallback s698; hypotheses committed before run"}
 {"ts": "2026-12-29T01:11:33+02:00", "actor": "quill", "event": "done", "id": "s698", "detail": "kill g4: Actions Xeon 1.014-1.025 / EPYC 0.943-0.971 excl-head exact, gate 1.05 fail; no engine/promotion"}
+{"ts": "2026-12-29T01:17:29+02:00", "actor": "quill", "event": "claim", "id": "s709", "detail": "quill/s709-prefill-diet2 off origin/main 49d65d9; exact bundle + DEAD #31 landing"}
 {"ts": "2026-12-28T23:18:00+00:00", "actor": "jewel", "event": "claim", "id": "s712", "detail": "CLAIM Jo Colab open-webui pip Requires-Python <3.13 failure; uv py312 venv fix"}
 {"ts": "2026-12-28T23:22:00+00:00", "actor": "jewel", "event": "done", "id": "s712", "detail": "DONE PR #385 uv py312 venv; Colab e2e Jo retest"}
 {"ts": "2026-12-28T23:01:52.012585+00:00", "actor": "quill", "event": "claim", "id": "s713", "detail": "Phase 3 CI rewire claimed; branch quill/bench-harness-p3 off main 51fe482; no overlapping doing rows (board 670 done/35 todo/0 doing/6 blocked); s695 pending quiet window, not failed"}

@@ -1,0 +1,183 @@
+# [GH Actions] s709 prefill quant/silu/qk diet round 2: candidate
+# (transform.py on shipped engine-v20-residue) vs shipped, paired
+# interleaved t1, A/A arm, identity gen_sha asserted every run.
+# Hypotheses pre-registered in perf-prefill-diet2-s709/README.md
+# (rule 12) before first dispatch. No secrets: workflow
+# GITHUB_TOKEN only (contents:read + actions:read for the
+# cross-repo compiler artifact, same shape as bench-s648.yml).
+# All downloads sha256-pinned.
+name: bench-s709
+
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "Interleaved rounds per shape"
+        type: string
+        default: "9"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: bench-s709
+  cancel-in-progress: false
+
+env:
+  OPENRATTLE_COMMIT: 01736db1beb1a38876fbae7bb98eecb1c5528c08
+  COMPILER_RUN_ID: "51664004893"
+  COMPILER_SHA256: 42eebc1404734ae66549a4876db684bc986e8d9477edba310efeea11983106bf
+  MODEL_URL: https://github.com/jon44ai-svg/llm.rattle/releases/download/rattle-compiler-qwen3-2026-12-27/Qwen3-0.6B-Q4_K_M.gguf
+  MODEL_SHA256: ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a
+
+jobs:
+  bench:
+    name: s709 diet2 paired [GH Actions t1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openrattleorg/rattle
+          ref: ${{ env.OPENRATTLE_COMMIT }}
+          path: openrattle
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Runner shape + AVX2 (compiler requires it)
+        run: |
+          nproc; free -h | head -n 2; cat /proc/loadavg
+          grep -m1 'model name' /proc/cpuinfo
+          grep -m1 'model name' /proc/cpuinfo >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=s709-cpu::$(grep -m1 'model name' /proc/cpuinfo)"
+          grep -q avx2 /proc/cpuinfo || { echo "::error::runner lacks AVX2"; exit 1; }
+      - name: Restore cached compiler
+        id: compiler-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/rattle
+          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      - name: Download pinned compiler artifact (cross-repo, GITHUB_TOKEN only)
+        id: compiler-download
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rattle-${{ env.OPENRATTLE_COMMIT }}
+          path: .ci
+          repository: openrattleorg/rattle
+          run-id: ${{ env.COMPILER_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Verify compiler sha256 + install into the checkout
+        env:
+          CACHE_HIT: ${{ steps.compiler-cache.outputs.cache-hit }}
+          DOWNLOAD: ${{ steps.compiler-download.outcome }}
+        run: |
+          if [ "$CACHE_HIT" != "true" ] && [ "$DOWNLOAD" != "success" ]; then
+            echo "::error::compiler artifact download failed (cache-hit=$CACHE_HIT download=$DOWNLOAD)"
+            exit 1
+          fi
+          echo "$COMPILER_SHA256  .ci/rattle" | sha256sum -c -
+          mkdir -p openrattle/rattle/build
+          cp .ci/rattle openrattle/rattle/build/rattle
+          chmod +x openrattle/rattle/build/rattle
+      - name: Save compiler to cache
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/rattle
+          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      - name: Download + verify model
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bench"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bench/model.gguf" "$MODEL_URL"
+          echo "$MODEL_SHA256  $RUNNER_TEMP/bench/model.gguf" | sha256sum -c -
+      - name: Build shipped residue + s709 candidate
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/openrattle/rattle"
+          SRC="$GITHUB_WORKSPACE"
+          mkdir -p "$RUNNER_TEMP/bench/bin" "$RUNNER_TEMP/cand-src"
+          CANDIDATE_OUT="$RUNNER_TEMP/bench/bin/engine_shipped" \
+          CANDIDATE_DIR="$SRC/engine-v20-residue" RATTLE_ROOT="$ROOT" \
+            bash "$SRC/engine-v20-residue/build-actions.sh" 2>&1 | tee /tmp/shipped-build.log
+          cp "$SRC/engine-v20-residue/build.py" \
+             "$SRC/engine-v20-residue/build-actions.sh" \
+             "$SRC/engine-v20-residue/vnni_decode.c" \
+             "$SRC/engine-v20-residue/vnni_decode.h" \
+             "$SRC/engine-v20-residue/vnni_prefill.c" \
+             "$SRC/engine-v20-residue/vnni_prefill.h" \
+             "$RUNNER_TEMP/cand-src/"
+          python3 "$SRC/perf-prefill-diet2-s709/transform.py" \
+            "$SRC/engine-v20-residue/engine.rt" \
+            "$RUNNER_TEMP/cand-src/engine.rt"
+          CANDIDATE_OUT="$RUNNER_TEMP/bench/bin/engine_candidate" \
+          CANDIDATE_DIR="$RUNNER_TEMP/cand-src" RATTLE_ROOT="$ROOT" \
+            bash "$RUNNER_TEMP/cand-src/build-actions.sh" 2>&1 | tee /tmp/candidate-build.log
+          test -x "$RUNNER_TEMP/bench/bin/engine_shipped"
+          test -x "$RUNNER_TEMP/bench/bin/engine_candidate"
+          sha256sum "$RUNNER_TEMP/bench/bin/engine_shipped" \
+                    "$RUNNER_TEMP/bench/bin/engine_candidate"
+      - name: Identity gate (gen_sha + Paris, both arms)
+        run: |
+          set -euo pipefail
+          IDS=$(tr '\n' ',' < engine-v20-residue/ids_pp128.txt | sed 's/,$//')
+          for bin in engine_shipped engine_candidate; do
+            taskset -c 0 "$RUNNER_TEMP/bench/bin/$bin" \
+              "$RUNNER_TEMP/bench/model.gguf" --ids "$IDS" \
+              --gen 128 --vnni auto > "/tmp/$bin-id.log" 2>&1
+            python3 - "$bin" <<'PY'
+          import hashlib, sys
+          ids = [ln.split()[2] for ln in open(f"/tmp/{sys.argv[1]}-id.log")
+                 if ln.startswith("gen ")]
+          sha = hashlib.sha256(",".join(ids).encode()).hexdigest()[:12]
+          print(sys.argv[1], "gen_sha", sha, "n", len(ids))
+          assert sha == "6f9867799d6f", sha
+          PY
+            taskset -c 0 "$RUNNER_TEMP/bench/bin/$bin" \
+              "$RUNNER_TEMP/bench/model.gguf" --vnni auto \
+              > "/tmp/$bin-paris.log" 2>&1
+            grep -q Paris "/tmp/$bin-paris.log"
+            echo "$bin identity PASS"
+          done
+      - name: Paired bench via harness [GH Actions t1]
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          set -uo pipefail
+          python3 - <<'PY'
+          import json, os
+          m = json.load(open("perf-prefill-diet2-s709/manifest.json"))
+          m["rounds"] = int(os.environ["ROUNDS"])
+          m["vars"] = {
+              "model": os.environ["RUNNER_TEMP"] + "/bench/model.gguf",
+              "shipped": os.environ["RUNNER_TEMP"] + "/bench/bin/engine_shipped",
+              "candidate": os.environ["RUNNER_TEMP"] + "/bench/bin/engine_candidate",
+              "cpu": "0",
+          }
+          json.dump(m, open("/tmp/manifest-s709.json", "w"), indent=1)
+          PY
+          python3 bench/harness/harness.py /tmp/manifest-s709.json \
+            --out bench-out-s709.json --markdown | tee /tmp/harness.log
+          rc=$?
+          tail -n 60 /tmp/harness.log >> "$GITHUB_STEP_SUMMARY" || true
+          grep -E "median|ratio|verdict|A/A|aa" /tmp/harness.log | head -n 9 | \
+            while IFS= read -r line; do
+              esc=${line//%/%25}
+              echo "::notice title=s709-bench::$esc"
+            done
+          exit $rc
+      - name: Upload bench results artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: s709-bench-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bench-out-s709.json
+          if-no-files-found: warn
+          retention-days: 90
