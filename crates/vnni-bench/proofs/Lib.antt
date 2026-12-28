@@ -1,0 +1,2 @@
+-- s285 bench binary: default tactic for bench-main goals.
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
