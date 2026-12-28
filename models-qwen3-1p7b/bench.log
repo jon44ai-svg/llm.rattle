@@ -1,0 +1,20 @@
+loadavg 16.13 6.45 3.34 1/485 6533 MemAvailable=6.49GiB
+engine rc=0 pp=36.28 dec=12.23 load=9.085 gen_sha=7398e12e9589 n=128 ['vnni mode=auto decode=portable prefill=vnni tensors=197 bytes=1873670144 supported=1 vnni_s=5.744', 'rss stage=after_load rss_kb=3093504 hwm_kb=3102240', 'rss stage=after_prefill rss_kb=3124836 hwm_kb=3140928', 'rss stage=end rss_kb=3151716 hwm_kb=3151716']
+ggml rc=0 pp=41.63 dec=15.61
+round 0 order=['engine', 'ggml'] pp_ratio=0.8715 dec_ratio=0.7832 loadavg=8.76 MemAvailable=6.14GiB
+ggml rc=0 pp=41.80 dec=15.79
+engine rc=0 pp=36.35 dec=12.23 load=8.829 gen_sha=7398e12e9589 n=128 ['vnni mode=auto decode=portable prefill=vnni tensors=197 bytes=1873670144 supported=1 vnni_s=5.832', 'rss stage=after_load rss_kb=3093436 hwm_kb=3102216', 'rss stage=after_prefill rss_kb=3124768 hwm_kb=3140904', 'rss stage=end rss_kb=3151648 hwm_kb=3151648']
+round 1 order=['ggml', 'engine'] pp_ratio=0.8696 dec_ratio=0.7744 loadavg=5.46 MemAvailable=5.76GiB
+engine rc=0 pp=34.85 dec=12.07 load=7.517 gen_sha=7398e12e9589 n=128 ['vnni mode=auto decode=portable prefill=vnni tensors=197 bytes=1873670144 supported=1 vnni_s=4.691', 'rss stage=after_load rss_kb=3093440 hwm_kb=3102240', 'rss stage=after_prefill rss_kb=3124772 hwm_kb=3140928', 'rss stage=end rss_kb=3151652 hwm_kb=3151652']
+ggml rc=0 pp=41.92 dec=14.91
+round 2 order=['engine', 'ggml'] pp_ratio=0.8314 dec_ratio=0.8097 loadavg=3.58 MemAvailable=5.50GiB
+ggml rc=0 pp=40.32 dec=15.34
+engine rc=0 pp=35.98 dec=11.73 load=8.933 gen_sha=7398e12e9589 n=128 ['vnni mode=auto decode=portable prefill=vnni tensors=197 bytes=1873670144 supported=1 vnni_s=5.552', 'rss stage=after_load rss_kb=3093504 hwm_kb=3102240', 'rss stage=after_prefill rss_kb=3124836 hwm_kb=3140928', 'rss stage=end rss_kb=3151716 hwm_kb=3151716']
+round 3 order=['ggml', 'engine'] pp_ratio=0.8924 dec_ratio=0.7649 loadavg=2.37 MemAvailable=5.19GiB
+engine rc=0 pp=34.75 dec=11.87 load=8.521 gen_sha=7398e12e9589 n=128 ['vnni mode=auto decode=portable prefill=vnni tensors=197 bytes=1873670144 supported=1 vnni_s=5.081', 'rss stage=after_load rss_kb=3093316 hwm_kb=3102096', 'rss stage=after_prefill rss_kb=3124584 hwm_kb=3140656', 'rss stage=end rss_kb=3151464 hwm_kb=3151464']
+ggml rc=0 pp=42.34 dec=15.84
+round 4 order=['engine', 'ggml'] pp_ratio=0.8208 dec_ratio=0.7494 loadavg=1.84 MemAvailable=4.92GiB
+loadavg 1.84 3.97 2.94 1/496 6864
+pp paired median=0.8696 range=0.8208-0.8924 engine_med=35.98 ggml_med=41.80
+dec paired median=0.7744 range=0.7494-0.8097 engine_med=12.07 ggml_med=15.61
+gen_shas ['7398e12e9589']

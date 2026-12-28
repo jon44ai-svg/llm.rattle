@@ -1,0 +1,160 @@
+# [GH Actions] s648 fair suite: v20 vs residue vs ggml b13368,
+# stratified shapes, same-session interleaved, t1.
+# Jon approved 2026-12-28 20:06 IST. Hypotheses pre-registered
+# in bench-s648/README.md (rule 12) before first dispatch.
+# No secrets: only the workflow's own GITHUB_TOKEN (contents:read +
+# actions:read, the latter for the cross-repo compiler artifact,
+# same proven shape as ci.yml unproved). All downloads sha256-pinned.
+name: bench-s648
+
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "Interleaved rounds per shape"
+        type: string
+        default: "7"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: bench-s648
+  cancel-in-progress: false
+
+env:
+  # Same compiler pin as ci.yml; bump together.
+  OPENRATTLE_COMMIT: 01736db1beb1a38876fbae7bb98eecb1c5528c08
+  COMPILER_RUN_ID: "51664004893"
+  COMPILER_SHA256: 42eebc1404734ae66549a4876db684bc986e8d9477edba310efeea11983106bf
+  # Model + ggml pins, same as bench-runpod/pod_bench.py.
+  MODEL_URL: https://github.com/jon44ai-svg/llm.rattle/releases/download/rattle-compiler-qwen3-2026-12-27/Qwen3-0.6B-Q4_K_M.gguf
+  MODEL_SHA256: ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a
+  LLAMA_URL: https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz
+  LLAMA_SHA256: 20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83
+
+jobs:
+  bench:
+    name: s648 fair suite [GH Actions t1]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: openrattleorg/rattle
+          ref: ${{ env.OPENRATTLE_COMMIT }}
+          path: openrattle
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Runner shape + AVX2 (compiler requires it)
+        run: |
+          nproc; free -h | head -n 2; cat /proc/loadavg
+          grep -m1 'model name' /proc/cpuinfo
+          grep -q avx2 /proc/cpuinfo || { echo "::error::runner lacks AVX2"; exit 1; }
+      - name: Restore cached compiler
+        id: compiler-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/rattle
+          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      - name: Download pinned compiler artifact (cross-repo, GITHUB_TOKEN only)
+        id: compiler-download
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rattle-${{ env.OPENRATTLE_COMMIT }}
+          path: .ci
+          repository: openrattleorg/rattle
+          run-id: ${{ env.COMPILER_RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Verify compiler sha256 + install into the checkout
+        env:
+          CACHE_HIT: ${{ steps.compiler-cache.outputs.cache-hit }}
+          DOWNLOAD: ${{ steps.compiler-download.outcome }}
+        run: |
+          if [ "$CACHE_HIT" != "true" ] && [ "$DOWNLOAD" != "success" ]; then
+            echo "::error::compiler artifact download failed (cache-hit=$CACHE_HIT download=$DOWNLOAD)"
+            exit 1
+          fi
+          echo "$COMPILER_SHA256  .ci/rattle" | sha256sum -c -
+          mkdir -p openrattle/rattle/build
+          cp .ci/rattle openrattle/rattle/build/rattle
+          chmod +x openrattle/rattle/build/rattle
+      - name: Save compiler to cache
+        if: steps.compiler-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci/rattle
+          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      - name: Download + verify model and ggml b13368
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bench"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bench/model.gguf" "$MODEL_URL"
+          echo "$MODEL_SHA256  $RUNNER_TEMP/bench/model.gguf" | sha256sum -c -
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bench/llama.tar.gz" "$LLAMA_URL"
+          echo "$LLAMA_SHA256  $RUNNER_TEMP/bench/llama.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/bench/llama.tar.gz" -C "$RUNNER_TEMP/bench"
+          LLAMA_BENCH=$(find "$RUNNER_TEMP/bench" -name llama-bench -type f | head -n 1)
+          test -n "$LLAMA_BENCH"
+          echo "LLAMA_BENCH=$LLAMA_BENCH" >> "$GITHUB_ENV"
+          "$LLAMA_BENCH" --version || true
+      - name: Build v20 + residue (build-actions.sh each)
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/openrattle/rattle"
+          SRC="$GITHUB_WORKSPACE"
+          mkdir -p "$RUNNER_TEMP/bench/bin" "$RUNNER_TEMP/bench/ids"
+          for pair in "v20 engine-v20-vnni" "residue engine-v20-residue"; do
+            set -- $pair
+            echo "::group::build $1 ($2)"
+            CANDIDATE_OUT="$RUNNER_TEMP/bench/bin/engine_$1" \
+            CANDIDATE_DIR="$SRC/$2" RATTLE_ROOT="$ROOT" \
+              bash "$SRC/$2/build-actions.sh" 2>&1 | tee "/tmp/$1-build.log"
+            echo "::endgroup::"
+            test -x "$RUNNER_TEMP/bench/bin/engine_$1"
+          done
+          cp engine-v20-vnni/ids_pp128.txt "$RUNNER_TEMP/bench/ids/"
+          cp archive/bench-s520-pp256/ids_pp256.txt "$RUNNER_TEMP/bench/ids/"
+          cp engine-v17/ids_pp512.txt "$RUNNER_TEMP/bench/ids/"
+          cp archive/bench-s521-pp1024/ids_pp1024.txt "$RUNNER_TEMP/bench/ids/"
+          python3 bench-s648/run.py --self-test --model x \
+            --ids-dir x --v20 x --residue x --llama-bench x
+      - name: Run s648 fair suite [GH Actions t1]
+        env:
+          ROUNDS: ${{ inputs.rounds }}
+        run: |
+          set -uo pipefail
+          python3 bench-s648/run.py \
+            --model "$RUNNER_TEMP/bench/model.gguf" \
+            --ids-dir "$RUNNER_TEMP/bench/ids" \
+            --v20 "$RUNNER_TEMP/bench/bin/engine_v20" \
+            --residue "$RUNNER_TEMP/bench/bin/engine_residue" \
+            --llama-bench "$LLAMA_BENCH" \
+            --rounds "$ROUNDS" --cpu 0 --out bench-out
+          rc=$?
+          if [ -f bench-out/summary.md ]; then
+            cat bench-out/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f bench-out/notices.txt ]; then
+            while IFS= read -r line; do
+              esc=${line//%/%25}
+              echo "::notice title=s648-bench::$esc"
+            done < bench-out/notices.txt
+          fi
+          exit $rc
+      - name: Upload bench results artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: s648-bench-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bench-out
+          if-no-files-found: warn
+          retention-days: 90

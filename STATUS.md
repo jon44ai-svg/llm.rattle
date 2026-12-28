@@ -222,3 +222,31 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   (~82 rows closed across 2 waves, incl. 56 prune closures;
   new rows s671-s678), 655/18/0/6 after this wrap restores
   s678 and closes s679. Todo 18 > 10, no refill (rule 7).
+
+## 2026-12-28 ~20:30 IST Qwen3-1.7B validated (s167, Quill)
+
+- Jon lifted model-download gate 20:08 IST. Downloaded
+  unsloth Qwen3-1.7B Q4_K_M to VM
+  `~/workspace/models/Qwen3-1.7B-Q4_K_M.gguf`
+  (not committed): 1,107,409,472 B, sha256
+  `b139949c...f181897` exact vs HF LFS oid (pin
+  re-verified via HF API before download).
+- Arch from GGUF: H=2048 L=28 NQ=16 NKV=8 D=128
+  I=6144 ctx=40960 vocab=151936 tied, 310 tensors
+  (F32 113/Q4_K 168/Q6_K 29). Shipped
+  `engine-v20-vnni` loads unmodified, Paris correct
+  `--vnni auto` (decode dispatch=portable, prefill
+  VNNI), auto/off gen_sha identical `7398e12e9589`
+  pp128/gen128. No engine change.
+- Bench [VM t1] pp128/gen128 5 AB/BA interleaved vs
+  ggml b13368: engine medians pp 35.98 / dec 12.07,
+  ggml 41.80 / 15.61 tok/s; paired engine/ggml pp
+  **0.8696**, decode **0.7744**. Loadavg fell
+  16.13->1.84 (balloon deflate), quote paired.
+  North star not reached on 1.7B. Auto RSS ~3.15 GB
+  (TU+portable both resident, portable decode won);
+  `--vnni off` RSS 1.31 GB, pp ~19.85 single-run.
+- Hypotheses pre-registered + checked in
+  `models-qwen3-1p7b/README.md` (H4 pp failed high,
+  H6 RSS failed high, rest held). Notebook rule 11:
+  no change (default model/method unchanged).
