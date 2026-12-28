@@ -799,3 +799,13 @@
 {"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s440", "detail": "wave5"}
 {"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s441", "detail": "wave5"}
 {"ts": "2026-12-28T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s447", "detail": "wave5"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "done", "id": "s426", "detail": "DONE perf-copy-acceptance longest-match NO-GO vs c(N); hypotheses+checked"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "done", "id": "s438", "detail": "DONE kernels-q8 Q8_0 dequant bit-identical gguf-py matvec+dispatch [VM t1]; hypotheses+checked"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "done", "id": "s439", "detail": "DONE Q5_K prefill matmat exact 2.36x paired [VM t1] synthetic; hypotheses+checked"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "done", "id": "s441", "detail": "DONE q6k-only-s441 verified requantised real model; hypotheses+checked"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "done", "id": "s447", "detail": "DONE candidate engine-v19-kvauto-threaded exact t1/t2 prefill scaling decode inconclusive [VM]; hypotheses+checked; not promoted"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "claim", "id": "s417", "detail": "wave6"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "claim", "id": "s420", "detail": "wave6"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "claim", "id": "s427", "detail": "wave6"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "claim", "id": "s443", "detail": "wave6"}
+{"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "claim", "id": "s453", "detail": "wave6"}
