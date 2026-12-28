@@ -10,7 +10,7 @@ arithmetic only, 64 B lines).
 Scope: delta re-audit vs s140 `docs/FALSE-SHARING-AUDIT.md`
 (which audited `engine-threaded2` + v19-strict buffers). The
 pool that would actually ship is now in
-`engine-v19-kvauto-threaded/engine.rt` (kinds 0-9, incl. rep
+`archive/engine-v19-kvauto-threaded/engine.rt` (kinds 0-9, incl. rep
 prefill 7/8 and argmax 9, neither in s140's pool). Question:
 which FS-1..FS-10 findings carry over, which were fixed, and
 what new sharing did kinds 7-9 / the kvauto base introduce?

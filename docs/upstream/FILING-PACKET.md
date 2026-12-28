@@ -29,7 +29,7 @@ rewrite history:
   f32 paired dec **1.033** (ranges straddle 1.0 — no settled
   greedy gain, no regression); f16 dec 0.991 (s272) / **0.954**
   (s296), short-ctx default-on unsupported. Candidates since:
-  `engine-v19-shapepolicy/` (s299) and `engine-v19-kvauto/`
+  `archive/engine-v19-shapepolicy/` (s299) and `engine-v19-kvauto/`
   (s314), identity-exact, not promoted; shipped remains v17.
 - **02:** add s304 null (above) and downgrade the ask from
   measured-win to surface-completeness. Do not paste the

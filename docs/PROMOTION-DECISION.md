@@ -21,7 +21,7 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
 - **QA on the candidate (s267) [VM t1]**: 28/30, gen-id agreement
   707/707 = 100% vs v17. Score byte-identical both modes.
 - **`kv16_load` inf/NaN + opt-key strictness closed (s276/s277)**
-  in `engine-v19-optstrict-kvguard/`: identity exact both modes
+  in `archive/engine-v19-optstrict-kvguard/`: identity exact both modes
   load-threads 1/2/4, 17 probe flips (6 duplicate/overlap + 11
   opt/semantic), transforms 28/28.
 - **Optstrict quiet-priced (s296, attempt 6, exit 0) [VM t1]**:
@@ -38,7 +38,7 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
 - CI checks re-audited (s293): all `tools/check_*.py` PASS and
   wired; docs links 0 broken (s294 gate).
 - **Shape-policy + kv-auto successors (s299/s314) [VM t1]**:
-  `engine-v19-shapepolicy/` (quantized `ne0 % 256` enforced,
+  `archive/engine-v19-shapepolicy/` (quantized `ne0 % 256` enforced,
   21 probe flips, QA 28/30 identical v17 s315, ppl spot
   byte-identical s316) and `engine-v19-kvauto/` (opt-in
   `--kv auto` T=4096 s301-B, exact boundary cap4095/4096/4097
@@ -66,11 +66,11 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
 
 ## Options
 
-- **A. Promote `engine-v19-full-combine-strict/` now** (default
+- **A. Promote `archive/engine-v19-full-combine-strict/` now** (default
   `--kv f32`). Quiet-proven neutrality-to-small-gain, temp
   1.76–1.79×, i16 wrap fixed, guards/strict/score/parload2 in.
   Leaves opt-key drift + kv16 inf/NaN as follow-ups.
-- **B. Promote `engine-v19-optstrict-kvguard/` now** (default
+- **B. Promote `archive/engine-v19-optstrict-kvguard/` now** (default
   `--kv f32`). Quiet rerun done (s296): f32 no regression,
   strictest loader + kv16 guard included, temp 1.79–1.82×.
   Dominates A on loader/KV safety at no measured f32 cost.
@@ -80,7 +80,7 @@ he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
   shapepolicy. **Recommended if Jon accepts opt-in auto
   T=4096**; otherwise B is the recommendation. The remaining
   choice is policy, not missing quiet evidence.
-- **C. Minimal-stack** (`engine-v19-topk/`): smallest diff,
+- **C. Minimal-stack** (`archive/engine-v19-topk/`): smallest diff,
   forfeits guards/strict/parload2/score.
 - `--kv auto`: implemented and quiet-priced opt-in T=4096 in
   kvauto (s314/s332) if Jon promotes B+; on A/B it stays a
@@ -112,7 +112,7 @@ measurement.
 1. **B+ (recommended):** promote `engine-v19-kvauto/`,
    default `--kv f32`, accepting opt-in `--kv auto`
    T=4096. Quiet dec 1.040 [1.008, 1.076] [VM t1] (s332).
-2. **B:** promote `engine-v19-optstrict-kvguard/` if
+2. **B:** promote `archive/engine-v19-optstrict-kvguard/` if
    `--kv auto` policy is not accepted yet; defer auto.
 3. **Hold / minimal-stack (C):** keep v17 shipped or
    promote topk only, accepting the i16-wrap/guard/

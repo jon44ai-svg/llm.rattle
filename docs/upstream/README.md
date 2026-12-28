@@ -22,7 +22,7 @@ SEQUENTIAL/WILLNEED, load-time fadvise — see UPSTREAM-ASKS.md.
 
 ## Final evidence update (s271, 2026-12-27)
 
-Final candidate `engine-v19-full-combine-strict/` (s255) stacks
+Final candidate `archive/engine-v19-full-combine-strict/` (s255) stacks
 top-k sampler (temp decode 1.72–2.76x paired [VM t1 contended]),
 i16-wrap fix, P0 guards 13/13, parload2, `--kv f32|f16`,
 `--score` byte-identical both modes, and GGUF strict

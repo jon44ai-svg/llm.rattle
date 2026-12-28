@@ -1,7 +1,7 @@
 # Promotion execution runbook (s335, 2026-12-27)
 
 Executable form of `docs/PROMOTION-DECISION.md` option B
-(recommended: `engine-v19-optstrict-kvguard/`, default
+(recommended: `archive/engine-v19-optstrict-kvguard/`, default
 `--kv f32`) or its kvauto successor. **Nothing here promotes
 anything**; Jon picks B vs kvauto vs A/C first. Shipped stays
 `engine-v17` until the promotion PR merges.
@@ -61,7 +61,7 @@ Claim a fresh kanban row first (own rows only). One PR:
 
 Revert the pointer PR (notebook + docs back to `engine-v17/`;
 no format migration, default gen_sha identical). Prefer
-`engine-v19-topk/` over plain v17 if a regression forces it:
+`archive/engine-v19-topk/` over plain v17 if a regression forces it:
 plain v17 re-exposes the reachable i16 wrap and silent
 NaN/zero modes. f16/load-threads users lose those flags;
 f32 output stays exact.

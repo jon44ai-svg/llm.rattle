@@ -181,7 +181,7 @@ jobs:
             "$RUNNER_TEMP/bench/bin/engine_decode2" 2>&1 | tee /tmp/decode2-build.log
           build engine_kvauto "$SRC/engine-v19-kvauto/engine.rt" \
             "$RUNNER_TEMP/bench/bin/engine_kvauto" 2>&1 | tee /tmp/kvauto-build.log
-          build engine_v19 "$SRC/engine-v19/engine.rt" \
+          build engine_v19 "$SRC/archive/engine-v19/engine.rt" \
             "$RUNNER_TEMP/bench/bin/engine_v19" 2>&1 | tee /tmp/v19-build.log
           for pair in "decode2 1" "kvauto 1" "v19 0"; do
             set -- $pair

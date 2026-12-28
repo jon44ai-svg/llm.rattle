@@ -4,7 +4,7 @@ vs s140 docs/FALSE-SHARING-AUDIT.md. Static, stdlib only.
 Exit 0 iff all checks pass."""
 import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-cand = (ROOT / "engine-v19-kvauto-threaded/engine.rt").read_text()
+cand = (ROOT / "archive/engine-v19-kvauto-threaded/engine.rt").read_text()
 ship = (ROOT / "engine-v19-kvauto/engine.rt").read_text()
 gate = (ROOT / "tools/check_threadpool_audit.py").read_text()
 fails = []

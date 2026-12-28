@@ -117,7 +117,7 @@ thread count. Units and the v19 wrapper each kind hooks:
 | 8 | prefill rep `matmat_rep_q6_n8` / `matmat_rep_q6` | 32-row group | rows/32 | out[r*T+t] |
 | 9 | decode greedy logits `argmax_r32_q6` | 32-row group | rows/32 | (val, idx) slot |
 
-Hook points in `engine-v19-full-combine-strict/engine.rt` (kvauto's
+Hook points in `archive/engine-v19-full-combine-strict/engine.rt` (kvauto's
 base; shapes verified on the model with h=1024, q=2048, kv=1024,
 ffn=3072, vocab=151936, 28 layers, d=128, nkv=8):
 
@@ -216,7 +216,7 @@ in [FALSE-SHARING-AUDIT.md](FALSE-SHARING-AUDIT.md) FS-4/FS-8.
 
 ## Port plan (VM; not started here)
 
-1. New candidate `engine-v19-kvauto-threaded/` with `transform.py`
+1. New candidate `archive/engine-v19-kvauto-threaded/` with `transform.py`
    anchored on `../engine-v19-kvauto/engine.rt` (same sibling +
    anchor pattern as kvauto <- shapepolicy). The `engine-v19` prefix
    is auto-discovered by `tools/check_transforms.py` (it mirrors

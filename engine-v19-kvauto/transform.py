@@ -13,7 +13,7 @@ below T == f32 bit-identical, at/above T == f16 exact.
 """
 import hashlib, os
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "..", "engine-v19-shapepolicy", "engine.rt")
+SRC = os.path.join(HERE, "..", "archive", "engine-v19-shapepolicy", "engine.rt")
 OUT = os.path.join(HERE, "engine.rt")
 def sub(s, old, new, what):
     assert s.count(old) == 1, (what, s.count(old)); return s.replace(old, new)

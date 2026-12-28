@@ -19,7 +19,7 @@ def check(name, cond, detail=""):
 
 # ---- 1. inventory: fns containing i16 arithmetic per engine ----
 for eng in ["engine-v19-kvauto", "engine-v19-kvauto-decode2",
-            "engine-v19-kvauto-threaded"]:
+            "archive/engine-v19-kvauto-threaded"]:
     src = (ROOT / eng / "engine.rt").read_text().splitlines()
     cur, fns = "?", {}
     for ln in src:

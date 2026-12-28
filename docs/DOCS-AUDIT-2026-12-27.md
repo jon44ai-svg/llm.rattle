@@ -35,11 +35,11 @@ rows that contradicted completed quiet benches were fixed:
 
 1. ADOPTION row "gated on quiet run" → quiet complete
    (s272/s296/s332), decision is Jon's policy call.
-2. `engine-v19-guards/` "quiet bench must price finite loop"
+2. `archive/engine-v19-guards/` "quiet bench must price finite loop"
    → priced inside combine/optstrict/kvauto quiet runs.
-3. `engine-v19-full/` "quiet run must price guard loop + t1
+3. `archive/engine-v19-full/` "quiet run must price guard loop + t1
    concat" → superseded stack, priced via successors.
-4. `engine-v19-full-kvflag/` "gated on quiet run both modes"
+4. `archive/engine-v19-full-kvflag/` "gated on quiet run both modes"
    → superseded by combine-strict/optstrict/kvauto, all
    quiet-priced [VM t1].
 

@@ -1,7 +1,7 @@
 # Promotion checklist — engine-v19-full-combine-strict (s283)
 
 Executable form of the s257 final ask. Candidate:
-`engine-v19-full-combine-strict/` (s255), default `--kv f32`.
+`archive/engine-v19-full-combine-strict/` (s255), default `--kv f32`.
 Shipped engine stays **engine-v17** until Jon says promote;
 nothing here promotes anything by itself. Decision packet:
 `docs/ADOPTION-2026-12-27.md`, final packet
@@ -14,7 +14,7 @@ optstrict-kvguard option B); release notes:
 - [ ] Promote after quiet run (recommended), or
 - [ ] Promote now (defensible: default bit-identical; exposure is
       a possible sub-1% greedy regression + unpriced guard loop), or
-- [ ] Minimal-stack instead (`engine-v19-topk/` or i16fix+topk).
+- [ ] Minimal-stack instead (`archive/engine-v19-topk/` or i16fix+topk).
 - [ ] `--kv auto` threshold: now (state ctx) or later. Default
       stays f32 either way; f16 is opt-in until this is set.
 
@@ -85,6 +85,6 @@ Point notebook/docs back to `engine-v17/` (untouched; default
 gen_sha identical either way, no format migration). Caveats:
 rollback re-exposes the reachable i16 wrap and the
 silent-corruption modes the guards close — prefer
-`engine-v19-topk/` (or i16fix+topk) over plain v17 if a
+`archive/engine-v19-topk/` (or i16fix+topk) over plain v17 if a
 regression forces it. `--kv f16`/`--load-threads` users lose the
 flags; f32 output remains exact.
