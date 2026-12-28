@@ -1037,3 +1037,14 @@
 {"ts": "2026-12-28T07:50:00+02:00", "actor": "quill", "event": "claim", "id": "s531", "detail": "wave28"}
 {"ts": "2026-12-28T07:50:00+02:00", "actor": "quill", "event": "claim", "id": "s532", "detail": "wave28"}
 {"ts": "2026-12-28T07:50:00+02:00", "actor": "quill", "event": "claim", "id": "s533", "detail": "wave28"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "done", "id": "s503", "detail": "wave28"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "done", "id": "s523", "detail": "wave28"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "done", "id": "s529", "detail": "wave28"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "done", "id": "s530", "detail": "wave28"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "done", "id": "s532", "detail": "wave28"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "done", "id": "s533", "detail": "wave28"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "claim", "id": "s534", "detail": "wave29"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "claim", "id": "s535", "detail": "wave29"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "claim", "id": "s536", "detail": "wave29"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "claim", "id": "s537", "detail": "wave29"}
+{"ts": "2026-12-28T08:05:00+02:00", "actor": "quill", "event": "claim", "id": "s538", "detail": "wave29"}
