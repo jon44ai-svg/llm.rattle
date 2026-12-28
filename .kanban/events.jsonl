@@ -809,3 +809,14 @@
 {"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "claim", "id": "s427", "detail": "wave6"}
 {"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "claim", "id": "s443", "detail": "wave6"}
 {"ts": "2026-12-28T02:25:00+02:00", "actor": "quill", "event": "claim", "id": "s453", "detail": "wave6"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "done", "id": "s440", "detail": "DONE Q8_0 prefill matmat synthetic exact Gelem/s [VM t1]; hypotheses+checked"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "progress", "id": "s417", "detail": "PARKED worker execution-risk block x2 despite Jon approval quoted; LEFT regime dispatch portable fallback; no VNNI"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "progress", "id": "s420", "detail": "PARKED honest no-run MemAvailable peak 0.55GiB <1.59 gate ctx4096; hypotheses+checked; LEFT idle/Colab"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "done", "id": "s427", "detail": "DONE gated copy-chain sim NO-GO best 1.066<1.10; hypotheses+checked"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "done", "id": "s443", "detail": "DONE expert shelf design math PC NVMe viable phone not; hypotheses+checked; no download"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "done", "id": "s453", "detail": "DONE CPU-llms idea log ranked Apache-2.0 attribution; hypotheses+checked"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s106", "detail": "wave7"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s113", "detail": "wave7"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s429", "detail": "wave7"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s434", "detail": "wave7"}
+{"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s436", "detail": "wave7"}

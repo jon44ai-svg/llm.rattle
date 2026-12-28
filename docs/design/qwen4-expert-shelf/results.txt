@@ -1,0 +1,65 @@
+== file / active bytes ==
+Q4_K: file 19.7 GB  active/token 1.69 GB
+Q5_K: file 24.1 GB  active/token 2.06 GB
+Q6_K: file 28.7 GB  active/token 2.46 GB
+Q8_0: file 37.2 GB  active/token 3.19 GB
+
+== scenario A geometry L=48 E=128 k=8 h=2048 m=768 ==
+expert params 4.72M  pool 29.0B params  non-expert 6.0B
+Q4_K: expert 2.65 MB  pool 16.3 GB  routed/token 1.02 GB
+Q5_K: expert 3.24 MB  pool 19.9 GB  routed/token 1.25 GB
+Q6_K: expert 3.87 MB  pool 23.8 GB  routed/token 1.49 GB
+Q8_0: expert 5.01 MB  pool 30.8 GB  routed/token 1.93 GB
+
+routed Q4 1.02 GB/token; dense+shared+head remainder 0.67 GB/token
+
+== cache fraction sensitivity (Q4 pool) ==
+cache  4 GB  f = 0.25
+cache  5 GB  f = 0.31
+cache  6 GB  f = 0.37
+cache  8 GB  f = 0.49
+cache  9 GB  f = 0.55
+cache 10 GB  f = 0.61
+cache 12 GB  f = 0.74
+
+== DRAM decode ceiling Q4 (active 1.69 GB/token) ==
+[VM t1] measured triad: 38.1 GB/s -> 22.6 tok/s
+PC assumed eff.: 25 GB/s -> 14.8 tok/s
+phone assumed eff.: 12 GB/s -> 7.1 tok/s
+
+== disk-bound decode ceiling Q4: tok/s = BW_disk / ((1-hit)*routed) ==
+hit   missGB/tok  misses/tok | 0.5GB/s 1GB/s 2.5GB/s 5GB/s
+0.31  0.70           265     |    0.7     1.4     3.6     7.1
+0.55  0.46           173     |    1.1     2.2     5.5    10.9
+0.75  0.25            96     |    2.0     3.9     9.8    19.6
+0.90  0.10            38     |    4.9     9.8    24.5    49.1
+
+== serial-stall latency ceiling (parallel within layer) ==
+disk 0.5 GB/s: stall 255 ms/token -> 3.9 tok/s
+disk 1 GB/s: stall 127 ms/token -> 7.8 tok/s
+disk 2.5 GB/s: stall 51 ms/token -> 19.6 tok/s
+disk 5 GB/s: stall 25 ms/token -> 39.2 tok/s
+
+== queue depth to sustain BW, req = one expert ==
+BW 1 GB/s latency 0.1 ms: QD = 0.04
+BW 1 GB/s latency 1 ms: QD = 0.38
+BW 1 GB/s latency 10 ms: QD = 3.77
+BW 2.5 GB/s latency 0.1 ms: QD = 0.09
+BW 2.5 GB/s latency 1 ms: QD = 0.94
+BW 2.5 GB/s latency 10 ms: QD = 9.42
+BW 5 GB/s latency 0.1 ms: QD = 0.19
+BW 5 GB/s latency 1 ms: QD = 1.88
+BW 5 GB/s latency 10 ms: QD = 18.84
+
+== prefill: experts touched/layer and disk ceiling Q4 ==
+B=   16: touched   82.4/128 (64%)  pool-read 10.5 GB/chunk  ceiling @1GB/s 2 tok/s  @2.5GB/s 4 tok/s
+B=   32: touched  111.8/128 (87%)  pool-read 14.2 GB/chunk  ceiling @1GB/s 2 tok/s  @2.5GB/s 6 tok/s
+B=   64: touched  125.9/128 (98%)  pool-read 16.0 GB/chunk  ceiling @1GB/s 4 tok/s  @2.5GB/s 10 tok/s
+B=  256: touched  128.0/128 (100%)  pool-read 16.3 GB/chunk  ceiling @1GB/s 16 tok/s  @2.5GB/s 39 tok/s
+B=  512: touched  128.0/128 (100%)  pool-read 16.3 GB/chunk  ceiling @1GB/s 31 tok/s  @2.5GB/s 78 tok/s
+B= 1024: touched  128.0/128 (100%)  pool-read 16.3 GB/chunk  ceiling @1GB/s 63 tok/s  @2.5GB/s 157 tok/s
+B= 2048: touched  128.0/128 (100%)  pool-read 16.3 GB/chunk  ceiling @1GB/s 126 tok/s  @2.5GB/s 314 tok/s
+
+== cold-start warm preload ==
+preload 9 GB @ 2.5 GB/s = 3.6 s
+preload 5 GB @ 1 GB/s = 5.0 s
