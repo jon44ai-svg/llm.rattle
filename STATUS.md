@@ -307,3 +307,19 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   promotion-ready on quality+speed (s648). No promotion,
   no default flips. Detail `quality-kl-residue-s685/`.
   Shipped unchanged `engine-v20-vnni`.
+
+## 2026-12-28 evening IST s168 Qwen3-4B Q4_K_M (Quill)
+- Downloaded pinned unsloth/Qwen3-4B-GGUF rev
+  `22c9fc8a` single-stream resumable, 2,497,281,312 B,
+  sha256 `f6f85177...5813a` exact; GGUF 398 tensors,
+  H2560 L36 NQ32 NKV8 D128 I9728 V151936 tied.
+  Chunk/.part leftovers removed (broker queue hook).
+- Shipped `engine-v20-vnni --vnni off` Paris PASS,
+  RSS 2.79 GB; `--vnni auto` OOM-killed rc -9 at RSS
+  4.30 GB (portable 2.82 GB + TU ~4.0 GB peak > RAM).
+  No loader fix needed; follow-up s686 auto-RAM/quiet.
+- Bench [VM t1 contended] pp128/gen128 off vs ggml
+  b13368, RAM gate per leg: 2 paired rounds, pp ratio
+  0.384, decode 0.736; round-2 ggml leg aborted after
+  VM restart (MemAvailable 1.27 GB < 3.571 GB gate).
+  Detail `models-qwen3-4b/README.md`.
