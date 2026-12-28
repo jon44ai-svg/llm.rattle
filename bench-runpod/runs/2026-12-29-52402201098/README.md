@@ -40,3 +40,14 @@ Cheapest fix: re-dispatch identical config hoping for a quieter host
 leaving, so a longer preflight/warm-up or `noisy_host=flag` + more rounds
 could also salvage, at quotability risk. Not re-dispatched here: bench 1
 of exactly 3, no spend beyond this bench without parent/Jon reallocation.
+
+## Plan deviation (recorded 2026-12-29 ~00:56 IST)
+
+Plan PR #375 (`docs/overnight-2026-12-29-plan.md` §3) landed after this
+pod was dispatched: slot 1 (s700) was to probe **cpu5c** because cpu3c
+was verdict OUT in the s455 probe (A/A IQR 4.0-26.7%). This run used
+cpu3c-8 EU-RO-1 and reproduced the OUT verdict (IQR 16.86%). Per plan
+§3 an inconclusive A/A slot still counts against the 3 — **this is
+slot 1 consumed, no retry, no 4th bench**. Slots 2-3 (s701/s702)
+should use cpu5c. s700 claimed by quill and closed inconclusive;
+s692 was the pre-plan row for the same slot.
