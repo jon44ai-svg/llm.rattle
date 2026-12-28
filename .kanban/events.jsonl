@@ -1150,3 +1150,9 @@
 {"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s576", "detail": "wave40"}
 {"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s577", "detail": "wave40"}
 {"ts": "2026-12-28T11:05:00+02:00", "actor": "quill", "event": "done", "id": "s579", "detail": "wave40"}
+{"ts": "2026-12-28T06:01:24+02:00", "actor": "quill", "event": "progress", "id": "s490", "detail": "inconclusive: no quiet window; attempt1 contended 0.9568, H1 held, H5 failed; see bench-s490-t2-prefill/README.md hypotheses checked"}
+{"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s490", "detail": "wave41"}
+{"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s520", "detail": "wave41"}
+{"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s521", "detail": "wave41"}
+{"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s522", "detail": "wave41"}
+{"ts": "2026-12-28T11:20:00+02:00", "actor": "quill", "event": "done", "id": "s570", "detail": "wave41"}
