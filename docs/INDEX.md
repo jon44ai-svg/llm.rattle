@@ -71,7 +71,7 @@ f16 cost real; promotion executed s428 by Jon's B+ call.
 | [`../CLAUDE.md`](../CLAUDE.md) | Repo rules: claim before working, bench labelling, notebook rule 11 |
 | [`../notebooks/`](../notebooks/README.md) | Colab bench notebook, 34 candidate specs incl. kvauto default/`-auto`/`-f16` + shapepolicy + optstrict-kvguard + combine-strict `--kv` modes (s323); not yet run in Colab |
 | [`../.kanban/`](../.kanban/items.jsonl) | Task board: append-only `items.jsonl` (last line per id wins) + `events.jsonl` |
-| [`../handoffs/`](../handoffs/handoff-commandcode-2026-12-27.md) | Session handoff notes (commandcode 2026-12-27: board state, open lane, tooling gotchas) |
+| [`../archive/handoffs/`](../archive/handoffs/handoff-commandcode-2026-12-27.md) | Session handoff notes (commandcode 2026-12-27: board state, open lane, tooling gotchas) |
 
 Adoption summary (detail + gates in ADOPTION): the four earlier
 decisions collapsed into one — B+ promote `engine-v19-kvauto`
@@ -225,11 +225,11 @@ levers. Design-only dirs contain no measurements of the target.
 | `../bench-perplexity/` | s83+s204: 8-text corpus, 2605 tokens; kvf16 no measurable degradation, not an improvement |
 | `../archive/bench-llama-ref/` | llama.cpp reference outputs (out-vm) for s164–s166 diffs; restore pack in LLAMA-RESTORE.md |
 | `../bench-qa/` | s205+s223: 30-prompt QA + multi-engine harness; v17/v19-topk 28/30 (100% gen-id agreement), kvf16 27/30 parity [VM t1] |
-| `../qa-bench/`, `../qa-final/`, `../qa-final-exact/`, `../qa-thinkfix/` | Earlier QA harnesses/runs (v12, think-mask fix) |
+| `../qa-bench/`, `../archive/qa-final/`, `../archive/qa-final-exact/`, `../archive/qa-thinkfix/` | Earlier QA harnesses/runs (v12, think-mask fix) |
 | `../archive/bench-llama-match/`, `../archive/bench-logits-diff/` | s165/s166 our-side artifacts done; ggml diff **blocked** on llama.cpp binary (see LLAMA-RESTORE) |
 | `../fuzz-tokenizer/` | s207: 7,199 texts exact roundtrip, 0 failures; not HF/llama golden-verified |
 | `../fuzz-gguf/` | s206+s237: 125+50 mutated GGUFs, 0 crashes; consistent shapes load (metadata-driven); duplicate/overlap (s240), opt_* (s276), shape policy (s299) gaps closed in candidates, 21 probe flips; none shipped |
-| `../profile/`, `../profile2/` | Per-phase timers (engine-repack, v11) |
+| `../archive/profile/`, `../archive/profile2/` | Per-phase timers (engine-repack, v11) |
 
 ## Proofs and foundations
 
@@ -244,7 +244,7 @@ Proofs are never weakened; labels are honest about proved vs tested.
 | `../proof-softmax/` | s176 bounds conditional on exp assumptions; silent-NaN extremes documented |
 | `../proof-f32/` | s238 f32 spec lemmas (to_bits/nearest_int/rounding/exp monotonicity): proved on paper + grid-tested, **not machine-checked**; upstream ask shapes |
 | `../kernels/`, `../loader/`, `../tokenizer/`, `../sampler/` | Kernel layouts, GGUF loader, byte-BPE tokenizer, sampler oracle |
-| `../transformer/`, `../transformer-s0/`, `../transformer-s1/` | Transformer design + synthetic forward/KV/decode steps |
+| `../archive/transformer/`, `../archive/transformer-s0/`, `../archive/transformer-s1/` | Transformer design + synthetic forward/KV/decode steps |
 | `../tools/` | CI checks: transforms/fuzz/producers/QA/dispatch/tokenizer-compare/links/notebook (s334)/proved-CI (s343)/promotion-prep (s335)/threadpool-audit drift gate (s136/s140, proposed python-job step); `queue_hygiene_prep.py` dry-run only (s341, 11 retirements, Jon-gated); `kanban_status.py` board recount (last-line-wins counts, rule-7 line, `--self-test`) |
 
 ## Open gates (one line each)

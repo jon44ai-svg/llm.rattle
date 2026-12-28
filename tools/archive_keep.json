@@ -9,7 +9,6 @@
     "bench-perplexity": "live corpus/result input read by rollback engine-v19-kvauto-decode2/check.py + engine check.py family + quality-kl; dropped from S2, archive only with reader updates",
     "bench-qa": "live QA bench lane",
     "bench-runpod": "live bench lane",
-    "colab-cache-manifest-s557": "audit-reported validate_manifest.py dependency; fold into tools/ in S5 and re-verify before archiving",
     "crates": "proved crates, proof surface",
     "docs": "live docs generations (superseded families move in S6, not the dir)",
     "engine-synth": "CI-live f64 oracle: ci.yml builds engine-synth/engine.rt + runs engine-synth/check.py; dropped from S4b",
@@ -19,14 +18,17 @@
     "engine-v19-kvauto-decode2": "rollback pointer for engine-v20-vnni (PR #307)",
     "engine-v20-vnni": "shipped engine (PR #307)",
     "fuzz-gguf": "metadata_probes.py sys.path-imported by shipped check.py",
+    "fuzz-tokenizer": "CI-live: ci.yml fuzz smoke + tools/check_fuzz.py + check_tokenizer_compare.py load it; dropped from S5",
     "kernels": "CI-referenced shared kernels",
     "loader": "shared loader incl. gguf/gguf_ref.py hotspot",
     "notebooks": "Colab bench notebook, CLAUDE rule 11",
     "perf-attention": "CI-live",
     "perf-vnni-decode": "CI-live foreign-C lane",
+    "qa-bench": "CI-live: ci.yml qa-bench scorer tests + bench self-test; dropped from S5",
     "sampler": "shared sampler reference + tests",
     "tokenizer": "shared tokenizer",
-    "tools": "CI gates and shared tooling"
+    "tools": "CI gates and shared tooling",
+    "vnni-prefill": "post-pin open s416 lane; excluded from S1 and S5 pending owner/Jo call"
   },
   "keep_prefixes": {
     "proof-": "proof surface, never weakened or archived",

@@ -7,7 +7,7 @@ integer layer (S, M, T per block) is exact in int64 numpy and is checked
 against the scalar layout references in kernels/layout and kernels/q6k;
 the float epilogue is checked to tolerance against a float64 dot of the
 dequantized weights (gguf-py) and dequantized activations.
-Layouts: kernels/layout/README.md. Algebra: transformer/DESIGN.md §3.
+Layouts: kernels/layout/README.md. Algebra: archive/transformer/DESIGN.md §3.
 """
 from __future__ import annotations
 

@@ -194,8 +194,8 @@ Same strict criterion and grouping rule as entries 1–20.
 | 26 | Breaking sequential repack streams: single-stream interleaved meta layout; rg-panel/K-outer cache-block loop order (decode matvec) | `archive/perf-repack-s483/`, `archive/perf-cacheblock-s486/` (extends entry 4) | Exact but interleaved 0.41–0.55× streaming [VM t1]; rgp2 0.73–0.76×, kout 0.38–0.44× streaming [VM t1], resident never flips sign. Shipped SoA + rg-outer/b-inner gives HW prefetcher clean sequential field streams | Layout/order preserving ≥3 clean sequential streams with streaming paired >1.02 beyond A/A; soa2p schedule (meta deferred) is a different, open form |
 | 27 | Direct strided q8 quantize (write qs directly, stride-T stores) | `archive/perf-q8reuse-s467/` | Exact but E/A 1.93 (1.83–1.97 all shapes) [VM t1]; stride-T byte stores destroy scatter loop. Tiled-transpose D form (0.731×) is the surviving candidate | Store form avoiding stride-T byte scatter, micro ≤0.90× vs shipped quantize_repack exact |
 | 28 | Priced-null decode micro-fusions as standalone rows: dequantized embed-row cache; residual+norm fuse; dispatch preresolution | `archive/perf-embedcache-s477/`, `archive/perf-norm-fuse-s476/`, `archive/perf-dispatch-s478/` | Embed cache saving ~0.005% decode [VM t1 modelled], ~188× below 1.01 gate; norm fuse worth 0.02% decode, fuse+recompute dead outright; dispatch removable bound ~0.056% decode [VM t1] and preresolved fn-pointers measured 1.7× slower (anti-win, do not do) | Bundle-only if the area is restructured for other reasons (embed LRU-64 / norm fuse / drop per-block `Instant` pairs); standalone reopen needs a profile share ≥1% |
-| 29 | Heap-based MoE top-k routing (E≤1024, k≤32) | `moe-topk-s539/` | Heap slower at all k≥4 random (k32 ×1.35–1.57) and all ascending (×1.15–3.05), wins only k=1 (source ratios, no machine label); insertion is final shape | Large-k regime revisit tries threshold-select, not heap; heap needs a measured crossover at target E/k first |
-| 30 | Trimming KL outlier positions from quality gates | `correctness-kl-outliers-s514/` | Do not trim: top4 = 49.3% of KL mass [VM t1], flips concentrate at outliers, top4 mean dnll +0.36 — outliers hurt the actual target; trimming hides real quality loss. Report top4-share with any KL gate instead | A gate statistic shown to predict dnll/flips better than mean+top4-share on the same corpus; trimming itself stays closed |
+| 29 | Heap-based MoE top-k routing (E≤1024, k≤32) | `archive/moe-topk-s539/` | Heap slower at all k≥4 random (k32 ×1.35–1.57) and all ascending (×1.15–3.05), wins only k=1 (source ratios, no machine label); insertion is final shape | Large-k regime revisit tries threshold-select, not heap; heap needs a measured crossover at target E/k first |
+| 30 | Trimming KL outlier positions from quality gates | `archive/correctness-kl-outliers-s514/` | Do not trim: top4 = 49.3% of KL mass [VM t1], flips concentrate at outliers, top4 mean dnll +0.36 — outliers hurt the actual target; trimming hides real quality loss. Report top4-share with any KL gate instead | A gate statistic shown to predict dnll/flips better than mean+top4-share on the same corpus; trimming itself stays closed |
 
 ### Supersessions / challenges to entries 1–20 (s546)
 
@@ -234,7 +234,7 @@ Same strict criterion and grouping rule as entries 1–20.
   f32 K-head KV hybrid flag (`archive/bench-s499-kv-f16tail-hybrid/`,
   KLm ~0.47× all-f16 at head128, ctx~1.1k proxy).
 - Loader mmap: NO-GO upstream now, GO zero-fill kill
-  (`loader-mmap-s530/`; populate load ×0.586 vs best pread
+  (`archive/loader-mmap-s530/`; populate load ×0.586 vs best pread
   [VM t1 contended], cold loses, SIGBUS/soundness cost) —
   gated on triggers (≥1.7B/phone RAM blocker, quiet load
   bottleneck after zero-fill fix, upstream mmap landing),

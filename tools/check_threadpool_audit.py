@@ -174,8 +174,8 @@ def main():
                      f"docs/INDEX.md links {needle}")
     fail_collect(
         fails,
-        (ROOT / "handoffs" / "handoff-commandcode-2026-12-27.md").is_file(),
-        "handoffs/handoff-commandcode-2026-12-27.md exists")
+        (ROOT / "archive" / "handoffs" / "handoff-commandcode-2026-12-27.md").is_file(),
+        "archive/handoffs/handoff-commandcode-2026-12-27.md exists")
 
     # --- engine-threaded2 Pool (FS-1..FS-3) ---
     for needle in THREADED2_NEEDLES:
