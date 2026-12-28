@@ -1195,3 +1195,4 @@
 {"ts": "2026-12-28T11:08:37+02:00", "actor": "jewel", "event": "claim", "id": "s284", "detail": "Jon authorized claim+stage+dispatch proved CI; vpdpbusd proved dot crate, 4-acc follow-up; id collision with lean3 noted"}
 {"ts": "2026-12-28T11:38:30+02:00", "actor": "jewel", "event": "progress", "id": "s284", "detail": "proved dispatch 52267020075 success; vnni_dot proved at pin; 4-acc follow-up remains"}
 {"ts": "2026-12-28T10:44:11+02:00", "actor": "jewel", "event": "claim", "id": "s662", "detail": "Archive S1 claimed: unreferenced dirs to archive/, vnni-prefill excluded per Jon; regenerate manifest + CodeGraph evidence before moving"}
+{"ts": "2026-12-28T11:49:54+02:00", "actor": "jewel", "event": "done", "id": "s662", "detail": "Archive S1 merged PR #313 (308a81f) CI green; 35 dirs/706 files to archive/, dropped none, vnni-prefill excluded; delta-check protocol used for post-regen main moves"}
