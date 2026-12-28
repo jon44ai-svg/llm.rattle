@@ -1122,3 +1122,10 @@
 {"ts": "2026-12-28T10:05:00+02:00", "actor": "quill", "event": "claim", "id": "s572", "detail": "wave37"}
 {"ts": "2026-12-28T10:05:00+02:00", "actor": "quill", "event": "claim", "id": "s573", "detail": "wave37"}
 {"ts": "2026-12-28T10:05:00+02:00", "actor": "quill", "event": "claim", "id": "s574", "detail": "wave37"}
+{"ts": "2026-12-28T06:00:40+02:00", "actor": "quill", "event": "done", "id": "s573", "detail": "DONE perf-attn-pair-s573 hypotheses+checked: ctx1024 pairfused/perhead 1.388 f32 / 1.339 f16 paired median-of-6 [VM t1 CPU-time, load 11-16], 264/264 exact incl ctx1023 adv, attn 11.65/8.26 ms/token; keep dispatch, no threshold; f16-at-1024 saves ~3.4ms/token attn (auto-threshold evidence only, no change)"}
+{"ts": "2026-12-28T10:20:00+02:00", "actor": "quill", "event": "done", "id": "s573", "detail": "wave37"}
+{"ts": "2026-12-28T10:20:00+02:00", "actor": "quill", "event": "claim", "id": "s575", "detail": "wave38"}
+{"ts": "2026-12-28T10:20:00+02:00", "actor": "quill", "event": "claim", "id": "s576", "detail": "wave38"}
+{"ts": "2026-12-28T10:20:00+02:00", "actor": "quill", "event": "claim", "id": "s577", "detail": "wave38"}
+{"ts": "2026-12-28T10:20:00+02:00", "actor": "quill", "event": "claim", "id": "s578", "detail": "wave38"}
+{"ts": "2026-12-28T10:20:00+02:00", "actor": "quill", "event": "claim", "id": "s579", "detail": "wave38"}
