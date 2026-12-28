@@ -65,3 +65,52 @@ Written before any run/build in this dir (Jon rule 12).
   25-35, B tg 30-45, A pp 50-75, B pp 65-95 tok/s
   (s446 quiet 31.84/39.49 tg, 65.12/84.65 pp). Else
   absolutes labelled quota-affected, paired only.
+
+## Hypotheses checked
+
+2026-12-28 ~17:44-17:54 IST. Load gate FAILED (240s wait,
+load1 5.16, median load_before_1m 5.19, wave siblings benching;
+siblings() missed non-`engine_v19` names). Absolutes roughly
+half quiet. Evidence: `summary.txt`, `results.json`, `run_*.txt`,
+`build.log` (1 known simplify note; binary sha256 `0c68e93b...`,
+rebuilt from committed archived `engine.rt`, transform skipped
+because it expects the pre-archive sibling path).
+- H1 HELD: gen_sha `6f9867799d6f` exact, 128 ids, rc=0,
+  all 15 runs [VM t1/t2]. Range-split logits exact.
+- H2 s590 INCONCLUSIVE (quota voids): B/A decode paired
+  median 2.9722, rounds 2.74-4.07 — physically impossible for
+  t2 (ceiling <2x), proving the A arm pinned to cpu3 was
+  starved by pinned siblings while B escaped onto cpu2.
+  Not a scaling claim, not a refutation. Quiet/unquota'd
+  rerun owed; absolutes A tg median 5.69 / B 16.99 tok/s
+  [VM t1/t2 quota-affected] vs s446 quiet 31.84/39.49.
+- H3 s591 INCONCLUSIVE (same void): B/A pp paired median
+  3.4805 (one round 1.2038), A pp median 11.39 / B 38.83
+  [VM quota-affected] vs s446 quiet 65.12/84.65.
+- H4 s595 FAILED as predicted-range / quota-dominated:
+  B decode dispatch median 239.54 us/call (173-244), wait
+  95.94; B prefill dispatch 1699.62, wait 712.18 [VM t2].
+  >>25us dispatch = quota starvation, wake cost itself
+  inconclusive. Mechanical check HELD: C decode
+  par_calls=128 = exactly 1/step (argmax only); B=10796
+  (85/step). C dispatch 1266.09 us/call (worker parked
+  between steps) but only 128 calls vs B's 10796.
+- H5 s596 PARTIAL: C/A decode 3.3550 is void with H2, and
+  C/A pp 3.5628 refutes my sanity line — prefill stayed
+  parallel at min10M (par_calls=392, work=weight x chunk64
+  >>10MB), my error. Valid same-pins paired: C/B decode
+  median 1.1846, rounds [1.109,1.190,1.185,1.187,0.768]
+  [VM t2 paired, quota-affected]: logits-only range split
+  beat the full pool under quota — B's extra ~84
+  dispatches/step cost more than they earn when quota
+  starves the worker. Direction only; magnitude not
+  quotable for unquota'd hardware.
+- H6 FAILED: gate_pass=false, absolutes not quotable.
+
+Verdict per row: s590/s591 quiet confirm INCONCLUSIVE again
+(third session: s489/s490/this; needs unquota'd 3450U or a
+genuinely quiet VM window — do not rerun during a wave).
+s595 wake latency quota-dominated, dispatch counts exact.
+s596 range-split logits exact + same-pins C/B direction
+favouring logits-only under quota. No promotion, shipped
+engine untouched, proofs intact (no proof files touched).
