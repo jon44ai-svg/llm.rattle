@@ -1,0 +1,72 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub mod Code
+pub mod Lanes
+pub mod Sums
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
+use Rattle.vnni_dot.crate.assembly as assembly
+from Rattle.vnni_dot.crate.needs use
+    dot-loop-i-init-goal, dot-loop-i-preserved-goal, dot-overflow_add-total-goal
+from Rattle.vnni_dot.crate.proofs.Code use implements
+from Rattle.vnni_dot.crate.proofs.Sums use IsSmall, fits
+from Rattle.vnni_dot.specs use sum_of_products, value, weight
+from RattleIntegers.Integer use pos, ℤ, ◌*ℤ◌, ◌+ℤ◌
+from native.List use get_elem?, get_elem?-eq-get_or, length
+from std.List use List
+from std.Option use some
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+pub dot-asm-by_hand {𝓁} : assembly.dot {𝓁}
+dot-asm-by_hand _ weights values valid requires =
+    implements {𝓁} weights.now values.now valid requires.same_length requires.short
+
+-- ---- The reference, in Rattle
+
+pub dot-loop-i-init {𝓁} : dot-loop-i-init-goal {𝓁}
+unfolding sum_of_products
+dot-loop-i-init known = (omega, refl)
+
+-- The total after one more step.
+next : (weights : List ℤ) (values : List ℕ) (i : ℕ) (total w : ℤ) (x : ℕ)
+    → (i < length weights) × (length weights ≡ length values)
+    → total ≡ sum_of_products (weight weights) (value values) i
+    → get_elem? weights i ≡ some w
+    → get_elem? values i ≡ some x
+    → total +ℤ w *ℤ pos x ≡ sum_of_products (weight weights) (value values) (suc i)
+unfolding sum_of_products
+next weights values i total w x inside before w-is x-is =
+    let w-same : w ≡ weight weights i =
+      grind_qf (w-is, get_elem?-eq-get_or weights (pos 0) inside.0) in
+    let x-same : x ≡ value values i =
+      grind_qf (x-is, get_elem?-eq-get_or values 0 {n = i} omega) in
+    rw (w-same, x-same, before) refl
+
+pub dot-overflow_add-total {𝓁} : dot-overflow_add-total-goal {𝓁}
+dot-overflow_add-total known =
+    let weights = known.args.weights.now in
+    let values = known.args.values.now in
+    let i = known.loop-i.i in
+    let inside : (i < length weights) × (length weights ≡ length values) = grind_qf in
+    let each : (j : ℕ) → j < suc i → IsSmall (weight weights j) × value values j < 256 =
+      λ j before.
+        let small = known.ranges.weights-items j _ (get_elem?-eq-get_or weights (pos 0) omega) in
+        ((small.0, record { by_parts = omega small.1.by_parts }),
+          known.ranges.values-items j _ (get_elem?-eq-get_or values 0 omega)) in
+    let bounds = fits (weight weights) (value values) (suc i) omega each in
+    rw (next weights values i _ _ _ inside known.loop-i.invariant.1 known.element-weights.is
+          known.element-values.is)
+      (bounds.0, record { by_parts = omega bounds.1.by_parts })
+
+pub dot-loop-i-preserved {𝓁} : dot-loop-i-preserved-goal {𝓁}
+dot-loop-i-preserved known =
+    let i = known.loop-i.i in
+    let inside : (i < length known.args.weights.now)
+        × (length known.args.weights.now ≡ length known.args.values.now) = grind_qf in
+    let after : suc i ≡ known.i.result = omega in
+    (omega,
+      known.total.is
+      ∙ next _ _ i _ _ _ inside known.loop-i.invariant.1 known.element-weights.is
+        known.element-values.is
+      ∙ ap (sum_of_products _ _) after)

@@ -1,0 +1,83 @@
+-- What the lanes of a vector hold after each instruction.
+
+from Prim.Native.Nat use bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.vnni_dot.crate.proofs.Sums use total
+from RattleAssembly.Operands use sign_extended
+from RattleAssembly.Proofs.Lanes use joined-bytes, joined-lt, lane-joined
+from RattleAssembly.State use joined, lane, size32, size8
+from RattleAssembly.Wide use byte_products, lane_of_two
+from native.Bits use bit_xor_self
+from native.Nat use mod-eq_of_lt
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+-- The first n lanes are these numbers, modulo 2 ^ 32.
+pub record Holds (n vector : ℕ) (f : ℕ → ℕ) : Type 0 where
+  pub at : (k : ℕ) → k < n → lane size32 k vector ≡ f k % 2 ^ 32
+
+pub cleared : {a : ℕ} → Holds 16 (joined size32 16 λ k. bit_xor (lane size32 k a) (lane size32 k a)) λ _. 0
+cleared = record { at = λ k h. lane-joined size32 k 16 _ h ∙ rw bit_xor_self }
+
+-- The four products that lane k gains.
+abbrev pub four : (x weight : ℕ → ℕ) (k : ℕ) → ℕ
+four x weight k = let at = λ (j : ℕ). x (4 * k + j) * weight (4 * k + j) in at 0 + at 1 + at 2 + at 3
+
+-- One `vpdpbusd`, on 64 bytes of each slice.
+pub gained : {a : ℕ} {f : ℕ → ℕ} (x b weight : ℕ → ℕ)
+    → ((i : ℕ) → x i < 256)
+    → ((i : ℕ) → b i < 256)
+    → ((i : ℕ) → i < 64 → sign_extended size8 size32 (b i) ≡ weight i)
+    → Holds 16 a f
+    → Holds 16
+        (joined size32 16 λ k.
+          lane size32 k a
+          + byte_products (lane size32 k (joined size8 64 x)) (lane size32 k (joined size8 64 b)))
+        λ k. f k + four x weight k
+gained x b weight x_bytes b_bytes extended before = record {
+  at = λ k h.
+      let part = λ (y : ℕ → ℕ).
+        ap (lane size32 k) (joined-bytes size32 16 y)
+        ∙ lane-joined size32 k 16 _ h
+        ∙ mod-eq_of_lt (joined-lt size8 4 λ j. y (4 * k + j)) in
+      let one = λ (y : ℕ → ℕ) (bytes : (i : ℕ) → y i < 256) (j : ℕ) (is_in : j < 4).
+        ap (lane size8 j) (part y) ∙ lane-joined size8 j 4 _ is_in ∙ mod-eq_of_lt (bytes (4 * k + j)) in
+      lane-joined size32 k 16 _ h
+      ∙ rw (before.at k h, one x x_bytes 0 omega, one x x_bytes 1 omega, one x x_bytes 2 omega,
+            one x x_bytes 3 omega, one b b_bytes 0 omega, one b b_bytes 1 omega, one b b_bytes 2 omega,
+            one b b_bytes 3 omega, extended (4 * k + 0) omega, extended (4 * k + 1) omega,
+            extended (4 * k + 2) omega, extended (4 * k + 3) omega)
+          omega;
+}
+
+pub fours : (x weight : ℕ → ℕ) → total (four x weight) 16 ≡ total (λ i. x i * weight i) 64
+unfolding total
+fours x weight = omega
+
+pub merged : (f g : ℕ → ℕ) (n : ℕ) → total (λ k. f k + g k) n ≡ total f n + total g n
+unfolding total
+merged f g zero = refl
+merged f g (suc n) = omega (merged f g n)
+
+-- `valignd` by n and then `vpaddd` add the lanes from n on to the first n.
+folded : {a : ℕ} {f : ℕ → ℕ} (n : ℕ)
+    → n ≤ 8
+    → Holds (n + n) a f
+    → Holds n
+        (joined size32 16 λ k.
+          lane size32 k a + lane size32 k (joined size32 16 λ k. lane_of_two size32 (n + k) a a))
+        λ k. f k + f (n + k)
+folded n few p = record {
+  at = λ k h.
+      let inside : k < 16 = omega in simp lane-joined (grind_qf (p.at k omega, p.at (n + k) omega));
+}
+
+abbrev halved : (n a : ℕ) → ℕ
+halved n a = joined size32 16 λ k.
+    lane size32 k a + lane size32 k (joined size32 16 λ k. lane_of_two size32 (n + k) a a)
+
+pub added : {a : ℕ} {f : ℕ → ℕ}
+    → Holds 16 a f
+    → lane size32 0 (halved 1 (halved 2 (halved 4 (halved 8 a)))) ≡ total f 16 % 2 ^ 32
+unfolding total
+added p =
+    (folded 1 omega (folded 2 omega (folded 4 omega (folded 8 omega p)))).at 0 omega
+    ∙ ap (λ n. n % 2 ^ 32) omega

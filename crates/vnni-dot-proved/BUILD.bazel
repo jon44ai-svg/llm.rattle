@@ -1,0 +1,12 @@
+# Spike: proved AVX-512 VNNI dot, adapted from bruce3401/llm.rattle dot/
+# (Apache-2.0, see LICENSE.bruce3401). Stage into openrattle tree as
+# examples/vnni-dot-proved like the other proved crates; target name
+# vnni_dot gives module Rattle.vnni_dot.* used by specs/proofs.
+load("//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "vnni_dot",
+    processor = "x86-64-v4+vbmi2+vnni+vpopcntdq",
+    visibility = ["//visibility:public"],
+    deps = ["//library/std"],
+)

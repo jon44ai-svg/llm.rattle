@@ -1,0 +1,91 @@
+//! The inner loop of quantized matrix multiplication: AVX-512 VNNI machine code, proved to compute
+//! the exact integer dot product.
+
+#![targets("x86_64-linux")]
+#![total]
+
+// The labels in the machine code.
+ghost { from Rattle.dot.specs.Labels use finish, lanes, singles, vectors };
+ghost {
+  from RattleAssembly.Mnemonics use
+    add, at, byte, cmp, eax, ecx, imm, imul, inc, indexed, ja, jae, jmp, label, lea, machine_code,
+    mov, movsx, movzx, r8, r9, r9d, rax, rcx, rdi, rdx, ret, rsi, valignd, vmovd, vmovdqu64, vpaddd,
+    vpdpbusd, vpxord, vzeroupper, xmm0, zmm0, zmm1, zmm2
+};
+
+/// The most elements whose sum is sure to fit an `i32`, as a power of two.
+pub const LIMIT: usize = 65536;
+
+/// The sum of `weights[i] * values[i]`.
+pub asm fn vnni_dot(weights: &[i8], values: &[u8]) -> i32
+    requires same_length { length weights.now ≡ length values.now }
+    requires short { length weights.now ≤ 65536 }
+    ensures {
+        result ≡ specs.sum_of_products (specs.weight weights.now) (specs.value values.now) (length weights.now)
+    }
+    for "x86-64-v4+vbmi2+vnni+vpopcntdq" {
+        machine_code [
+            -- `weights` is at rdi, with its length in rsi. `values` is at rdx, and r8 is the index.
+            vpxord zmm0 zmm0 zmm0,
+            mov r8 (imm 0),
+
+          label vectors,
+            -- Each lane of zmm0 gains four products.
+            lea r9 (at r8 64),
+            cmp r9 rsi,
+            ja lanes,
+            vmovdqu64 zmm1 (indexed rdx r8 1 0),
+            vmovdqu64 zmm2 (indexed rdi r8 1 0),
+            vpdpbusd zmm0 zmm1 zmm2,
+            mov r8 r9,
+            jmp vectors,
+
+          label lanes,
+            -- Add up the sixteen lanes, into eax.
+            valignd zmm1 zmm0 zmm0 8,
+            vpaddd zmm0 zmm0 zmm1,
+            valignd zmm1 zmm0 zmm0 4,
+            vpaddd zmm0 zmm0 zmm1,
+            valignd zmm1 zmm0 zmm0 2,
+            vpaddd zmm0 zmm0 zmm1,
+            valignd zmm1 zmm0 zmm0 1,
+            vpaddd zmm0 zmm0 zmm1,
+            vmovd eax xmm0,
+            vzeroupper,
+
+          label singles,
+            -- The rest, one by one.
+            cmp r8 rsi,
+            jae finish,
+            movsx rcx (byte (indexed rdi r8 1 0)),
+            movzx r9 (byte (indexed rdx r8 1 0)),
+            imul ecx r9d,
+            add eax ecx,
+            inc r8,
+            jmp singles,
+
+          label finish,
+            ret
+        ]
+    }
+{
+    let mut total = 0;
+    let mut i = 0;
+    while i < weights.len() {
+        total += weights[i] as i32 * values[i] as i32;
+        i += 1;
+    }
+    total
+}
+
+/// The same for any slices: `None` if their lengths differ or pass `LIMIT`.
+pub fn try_vnni_dot(weights: &[i8], values: &[u8]) -> Option<i32>
+    ensures computed {
+        length weights.now ≡ length values.now
+        → length weights.now ≤ 65536
+        → result
+          ≡ Some (specs.sum_of_products (specs.weight weights.now) (specs.value values.now) (length weights.now))
+    }
+{
+    if weights.len() == values.len() && weights.len() <= LIMIT { Some(vnni_dot(weights, values)) } else { None }
+}
