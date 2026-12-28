@@ -1,0 +1,223 @@
+# Overnight plan 2026-12-29 (s696, wave 1A)
+
+Jon 2026-12-29 00:43 IST: "bench on runpod 3 times tonight.
+Improve the model and plan heavily and reprioritize at least
+5 times until 7 30am" + "continue on all tasks. Also try to
+unblock blocked". Addendum 00:44 IST: "I agree to promotion
+without me" — conditional, gates in §5. This doc is the plan
+of record for the shift; each reprioritization checkpoint
+(§4) appends a dated amendment here, never rewrites history.
+
+## 0. State at plan time (origin/main `92d73ca`, PR #373)
+
+- Shipped: `engine-v20-residue` (s687, Jon 2026-12-28 21:51
+  IST), rollback `engine-v20-vnni`, `--kv f32` default,
+  `--vnni auto`, gen_sha f32 `6f9867799d6f`, f16
+  `4a9dee8c4031`, Paris correct. Foreign-C VNNI TUs UNPROVED
+  (Jon-approved surface, oracle/gen_sha gated).
+- Fair denominator s648 [GH Actions t1, Xeon 6975P-C, 7
+  interleaved rounds, A/A held, identity exact]: residue/ggml
+  pp128 **0.7130** / decode **1.0785**; residue/v20 pp 1.0446
+  / dec 1.0182; ctx512 decode residue/ggml 1.3657, longgen
+  1.2138. **Prefill matmat is the gap; decode already leads
+  ggml on this stratum.** North star (>=1.05 both) needs pp
+  x1.47 from here; tonight's realistic target is pp
+  0.713 -> 0.85-0.95 [same-stratum paired] with decode held
+  >=1.05, not a north-star claim.
+- Profile s673 [VM t1 contended, shares only, pre-residue
+  v20]: prefill TU body+bsum 70.4%, attn 8.0%, quant 6.4%,
+  qk 3.1%, silu 3.1%, transpose 2.0%, norm+final+resid 1.9%.
+  Decode: matvec 60.5% + head 26.5% + attn 8.9% + rest ~4%.
+  Residue diet deleted act-transpose/alloc (3.56%) and decode
+  glue (2.21% priced); post-residue partition is unmeasured
+  (s699).
+- Board: **668 done / 21 todo / 0 doing / 6 blocked**, max
+  s695. Todo 21 > 10, so CLAUDE rule 7 refill does NOT fire;
+  tonight adds s696-s711 (candidate/checkpoint rows, §6),
+  todo -> 35 merged (s683 claimed concurrently,
+  PR #374; board 669 done / 35 todo / 1 doing / 6 blocked). Refill trigger stays armed at every
+  checkpoint: todo <=10 => refill to >=100 meaningful gated
+  rows before picking up new work, themes from §2 ranks.
+- Dead ends not to repropose (`docs/DEAD-ENDS.md` 1-30):
+  glance head prune #15, prompt-lookup/copy drafting #10,
+  software prefetch/page advice #5/#6, per-row Q8 KV #8,
+  fused QKV/gate+up/SwiGLU-quantize #1-3, B16 register fixes
+  (s677 kill), portable decode toward 20 GB/s #18, naive
+  requant (dense ternary/3-bit KL 11.05/9.95 vs gate 0.07).
+- Fences tonight: VM model downloads paused (Qwen4 shards
+  2/3 stay parked, s442); spend = exactly 3 RunPod benches
+  (§3), no other paid compute; other agents' claimed rows
+  untouched (bench harness s695, kernel walkers, later-Qwen
+  validate); claim-first, own worktree off origin/main;
+  hypotheses before/checked on every experiment (rule 12);
+  bench harness manifest for new benches (rule 14); archive
+  rule 13 on row close; notebook rule 11 if shipped engine
+  or bench method changes.
+
+## 1. Strategy in one paragraph
+
+Spend the night on the prefill TU tile form, which is the
+largest measured-but-unintegrated lever in the repo, verify
+it on RunPod against shipped residue and ggml in paired
+interleaved rounds, stack only exact (bit-identical) wins,
+and promote without Jon only if every §5 gate passes
+unambiguously. Decode work is insurance (hold >=1.05 vs
+ggml), not the main effort. Everything else — later-Qwen
+loader fences, proofs, phone pack — runs in parallel lanes
+that cannot block the prefill critical path.
+
+## 2. Ranked improvement candidates (gain vs risk)
+
+Expected gains are pre-registered ranges, paired same-machine,
+discounted from contended micros; each row states its kill
+line before it runs. Amdahl shares from s673.
+
+| # | Candidate (row) | Evidence | Expected | Risk | Kill line |
+|---|---|---|---|---|---|
+| 1 | **Prefill TU B-tile cap**: dispatch B8 Q4 / B4 Q6 instead of greedy B16 (`archive/perf-tu-btile-s677`, s697) | Micro aggregate B8 1.53-1.63x, B4 1.60-1.71x vs B16 [VM t1 contended, 2 sessions, bitwise exact, A/A 0.994/0.998]; B16 = 64 live zmm vs 32 arch, spills; TU = 70.4% of prefill | pp128 **1.15-1.35x** paired (Amdahl ceiling 1.36x at micro 1.6x); residue/ggml pp 0.713 -> 0.82-0.96 same stratum; decode unchanged by construction | Low-med: exact integer re-tile, per-token order pinned; main risk is contended-micro inflation + T=512 weight re-read | Engine paired pp128 <1.05 quiet/Actions/RunPod => park, micro was contention artifact |
+| 2 | **Decode TU g4 row-group interleave** (s698) | Exploratory micro 1.20-1.24x (STATUS W-next wrap); decode matvec+head 87% of step | decode **1.05-1.15x** if micro holds at engine level; pp unchanged | Med: exploratory single-session micro, layout change touches repack | Micro confirm <1.05 paired exact => close before engine work |
+| 3 | **Reprofile shipped residue** partition (s699) | s673 is pre-residue; diet removed priced shares, new residue unknown | No direct gain; prices candidates 4-6 honestly, prevents dead-end spend | Low: shares-only, contended-safe | Bucket sum outside 90-110% or A/A outside gate => shares suspect, rerun, do not rank from them |
+| 4 | Prefill quant+silu+qk round-2 diet (s709) | Shares 6.4+3.1+3.1 = 12.6% pre-residue; quantize-once already landed, remaining is per-layer re-quant + scalar silu/qk | pp **1.02-1.06x** bundled, exact only; NOT DEAD #3 form (no SwiGLU+quantize fusion that kills autovec) | Med: exactness of silu/qk reordering; small shares | Any non-bit-identical output without KL gate, or paired pp <1.02 => park |
+| 5 | Decode head Q6 dispatch after s581 quiet (s708, depends s581) | Head = 26.5% of decode; s561 Q6 R8 fallback confirmed, s581 roofline inconclusive contended | decode **1.02-1.08x** if R8/tile form wins quiet | Med: s581 evidence inconclusive, quiet window scarce | s581 quiet paired <1.03 => close head-tile, keep shipped dispatch |
+| 6 | Threading t2/t4 fair vs ggml on RunPod (s704, re-scopes s38) | threaded2 t2 pp +23-25% / dec +4-15% vs t1 [VM, old engine]; VM quota voids t4; ggml scales t2/t4 strongly (RunPod probe) | Absolute pp/dec up; ratio vs ggml t-matched unknown, likely < t1 ratio | Med-high: pool port to residue TU dispatch, false sharing | t2 paired vs ggml worse than t1 ratio by >0.05 and no absolute-win use case => record, do not ship default |
+| 7 | B-tile transfer to 1.7B/4B + s686 auto-RAM (s710) | 1.7B residue/ggml pp 0.8696/dec 0.7744 [VM t1]; 4B auto OOM RSS 4.30GB (s168) | pp gain transfers if tile-bound; 4B auto Paris within RAM | Med: RAM gate, shape classes differ | 4B auto still OOM after portable-store drop => record exact RSS, park |
+| 8 | Existing todo lane: s597 tile partition, s598 decode attn partition, s600 qk ss, s610 f16 K-head, s611 q8tail, s617 kvread, s619 kv layout, s622 q8k proved, s628 i16 bounds, s444 proved dots, s567 kvouter quiet, s420 long-ctx, s680-s684 later-Qwen fences | Each row carries its own gate; several are quiet-window-owed | 1.00-1.05x each, mostly bundle/insurance | Low-med each | Per-row gates; quiet-owed rows do not burn RunPod slots |
+
+Explicitly not tonight: draft/speculative (DEAD #10, c(4)
+3.537 vs gate 2.2 s671), glance (#15), prefetch (#5),
+per-row Q8 KV (#8), attn-exact default flip (0.47x decode
+s685), kv-f16 short-ctx default (#19), ternary/requant
+(KL kill), serving, phone execution (Jon's device).
+
+## 3. Three RunPod bench slots (exactly 3, Jon-approved)
+
+Prior probe verdict (`bench-runpod/README.md`, s455):
+cpu3c 4vCPU OUT (2 physical cores), cpu3c 8vCPU OUT (A/A IQR
+4.0-26.7%, ~10x slow runs, CPU lottery EPYC 9655 vs 9655P);
+cpu5c unprobed. Tonight therefore: **probe cpu5c in slot 1**
+if available in an allowed DC, else cpu3c-8 with the noise
+protocol below. Every slot: hypotheses committed before pod
+creation, bench-harness manifest (rule 14), paired
+interleaved AB/BA rounds, A/A arm, gen_sha + Paris asserted
+every run, steal% recorded, pod deleted at end + list-pods
+clean check, stopAt safety cap, cost recorded. Absolutes
+never compared across pods/machines; only within-slot paired
+ratios are claims. A slot whose A/A median is outside
+0.98-1.02 or IQR >3% is **inconclusive, not a result** —
+it still counts against the 3; do not buy a 4th.
+
+| Slot | Row | When (IST) | Arms (paired, t1 primary) | Question it answers |
+|---|---|---|---|---|
+| 1 baseline | s700 | ~01:30, after s697 candidate builds locally or in parallel with it | shipped residue A/A, residue vs ggml b13368, pp128/pp512 + gen128 + ctx512 decode; cpu5c flavor/noise probe | Tonight's denominator on RunPod stratum; is cpu5c a usable lane (A/A IQR <=3%)? |
+| 2 mid | s701 | ~03:30, after checkpoint 2 | best exact candidate (expect s697 B-tile) vs shipped residue vs ggml, same shapes | Does the candidate win paired on unquota'd hardware, pp >=1.05 vs residue, decode >=0.99? |
+| 3 final | s702 | ~06:00, after checkpoint 4 | promotion candidate (stacked exact wins only) vs shipped residue vs ggml + identity/KL packet inputs | §5 promotion gates on final numbers; north-star ratio stated honestly either way |
+
+t2/t4 arms ride inside slots 1-2 only if A/A at t1 is clean
+and pod time remains (s704 data); they never displace the
+t1 paired arms. Model = Qwen3-0.6B Q4_K_M pinned sha
+`ac2d9771…524a` as in prior probe; no new downloads to VM
+(pod fetches its own pinned assets, sha-verified).
+
+## 4. Reprioritization checkpoints (5, until 07:30 IST)
+
+Each checkpoint: fetch origin/main, recount board, check
+todo<=10 refill trigger, re-rank §2 by measured evidence,
+append dated amendment below, claim/park rows accordingly.
+A checkpoint that changes nothing still records why.
+
+| # | Time IST | Trigger / inputs | Decisions allowed |
+|---|---|---|---|
+| 1 | ~01:15 | s697 micro-confirm + slot-1 pod flavor known | Kill/continue B-tile; assign parallel lanes |
+| 2 | ~02:45 | Slot-1 results, s699 reprofile | Re-rank candidates 4-6; pick slot-2 candidate |
+| 3 | ~04:15 | Slot-2 results | Stack or park; promotion packet go/no-go draft |
+| 4 | ~05:30 | KL/identity packet, board count | Freeze candidate for slot 3; refill if todo<=10 |
+| 5 | ~07:00 | Slot-3 results | Promote per §5 or park with evidence; wrap + handoff by 07:30 |
+
+## 5. Promotion without Jon (00:44 IST addendum)
+
+Promotion is allowed tonight **iff all** hold; ambiguous or
+noise-level evidence = park, no promotion:
+
+1. Identity suite PASS: check.py ALL PASS, gen_sha f32
+   `6f9867799d6f` all `--vnni` modes, f16 `4a9dee8c4031`,
+   Paris correct (or new gen_sha only with KL parity +
+   explicit numerics-change record).
+2. KL parity vs shipped `engine-v20-residue` (s685 harness):
+   bitwise logits (KL 0.0) for exact candidates; any
+   non-exact candidate needs KL within s685 pre-registered
+   line + top4-share reported (DEAD #30: never trim).
+3. Paired same-machine speed win: pp >=1.05 vs shipped
+   residue with decode >=0.99 (or decode >=1.05 with pp
+   >=0.99), A/A in gate, on RunPod slot 3 and/or GH Actions
+   stratum — never contended VM absolutes.
+4. CI green on the pointer-flip PR; notebook synced same PR
+   (rule 11) if shipped engine/method changes.
+5. Pointer flip only, rollback = revert PR restoring
+   `engine-v20-residue`, recorded in STATUS.md + promotion
+   doc (`docs/PROMOTION-*-S*.md` convention).
+
+## 6. Blocked-row dispositions (audit s696)
+
+Claim-first: rows owned by claude/jewel are not edited;
+unblocking takes the form of a new unassigned sub-step row
+plus this record. s442 is quill-owned; its blocker stands.
+
+| Row | Owner | Blocker as recorded | Disposition tonight |
+|---|---|---|---|
+| s38 Matvec Q4_K threading decision | claude | Needs built-Rattle matvec timings on Jon's Ryzen 3450U | **Re-scoped** s704: decision from RunPod t2/t4 fair arms + Actions strata (unquota'd hardware is the missing evidence, not the Ryzen specifically); Ryzen confirm becomes optional Jon-side check, not a gate. Original row untouched for claude to close against s704 evidence |
+| s42 RMSNorm proof/contract | claude | "Proof needs the Rattle toolchain; not attempted" (2026-12-26) | **Stale blocker**: toolchain + proved crates exist (s509-s512), `proof-rmsnorm/` harness in CI (s330). Re-scoped s705: merge/verify proof against harness obligations; duplicate of s175, one proof closes both |
+| s155 Embedding Q6_K row dequant bench | jewel | "blocked risk check Jo go-ahead" (2026-12-27) | **Unblocked by Jon tonight** ("try to unblock blocked") for a micro/oracle bench; re-scoped s706 with priced-null gate (embed = 0.01% of decode s673, so expect kill; cheap to settle). Jewel row untouched |
+| s175 Proof: RMSNorm contract | jewel | Same risk-check note; proof authored in jewel worktree, unmerged (`proof-rmsnorm/README.md`) | **Re-scoped** s705 (shared with s42): verify/merge existing proof, discharge `docs/PRODUCER-OBLIGATIONS.md` obligation 3; if jewel worktree is unreachable, re-derive from CONTRACTS.md draft. No proof weakening (rule 5) |
+| s209 Phone bench pack Termux | jewel | Risk-check note; execution needs Jon's realme | **Split**: pack preparation unblocked s707 (script, manifest, expected hashes, stepped/idempotent per Termux conventions); execution stays Jon-gated (his phone, his window, cf. s179). Exact external blocker for execution: Jon device time |
+| s442 Qwen4 download+validate | quill | Shards 2/3 bandwidth; egress ~2MiB/s cap; log stalled 2026-12-28 19:33, chunks 22:33 | **Stays blocked, exact blocker**: VM downloads paused by Jon fence tonight + egress cap; clears when Jon unpauses broker resume (manifest/sha gates already recorded on row). Unblocked sub-steps already todo: s680/s681 header fences, s683 header ID; s684 waits on shard sha256. No resume attempted tonight |
+
+Promotion-gated parked candidates (dispatchshape s676,
+fusionw2 s587, session-prefix s612, q8tail s611) are
+unblockable tonight only through §5 gates; none is promoted
+on contended evidence.
+
+## 7. Rows added tonight
+
+s696 this plan+audit (quill, doing->done on merge);
+s697 B-tile engine candidate; s698 g4 decode interleave;
+s699 residue reprofile; s700/s701/s702 RunPod slots 1-3;
+s703 promotion gate packet; s704 threading decision
+(re-scopes s38); s705 RMSNorm proof merge/verify (s42/s175);
+s706 embed Q6 micro (s155); s707 phone pack prep (s209);
+s708 head Q6 dispatch post-s581; s709 quant/silu/qk diet
+round 2; s710 B-tile transfer 1.7B/4B + s686 RAM;
+s711 checkpoint log x5 (§4 amendments land here).
+
+## 8. Wrap criteria (07:30 IST)
+
+Plan amendments for all 5 checkpoints; 3 RunPod slots run
+or explicitly inconclusive with A/A evidence; candidate
+promoted per §5 or parked with kill-line evidence; board
+recounted, todo>10 or refilled >=100; STATUS.md entry with
+labelled paired numbers only; handoff names next lever and
+exact blockers remaining. North star claimed only at
+>=1.05 both axes paired same-machine, 3 runs, named stratum
+— otherwise stated as not reached with the ratio.
+
+## Hypotheses (s696, before the shift runs)
+
+- H1: B-tile engine candidate paired pp128 >=1.15 vs shipped
+  residue on first clean stratum (RunPod slot 2 or Actions),
+  decode 0.99-1.01, gen_sha identical. Why: micro 1.53-1.71x
+  exact, TU 70.4% of prefill, spill mechanism identified.
+- H2: RunPod cpu5c (if probed) A/A IQR <=3% at t1, unlike
+  cpu3c-8's 4.0-26.7%; if only cpu3c-8 is available, at
+  least 2 of 3 slots produce A/A-clean paired ratios.
+- H3: Residue/ggml pp on RunPod stratum lands 0.65-0.80
+  paired t1 (near s648 Actions 0.713, stratum variance),
+  decode >=1.0.
+- H4: At least one exact candidate clears §5 by 07:30, or
+  the kill evidence is decisive enough to park without a
+  quiet-rerun debt. No ambiguous promotion.
+- H5: Board todo stays >10 all night without refill
+  (starts ~36 after s696-s711); if it hits <=10, refill
+  fires before new work per rule 7.
+
+## Checkpoint amendments
+
+(appended during the shift; s711)
