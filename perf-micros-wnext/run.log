@@ -1,0 +1,15 @@
+[s562] load1=3.04 waited=600s quiet=False
+s562_r0_chunk64 {'rc': 0, 'pp': '26.13', 'dec': '10.67', 'gen_sha': None, 'load1': 3.77}
+s562_r0_chunk128 {'rc': 0, 'pp': '26.77', 'dec': '12.69', 'gen_sha': None, 'load1': 3.5}
+s562_r1_chunk128 {'rc': 0, 'pp': '26.37', 'dec': '7.95', 'gen_sha': None, 'load1': 3.92}
+s562_r1_chunk64 {'rc': 0, 'pp': '26.04', 'dec': '8.03', 'gen_sha': None, 'load1': 3.88}
+s562_r2_chunk64 {'rc': 0, 'pp': '25.46', 'dec': '8.86', 'gen_sha': None, 'load1': 3.69}
+s562_r2_chunk128 {'rc': 0, 'pp': '25.41', 'dec': '8.68', 'gen_sha': None, 'load1': 3.14}
+s562_r3_chunk128 {'rc': 0, 'pp': '28.37', 'dec': '13.98', 'gen_sha': None, 'load1': 3.73}
+s562_r3_chunk64 {'rc': 0, 'pp': '26.53', 'dec': '8.21', 'gen_sha': None, 'load1': 3.14}
+s562_r4_chunk64 {'rc': 0, 'pp': '25.19', 'dec': '7.14', 'gen_sha': None, 'load1': 3.71}
+s562_r4_chunk128 {'rc': 0, 'pp': '27.70', 'dec': '7.86', 'gen_sha': None, 'load1': 3.4}
+s562_r5_chunk128 {'rc': 0, 'pp': '28.52', 'dec': '9.18', 'gen_sha': None, 'load1': 3.45}
+s562_r5_chunk64 {'rc': 0, 'pp': '27.22', 'dec': '8.88', 'gen_sha': None, 'load1': 3.41}
+s562_r6_chunk64 {'rc': 0, 'pp': '40.22', 'dec': '10.84', 'gen_sha': None, 'load1': 3.15}
+s562_r6_chunk128 {'rc': 0, 'pp': '39.40', 'dec': '10.89', 'gen_sha': None, 'load1': 3.03}

@@ -1,0 +1,160 @@
+{
+ "s561_s581_engine": {
+  "rows": [
+   {
+    "off": {
+     "rc": 0,
+     "pp": "16.12",
+     "dec": "10.56",
+     "gen_sha": null,
+     "load1": 2.04
+    },
+    "auto": {
+     "rc": 0,
+     "pp": "31.96",
+     "dec": "6.51",
+     "gen_sha": null,
+     "load1": 2.29
+    }
+   },
+   {
+    "auto": {
+     "rc": 0,
+     "pp": "29.59",
+     "dec": "6.32",
+     "gen_sha": null,
+     "load1": 2.77
+    },
+    "off": {
+     "rc": 0,
+     "pp": "14.59",
+     "dec": "8.30",
+     "gen_sha": null,
+     "load1": 2.01
+    }
+   },
+   {
+    "off": {
+     "rc": 0,
+     "pp": "18.57",
+     "dec": "9.70",
+     "gen_sha": null,
+     "load1": 1.73
+    },
+    "auto": {
+     "rc": 0,
+     "pp": "27.91",
+     "dec": "7.52",
+     "gen_sha": null,
+     "load1": 1.34
+    }
+   },
+   {
+    "auto": {
+     "rc": 0,
+     "pp": "32.50",
+     "dec": "7.95",
+     "gen_sha": null,
+     "load1": 1.02
+    },
+    "off": {
+     "rc": 0,
+     "pp": "18.53",
+     "dec": "10.69",
+     "gen_sha": null,
+     "load1": 0.83
+    }
+   },
+   {
+    "off": {
+     "rc": 0,
+     "pp": "28.14",
+     "dec": "14.19",
+     "gen_sha": null,
+     "load1": 1.31
+    },
+    "auto": {
+     "rc": 0,
+     "pp": "50.71",
+     "dec": "15.74",
+     "gen_sha": null,
+     "load1": 1.57
+    }
+   }
+  ],
+  "pp_auto_over_off": {
+   "n": 5,
+   "median": 1.8021,
+   "range": [
+    1.503,
+    2.0281
+   ],
+   "vals": [
+    1.9826,
+    2.0281,
+    1.503,
+    1.7539,
+    1.8021
+   ]
+  },
+  "dec_auto_over_off": {
+   "n": 5,
+   "median": 0.7614,
+   "range": [
+    0.6165,
+    1.1092
+   ],
+   "vals": [
+    0.6165,
+    0.7614,
+    0.7753,
+    0.7437,
+    1.1092
+   ]
+  },
+  "gen_shas": [
+   null
+  ]
+ },
+ "s581_micro": {
+  "rc": 0,
+  "tail": [
+   "summary [VM t1] elem=595984384 bytes_rl=457.7MB bytes_vn=648.5MB ratio=1.417",
+   "rowlane med=104.33ms foreign med=91.87ms c_matvec med=0.881 [0.331..2.950] foreign GB/s=7.1",
+   "loadavg_end=1.40 2.08 2.25 7/457 13827"
+  ]
+ },
+ "s583_v20_reject": {
+  "rc": 1,
+  "pp": null,
+  "dec": null,
+  "gen_sha": null,
+  "load1": 1.4
+ },
+ "s583_paris": {
+  "rc": 127,
+  "pp": null,
+  "dec": null,
+  "gen_sha": null,
+  "load1": 1.29,
+  "paris": false,
+  "fallback197": false
+ },
+ "s583_chunk": {
+  "32": {
+   "rc": 127,
+   "pp": null,
+   "dec": null,
+   "gen_sha": null,
+   "load1": 1.29
+  },
+  "128": {
+   "rc": 127,
+   "pp": null,
+   "dec": null,
+   "gen_sha": null,
+   "load1": 1.29
+  },
+  "equal": false
+ }
+}
