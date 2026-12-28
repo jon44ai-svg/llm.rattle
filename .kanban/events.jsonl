@@ -942,3 +942,17 @@
 {"ts": "2026-12-28T05:35:00+02:00", "actor": "quill", "event": "claim", "id": "s486", "detail": "wave19"}
 {"ts": "2026-12-28T05:35:00+02:00", "actor": "quill", "event": "claim", "id": "s487", "detail": "wave19"}
 {"ts": "2026-12-28T05:35:00+02:00", "actor": "quill", "event": "claim", "id": "s488", "detail": "wave19"}
+{"ts": "2026-12-28T04:03:56+02:00", "actor": "quill", "event": "done", "id": "s464", "detail": "DONE s464 perf-attn-slab-s464 hypotheses+checked: A ship vs B kvouter (loop swap) vs C bq2 (s419 slab2 in-engine) pp512 paired [VM t1] exact all arms (Paris, pp128 6f9867799d6f, pp512 d58d6e2e9553 x15, micro bad_bits=0/1048576); engine run1 saturated load1m<=10.32 A pp med 7.42 paired spread B/A102% C/A47% inconclusive; micro ctx~480 paired attn speedup B 1.0049/1.0926 (A2 ctrl 1.021/1.013, mins parity) C 0.7097/0.7064; PARKED gate 1.02pp not met, C dead, B attn-neutral <~0.6% pp; owed quiet A/B engine rerun only"}
+{"ts": "2026-12-28T04:08:00+02:00", "actor": "quill", "event": "done", "id": "s479", "detail": "DONE kernel-q4-roofline-s479/: Q4 nib64 replica exact vs oracle, stage-stripped paired [VM t1 contended] 64MiB load 1.80-1.82x extract 2.03-2.28x noextract 1.64-2.05x noepi 1.53-1.82x vs full, A/A 0.977-0.997; analytic DRAM headroom 2.7-2.8x vs quiet kernel; instruction/epilogue-bound not BW-bound, H5 stage prices failed high (epilogue shuffle/mullo32), quiet paired rerun owed; hypotheses before/checked in README"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "done", "id": "s464", "detail": "wave19"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "done", "id": "s479", "detail": "wave19"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "done", "id": "s484", "detail": "wave19"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "done", "id": "s485", "detail": "wave19"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "done", "id": "s486", "detail": "wave19"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "done", "id": "s487", "detail": "wave19"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "done", "id": "s488", "detail": "wave19"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "claim", "id": "s489", "detail": "wave20"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "claim", "id": "s490", "detail": "wave20"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "claim", "id": "s491", "detail": "wave20"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "claim", "id": "s492", "detail": "wave20"}
+{"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "claim", "id": "s493", "detail": "wave20"}
