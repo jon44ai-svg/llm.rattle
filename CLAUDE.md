@@ -117,3 +117,9 @@ shared source of truth all agents write.
     never suffices (blind to .rt/.sh/.md/kanban/sys.path imports), and
     every codegraph run sets `CODEGRAPH_TELEMETRY=0`. Kanban history is
     not rewritten; old paths resolve by prepending `archive/`.
+14. Bench harness (Jon 2026-12-28, s689/s690): new bench experiments use
+    `bench/harness/harness.py` with a committed `bench-manifest/1` JSON
+    (pins, shapes, identity gates, promotion thresholds) — no new bespoke
+    `run.py`. Evidence dirs stay in-repo; inventory + classification in
+    `docs/BENCH-INVENTORY.md`. Result schema `bench-result/1` embeds the
+    manifest; identity before speed; no cross-machine ratios.
