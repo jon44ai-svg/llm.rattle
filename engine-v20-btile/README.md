@@ -1,4 +1,4 @@
-# engine-v20-btile — TU prefill B-tile cap candidate (s696)
+# engine-v20-btile — TU prefill B-tile cap candidate (s697)
 
 Wave 1C overnight 2026-12-29. Copy of shipped
 `engine-v20-residue` (s687) with ONE change: the foreign-C

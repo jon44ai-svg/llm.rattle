@@ -1,7 +1,7 @@
 /* s416 foreign TU: AVX512-VNNI token-blocked prefill matmat,
  * lane=row epilogue. Extracted from perf-prefill4 lane16
  * (s392-s397); dispatch/tails per s395-s397. UNPROVED.
- * s696: dispatch tile cap B8 Q4 / B4 Q6 (lane16 spills:
+ * s697: dispatch tile cap B8 Q4 / B4 Q6 (lane16 spills:
  * 4B=64 live zmm vs 32 arch, s677 micro 1.53-1.71x paired
  * exact). BTILE_Q4/Q6 compile-time, 16/16 = shipped form.
  * Per-token arithmetic/order unchanged => bitwise. */

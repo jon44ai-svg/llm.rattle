@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""s696 candidate build (copy of s416): rattle bodies/object per crate, imports,
+"""s697 candidate build (copy of s416): rattle bodies/object per crate, imports,
 cc image with foreign decode+prefill TUs (-ffp-contract=off),
 rattle link --image.
 OUT default /tmp/btile-s696; library objects cached there
