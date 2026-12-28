@@ -1,7 +1,7 @@
 # llm.rattle — DRY-RUN — not the final report; re-run at wrap
 
 - Generated: 2026-12-28 dry-run (s102); git HEAD `4999ab6`
-- Inputs (read-only): `STATUS.md`, `.kanban/items.jsonl` (last line per id wins), `bench-fair6/results.json`, `bench-decode2/results.json` (numbers recomputed from runs).
+- Inputs (read-only): `STATUS.md`, `.kanban/items.jsonl` (last line per id wins), `bench-fair6/results.json`, `archive/bench-decode2/results.json` (numbers recomputed from runs).
 - Shipped engine: `engine-v19-kvauto`, default `--kv f32`, gen_sha `6f9867799d6f` (per STATUS.md; verify at wrap).
 - North star: Qwen faster than ggml on comparable hardware — see paired A/C below; not reached unless paired > 1.0.
 
@@ -25,7 +25,7 @@ Paired per-round median ratios [VM t1]:
 - loadavg 1m during runs [VM]: 1.48–2.54 — absolutes steal-affected, quote paired ratios
 - meta: start 2026-12-28T00:50:09+02:00, main `7882706`
 
-### bench-decode2 — candidate, NOT shipped
+### archive/bench-decode2 — candidate, NOT shipped
 
 `engine-v19-kvauto-decode2` vs shipped, pp128 + gen128, 5 rounds AB/BA. Promotion is Jon's call; this report never auto-promotes.
 
@@ -98,7 +98,7 @@ Paired per-round median ratios [VM t1]:
 ## 2026-12-28 01:35 IST decode2 candidate (s457)
 `engine-v19-kvauto-decode2` paired vs shipped [VM t1] quiet:
 decode **1.0639x**, prefill 0.9825x, gen_sha identical, Paris.
-Promotion candidate — Jon's call, not shipped. `bench-decode2/`.
+Promotion candidate — Jon's call, not shipped. `archive/bench-decode2/`.
 Wave1+2 landed/parked: see board (s407/s423 parked quiet gates,
 s411 pp512 A/C 0.5227, s419 null, s424 prefix 4.97x contended,
 s425 NO-GO curve, s430 KL 0.0498, s435 577/578, s449 26/26,

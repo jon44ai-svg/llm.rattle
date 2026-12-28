@@ -10,7 +10,7 @@ WS = os.path.expanduser("~/workspace")
 MODEL = os.path.join(WS, "models/Qwen3-0.6B-Q4_K_M.gguf")
 BINS = {k: f"/tmp/s464/engine_{v}" for k, v in
         (("A", "ship"), ("B", "kvouter"), ("C", "bq2"))}
-IDS512 = open(os.path.join(HERE, "..", "bench-pp512",
+IDS512 = open(os.path.join(HERE, "..", "archive/bench-pp512",
                            "ids_pp512.txt")).read().split()
 IDS128 = open(os.path.join(HERE, "..", "engine-v19-kvauto",
                            "ids_pp128.txt")).read().split()

@@ -3,9 +3,9 @@
 One decision for Jon. Shipped engine stays **engine-v17** until
 he says promote. Evidence: `docs/ADOPTION-2026-12-27.md`,
 `docs/RELEASE-v19-candidate.md`, `docs/PROMOTION-CHECKLIST.md`,
-`bench-quiet/runs-2026-12-27-attempt5.md`,
-`bench-quiet/runs-2026-12-27-attempt6.md` (s296),
-`bench-quiet/runs-2026-12-27-attempt8.md` (s332).
+`archive/bench-quiet/runs-2026-12-27-attempt5.md`,
+`archive/bench-quiet/runs-2026-12-27-attempt6.md` (s296),
+`archive/bench-quiet/runs-2026-12-27-attempt8.md` (s332).
 
 ## What changed since the s257 ask
 

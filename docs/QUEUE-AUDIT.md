@@ -47,7 +47,7 @@ from the current max; assign on insertion.
 
 ### A — adoption & speed
 
-1. **Quiet paired re-bench, full candidate set** (bench-quiet run,
+1. **Quiet paired re-bench, full candidate set** (archive/bench-quiet run,
    loadavg-gated). Gate: loadavg1 ≤1.5 throughout, gen_sha single-
    valued; adoption table updated with paired medians [VM t1].
    (s190 is the first attempt; this is the recurring gate, not a

@@ -115,7 +115,7 @@ Last refresh: 2026-12-28 (s556) — static decode2 update only,
 no Colab connection, no banned-host route: badge removed from
 notebook + README, decode2 named first in intro/section 9/
 findings/example `CANDIDATE_DIRS`, s433 + s547 evidence added
-[VM t1] paired, stale bench-fair5 pin comment fixed; spec count
+[VM t1] paired, stale archive/bench-fair5 pin comment fixed; spec count
 unchanged 35 specs, candidates off, shipped kvauto, outputs
 cleared. See `S556-DECODE2-STATIC.md`. Previous (s434) — static validate/update only,
 no Colab connection: contender relabelled v17 -> shipped kvauto

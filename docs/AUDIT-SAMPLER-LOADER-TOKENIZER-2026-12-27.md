@@ -11,7 +11,7 @@ Written before running any check below (CLAUDE rule 12).
 
 - s374 sampler: `tools/` has no sampler-specific CI check;
   the top-k exactness/gain evidence lives only in
-  `bench-sampler/` runs [VM t1], so a sampler regression in
+  `archive/bench-sampler/` runs [VM t1], so a sampler regression in
   the candidate would not fail CI. Expect: grep finds no
   `check_*sampler*` and no sampler step in `ci.yml`.
 - s375 loader: `tools/check_fuzz.py` (GGUF subset incl. s269
@@ -31,8 +31,8 @@ Written before running any check below (CLAUDE rule 12).
   (`engine-v19-kvauto/engine.rt:6787`): exact threshold-select,
   ties by ascending id, active only `temp>0, 0<top_k<=256`
   (`:6857`); k0/k>256/greedy keep v17 paths (controls in
-  bench-sampler paired ~1.0 [VM t1]).
-- Evidence stands: seeded-identical in every bench-sampler
+  archive/bench-sampler paired ~1.0 [VM t1]).
+- Evidence stands: seeded-identical in every archive/bench-sampler
   run (s193/s274/s297/s321/s352; s365 final2 direction held,
   magnitude compressed under contention — does not supersede
   s321/s352 1.75–1.81× paired temp decode [VM t1]).
@@ -41,7 +41,7 @@ Written before running any check below (CLAUDE rule 12).
   exercises the engine's `select_topk_masked` itself — no
   `tools/check_*sampler*`, no engine-binary sampler gate.
   A candidate sampler regression would pass CI and only
-  show in a manual bench-sampler run. Cheapest close: a
+  show in a manual archive/bench-sampler run. Cheapest close: a
   model-free needle/exactness check is weak; the honest gate
   is a seeded gen_sha temp run, which needs the model —
   same class as QA/ppl spot checks, i.e. manual/Colab, not

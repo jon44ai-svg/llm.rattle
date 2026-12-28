@@ -148,7 +148,7 @@ def generate(root, final=False, generated_at="unspecified"):
     warn = []
     board = load_board(os.path.join(root, ".kanban/items.jsonl"), warn)
     fair6 = load_bench(os.path.join(root, "bench-fair6/results.json"), warn)
-    decode2 = load_bench(os.path.join(root, "bench-decode2/results.json"),
+    decode2 = load_bench(os.path.join(root, "archive/bench-decode2/results.json"),
                          warn)
     status = status_excerpt(os.path.join(root, "STATUS.md"), warn)
     counts = collections.Counter(r.get("status") for r in board.values())
@@ -158,7 +158,7 @@ def generate(root, final=False, generated_at="unspecified"):
          f"- Generated: {generated_at}; git HEAD `{git_head(root)}`",
          "- Inputs (read-only): `STATUS.md`, `.kanban/items.jsonl` "
          "(last line per id wins), `bench-fair6/results.json`, "
-         "`bench-decode2/results.json` (numbers recomputed from runs).",
+         "`archive/bench-decode2/results.json` (numbers recomputed from runs).",
          "- Shipped engine: `engine-v19-kvauto`, default `--kv f32`, "
          "gen_sha `6f9867799d6f` (per STATUS.md; verify at wrap).",
          "- North star: Qwen faster than ggml on comparable hardware — "
@@ -171,7 +171,7 @@ def generate(root, final=False, generated_at="unspecified"):
                "B=engine-v19, C=ggml (tg128 depth-0, engine "
                "handicapped ctx128–254).")
     L += bench_section(
-        "bench-decode2 — candidate, NOT shipped",
+        "archive/bench-decode2 — candidate, NOT shipped",
         decode2, "`engine-v19-kvauto-decode2` vs shipped, pp128 + "
                  "gen128, 5 rounds AB/BA. Promotion is Jon's call; "
                  "this report never auto-promotes.")
@@ -223,7 +223,7 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, ".kanban"))
         os.makedirs(os.path.join(d, "bench-fair6"))
-        # bench-decode2 deliberately missing -> MISSING warning (H6)
+        # archive/bench-decode2 deliberately missing -> MISSING warning (H6)
         with open(os.path.join(d, ".kanban/items.jsonl"), "w") as f:
             f.write('{"id":"s1","n":1,"title":"a","status":"todo",'
                     '"owner":"quill","updated":"2026-01-01"}\n')

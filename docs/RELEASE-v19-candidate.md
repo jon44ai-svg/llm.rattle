@@ -123,7 +123,7 @@ do not integrate; kchan128 is bytes-only, s216).
 
 ## Gates owed before/with promotion
 
-1. **Quiet paired run** (the adoption gate): bench-quiet
+1. **Quiet paired run** (the adoption gate): archive/bench-quiet
    candidates incl. this dir, both `--kv` modes, vs
    v17/v19-topk, 7 rounds pp128/gen128 [VM t1]. Two honest
    no-runs so far (s190, s227): load gate passed transiently
@@ -183,7 +183,7 @@ Model `~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf` (sha256
 `~/workspace/openrattle-01736db1/rattle/build/rattle`
 (unproved -O3). Evidence: `engine-v19-full-kvflag/{README,gates.txt}`,
 `engine-v19-full/README.md`, `engine-v19-topk/{README,gates.txt,bench.txt}`,
-`bench-sampler/README.md`, `bench-quiet/runs-2026-12-27{,-attempt2}.md`,
+`archive/bench-sampler/README.md`, `archive/bench-quiet/runs-2026-12-27{,-attempt2}.md`,
 `docs/ADOPTION-2026-12-27.md`, `docs/FINDINGS-2026-12-27.md`.
 
 ## Final-candidate update (s264)
@@ -216,7 +216,7 @@ straddles 1.0 — no settled speedup claimed, and the s194
 min ≥ ~0.998 rule is not met on round minima, so promotion
 remains Jon's judgement on median + identity + temp win,
 not an automatic pass. Evidence:
-`bench-quiet/runs-2026-12-27-attempt5.md`.
+`archive/bench-quiet/runs-2026-12-27-attempt5.md`.
 
 Remaining before/with promotion: `kv16_load` inf/NaN,
 `--kv auto` threshold, notebook rule-11 flip. Candidate

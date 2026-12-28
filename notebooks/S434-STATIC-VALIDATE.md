@@ -8,7 +8,7 @@ not executed. Outputs remain cleared; no [Colab tN] numbers exist.
 1. Params already point at shipped `engine-v19-kvauto` (s428
    promotion) but section 9 still labels the contender "v17" —
    a mislabel, since `out_bin` is now the kvauto binary.
-2. Reference numbers are stale (bench-fair5, engine-v17) vs the
+2. Reference numbers are stale (archive/bench-fair5, engine-v17) vs the
    s455 baseline bench-fair6 (kvauto paired vs ggml 0.5382 pp /
    0.7734 decode [VM t1]).
 3. `engine-v19-kvauto-decode2` (s457: decode 1.0639x paired,
