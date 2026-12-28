@@ -24,3 +24,21 @@ never compare across machines.
 
 Colab notebook: not updated — bench method does not change
 engine/compiler/model (CLAUDE rule 11 scope).
+
+## Results [GH Actions t1, AMD EPYC 9V74] dispatch 52279475834
+
+| shape | proved Gelem/s | c1 | c4 | proved/c1 | c4/c1 |
+|---|---:|---:|---:|---:|---:|
+| row256 | 52.40 | 78.76 | 73.13 | 0.665 | 0.928 |
+| row1024 | 83.48 | 80.60 | 69.62 | 1.036 | 0.864 |
+| row3072 | 80.76 | 81.63 | 84.04 | 0.989 | 1.029 |
+| cache | 58.27 | 58.07 | 58.11 | 1.004 | 1.001 |
+| stream | 28.74 | 28.04 | 29.16 | 1.025 | 1.040 |
+
+Checksums identical all variants/shapes; objdump vpdpbusd gate passed.
+H1 held except row256 (0.665: per-call horizontal-sum/call overhead
+dominates at 256). H2 rejected on this runner: c4/c1 0.86-1.04 —
+single accumulator already saturates vpdpbusd throughput here
+(Zen4 double-pumped AVX-512), so 4-acc unroll buys ~nothing for
+this kernel shape; s284 remaining value is row256 call overhead,
+not accumulator count.

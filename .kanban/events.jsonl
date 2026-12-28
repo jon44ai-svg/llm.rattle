@@ -1207,5 +1207,6 @@
 {"ts": "2026-12-28T12:36:39+02:00", "actor": "jewel", "event": "done", "id": "s666", "detail": "PR #329 merged 3534211; 20 dirs/426 files/163171 lines; dropped engine-synth; CI green"}
 {"ts": "2026-12-28T12:40:05+02:00", "actor": "jewel", "event": "claim", "id": "s667", "detail": "S4c archive engine-v19 non-keep; branch jewel/archive-s4c-engine-v19; base b0271f9"}
 {"ts": "2026-12-28T12:46:41+02:00", "actor": "jewel", "event": "done", "id": "s667", "detail": "PR #332 merged 7ed4ca3; 18 dirs/209 files/158966 lines archived; dropped none; CI green"}
+{"ts": "2026-12-28T12:57:52+02:00", "actor": "jewel", "event": "done", "id": "s285", "detail": "dispatch 52279475834 success, table in crates/vnni-bench/README.md"}
 {"ts": "2026-12-28T12:49:00+02:00", "actor": "jewel", "event": "claim", "id": "s668", "detail": "S5 archive long-tail; branch jewel/archive-s5-long-tail; base dcb1c8e"}
 {"ts": "2026-12-28T13:03:00+02:00", "actor": "jewel", "event": "done", "id": "s668", "detail": "PR #335 merged db3ee54; 57 dirs/371 files/78105 lines; dropped fuzz-tokenizer+qa-bench; CI green"}
