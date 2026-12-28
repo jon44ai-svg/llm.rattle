@@ -250,3 +250,21 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   `models-qwen3-1p7b/README.md` (H4 pp failed high,
   H6 RSS failed high, rest held). Notebook rule 11:
   no change (default model/method unchanged).
+## 2026-12-28 evening IST s648 fair suite [GH Actions t1] (Quill)
+- Jon approved 20:06 IST. Run 52355110766 on main `52518fc`
+  (PR #360 harness+hypotheses merged CI-green before dispatch),
+  Xeon 6975P-C, avx512_vnni present, dispatch vnni/vnni,
+  loadavg 0.71->1.04, 7 interleaved rounds, A/A held.
+- pp128 medians: v20 167.63 pp/21.65 dec, residue
+  175.66/22.17, ggml 246.56/20.35 tok/s [GH Actions t1].
+  Paired residue/v20 pp **1.0446** / dec **1.0182**;
+  v20/ggml 0.6793/1.0555; residue/ggml 0.7130/1.0785.
+  ctx512 decode v20/ggml 1.3338, residue/ggml 1.3657;
+  longgen decode residue/ggml 1.2138. Identity exact,
+  Paris true. Hypotheses H1/H2/H3/H6 held, H4/H5 failed
+  (prefill ratio decays with length; ggml decode decays
+  with depth, engine does not). Detail `bench-s648/`.
+- **Residue promotion gate PASS** (pp>=1.03, dec>=1.00,
+  identity+A/A); north-star >=1.05 both vs ggml NOT met
+  (prefill 0.713). Promotion Jon's call, KL parity owed.
+  Shipped unchanged `engine-v20-vnni`.
