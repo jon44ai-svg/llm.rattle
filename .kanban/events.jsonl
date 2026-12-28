@@ -820,3 +820,23 @@
 {"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s429", "detail": "wave7"}
 {"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s434", "detail": "wave7"}
 {"ts": "2026-12-28T02:20:00+02:00", "actor": "quill", "event": "claim", "id": "s436", "detail": "wave7"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "done", "id": "s106", "detail": "DONE synthetic Qwen3.5 loader validator 11/11 [VM t1] no download; hypotheses+checked"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "done", "id": "s113", "detail": "DONE kernels-moe routing+4quant expert exact oracle bench [VM t1] synthetic; hypotheses+checked"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "done", "id": "s434", "detail": "DONE notebook static validate shipped kvauto fair6 refs outputs cleared, no Colab connection; hypotheses+checked"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s407", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s423", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s450", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s458", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:35:00+02:00", "actor": "quill", "event": "claim", "id": "s433", "detail": "wave8 quiet"}
+{"ts": "2026-12-28T02:40:00+02:00", "actor": "quill", "event": "done", "id": "s433", "detail": "decode2/ggml paired pp0.5736 dec0.8124 [VM t1] load ramped paired only bench-quiet8 hypotheses+checked"}
+{"ts": "2026-12-28T02:40:00+02:00", "actor": "quill", "event": "done", "id": "s458", "detail": "orig/repack pp1.0981 dec1.0419 paired RSS873/513MiB [VM t1] load ramped bench-quiet8"}
+{"ts": "2026-12-28T02:40:00+02:00", "actor": "quill", "event": "done", "id": "s450", "detail": "sampler temp/greedy dec~1.003 seeded PASS control0.599 [VM t1] bench-quiet8/s450.log"}
+{"ts": "2026-12-28T02:40:00+02:00", "actor": "quill", "event": "done", "id": "s423", "detail": "kvwrite f16 paired1.0261 exact [VM t1] candidate confirm owed bench-quiet8/s423.log"}
+{"ts": "2026-12-28T02:40:00+02:00", "actor": "quill", "event": "done", "id": "s407", "detail": "lane16 exact, lane16/lane8 time1.118 lane16 not faster [VM t1] bench-quiet8/s407.log"}
+{"ts": "2026-12-28T02:40:00+02:00", "actor": "quill", "event": "done", "id": "s429", "detail": "kvauto/v19 vs ggml ppl/greedy diffs hypotheses checked (wave7 retry)"}
+{"ts": "2026-12-28T02:40:00+02:00", "actor": "quill", "event": "done", "id": "s436", "detail": "hybrid synthetic exact H1-H7 checked"}
+{"ts": "2026-12-28T02:45:00+02:00", "actor": "quill", "event": "claim", "id": "s96", "detail": "wave9"}
+{"ts": "2026-12-28T02:45:00+02:00", "actor": "quill", "event": "claim", "id": "s97", "detail": "wave9"}
+{"ts": "2026-12-28T02:45:00+02:00", "actor": "quill", "event": "claim", "id": "s98", "detail": "wave9"}
+{"ts": "2026-12-28T02:45:00+02:00", "actor": "quill", "event": "claim", "id": "s448", "detail": "wave9"}
+{"ts": "2026-12-28T02:45:00+02:00", "actor": "quill", "event": "claim", "id": "s446", "detail": "wave9"}
