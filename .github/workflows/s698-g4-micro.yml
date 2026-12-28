@@ -40,7 +40,6 @@ jobs:
           for i in $(seq 1 "$SESSIONS"); do
             echo "=== session $i ==="
             sh perf-tu-g4-s698/run.sh "$ROUNDS" | tee "session$i.log"
-            grep -E 'aggregate_speed|exact_bad' "session$i.log" | while IFS= read -r line; do
-              echo "::notice::s698 session$i $line"
-            done
+            line=$(grep -E 'aggregate_speed_excl_head|aggregate_speed"|exact_bad' "session$i.log" | tr '\n' ' ')
+            echo "::notice::s698 session$i $line"
           done
