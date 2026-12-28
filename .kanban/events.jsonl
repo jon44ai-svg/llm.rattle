@@ -1373,4 +1373,6 @@
 {"ts": "2026-12-29T00:52:43.091413+02:00", "actor": "quill", "event": "blocked", "id": "s692", "detail": "run 52402201098 noisy host preflight fail, pod deleted, hypotheses inconclusive"}
 {"ts": "2026-12-29T00:55:56.796872+02:00", "actor": "quill", "event": "claim", "id": "s700", "detail": "slot1 already dispatched pre-plan cpu3c run 52402201098"}
 {"ts": "2026-12-29T00:55:56.796872+02:00", "actor": "quill", "event": "done", "id": "s700", "detail": "inconclusive A/A 16.86%, counts against 3, pod deleted ~$0.010, no 4th"}
+{"ts": "2026-12-29T01:04:21+02:00", "actor": "quill", "event": "claim", "id": "s711", "detail": "checkpoint 1/5 reprio ~01:15 IST; branch quill/s711-reprio1 off origin/main c9aa141"}
+{"ts": "2026-12-29T01:05:03+02:00", "actor": "quill", "event": "progress", "id": "s711", "detail": "checkpoint 1/5 reprio appended; board 671/34/0/6 no refill; slots2-3 cpu5c only"}
 {"ts": "2026-12-29T00:57:10+02:00", "actor": "quill", "event": "claim", "id": "s698", "detail": "wave2 overnight; s697 claimed by wave1C, fallback s698; hypotheses committed before run"}
