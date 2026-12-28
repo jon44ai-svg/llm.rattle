@@ -956,3 +956,11 @@
 {"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "claim", "id": "s491", "detail": "wave20"}
 {"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "claim", "id": "s492", "detail": "wave20"}
 {"ts": "2026-12-28T05:50:00+02:00", "actor": "quill", "event": "claim", "id": "s493", "detail": "wave20"}
+{"ts": "2026-12-28T04:10:31+02:00", "actor": "quill", "event": "done", "id": "s470", "detail": "DONE bench-s470-q4-slice hypotheses+checked: Q4 slice-u4 & slice-u8 EXACT gen_sha 6f9867799d6f Paris all runs [VM t1], Q6 untouched; perf INCONCLUSIVE load1m up to 9.44/6.72 paired tg B/A med1.019/1.058 C/A 1.065/1.029 wild ranges; quiet rerun owed, s457 combined 1.0639 remains only quiet evidence"}
+{"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "done", "id": "s470", "detail": "wave20"}
+{"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "done", "id": "s491", "detail": "wave20"}
+{"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "claim", "id": "s494", "detail": "wave21"}
+{"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "claim", "id": "s495", "detail": "wave21"}
+{"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "claim", "id": "s496", "detail": "wave21"}
+{"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "claim", "id": "s497", "detail": "wave21"}
+{"ts": "2026-12-28T06:05:00+02:00", "actor": "quill", "event": "claim", "id": "s498", "detail": "wave21"}
