@@ -154,3 +154,20 @@ Verdicts: identity held; candidate/ggml pp held (0.8584 in
 decode2 pp ~1.81 median-ratio held, dec ~0.84 FAILED vs
 1.15-1.30 — prefill VNNI lands, decode VNNI does not transfer
 to this runner as wired. No promotion; s416 stays doing.
+
+### s416 measured-dispatch rerun hypotheses (filled before dispatch, rule 12)
+
+Candidate `engine-v20-vnni`, label `vnni-auto`, args `--vnni auto`,
+main `92cf9ba` (measured dispatch auto|off|prefill|decode|all).
+Prior: run 52243628725 vnni pp 166.62/dec 33.83, paired vs ggml
+0.8584/0.6512 [GH Actions t1]; decode VNNI did not transfer to
+this runner, prefill did.
+
+- H identity exact [GH Actions t1]: gen_sha `6f9867799d6f` all
+  rounds, Paris correct.
+- H dispatch choice [GH Actions t1]: `--vnni auto` picks portable
+  decode on Actions (measured regime split), VNNI prefill retained.
+- H candidate/ggml [GH Actions t1]: paired pp 0.80-0.95,
+  paired dec 0.72-0.85.
+- H candidate/decode2 [GH Actions t1]: paired pp 1.6-2.0,
+  paired dec 0.95-1.05.
