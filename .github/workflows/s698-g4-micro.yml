@@ -1,0 +1,34 @@
+# [GH Actions] s698 decode TU g4 micro-confirm vs shipped s674
+# Q8K form. Hypotheses: perf-tu-g4-s698/README.md (rule 12).
+# Micro only: no model, no downloads, no secrets.
+name: s698-g4-micro
+on:
+  workflow_dispatch:
+    inputs:
+      rounds:
+        description: "Paired rounds per shape"
+        type: string
+        default: "201"
+      sessions:
+        description: "Sessions to run"
+        type: string
+        default: "3"
+permissions:
+  contents: read
+jobs:
+  micro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: CPU flags
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          grep -m1 flags /proc/cpuinfo | tr ' ' '\n' | grep -E 'avx512' | sort -u
+          nproc; uptime
+      - name: Run g4 micro sessions
+        run: |
+          for i in $(seq 1 "${{ inputs.sessions }}"); do
+            echo "=== session $i ==="
+            sh perf-tu-g4-s698/run.sh "${{ inputs.rounds }}"
+          done
