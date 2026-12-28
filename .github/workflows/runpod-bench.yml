@@ -35,7 +35,7 @@ on:
         options: ["4", "8", "16"]
         default: "8"
       threads:
-        description: "Thread counts, comma separated. Default t1: engine-v20-vnni bench arm is single-threaded, so t2/t4 run ggml only (host noise + ggml scaling, no rattle claim)"
+        description: "Thread counts, comma separated. Default t1: engine-v20-residue bench arm is single-threaded, so t2/t4 run ggml only (host noise + ggml scaling, no rattle claim)"
         type: string
         default: "1"
       rounds:
