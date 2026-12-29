@@ -632,3 +632,209 @@ Next checkpoint ~05:45 IST (4/5), or earlier on
 slot-2 verdict: slot-2 ratios + A/A, s703 go/no-go,
 attn lane claim + first paired, s581/s708 gate state,
 board recount + refill trigger, slot-3 dispatch plan.
+
+### Reprioritization #4 — 2026-12-29 ~03:53 IST (s711, checkpoint 4/5, pulled forward from ~05:45)
+
+Board at origin/main `17de346` (PR #406 merged), last
+line per id: **683 done / 23 todo / 4 doing / 6 blocked**
+(716 unique). Todo 23 > 10, so no rule-7 refill; the
+refill trigger stays armed (todo <=10 => refill to >=100
+meaningful gated rows before new work). Doing: s696
+(duplicate B-tile claim row, finisher to reconcile, not
+edited here), s701 (stack + slot 2, still running long,
+below), s703 (promotion packet), s711 (this checkpoint,
+claimed by quill). Open PRs are only stale #219/#144;
+no open s701/s715 PR. Pulled forward because the
+checkpoint-4 inputs (attn pricing, s715 garnish verdict,
+stack stratum split) all landed by ~03:53 and the
+garnish/promotion decision below must freeze before
+slot 3, not at 05:45. Checkpoint 5/5 still owed
+(~07:00 IST or earlier on slot-3 verdict). This
+checkpoint edits no row but s711 (claim-first); in
+particular it does not touch s701's worktree or dispatch
+any RunPod pod.
+
+What changed since Reprioritization #3 (PR #401, order
+slot 2 > s703 > attn pool > s708 > slot 3 > s710 >
+metadata):
+
+- **Slot 2 (s701) still running, NO verdict yet, and
+  the stack is stratum-split.** Bench-s701 Actions runs
+  since Reprio #3: 52420522099 success, 52424517141 and
+  52426336761 gate-failure (notices landed PR #403/#405
+  so numbers survive). Measured [GH Actions t1]: EPYC
+  9V74 stack/residue pp128 **1.2032** (A/A 0.9930,
+  run 52424517141); Xeon 6975P-C pp128 **0.9817**
+  (52420522099); Xeon 8573C pp128 **0.9679** / pp512
+  **0.9541**, tg128 1.0026 / tg512 1.0030 (52426336761,
+  A/A 0.9959-1.0028, identity ok all shapes). Read:
+  B-tile cap is an AMD-stratum pp win and an
+  Intel-stratum pp loss (0.954-0.982); decode >=0.99
+  held on Xeon. The s701 lane is actively fixing this
+  in its own worktree (`quill/s701-vendor-cap`, H7
+  vendor-cap amendment pre-registered locally at
+  `fce53c3`, uncommitted `vnni_prefill.c` edit in
+  flight at this checkpoint): cap B8/B4 only on
+  AuthenticAMD, shipped lane16 elsewhere, cpuid
+  vendor cached, exact by the same re-tiling argument;
+  predicted Intel pp ~diet2-only 1.00-1.03 (below the
+  1.05 promotion gate, no regression), AMD unchanged.
+  **No second RunPod dispatch from this checkpoint**:
+  slot 1 stays inconclusive-and-counted (s700 cpu3c,
+  A/A IQR 16.86%), slot 2 is s701's to dispatch cpu5c
+  only after the vendor-cap gate, slot 3 is reserved
+  below; exactly 3 total, no 4th, no cpu3c substitution.
+- **Attn lane priced out exact, garnish filed**
+  (s714 done, PR #402): attn is the second pool
+  (9.90% pp / 10.53% dec, s699) but exact headroom is
+  harvested — pp1.02 needs a >=19.8% attn cut, existing
+  s567/s598/s617/s619 price <=1.003 / 1.000 / f32-1.000
+  / DEAD #14, exp is 7-11% of attn (vector-exp ceiling
+  <=0.8% dec). Reprio #3 item 3 (claim s567 first) is
+  superseded by this pricing: no exact attn candidate
+  at pp128/gen128 f32 t1. Filed s715 (FMA+denom garnish)
+  and s716 (cvtph/guardless long-ctx f16 exact, zero at
+  f32 pp128, large at ctx>=2048, todo).
+- **s715 garnish: paired PASS, KL drift gate FAILED
+  as written** (done, PR #404 transform + PR #406
+  close; `perf-attn-fma-s715/` H1-H4 checked): paired
+  [GH Actions t1 EPYC 7763 run 52424982435, 15 rounds,
+  A/A in gate] pp128 **1.0120** / tg128 **1.0053** /
+  pp512 **1.0208** vs shipped residue. Identity drift
+  declared: candidate gen_sha `2369151496d5` all
+  `--vnni` modes, f16 `fa5235af3dd1`, Paris PASS,
+  `--attn exact` bitwise both arms. KL(candidate||
+  residue) mean **0.0210**, max 0.0686, top1 31/32 —
+  the pre-registered H2 drift gate (mean <=1e-6)
+  failed by ~4 orders (Q8K bin flips amplify attn
+  rounding; micro rel_l2 does not survive the
+  quantizer) and is not retroactively moved. Quality
+  vs ggml is exact-class: KL(ggml||candidate) **0.0356**
+  vs KL(ggml||shipped) 0.0501 vs KL(ggml||attn-exact)
+  0.0349 [VM t1] — shipped simd rounding was the
+  outlier. Denom-only ablation is bitwise exact
+  (`6f9867799d6f`): the denom-fuse half is salvageable
+  exact, the FMA dot+V half is what moves the pin.
+- **Metadata fences stand** (s680/s681/s707 done
+  PR #400, Reprio #3): later-Qwen is metadata-only to
+  morning, s682/s684 gated on kernels / shard sha256,
+  downloads Jon-paused, no 27B load. Nothing changed.
+- Hypotheses: H1 held pp128 on AMD stratum only
+  (1.1852-1.2032), refuted as a vendor-blind claim
+  (Xeon 0.954-0.982); H2 still untested (cpu5c never
+  probed, slot 2 not yet dispatched); H3 unmeasured
+  (residue/ggml RunPod denominator still owed by
+  slot 2); H4 narrowed to a stratum-conditional stack
+  (below) — ambiguous evidence still parks, per §5;
+  H5 holds (todo 23 > 10, no refill).
+
+New order (supersedes Reprioritization #3):
+
+1. **Slot-2 verdict first (s701, its lane owns it)**:
+   finish vendor-cap, re-gate on the combined stack —
+   identity ALL PASS + KL 0.0 vs residue + Paris
+   [VM t1], paired [GH Actions t1] on both strata
+   (AMD pp>=1.05 expected unchanged ~1.20; Intel pp
+   1.00-1.03 no-regression, tg>=0.99 both). Only then
+   dispatch slot 2 cpu5c only: residue A/A preflight
+   IQR <=3% or abort-inconclusive (counts), paired
+   stack vs residue vs ggml t1 pp128/pp512 + gen128 +
+   ctx512 decode, gen_sha/Paris every run, pod vendor
+   recorded in the verdict. The pp>=1.05 gate is
+   **stratum-conditional and reported as such**: an
+   Intel pod can prove no-regression + decode + the
+   residue/ggml baseline, it cannot pass (or fail) the
+   AMD pp gate; an AMD pod must clear pp>=1.05/
+   dec>=0.99. Nobody else dispatches a pod meanwhile.
+2. **Slot 3 (s702) reserved as the final slot**:
+   ~06:00 IST, after the slot-2 verdict and the
+   garnish freeze (item 4), cpu5c only, same noise
+   protocol, frozen promotion candidate vs shipped
+   residue vs ggml. If slot 2 lands on Intel, slot 3
+   is the last chance at an AMD-stratum RunPod
+   confirmation; if slot 3 is also Intel or
+   inconclusive, that is the exactly-3 budget spent —
+   no 4th, no cpu3c, promotion parks for Jon (item 3)
+   with the stratum evidence, however good the Actions
+   AMD numbers look. s704 t2/t4 arms ride along slots
+   2-3 only if t1 A/A clean and pod time remains.
+3. **Promotion (s703) no flip yet, packet updated
+   with the stratum split**: flip only if every §5
+   gate passes unambiguously — identity, KL parity
+   vs residue, paired pp>=1.05/dec>=0.99 on a named
+   AMD stratum (Actions and/or RunPod) with Intel
+   no-regression shown, CI green, notebook sync
+   (rule 11), rollback = revert to
+   `engine-v20-residue`. Jon's conditional pre-approval
+   (00:44 IST) does not cover moving the pp gate to
+   "1.00-1.03 on Intel counts as a win": if both
+   RunPod slots miss the AMD stratum, the packet goes
+   to Jon in the morning as a decision (ship
+   vendor-dispatched stack on Actions AMD evidence +
+   Intel no-regression, or hold), it does not flip
+   overnight. Ambiguous/noise = park, as written.
+4. **Stack garnish decision: FMA garnish OUT of the
+   promotion stack tonight; denom-fuse exact salvage
+   only.** s715's paired pass (1.0120/1.0053/1.0208)
+   does not override its failed H2 KL-vs-residue gate
+   (mean 0.0210 vs pre-registered <=1e-6) under §5
+   gate 2 — gates are not retroactively moved for a
+   ~+0.5-1.2% garnish with a thin tg margin (1.0053)
+   and a pin move (`2369151496d5`). The exact-class
+   quality vs ggml (0.0356 vs shipped 0.0501) is real
+   evidence, recorded for Jon's morning decision, not
+   an overnight promotion input. What may enter the
+   stack is only the denom-fuse half (bitwise exact
+   alone, priced +0.1-0.5% pp, s714), and only if the
+   stack integrator re-gates the combined engine
+   (identity pin unchanged, KL 0.0, paired) before
+   slot 3 freezes — measured on the stack, never
+   multiplied from parts; if that re-gate cannot land
+   before the freeze, the stack ships without it.
+5. **s708 head Q6 stays gated, kill-or-clear**:
+   head pool 19.32% of decode (s699) keeps it
+   material, but dispatch still requires s581
+   quiet/Actions paired >=1.03 first (s581 todo,
+   parked inconclusive contended 0.7614/0.954 — not
+   evidence either way). One quiet/Actions s581
+   attempt off the critical path, no RunPod time;
+   below 1.03, s708 closes per its kill line instead
+   of lingering into the morning queue.
+6. **After slot-2 verdict**: s710 B-tile transfer
+   1.7B/4B + s686 auto-RAM proceeds only on the
+   vendor-cap form (transfer the dispatch, not the
+   vendor-blind cap); s716 long-ctx f16 widen is the
+   next attn lever (ctx>=2048 stratum, exact on
+   finite, guard-semantics decision named on the
+   row); s567/s598/s617/s619 stay priced-out at this
+   stratum per s714, s598 threading belongs to s704;
+   s695 quiet parity fills quiet windows only.
+7. **Metadata to morning, nothing more**: s680/s681
+   fences are the later-Qwen deliverable; s682 trunk
+   and s684 Qwen4 full-file stay gated; no downloads
+   resumed (Jon-paused, approval-card spam + ~2 MiB/s
+   egress cap), no 27B load, no new paid compute
+   beyond the exactly-3 RunPod slots.
+
+Blocked dispositions (still 6, none edited here —
+claim-first, owners close against evidence):
+s42 claude + s175 jewel: evidence DONE via s705
+(PR #398), closable by owners; s155 jewel:
+priced-null KILL via s706 (PR #398), closable by
+owner; s209 jewel: prep DONE via s707 (PR #400),
+exact remaining blocker = Jon device time (~15 min
+sheet), s179 same gate; s38 claude: s704 ride-along
+evidence in slots 2-3, Ryzen confirm optional
+Jon-side; s442 quill: metadata validated, exact
+blocker = Jon-paused VM shard download (bitmaps
+preserved), clears only when Jon unpauses broker
+resume, then s684. No blocked row is unblocked by
+assertion; s714/s715 close no blocked row.
+
+Next checkpoint ~07:00 IST (5/5), or earlier on
+slot-2/slot-3 verdict: slot-2 vendor + ratios + A/A,
+slot-3 dispatch/result, s703 flip-or-park packet,
+denom-fuse salvage re-gate state, s581/s708 gate
+state, board recount + refill trigger, wrap/handoff
+by 07:30 with north-star ratio stated honestly
+(>=1.05 both axes paired same-machine or not reached).
