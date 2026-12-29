@@ -146,12 +146,14 @@ jobs:
           pathlib.Path("bench-out").mkdir(exist_ok=True)
           pathlib.Path("bench-out/manifest.json").write_text(json.dumps(m, indent=2))
           PYEOF
+          set +e
           python3 bench/harness/harness.py bench-out/manifest.json \
             --markdown --out bench-out/result.json \
-            --summary-txt /tmp/notices-s701.txt | tee bench-out/summary.md || true
+            --summary-txt /tmp/notices-s701.txt | tee bench-out/summary.md
           rc=${PIPESTATUS[0]}
+          set -e
           if [ -f /tmp/notices-s701.txt ]; then
-            head -n 9 /tmp/notices-s701.txt | while IFS= read -r line; do
+            head -n 40 /tmp/notices-s701.txt | while IFS= read -r line; do
               esc=${line//%/%25}
               echo "::notice title=s701-bench::$esc"
             done
