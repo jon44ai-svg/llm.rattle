@@ -261,6 +261,10 @@ def cmd_report(a):
     L.append("```json\n" + json.dumps(m, indent=1, sort_keys=True) + "\n```\n</details>")
     open(a.out, "w").write("\n".join(L) + "\n")
     print("\n".join(L))
+    notice = (f"verdict={res.get('verdict', 'n/a')} cpu={mc.get('cpu_model', 'n/a')} "
+              f"pod={pod.get('pod_id', 'n/a')} cost_hr={pod.get('cost_per_hr', 'n/a')} "
+              + " ".join(f"{k}={fmt(v)}" for k, v in sorted(m.items())))
+    print("::notice title=runpod-bench::" + notice.replace("%", "%25")[:900])
 
 
 def main():

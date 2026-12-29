@@ -93,3 +93,18 @@ caution not realized in stack tg).
   regression), tg ~1.00. Slot 2 cpu5c then measures
   whichever stratum the pod is; pp>=1.05 gate is
   stratum-conditional and reported as such.
+
+## Hypotheses checked
+
+2026-12-29 ~04:15 IST. Detail:
+`bench-runpod/runs/2026-12-29-52429290924/README.md`.
+
+| # | predicted | measured | verdict | what it changes |
+|---|---|---|---|---|
+| H1 identity | bitwise ALL PASS | check.py ALL PASS [VM t1] gen_sha 6f9867799d6f all modes, f16 4a9dee8c4031, Paris; vendor-cap rerun ALL PASS | held | exact candidate |
+| H2 KL | 0.0 both dirs | KL 0.0 mean/max flips 0 f32+f16, rerun after vendor-cap | held | §5 identity+KL PASS |
+| H3 prefill GH | pp128 1.17-1.22 pp512 1.11-1.16 | EPYC 9V74 pp128 1.2032 [GH Actions t1]; Xeon 6975P-C 0.9817, Xeon 8573C pp128 0.9679 pp512 0.9541 (pre-vendor-cap) | stratum-split | pp gate is AMD-conditional; vendor-cap removes Intel regression, Intel pp then diet2-only ~1.01 <1.05 gate |
+| H4 decode GH | tg 0.99-1.02 gate >=0.99 | Xeon 8573C tg128 1.0026 tg512 1.0030 [GH Actions t1] | held | s709 diet tg caution not realized in stack |
+| H5 slot2 cpu5c | A/A IQR<=3, pp>=1.05 dec>=0.99 | run 52429290924 host noisy A/A IQR>3 exit 3, numbers not quotable, counts slot 2/3, pod deleted, ~$0.069 | inconclusive | no promotion flip; slot 3 carries baseline+confirm |
+| H6 ride-along | t2/t4 only if t1 A/A clean | t1 A/A not clean => ride-along gated off in pod_bench | held (by construction) | s704 evidence still owed |
+| H7 vendor cap | AMD cap, else lane16, identity/KL unchanged | ALL PASS + KL 0.0 [VM t1 EPYC]; Intel GH rerun not done | held VM, Intel unmeasured | slot 3 pod stratum decides |
