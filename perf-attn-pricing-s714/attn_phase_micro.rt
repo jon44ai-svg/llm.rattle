@@ -1,0 +1,941 @@
+#![dialect(Rust)]
+// s714 attn phase micro: extracted shipped bodies, generated
+// by gen_micro.py from engine-v20-residue/engine.rt.
+use std::simd::prelude::*;
+use std::time::Instant;
+
+fn guard_denom(denom: f32) {
+    if !(denom > 0.0) || denom * 0.0 != 0.0 {
+        println!("guard: bad denom");
+    }
+}
+
+fn attn_decode_pair(q: &[f32], kcache: &[f32], vcache: &[f32],
+                    attn: &mut [f32], li: usize, nkv: usize,
+                    cap: usize, pos: usize, scale: f32,
+                    scores: &mut [f32], probs: &mut [f32],
+                    scores_b: &mut [f32], probs_b: &mut [f32],
+                    scalar_dot: bool) {
+    let d = 128usize;
+    let mut kv = 0;
+    while kv < nkv {
+        let kbase = (li * nkv + kv) * cap * d;
+        let qb = (2 * kv) * d;
+        let rb = qb + d;
+        let q0 = Simd::<f32, 16>::from_slice(&q[qb..qb + 16]);
+        let q1 = Simd::<f32, 16>::from_slice(&q[qb + 16..qb + 32]);
+        let q2 = Simd::<f32, 16>::from_slice(&q[qb + 32..qb + 48]);
+        let q3 = Simd::<f32, 16>::from_slice(&q[qb + 48..qb + 64]);
+        let q4 = Simd::<f32, 16>::from_slice(&q[qb + 64..qb + 80]);
+        let q5 = Simd::<f32, 16>::from_slice(&q[qb + 80..qb + 96]);
+        let q6 = Simd::<f32, 16>::from_slice(&q[qb + 96..qb + 112]);
+        let q7 = Simd::<f32, 16>::from_slice(&q[qb + 112..qb + 128]);
+        let r0 = Simd::<f32, 16>::from_slice(&q[rb..rb + 16]);
+        let r1 = Simd::<f32, 16>::from_slice(&q[rb + 16..rb + 32]);
+        let r2 = Simd::<f32, 16>::from_slice(&q[rb + 32..rb + 48]);
+        let r3 = Simd::<f32, 16>::from_slice(&q[rb + 48..rb + 64]);
+        let r4 = Simd::<f32, 16>::from_slice(&q[rb + 64..rb + 80]);
+        let r5 = Simd::<f32, 16>::from_slice(&q[rb + 80..rb + 96]);
+        let r6 = Simd::<f32, 16>::from_slice(&q[rb + 96..rb + 112]);
+        let r7 = Simd::<f32, 16>::from_slice(&q[rb + 112..rb + 128]);
+        let mut mx = -1000000.0f32;
+        let mut mx_b = -1000000.0f32;
+        let mut s = 0;
+        while s <= pos {
+            let kb = kbase + s * d;
+            if scalar_dot {
+                // Exact-order dots, K element shared.
+                let mut dot = 0.0f32;
+                let mut dot_b = 0.0f32;
+                let mut i = 0;
+                while i < d {
+                    let kval = kcache[kb + i];
+                    dot += q[qb + i] * kval;
+                    dot_b += q[rb + i] * kval;
+                    i += 1;
+                }
+                scores[s] = dot * scale;
+                scores_b[s] = dot_b * scale;
+                if scores[s] > mx {
+                    mx = scores[s];
+                }
+                if scores_b[s] > mx_b {
+                    mx_b = scores_b[s];
+                }
+                s += 1;
+                continue;
+            }
+            let mut a0 = Simd::<f32, 16>::splat(0.0);
+            let mut a1 = Simd::<f32, 16>::splat(0.0);
+            let mut a2 = Simd::<f32, 16>::splat(0.0);
+            let mut a3 = Simd::<f32, 16>::splat(0.0);
+            let mut b0 = Simd::<f32, 16>::splat(0.0);
+            let mut b1 = Simd::<f32, 16>::splat(0.0);
+            let mut b2 = Simd::<f32, 16>::splat(0.0);
+            let mut b3 = Simd::<f32, 16>::splat(0.0);
+            let k0 = Simd::<f32, 16>::from_slice(&kcache[kb..kb + 16]);
+            a0 += k0 * q0;
+            b0 += k0 * r0;
+            let k1 = Simd::<f32, 16>::from_slice(&kcache[kb + 16..kb + 32]);
+            a0 += k1 * q1;
+            b0 += k1 * r1;
+            let k2 = Simd::<f32, 16>::from_slice(&kcache[kb + 32..kb + 48]);
+            a1 += k2 * q2;
+            b1 += k2 * r2;
+            let k3 = Simd::<f32, 16>::from_slice(&kcache[kb + 48..kb + 64]);
+            a1 += k3 * q3;
+            b1 += k3 * r3;
+            let k4 = Simd::<f32, 16>::from_slice(&kcache[kb + 64..kb + 80]);
+            a2 += k4 * q4;
+            b2 += k4 * r4;
+            let k5 = Simd::<f32, 16>::from_slice(&kcache[kb + 80..kb + 96]);
+            a2 += k5 * q5;
+            b2 += k5 * r5;
+            let k6 = Simd::<f32, 16>::from_slice(&kcache[kb + 96..kb + 112]);
+            a3 += k6 * q6;
+            b3 += k6 * r6;
+            let k7 = Simd::<f32, 16>::from_slice(&kcache[kb + 112..kb + 128]);
+            a3 += k7 * q7;
+            b3 += k7 * r7;
+            scores[s] = ((a0 + a1) + (a2 + a3)).reduce_sum() * scale;
+            scores_b[s] = ((b0 + b1) + (b2 + b3)).reduce_sum() * scale;
+            if scores[s] > mx {
+                mx = scores[s];
+            }
+            if scores_b[s] > mx_b {
+                mx_b = scores_b[s];
+            }
+            s += 1;
+        }
+        let mut denom = 0.0f32;
+        let mut denom_b = 0.0f32;
+        s = 0;
+        while s <= pos {
+            probs[s] = (scores[s] - mx).exp();
+            denom += probs[s];
+            probs_b[s] = (scores_b[s] - mx_b).exp();
+            denom_b += probs_b[s];
+            s += 1;
+        }
+        guard_denom(denom);
+        guard_denom(denom_b);
+        let mut o0 = Simd::<f32, 16>::splat(0.0);
+        let mut o1 = Simd::<f32, 16>::splat(0.0);
+        let mut o2 = Simd::<f32, 16>::splat(0.0);
+        let mut o3 = Simd::<f32, 16>::splat(0.0);
+        let mut o4 = Simd::<f32, 16>::splat(0.0);
+        let mut o5 = Simd::<f32, 16>::splat(0.0);
+        let mut o6 = Simd::<f32, 16>::splat(0.0);
+        let mut o7 = Simd::<f32, 16>::splat(0.0);
+        let mut w0 = Simd::<f32, 16>::splat(0.0);
+        let mut w1 = Simd::<f32, 16>::splat(0.0);
+        let mut w2 = Simd::<f32, 16>::splat(0.0);
+        let mut w3 = Simd::<f32, 16>::splat(0.0);
+        let mut w4 = Simd::<f32, 16>::splat(0.0);
+        let mut w5 = Simd::<f32, 16>::splat(0.0);
+        let mut w6 = Simd::<f32, 16>::splat(0.0);
+        let mut w7 = Simd::<f32, 16>::splat(0.0);
+        s = 0;
+        while s <= pos {
+            let vb = kbase + s * d;
+            let pa = Simd::<f32, 16>::splat(probs[s] / denom);
+            let pb = Simd::<f32, 16>::splat(probs_b[s] / denom_b);
+            let v0 = Simd::<f32, 16>::from_slice(&vcache[vb..vb + 16]);
+            o0 += v0 * pa;
+            w0 += v0 * pb;
+            let v1 = Simd::<f32, 16>::from_slice(&vcache[vb + 16..vb + 32]);
+            o1 += v1 * pa;
+            w1 += v1 * pb;
+            let v2 = Simd::<f32, 16>::from_slice(&vcache[vb + 32..vb + 48]);
+            o2 += v2 * pa;
+            w2 += v2 * pb;
+            let v3 = Simd::<f32, 16>::from_slice(&vcache[vb + 48..vb + 64]);
+            o3 += v3 * pa;
+            w3 += v3 * pb;
+            let v4 = Simd::<f32, 16>::from_slice(&vcache[vb + 64..vb + 80]);
+            o4 += v4 * pa;
+            w4 += v4 * pb;
+            let v5 = Simd::<f32, 16>::from_slice(&vcache[vb + 80..vb + 96]);
+            o5 += v5 * pa;
+            w5 += v5 * pb;
+            let v6 = Simd::<f32, 16>::from_slice(&vcache[vb + 96..vb + 112]);
+            o6 += v6 * pa;
+            w6 += v6 * pb;
+            let v7 = Simd::<f32, 16>::from_slice(&vcache[vb + 112..vb + 128]);
+            o7 += v7 * pa;
+            w7 += v7 * pb;
+            s += 1;
+        }
+        o0.copy_to_slice(&mut attn[qb..qb + 16]);
+        o1.copy_to_slice(&mut attn[qb + 16..qb + 32]);
+        o2.copy_to_slice(&mut attn[qb + 32..qb + 48]);
+        o3.copy_to_slice(&mut attn[qb + 48..qb + 64]);
+        o4.copy_to_slice(&mut attn[qb + 64..qb + 80]);
+        o5.copy_to_slice(&mut attn[qb + 80..qb + 96]);
+        o6.copy_to_slice(&mut attn[qb + 96..qb + 112]);
+        o7.copy_to_slice(&mut attn[qb + 112..qb + 128]);
+        w0.copy_to_slice(&mut attn[rb..rb + 16]);
+        w1.copy_to_slice(&mut attn[rb + 16..rb + 32]);
+        w2.copy_to_slice(&mut attn[rb + 32..rb + 48]);
+        w3.copy_to_slice(&mut attn[rb + 48..rb + 64]);
+        w4.copy_to_slice(&mut attn[rb + 64..rb + 80]);
+        w5.copy_to_slice(&mut attn[rb + 80..rb + 96]);
+        w6.copy_to_slice(&mut attn[rb + 96..rb + 112]);
+        w7.copy_to_slice(&mut attn[rb + 112..rb + 128]);
+        kv += 1;
+    }
+}
+
+fn attn_decode_pair_prof(q: &[f32], kcache: &[f32], vcache: &[f32],
+                    attn: &mut [f32], li: usize, nkv: usize,
+                    cap: usize, pos: usize, scale: f32,
+                    scores: &mut [f32], probs: &mut [f32],
+                    scores_b: &mut [f32], probs_b: &mut [f32],
+                    scalar_dot: bool, timers: &mut [u128]) {
+    let d = 128usize;
+    let mut kv = 0;
+    while kv < nkv {
+        let kbase = (li * nkv + kv) * cap * d;
+        let qb = (2 * kv) * d;
+        let rb = qb + d;
+        let ph = Instant::now();
+        let q0 = Simd::<f32, 16>::from_slice(&q[qb..qb + 16]);
+        let q1 = Simd::<f32, 16>::from_slice(&q[qb + 16..qb + 32]);
+        let q2 = Simd::<f32, 16>::from_slice(&q[qb + 32..qb + 48]);
+        let q3 = Simd::<f32, 16>::from_slice(&q[qb + 48..qb + 64]);
+        let q4 = Simd::<f32, 16>::from_slice(&q[qb + 64..qb + 80]);
+        let q5 = Simd::<f32, 16>::from_slice(&q[qb + 80..qb + 96]);
+        let q6 = Simd::<f32, 16>::from_slice(&q[qb + 96..qb + 112]);
+        let q7 = Simd::<f32, 16>::from_slice(&q[qb + 112..qb + 128]);
+        let r0 = Simd::<f32, 16>::from_slice(&q[rb..rb + 16]);
+        let r1 = Simd::<f32, 16>::from_slice(&q[rb + 16..rb + 32]);
+        let r2 = Simd::<f32, 16>::from_slice(&q[rb + 32..rb + 48]);
+        let r3 = Simd::<f32, 16>::from_slice(&q[rb + 48..rb + 64]);
+        let r4 = Simd::<f32, 16>::from_slice(&q[rb + 64..rb + 80]);
+        let r5 = Simd::<f32, 16>::from_slice(&q[rb + 80..rb + 96]);
+        let r6 = Simd::<f32, 16>::from_slice(&q[rb + 96..rb + 112]);
+        let r7 = Simd::<f32, 16>::from_slice(&q[rb + 112..rb + 128]);
+        let mut mx = -1000000.0f32;
+        let mut mx_b = -1000000.0f32;
+        let mut s = 0;
+        while s <= pos {
+            let kb = kbase + s * d;
+            if scalar_dot {
+                // Exact-order dots, K element shared.
+                let mut dot = 0.0f32;
+                let mut dot_b = 0.0f32;
+                let mut i = 0;
+                while i < d {
+                    let kval = kcache[kb + i];
+                    dot += q[qb + i] * kval;
+                    dot_b += q[rb + i] * kval;
+                    i += 1;
+                }
+                scores[s] = dot * scale;
+                scores_b[s] = dot_b * scale;
+                if scores[s] > mx {
+                    mx = scores[s];
+                }
+                if scores_b[s] > mx_b {
+                    mx_b = scores_b[s];
+                }
+                s += 1;
+                continue;
+            }
+            let mut a0 = Simd::<f32, 16>::splat(0.0);
+            let mut a1 = Simd::<f32, 16>::splat(0.0);
+            let mut a2 = Simd::<f32, 16>::splat(0.0);
+            let mut a3 = Simd::<f32, 16>::splat(0.0);
+            let mut b0 = Simd::<f32, 16>::splat(0.0);
+            let mut b1 = Simd::<f32, 16>::splat(0.0);
+            let mut b2 = Simd::<f32, 16>::splat(0.0);
+            let mut b3 = Simd::<f32, 16>::splat(0.0);
+            let k0 = Simd::<f32, 16>::from_slice(&kcache[kb..kb + 16]);
+            a0 += k0 * q0;
+            b0 += k0 * r0;
+            let k1 = Simd::<f32, 16>::from_slice(&kcache[kb + 16..kb + 32]);
+            a0 += k1 * q1;
+            b0 += k1 * r1;
+            let k2 = Simd::<f32, 16>::from_slice(&kcache[kb + 32..kb + 48]);
+            a1 += k2 * q2;
+            b1 += k2 * r2;
+            let k3 = Simd::<f32, 16>::from_slice(&kcache[kb + 48..kb + 64]);
+            a1 += k3 * q3;
+            b1 += k3 * r3;
+            let k4 = Simd::<f32, 16>::from_slice(&kcache[kb + 64..kb + 80]);
+            a2 += k4 * q4;
+            b2 += k4 * r4;
+            let k5 = Simd::<f32, 16>::from_slice(&kcache[kb + 80..kb + 96]);
+            a2 += k5 * q5;
+            b2 += k5 * r5;
+            let k6 = Simd::<f32, 16>::from_slice(&kcache[kb + 96..kb + 112]);
+            a3 += k6 * q6;
+            b3 += k6 * r6;
+            let k7 = Simd::<f32, 16>::from_slice(&kcache[kb + 112..kb + 128]);
+            a3 += k7 * q7;
+            b3 += k7 * r7;
+            scores[s] = ((a0 + a1) + (a2 + a3)).reduce_sum() * scale;
+            scores_b[s] = ((b0 + b1) + (b2 + b3)).reduce_sum() * scale;
+            if scores[s] > mx {
+                mx = scores[s];
+            }
+            if scores_b[s] > mx_b {
+                mx_b = scores_b[s];
+            }
+            s += 1;
+        }
+        timers[0] += ph.elapsed().as_nanos();
+        let ph = Instant::now();
+        let mut denom = 0.0f32;
+        let mut denom_b = 0.0f32;
+        s = 0;
+        while s <= pos {
+            probs[s] = (scores[s] - mx).exp();
+            denom += probs[s];
+            probs_b[s] = (scores_b[s] - mx_b).exp();
+            denom_b += probs_b[s];
+            s += 1;
+        }
+        guard_denom(denom);
+        guard_denom(denom_b);
+        timers[1] += ph.elapsed().as_nanos();
+        let ph = Instant::now();
+        let mut o0 = Simd::<f32, 16>::splat(0.0);
+        let mut o1 = Simd::<f32, 16>::splat(0.0);
+        let mut o2 = Simd::<f32, 16>::splat(0.0);
+        let mut o3 = Simd::<f32, 16>::splat(0.0);
+        let mut o4 = Simd::<f32, 16>::splat(0.0);
+        let mut o5 = Simd::<f32, 16>::splat(0.0);
+        let mut o6 = Simd::<f32, 16>::splat(0.0);
+        let mut o7 = Simd::<f32, 16>::splat(0.0);
+        let mut w0 = Simd::<f32, 16>::splat(0.0);
+        let mut w1 = Simd::<f32, 16>::splat(0.0);
+        let mut w2 = Simd::<f32, 16>::splat(0.0);
+        let mut w3 = Simd::<f32, 16>::splat(0.0);
+        let mut w4 = Simd::<f32, 16>::splat(0.0);
+        let mut w5 = Simd::<f32, 16>::splat(0.0);
+        let mut w6 = Simd::<f32, 16>::splat(0.0);
+        let mut w7 = Simd::<f32, 16>::splat(0.0);
+        s = 0;
+        while s <= pos {
+            let vb = kbase + s * d;
+            let pa = Simd::<f32, 16>::splat(probs[s] / denom);
+            let pb = Simd::<f32, 16>::splat(probs_b[s] / denom_b);
+            let v0 = Simd::<f32, 16>::from_slice(&vcache[vb..vb + 16]);
+            o0 += v0 * pa;
+            w0 += v0 * pb;
+            let v1 = Simd::<f32, 16>::from_slice(&vcache[vb + 16..vb + 32]);
+            o1 += v1 * pa;
+            w1 += v1 * pb;
+            let v2 = Simd::<f32, 16>::from_slice(&vcache[vb + 32..vb + 48]);
+            o2 += v2 * pa;
+            w2 += v2 * pb;
+            let v3 = Simd::<f32, 16>::from_slice(&vcache[vb + 48..vb + 64]);
+            o3 += v3 * pa;
+            w3 += v3 * pb;
+            let v4 = Simd::<f32, 16>::from_slice(&vcache[vb + 64..vb + 80]);
+            o4 += v4 * pa;
+            w4 += v4 * pb;
+            let v5 = Simd::<f32, 16>::from_slice(&vcache[vb + 80..vb + 96]);
+            o5 += v5 * pa;
+            w5 += v5 * pb;
+            let v6 = Simd::<f32, 16>::from_slice(&vcache[vb + 96..vb + 112]);
+            o6 += v6 * pa;
+            w6 += v6 * pb;
+            let v7 = Simd::<f32, 16>::from_slice(&vcache[vb + 112..vb + 128]);
+            o7 += v7 * pa;
+            w7 += v7 * pb;
+            s += 1;
+        }
+        o0.copy_to_slice(&mut attn[qb..qb + 16]);
+        o1.copy_to_slice(&mut attn[qb + 16..qb + 32]);
+        o2.copy_to_slice(&mut attn[qb + 32..qb + 48]);
+        o3.copy_to_slice(&mut attn[qb + 48..qb + 64]);
+        o4.copy_to_slice(&mut attn[qb + 64..qb + 80]);
+        o5.copy_to_slice(&mut attn[qb + 80..qb + 96]);
+        o6.copy_to_slice(&mut attn[qb + 96..qb + 112]);
+        o7.copy_to_slice(&mut attn[qb + 112..qb + 128]);
+        w0.copy_to_slice(&mut attn[rb..rb + 16]);
+        w1.copy_to_slice(&mut attn[rb + 16..rb + 32]);
+        w2.copy_to_slice(&mut attn[rb + 32..rb + 48]);
+        w3.copy_to_slice(&mut attn[rb + 48..rb + 64]);
+        w4.copy_to_slice(&mut attn[rb + 64..rb + 80]);
+        w5.copy_to_slice(&mut attn[rb + 80..rb + 96]);
+        w6.copy_to_slice(&mut attn[rb + 96..rb + 112]);
+        w7.copy_to_slice(&mut attn[rb + 112..rb + 128]);
+        timers[2] += ph.elapsed().as_nanos();
+        kv += 1;
+    }
+}
+
+fn attn_prefill_pair(q_c: &[f32], kcache: &[f32], vcache: &[f32],
+                     attn_c: &mut [f32], li: usize, nq: usize,
+                     nkv: usize, cap: usize, chunk_start: usize,
+                     n: usize, scale: f32, scores: &mut [f32],
+                     probs: &mut [f32], scores_b: &mut [f32],
+                     probs_b: &mut [f32], scalar_dot: bool) {
+    let d = 128usize;
+    let mut t = 0;
+    while t < n {
+        let pos = chunk_start + t;
+        let mut kv = 0;
+        while kv < nkv {
+            let kbase = (li * nkv + kv) * cap * d;
+            let qb = t * nq * d + (2 * kv) * d;
+            let rb = qb + d;
+            let q0 = Simd::<f32, 16>::from_slice(&q_c[qb..qb + 16]);
+            let q1 = Simd::<f32, 16>::from_slice(&q_c[qb + 16..qb + 32]);
+            let q2 = Simd::<f32, 16>::from_slice(&q_c[qb + 32..qb + 48]);
+            let q3 = Simd::<f32, 16>::from_slice(&q_c[qb + 48..qb + 64]);
+            let q4 = Simd::<f32, 16>::from_slice(&q_c[qb + 64..qb + 80]);
+            let q5 = Simd::<f32, 16>::from_slice(&q_c[qb + 80..qb + 96]);
+            let q6 = Simd::<f32, 16>::from_slice(&q_c[qb + 96..qb + 112]);
+            let q7 = Simd::<f32, 16>::from_slice(&q_c[qb + 112..qb + 128]);
+            let r0 = Simd::<f32, 16>::from_slice(&q_c[rb..rb + 16]);
+            let r1 = Simd::<f32, 16>::from_slice(&q_c[rb + 16..rb + 32]);
+            let r2 = Simd::<f32, 16>::from_slice(&q_c[rb + 32..rb + 48]);
+            let r3 = Simd::<f32, 16>::from_slice(&q_c[rb + 48..rb + 64]);
+            let r4 = Simd::<f32, 16>::from_slice(&q_c[rb + 64..rb + 80]);
+            let r5 = Simd::<f32, 16>::from_slice(&q_c[rb + 80..rb + 96]);
+            let r6 = Simd::<f32, 16>::from_slice(&q_c[rb + 96..rb + 112]);
+            let r7 = Simd::<f32, 16>::from_slice(&q_c[rb + 112..rb + 128]);
+            let mut mx = -1000000.0f32;
+            let mut mx_b = -1000000.0f32;
+            let mut s = 0;
+            while s <= pos {
+                let kb = kbase + s * d;
+                if scalar_dot {
+                    // Exact-order dots, K element shared.
+                    let mut dot = 0.0f32;
+                    let mut dot_b = 0.0f32;
+                    let mut i = 0;
+                    while i < d {
+                        let kval = kcache[kb + i];
+                        dot += q_c[qb + i] * kval;
+                        dot_b += q_c[rb + i] * kval;
+                        i += 1;
+                    }
+                    scores[s] = dot * scale;
+                    scores_b[s] = dot_b * scale;
+                    if scores[s] > mx {
+                        mx = scores[s];
+                    }
+                    if scores_b[s] > mx_b {
+                        mx_b = scores_b[s];
+                    }
+                    s += 1;
+                    continue;
+                }
+                let mut a0 = Simd::<f32, 16>::splat(0.0);
+                let mut a1 = Simd::<f32, 16>::splat(0.0);
+                let mut a2 = Simd::<f32, 16>::splat(0.0);
+                let mut a3 = Simd::<f32, 16>::splat(0.0);
+                let mut b0 = Simd::<f32, 16>::splat(0.0);
+                let mut b1 = Simd::<f32, 16>::splat(0.0);
+                let mut b2 = Simd::<f32, 16>::splat(0.0);
+                let mut b3 = Simd::<f32, 16>::splat(0.0);
+                let k0 = Simd::<f32, 16>::from_slice(&kcache[kb..kb + 16]);
+                a0 += k0 * q0;
+                b0 += k0 * r0;
+                let k1 = Simd::<f32, 16>::from_slice(&kcache[kb + 16..kb + 32]);
+                a0 += k1 * q1;
+                b0 += k1 * r1;
+                let k2 = Simd::<f32, 16>::from_slice(&kcache[kb + 32..kb + 48]);
+                a1 += k2 * q2;
+                b1 += k2 * r2;
+                let k3 = Simd::<f32, 16>::from_slice(&kcache[kb + 48..kb + 64]);
+                a1 += k3 * q3;
+                b1 += k3 * r3;
+                let k4 = Simd::<f32, 16>::from_slice(&kcache[kb + 64..kb + 80]);
+                a2 += k4 * q4;
+                b2 += k4 * r4;
+                let k5 = Simd::<f32, 16>::from_slice(&kcache[kb + 80..kb + 96]);
+                a2 += k5 * q5;
+                b2 += k5 * r5;
+                let k6 = Simd::<f32, 16>::from_slice(&kcache[kb + 96..kb + 112]);
+                a3 += k6 * q6;
+                b3 += k6 * r6;
+                let k7 = Simd::<f32, 16>::from_slice(&kcache[kb + 112..kb + 128]);
+                a3 += k7 * q7;
+                b3 += k7 * r7;
+                scores[s] = ((a0 + a1) + (a2 + a3)).reduce_sum() * scale;
+                scores_b[s] = ((b0 + b1) + (b2 + b3)).reduce_sum() * scale;
+                if scores[s] > mx {
+                    mx = scores[s];
+                }
+                if scores_b[s] > mx_b {
+                    mx_b = scores_b[s];
+                }
+                s += 1;
+            }
+            let mut denom = 0.0f32;
+            let mut denom_b = 0.0f32;
+            s = 0;
+            while s <= pos {
+                probs[s] = (scores[s] - mx).exp();
+                denom += probs[s];
+                probs_b[s] = (scores_b[s] - mx_b).exp();
+                denom_b += probs_b[s];
+                s += 1;
+            }
+            guard_denom(denom);
+            guard_denom(denom_b);
+            s = 0;
+            while s <= pos {
+                probs[s] = probs[s] / denom;
+                probs_b[s] = probs_b[s] / denom_b;
+                s += 1;
+            }
+            let mut o0 = Simd::<f32, 16>::splat(0.0);
+            let mut o1 = Simd::<f32, 16>::splat(0.0);
+            let mut o2 = Simd::<f32, 16>::splat(0.0);
+            let mut o3 = Simd::<f32, 16>::splat(0.0);
+            let mut o4 = Simd::<f32, 16>::splat(0.0);
+            let mut o5 = Simd::<f32, 16>::splat(0.0);
+            let mut o6 = Simd::<f32, 16>::splat(0.0);
+            let mut o7 = Simd::<f32, 16>::splat(0.0);
+            let mut w0 = Simd::<f32, 16>::splat(0.0);
+            let mut w1 = Simd::<f32, 16>::splat(0.0);
+            let mut w2 = Simd::<f32, 16>::splat(0.0);
+            let mut w3 = Simd::<f32, 16>::splat(0.0);
+            let mut w4 = Simd::<f32, 16>::splat(0.0);
+            let mut w5 = Simd::<f32, 16>::splat(0.0);
+            let mut w6 = Simd::<f32, 16>::splat(0.0);
+            let mut w7 = Simd::<f32, 16>::splat(0.0);
+            s = 0;
+            while s <= pos {
+                let vb = kbase + s * d;
+                let pa = Simd::<f32, 16>::splat(probs[s]);
+                let pb = Simd::<f32, 16>::splat(probs_b[s]);
+                let v0 = Simd::<f32, 16>::from_slice(&vcache[vb..vb + 16]);
+                o0 += v0 * pa;
+                w0 += v0 * pb;
+                let v1 = Simd::<f32, 16>::from_slice(&vcache[vb + 16..vb + 32]);
+                o1 += v1 * pa;
+                w1 += v1 * pb;
+                let v2 = Simd::<f32, 16>::from_slice(&vcache[vb + 32..vb + 48]);
+                o2 += v2 * pa;
+                w2 += v2 * pb;
+                let v3 = Simd::<f32, 16>::from_slice(&vcache[vb + 48..vb + 64]);
+                o3 += v3 * pa;
+                w3 += v3 * pb;
+                let v4 = Simd::<f32, 16>::from_slice(&vcache[vb + 64..vb + 80]);
+                o4 += v4 * pa;
+                w4 += v4 * pb;
+                let v5 = Simd::<f32, 16>::from_slice(&vcache[vb + 80..vb + 96]);
+                o5 += v5 * pa;
+                w5 += v5 * pb;
+                let v6 = Simd::<f32, 16>::from_slice(&vcache[vb + 96..vb + 112]);
+                o6 += v6 * pa;
+                w6 += v6 * pb;
+                let v7 = Simd::<f32, 16>::from_slice(&vcache[vb + 112..vb + 128]);
+                o7 += v7 * pa;
+                w7 += v7 * pb;
+                s += 1;
+            }
+            o0.copy_to_slice(&mut attn_c[qb..qb + 16]);
+            o1.copy_to_slice(&mut attn_c[qb + 16..qb + 32]);
+            o2.copy_to_slice(&mut attn_c[qb + 32..qb + 48]);
+            o3.copy_to_slice(&mut attn_c[qb + 48..qb + 64]);
+            o4.copy_to_slice(&mut attn_c[qb + 64..qb + 80]);
+            o5.copy_to_slice(&mut attn_c[qb + 80..qb + 96]);
+            o6.copy_to_slice(&mut attn_c[qb + 96..qb + 112]);
+            o7.copy_to_slice(&mut attn_c[qb + 112..qb + 128]);
+            w0.copy_to_slice(&mut attn_c[rb..rb + 16]);
+            w1.copy_to_slice(&mut attn_c[rb + 16..rb + 32]);
+            w2.copy_to_slice(&mut attn_c[rb + 32..rb + 48]);
+            w3.copy_to_slice(&mut attn_c[rb + 48..rb + 64]);
+            w4.copy_to_slice(&mut attn_c[rb + 64..rb + 80]);
+            w5.copy_to_slice(&mut attn_c[rb + 80..rb + 96]);
+            w6.copy_to_slice(&mut attn_c[rb + 96..rb + 112]);
+            w7.copy_to_slice(&mut attn_c[rb + 112..rb + 128]);
+            kv += 1;
+        }
+        t += 1;
+    }
+}
+
+fn attn_prefill_pair_prof(q_c: &[f32], kcache: &[f32], vcache: &[f32],
+                     attn_c: &mut [f32], li: usize, nq: usize,
+                     nkv: usize, cap: usize, chunk_start: usize,
+                     n: usize, scale: f32, scores: &mut [f32],
+                     probs: &mut [f32], scores_b: &mut [f32],
+                     probs_b: &mut [f32], scalar_dot: bool, timers: &mut [u128]) {
+    let d = 128usize;
+    let mut t = 0;
+    while t < n {
+        let pos = chunk_start + t;
+        let mut kv = 0;
+        while kv < nkv {
+            let kbase = (li * nkv + kv) * cap * d;
+            let qb = t * nq * d + (2 * kv) * d;
+            let rb = qb + d;
+            let ph = Instant::now();
+            let q0 = Simd::<f32, 16>::from_slice(&q_c[qb..qb + 16]);
+            let q1 = Simd::<f32, 16>::from_slice(&q_c[qb + 16..qb + 32]);
+            let q2 = Simd::<f32, 16>::from_slice(&q_c[qb + 32..qb + 48]);
+            let q3 = Simd::<f32, 16>::from_slice(&q_c[qb + 48..qb + 64]);
+            let q4 = Simd::<f32, 16>::from_slice(&q_c[qb + 64..qb + 80]);
+            let q5 = Simd::<f32, 16>::from_slice(&q_c[qb + 80..qb + 96]);
+            let q6 = Simd::<f32, 16>::from_slice(&q_c[qb + 96..qb + 112]);
+            let q7 = Simd::<f32, 16>::from_slice(&q_c[qb + 112..qb + 128]);
+            let r0 = Simd::<f32, 16>::from_slice(&q_c[rb..rb + 16]);
+            let r1 = Simd::<f32, 16>::from_slice(&q_c[rb + 16..rb + 32]);
+            let r2 = Simd::<f32, 16>::from_slice(&q_c[rb + 32..rb + 48]);
+            let r3 = Simd::<f32, 16>::from_slice(&q_c[rb + 48..rb + 64]);
+            let r4 = Simd::<f32, 16>::from_slice(&q_c[rb + 64..rb + 80]);
+            let r5 = Simd::<f32, 16>::from_slice(&q_c[rb + 80..rb + 96]);
+            let r6 = Simd::<f32, 16>::from_slice(&q_c[rb + 96..rb + 112]);
+            let r7 = Simd::<f32, 16>::from_slice(&q_c[rb + 112..rb + 128]);
+            let mut mx = -1000000.0f32;
+            let mut mx_b = -1000000.0f32;
+            let mut s = 0;
+            while s <= pos {
+                let kb = kbase + s * d;
+                if scalar_dot {
+                    // Exact-order dots, K element shared.
+                    let mut dot = 0.0f32;
+                    let mut dot_b = 0.0f32;
+                    let mut i = 0;
+                    while i < d {
+                        let kval = kcache[kb + i];
+                        dot += q_c[qb + i] * kval;
+                        dot_b += q_c[rb + i] * kval;
+                        i += 1;
+                    }
+                    scores[s] = dot * scale;
+                    scores_b[s] = dot_b * scale;
+                    if scores[s] > mx {
+                        mx = scores[s];
+                    }
+                    if scores_b[s] > mx_b {
+                        mx_b = scores_b[s];
+                    }
+                    s += 1;
+                    continue;
+                }
+                let mut a0 = Simd::<f32, 16>::splat(0.0);
+                let mut a1 = Simd::<f32, 16>::splat(0.0);
+                let mut a2 = Simd::<f32, 16>::splat(0.0);
+                let mut a3 = Simd::<f32, 16>::splat(0.0);
+                let mut b0 = Simd::<f32, 16>::splat(0.0);
+                let mut b1 = Simd::<f32, 16>::splat(0.0);
+                let mut b2 = Simd::<f32, 16>::splat(0.0);
+                let mut b3 = Simd::<f32, 16>::splat(0.0);
+                let k0 = Simd::<f32, 16>::from_slice(&kcache[kb..kb + 16]);
+                a0 += k0 * q0;
+                b0 += k0 * r0;
+                let k1 = Simd::<f32, 16>::from_slice(&kcache[kb + 16..kb + 32]);
+                a0 += k1 * q1;
+                b0 += k1 * r1;
+                let k2 = Simd::<f32, 16>::from_slice(&kcache[kb + 32..kb + 48]);
+                a1 += k2 * q2;
+                b1 += k2 * r2;
+                let k3 = Simd::<f32, 16>::from_slice(&kcache[kb + 48..kb + 64]);
+                a1 += k3 * q3;
+                b1 += k3 * r3;
+                let k4 = Simd::<f32, 16>::from_slice(&kcache[kb + 64..kb + 80]);
+                a2 += k4 * q4;
+                b2 += k4 * r4;
+                let k5 = Simd::<f32, 16>::from_slice(&kcache[kb + 80..kb + 96]);
+                a2 += k5 * q5;
+                b2 += k5 * r5;
+                let k6 = Simd::<f32, 16>::from_slice(&kcache[kb + 96..kb + 112]);
+                a3 += k6 * q6;
+                b3 += k6 * r6;
+                let k7 = Simd::<f32, 16>::from_slice(&kcache[kb + 112..kb + 128]);
+                a3 += k7 * q7;
+                b3 += k7 * r7;
+                scores[s] = ((a0 + a1) + (a2 + a3)).reduce_sum() * scale;
+                scores_b[s] = ((b0 + b1) + (b2 + b3)).reduce_sum() * scale;
+                if scores[s] > mx {
+                    mx = scores[s];
+                }
+                if scores_b[s] > mx_b {
+                    mx_b = scores_b[s];
+                }
+                s += 1;
+            }
+            timers[0] += ph.elapsed().as_nanos();
+            let ph = Instant::now();
+            let mut denom = 0.0f32;
+            let mut denom_b = 0.0f32;
+            s = 0;
+            while s <= pos {
+                probs[s] = (scores[s] - mx).exp();
+                denom += probs[s];
+                probs_b[s] = (scores_b[s] - mx_b).exp();
+                denom_b += probs_b[s];
+                s += 1;
+            }
+            guard_denom(denom);
+            guard_denom(denom_b);
+            s = 0;
+            while s <= pos {
+                probs[s] = probs[s] / denom;
+                probs_b[s] = probs_b[s] / denom_b;
+                s += 1;
+            }
+            timers[1] += ph.elapsed().as_nanos();
+            let ph = Instant::now();
+            let mut o0 = Simd::<f32, 16>::splat(0.0);
+            let mut o1 = Simd::<f32, 16>::splat(0.0);
+            let mut o2 = Simd::<f32, 16>::splat(0.0);
+            let mut o3 = Simd::<f32, 16>::splat(0.0);
+            let mut o4 = Simd::<f32, 16>::splat(0.0);
+            let mut o5 = Simd::<f32, 16>::splat(0.0);
+            let mut o6 = Simd::<f32, 16>::splat(0.0);
+            let mut o7 = Simd::<f32, 16>::splat(0.0);
+            let mut w0 = Simd::<f32, 16>::splat(0.0);
+            let mut w1 = Simd::<f32, 16>::splat(0.0);
+            let mut w2 = Simd::<f32, 16>::splat(0.0);
+            let mut w3 = Simd::<f32, 16>::splat(0.0);
+            let mut w4 = Simd::<f32, 16>::splat(0.0);
+            let mut w5 = Simd::<f32, 16>::splat(0.0);
+            let mut w6 = Simd::<f32, 16>::splat(0.0);
+            let mut w7 = Simd::<f32, 16>::splat(0.0);
+            s = 0;
+            while s <= pos {
+                let vb = kbase + s * d;
+                let pa = Simd::<f32, 16>::splat(probs[s]);
+                let pb = Simd::<f32, 16>::splat(probs_b[s]);
+                let v0 = Simd::<f32, 16>::from_slice(&vcache[vb..vb + 16]);
+                o0 += v0 * pa;
+                w0 += v0 * pb;
+                let v1 = Simd::<f32, 16>::from_slice(&vcache[vb + 16..vb + 32]);
+                o1 += v1 * pa;
+                w1 += v1 * pb;
+                let v2 = Simd::<f32, 16>::from_slice(&vcache[vb + 32..vb + 48]);
+                o2 += v2 * pa;
+                w2 += v2 * pb;
+                let v3 = Simd::<f32, 16>::from_slice(&vcache[vb + 48..vb + 64]);
+                o3 += v3 * pa;
+                w3 += v3 * pb;
+                let v4 = Simd::<f32, 16>::from_slice(&vcache[vb + 64..vb + 80]);
+                o4 += v4 * pa;
+                w4 += v4 * pb;
+                let v5 = Simd::<f32, 16>::from_slice(&vcache[vb + 80..vb + 96]);
+                o5 += v5 * pa;
+                w5 += v5 * pb;
+                let v6 = Simd::<f32, 16>::from_slice(&vcache[vb + 96..vb + 112]);
+                o6 += v6 * pa;
+                w6 += v6 * pb;
+                let v7 = Simd::<f32, 16>::from_slice(&vcache[vb + 112..vb + 128]);
+                o7 += v7 * pa;
+                w7 += v7 * pb;
+                s += 1;
+            }
+            o0.copy_to_slice(&mut attn_c[qb..qb + 16]);
+            o1.copy_to_slice(&mut attn_c[qb + 16..qb + 32]);
+            o2.copy_to_slice(&mut attn_c[qb + 32..qb + 48]);
+            o3.copy_to_slice(&mut attn_c[qb + 48..qb + 64]);
+            o4.copy_to_slice(&mut attn_c[qb + 64..qb + 80]);
+            o5.copy_to_slice(&mut attn_c[qb + 80..qb + 96]);
+            o6.copy_to_slice(&mut attn_c[qb + 96..qb + 112]);
+            o7.copy_to_slice(&mut attn_c[qb + 112..qb + 128]);
+            w0.copy_to_slice(&mut attn_c[rb..rb + 16]);
+            w1.copy_to_slice(&mut attn_c[rb + 16..rb + 32]);
+            w2.copy_to_slice(&mut attn_c[rb + 32..rb + 48]);
+            w3.copy_to_slice(&mut attn_c[rb + 48..rb + 64]);
+            w4.copy_to_slice(&mut attn_c[rb + 64..rb + 80]);
+            w5.copy_to_slice(&mut attn_c[rb + 80..rb + 96]);
+            w6.copy_to_slice(&mut attn_c[rb + 96..rb + 112]);
+            w7.copy_to_slice(&mut attn_c[rb + 112..rb + 128]);
+            timers[2] += ph.elapsed().as_nanos();
+            kv += 1;
+        }
+        t += 1;
+    }
+}
+
+fn fill(seed: &mut u64, buf: &mut [f32], lo: f32, span: f32) {
+    let mut i = 0;
+    while i < buf.len() {
+        let s = (*seed).wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        *seed = s;
+        let u = ((s >> 40) as f32) / 16777216.0;
+        buf[i] = lo + u * span;
+        i += 1;
+    }
+}
+
+fn checksum(buf: &[f32]) -> u64 {
+    let mut h: u64 = 1469598103934665603;
+    let mut i = 0;
+    while i < buf.len() {
+        h ^= buf[i].to_bits() as u64;
+        h = h.wrapping_mul(1099511628211);
+        i += 1;
+    }
+    h
+}
+
+fn median(v: &[f64]) -> f64 {
+    let mut s: Vec<f64> = Vec::new();
+    let mut i = 0;
+    while i < v.len() { s.push(v[i]); i += 1; }
+    s.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    s[s.len() / 2]
+}
+
+fn main() {
+    // Qwen3-0.6B shape: 28 layers, nq16 nkv8 d128 group2.
+    // Decode unit: one token at pos191 (gen128 mean ctx~192),
+    // all 28 layers (li rotates cache slab). Prefill unit:
+    // chunk64 at chunk_start64 (pp128 second chunk, pos64..127),
+    // 8 layer buffers rotated (cache footprint bounded).
+    let scale = 1.0f32 / (128.0f32).sqrt();
+    let mut seed: u64 = 0x5eed714;
+    // decode buffers: cap256, 28 layers in one cache each
+    let dcap = 256usize;
+    let mut dk = vec![0.0f32; 28 * 8 * dcap * 128];
+    let mut dv = vec![0.0f32; 28 * 8 * dcap * 128];
+    fill(&mut seed, &mut dk, -1.5, 3.0);
+    fill(&mut seed, &mut dv, -0.5, 1.0);
+    let mut q = vec![0.0f32; 16 * 128];
+    fill(&mut seed, &mut q, -1.5, 3.0);
+    let mut attn = vec![0.0f32; 16 * 128];
+    let mut attn_ref = vec![0.0f32; 16 * 128];
+    let mut sc = vec![0.0f32; 512];
+    let mut pr = vec![0.0f32; 512];
+    let mut scb = vec![0.0f32; 512];
+    let mut prb = vec![0.0f32; 512];
+    // identity: prof vs control, decode
+    let mut timers = [0u128; 3];
+    let mut li = 0;
+    while li < 28 {
+        attn_decode_pair(&q, &dk, &dv, &mut attn_ref, li, 8, dcap,
+                         191, scale, &mut sc, &mut pr, &mut scb,
+                         &mut prb, false);
+        attn_decode_pair_prof(&q, &dk, &dv, &mut attn, li, 8, dcap,
+                              191, scale, &mut sc, &mut pr, &mut scb,
+                              &mut prb, false, &mut timers);
+        li += 1;
+    }
+    println!("identity decode bad_bits_checksum_eq={} sum={:016x}",
+             checksum(&attn) == checksum(&attn_ref), checksum(&attn));
+    // prefill buffers: cap128, 8 layers, chunk64 start64
+    let pcap = 128usize;
+    let mut pk = vec![0.0f32; 8 * 8 * pcap * 128];
+    let mut pv = vec![0.0f32; 8 * 8 * pcap * 128];
+    fill(&mut seed, &mut pk, -1.5, 3.0);
+    fill(&mut seed, &mut pv, -0.5, 1.0);
+    let mut qc = vec![0.0f32; 64 * 16 * 128];
+    fill(&mut seed, &mut qc, -1.5, 3.0);
+    let mut attnc = vec![0.0f32; 64 * 16 * 128];
+    let mut attnc_ref = vec![0.0f32; 64 * 16 * 128];
+    let mut ptimers = [0u128; 3];
+    li = 0;
+    while li < 8 {
+        attn_prefill_pair(&qc, &pk, &pv, &mut attnc_ref, li, 16, 8,
+                          pcap, 64, 64, scale, &mut sc, &mut pr,
+                          &mut scb, &mut prb, false);
+        attn_prefill_pair_prof(&qc, &pk, &pv, &mut attnc, li, 16, 8,
+                               pcap, 64, 64, scale, &mut sc, &mut pr,
+                               &mut scb, &mut prb, false, &mut ptimers);
+        li += 1;
+    }
+    println!("identity prefill bad_bits_checksum_eq={} sum={:016x}",
+             checksum(&attnc) == checksum(&attnc_ref),
+             checksum(&attnc));
+    // timed rounds, interleaved control/prof, round0 warmup
+    let rounds = 13usize;
+    let mut dctl: Vec<f64> = Vec::new();
+    let mut dprof_ms: Vec<f64> = Vec::new();
+    let mut dshare = [[0.0f64; 12]; 3];
+    let mut pctl: Vec<f64> = Vec::new();
+    let mut pprof_ms: Vec<f64> = Vec::new();
+    let mut pshare = [[0.0f64; 12]; 3];
+    let mut round = 0;
+    while round < rounds {
+        // decode control: 28 layers x 4 tokens
+        let t0 = Instant::now();
+        let mut rep = 0;
+        while rep < 4 {
+            li = 0;
+            while li < 28 {
+                attn_decode_pair(&q, &dk, &dv, &mut attn, li, 8,
+                                 dcap, 191, scale, &mut sc, &mut pr,
+                                 &mut scb, &mut prb, false);
+                li += 1;
+            }
+            rep += 1;
+        }
+        let dctl_ms = t0.elapsed().as_nanos() as f64 / 1.0e6 / 4.0;
+        // decode prof
+        timers = [0u128; 3];
+        let t0 = Instant::now();
+        rep = 0;
+        while rep < 4 {
+            li = 0;
+            while li < 28 {
+                attn_decode_pair_prof(&q, &dk, &dv, &mut attn, li, 8,
+                                      dcap, 191, scale, &mut sc,
+                                      &mut pr, &mut scb, &mut prb,
+                                      false, &mut timers);
+                li += 1;
+            }
+            rep += 1;
+        }
+        let dprof_total = t0.elapsed().as_nanos() as f64 / 1.0e6 / 4.0;
+        // prefill control: 8 layers chunk64
+        let t0 = Instant::now();
+        li = 0;
+        while li < 8 {
+            attn_prefill_pair(&qc, &pk, &pv, &mut attnc, li, 16, 8,
+                              pcap, 64, 64, scale, &mut sc, &mut pr,
+                              &mut scb, &mut prb, false);
+            li += 1;
+        }
+        let pctl_ms = t0.elapsed().as_nanos() as f64 / 1.0e6;
+        ptimers = [0u128; 3];
+        let t0 = Instant::now();
+        li = 0;
+        while li < 8 {
+            attn_prefill_pair_prof(&qc, &pk, &pv, &mut attnc, li, 16,
+                                   8, pcap, 64, 64, scale, &mut sc,
+                                   &mut pr, &mut scb, &mut prb, false,
+                                   &mut ptimers);
+            li += 1;
+        }
+        let pprof_total = t0.elapsed().as_nanos() as f64 / 1.0e6;
+        if round > 0 {
+            dctl.push(dctl_ms);
+            dprof_ms.push(dprof_total);
+            pctl.push(pctl_ms);
+            pprof_ms.push(pprof_total);
+            let dsum = (timers[0] + timers[1] + timers[2]) as f64;
+            let psum = (ptimers[0] + ptimers[1] + ptimers[2]) as f64;
+            let mut p = 0;
+            while p < 3 {
+                dshare[p][round - 1] = timers[p] as f64 / dsum * 100.0;
+                pshare[p][round - 1] = ptimers[p] as f64 / psum * 100.0;
+                p += 1;
+            }
+        }
+        round += 1;
+    }
+    println!("decode ctx192 ctl_med_ms_per_token={:.4} prof_med_ms={:.4} prof_over_ctl={:.4}",
+             median(&dctl), median(&dprof_ms),
+             median(&dprof_ms) / median(&dctl));
+    println!("decode phase shares % median dot={:.2} exp_denom={:.2} v={:.2}",
+             median(&dshare[0]), median(&dshare[1]),
+             median(&dshare[2]));
+    println!("prefill chunk64x8layers ctl_med_ms={:.4} prof_med_ms={:.4} prof_over_ctl={:.4}",
+             median(&pctl), median(&pprof_ms),
+             median(&pprof_ms) / median(&pctl));
+    println!("prefill phase shares % median dot={:.2} exp_denom_div={:.2} v={:.2}",
+             median(&pshare[0]), median(&pshare[1]),
+             median(&pshare[2]));
+    print!("raw decode ctl_ms=");
+    let mut i = 0;
+    while i < dctl.len() { print!("{:.4},", dctl[i]); i += 1; }
+    println!("");
+    print!("raw prefill ctl_ms=");
+    i = 0;
+    while i < pctl.len() { print!("{:.4},", pctl[i]); i += 1; }
+    println!("");
+    println!("checksum decode={:016x} prefill={:016x}",
+             checksum(&attn), checksum(&attnc));
+}

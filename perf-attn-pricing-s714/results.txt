@@ -1,0 +1,40 @@
+run1 2026-12-29T03:00:34+02:00 loadavg 0.29 0.39 0.36
+identity decode bad_bits_checksum_eq=true sum=6177146e2c4432da
+identity prefill bad_bits_checksum_eq=true sum=dee8b4dbb24660ea
+decode ctx192 ctl_med_ms_per_token=3.6078 prof_med_ms=2.8573 prof_over_ctl=0.7920
+decode phase shares % median dot=54.42 exp_denom=7.04 v=38.61
+prefill chunk64x8layers ctl_med_ms=28.4670 prof_med_ms=19.5709 prof_over_ctl=0.6875
+prefill phase shares % median dot=63.61 exp_denom_div=10.90 v=25.26
+raw decode ctl_ms=3.5597,3.8759,3.5675,3.6078,3.7749,4.0041,3.6958,3.5123,3.5546,3.6387,3.5751,3.5119,
+raw prefill ctl_ms=28.0631,28.3684,28.1097,28.0008,29.2776,28.4670,28.0409,28.7412,28.5354,31.0388,28.0256,28.8563,
+checksum decode=6177146e2c4432da prefill=dee8b4dbb24660ea
+run2 loadavg 0.29 0.39 0.36
+identity decode bad_bits_checksum_eq=true sum=6177146e2c4432da
+identity prefill bad_bits_checksum_eq=true sum=dee8b4dbb24660ea
+decode ctx192 ctl_med_ms_per_token=2.9470 prof_med_ms=2.7552 prof_over_ctl=0.9349
+decode phase shares % median dot=54.18 exp_denom=7.31 v=38.69
+prefill chunk64x8layers ctl_med_ms=20.9573 prof_med_ms=19.4554 prof_over_ctl=0.9283
+prefill phase shares % median dot=63.77 exp_denom_div=10.78 v=25.38
+raw decode ctl_ms=2.8859,2.8922,2.9742,2.9907,2.8966,2.9518,2.9809,2.9723,2.8724,2.9470,2.8842,2.9364,
+raw prefill ctl_ms=21.1323,20.7067,20.8121,21.7276,20.6511,20.9382,20.6819,21.9191,20.9743,20.7640,20.9573,21.8754,
+checksum decode=6177146e2c4432da prefill=dee8b4dbb24660ea
+end loadavg 0.34 0.40 0.37
+run3+4 stability loadavg 0.35 0.40 0.37
+identity decode bad_bits_checksum_eq=true sum=6177146e2c4432da
+identity prefill bad_bits_checksum_eq=true sum=dee8b4dbb24660ea
+decode ctx192 ctl_med_ms_per_token=2.7784 prof_med_ms=2.7383 prof_over_ctl=0.9856
+decode phase shares % median dot=54.91 exp_denom=7.46 v=37.37
+prefill chunk64x8layers ctl_med_ms=20.6969 prof_med_ms=19.1935 prof_over_ctl=0.9274
+prefill phase shares % median dot=64.24 exp_denom_div=10.96 v=24.75
+raw decode ctl_ms=2.7305,2.8591,2.7515,2.7784,2.7911,2.8259,2.7109,2.7352,2.7864,2.8318,2.6902,2.7406,
+raw prefill ctl_ms=21.1927,20.6723,21.2749,20.8082,20.4741,20.6364,21.2999,20.5602,20.5454,20.6386,20.6969,23.3022,
+checksum decode=6177146e2c4432da prefill=dee8b4dbb24660ea
+identity decode bad_bits_checksum_eq=true sum=6177146e2c4432da
+identity prefill bad_bits_checksum_eq=true sum=dee8b4dbb24660ea
+decode ctx192 ctl_med_ms_per_token=2.7767 prof_med_ms=2.7009 prof_over_ctl=0.9727
+decode phase shares % median dot=54.91 exp_denom=7.70 v=37.49
+prefill chunk64x8layers ctl_med_ms=20.8286 prof_med_ms=19.4962 prof_over_ctl=0.9360
+prefill phase shares % median dot=63.98 exp_denom_div=10.79 v=25.37
+raw decode ctl_ms=2.7250,2.7132,2.7208,2.8157,2.7858,3.3194,2.8103,2.7631,2.7705,2.7767,2.8373,2.7534,
+raw prefill ctl_ms=20.8286,21.4029,20.6268,20.7061,20.7445,21.1775,20.9806,20.5123,24.5098,20.6512,21.5726,20.5547,
+checksum decode=6177146e2c4432da prefill=dee8b4dbb24660ea
