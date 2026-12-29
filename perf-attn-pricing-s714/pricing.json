@@ -1,0 +1,40 @@
+{
+  "s699_shares": {
+    "pp128_attn": 0.099,
+    "decode_attn": 0.1053
+  },
+  "amdahl": {
+    "pp128": {
+      "cut_10pct": 1.01,
+      "cut_20pct": 1.0202,
+      "cut_30pct": 1.0306,
+      "cut_50pct": 1.0521,
+      "cut_100pct": 1.1099
+    },
+    "decode": {
+      "cut_10pct": 1.0106,
+      "cut_20pct": 1.0215,
+      "cut_30pct": 1.0326,
+      "cut_50pct": 1.0556,
+      "cut_100pct": 1.1177
+    }
+  },
+  "cut_needed": {
+    "pp128": {
+      "gate_1.02": 0.1981,
+      "gate_1.05": 0.481
+    },
+    "decode": {
+      "gate_1.02": 0.1862,
+      "gate_1.05": 0.4522
+    }
+  },
+  "op_counts": {
+    "pp128_scalar_exps": 3698688,
+    "decode_scalar_exps_per_token": 86240.0,
+    "pp128_kv_bytes_read_pair_shared": 1893728256,
+    "decode_kv_bytes_read_per_token_pair_shared": 44154880.0,
+    "s567_kvouter_bound_pp128": "attn effect <=3pct (s464 micro) => pp <= 1.0030",
+    "s607_denom_fuse_bound": "+0.1-0.5% pp priced s607, bundle-only"
+  }
+}
