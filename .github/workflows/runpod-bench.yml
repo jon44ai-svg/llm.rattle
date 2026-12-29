@@ -240,7 +240,7 @@ jobs:
             --results "$RUNNER_TEMP/results/out/results.json" \
             --pod-meta "$RUNNER_TEMP/pod.json" --label "runpod-${IN_CPU}-${IN_VCPU}" \
             --run-url "$RUN_URL" --out "$RUNNER_TEMP/results/out/report.md" \
-            | { grep '^::warning::' || true; }
+            | { grep -E '^::(warning|notice)::' || true; }
           cat "$RUNNER_TEMP/results/out/report.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results artifact
