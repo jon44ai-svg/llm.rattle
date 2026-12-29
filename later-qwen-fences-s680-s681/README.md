@@ -76,3 +76,41 @@ All [VM t1], metadata only.
   leave the missing list with the evidence cited; if not,
   they stay named. The validator never claims a kernel
   exists because a type is common.
+
+## Hypotheses checked
+
+[VM t1] `check_fences.py` PASS; synthetic suites loader-qwen35
+12/12, loader-qwen4 54/54; gguf_ref tests PASS. Resurrecting the
+validators from `archive/` (rule 13 `git mv`) also fixed their
+broken `../loader/gguf` import path — archived checks could not
+run at all before this lane.
+
+- H1 held: real Qwen3.5-0.8B header (sha256 asserted
+  `bd258782…dc517`, header-prefix parse, weights unread) accepts:
+  24L hybrid, tied, pre `qwen35`, quant Q4_K/Q5_K/Q6_K/Q8_0,
+  kernel_missing exactly (Q5_K, Q8_0).
+- H2 held (accept branch): Qwen3.8-27B s683 inventory accepts:
+  block 65 = 64 trunk + 1 nextn, hidden 5120, untied,
+  kernel_missing (IQ3_S, IQ4_NL, IQ4_XS, Q3_K, Q5_K, Q8_0) —
+  IQ-class types named, never silently dispatched.
+- H3 held: Qwen4 combined split inventory accepts: 882 tensors,
+  split 3, feed_forward_length absent (0), ple_layer 1,
+  quant (BF16, IQ4_NL, Q4_K, Q8_0), kernel_missing
+  (BF16, IQ4_NL, Q8_0). Lone shard 1 (sha-verified) rejects
+  named "split inventory incomplete: 0 of 882" — a shard is
+  never mistaken for the model. Full-file run stays gated on
+  s442 shard sha256 (s684), downloads paused.
+- H4 held: s106/s114 suites pass with new real-form cases and
+  mutated twins (BF16 generic matvec, wrong dims, incomplete
+  split, dense-without-ffn, duplicate/unknown inventory) all
+  rejecting named; zero silent accepts. One synthetic assertion
+  updated for the new error wording (type names, not ids).
+- H5 held: kernel_missing reflects shipped engine-v20-residue
+  dispatch (Q4_K/Q6_K matvec only, `engine.rt` GGML_Q4_K/Q6_K;
+  Q8_0 explicitly unsupported there) — Q5_K/Q8_0/BF16/IQ types
+  stay named missing. s682 (hybrid trunk) inherits
+  (Q5_K, Q8_0) for 0.8B; no trunk/engine claim made here.
+
+Gate verdict: s680/s681 metadata scope PASS. Remaining gates are
+unchanged and external: s682 trunk engine, s684 Qwen4 load after
+Jon unpauses shard download + sha256 verify.

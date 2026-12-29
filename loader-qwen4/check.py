@@ -6,11 +6,12 @@ import struct
 import sys
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-from qwen4_validate import Qwen4Error, validate  # noqa: E402
+from qwen4_validate import Qwen4Error, validate, validate_inventory  # noqa: E402
 
-F32, F16, Q8_0, Q4_K, Q5_K, Q6_K, I8 = 0, 1, 8, 12, 13, 14, 24
+F32, F16, Q8_0, Q4_K, Q5_K, Q6_K, I8, BF16, IQ4_NL = 0, 1, 8, 12, 13, 14, 24, 30, 20
 BLOCK = {F32: (1, 4), F16: (1, 2), Q8_0: (32, 34), Q4_K: (256, 144),
-         Q5_K: (256, 176), Q6_K: (256, 210), I8: (1, 1)}
+         Q5_K: (256, 176), Q6_K: (256, 210), I8: (1, 1),
+         BF16: (1, 2), IQ4_NL: (32, 18)}
 # h=256 hc=4 hc_dim=1024 hc_lr=64, 8 layers interval4, nq4 nkv2 d64,
 # ssm state64 nk2 nv4 -> key128 value256 conv512, experts8 used2.
 H, HC, HCD, HCLR, NQ, NKV, D, VOCAB = 256, 4, 1024, 64, 4, 2, 64, 512
@@ -334,7 +335,7 @@ def missing_wrongdims_types():
     t = base_tensors(); t["blk.0.hc_attn_norm.weight"] = ((H, HC), Q8_0)
     reject(base_md(), t, "expected F32")
     t = base_tensors(); t["blk.0.ssm_out.weight"] = ((256, H), F16)
-    reject(base_md(), t, "Q4_K(12)")
+    reject(base_md(), t, "for matvec tensors")
 case("H5 missing/dims/type fences", missing_wrongdims_types)
 
 # H6 PLE
@@ -398,6 +399,65 @@ for name, kw, needle in [
         ("eos>=vocab", {"tokenizer.ggml.eos_token_id": VOCAB}, "eos_token_id"),
         ("merges not strings", {"tokenizer.ggml.merges": [1, 2]}, "merges")]:
     case(f"H8 {name}", lambda kw=kw, n=needle: reject(mut_md(**kw), base_tensors(), n))
+
+
+# s681 real-file forms (split/flat/BF16/IQ4_NL/no-ffn) + twins
+def real_forms():
+    md = base_md(); md.update(ple_md())
+    del md["qwen4exp.feed_forward_length"]  # MoE real file omits it
+    t = base_tensors(fused=True, ple=True)
+    t["token_embd.weight"] = ((H, VOCAB), Q8_0)
+    t["output.weight"] = ((H, VOCAB), Q8_0)
+    t["output_hc_norm.weight"] = ((HCD,), F32)
+    t["output_hc_down.weight"] = ((HCD, HCLR), BF16)
+    t["output_hc_up.weight"] = ((HCLR, HCD), BF16)
+    t["per_layer_token_embd.weight"] = ((64, 400), IQ4_NL)
+    for i in range(8):
+        p = f"blk.{i}."
+        for tag, ty in (("attn", Q8_0), ("ffn", BF16)):
+            t[p + f"hc_{tag}_norm.weight"] = ((HCD,), F32)
+            t[p + f"hc_{tag}_up.weight"] = ((HCLR, HCD), ty)
+            t[p + f"hc_{tag}_down_inject.weight"] = ((HCD, HCLR + HC), ty)
+        del t[p + "ffn_gate_up_exps.weight"]  # separate gate/up experts
+        t[p + "ffn_gate_exps.weight"] = ((H, FEXP, NEXP), Q4_K)
+        t[p + "ffn_up_exps.weight"] = ((H, FEXP, NEXP), Q4_K)
+        if (i + 1) % 4 == 0:
+            t[p + "indexer.q_proj.weight"] = ((H, 128), BF16)
+            t[p + "indexer.k_proj.weight"] = ((H, 64), BF16)
+        else:
+            t[p + "ssm_beta_alpha.weight"] = ((H, 8), BF16)
+            t[p + "attn_qkv_gate.weight"] = ((H, 768), Q8_0)
+    for nm in ("ple_norm_key", "ple_norm_query", "ple_norm_conv"):
+        t[f"blk.1.{nm}.weight"] = ((HCD,), F32)
+    t["blk.1.ple_conv1d.weight"] = ((4, HCD), BF16)
+    md["split.count"] = 3
+    md["split.tensors.count"] = len(t)
+    c = accept(md, t, split_count=3, split_tensors=len(t),
+               feed_forward_length=0, tied_embeddings=False)
+    assert set(c.kernel_missing) == {"BF16", "IQ4_NL", "Q8_0"}, c.kernel_missing
+    # Twins: incomplete split, BF16 generic matvec, dense without ffn.
+    md2 = dict(md); md2["split.tensors.count"] = len(t) + 1
+    reject(md2, t, "split inventory incomplete")
+    t2 = dict(t); t2["blk.0.ssm_out.weight"] = ((256, H), BF16)
+    reject(md, t2, "for matvec tensors")
+    md3 = {k: v for k, v in base_md().items()
+           if k not in ("qwen4exp.feed_forward_length",
+                        "qwen4exp.expert_count",
+                        "qwen4exp.expert_used_count",
+                        "qwen4exp.expert_feed_forward_length",
+                        "qwen4exp.expert_shared_feed_forward_length")}
+    reject(md3, base_tensors(moe=False), "dense")
+    # Inventory path duplicates reject named.
+    inv = [(n, d, {0: "F32", 12: "Q4_K", 14: "Q6_K"}[ty])
+           for n, (d, ty) in base_tensors().items()]
+    assert validate_inventory(base_md(), inv).vocab == VOCAB
+    try:
+        validate_inventory(base_md(), inv + [inv[0]])
+    except Qwen4Error:
+        pass
+    else:
+        raise AssertionError("silent accept of duplicate inventory")
+case("s681 real-file forms accept named; twins reject", real_forms)
 
 
 def main():

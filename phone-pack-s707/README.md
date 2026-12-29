@@ -56,3 +56,22 @@ Jon's realme run, inconclusive until it exists.
   G_unp4; identity/send-back files land under `~/s707-out/`.
   Inconclusive until Jon runs it; execution blocker = Jon device
   time (s209/s179 stay exactly that gated).
+
+## Hypotheses checked
+
+[VM t1] `test_pack.py` PASS; bench-manifest `--check` PASS.
+
+- H1 held: verify PASS 10/10 pinned files; tampered staged file
+  fails named MISMATCH with expected vs actual sha256.
+- H2 held: stage twice byte-identical, second run 0 copied /
+  all already-current; `/sdcard` target refuses named noexec.
+  Staged layout preserves s554's `../bench-s180-phone-pinning`
+  sibling import.
+- H3 held: plan spawns/writes nothing, stepped sheet totals
+  ~15 min phone for the ggml-only path, engine arms marked
+  BLOCKED x86-only, no [phone] number claimed.
+- H4 held: `bench-manifest/1` validates (`[phone t4]`, gen_sha
+  `6f9867799d6f` + Paris identity, ggml `-ngl 0`); template only.
+- H5 inconclusive (not run): phone execution remains exactly
+  Jon device time. s209 (jewel) and s179 stay gated on that;
+  this pack is the prep half s209 asked for, ready to hand over.

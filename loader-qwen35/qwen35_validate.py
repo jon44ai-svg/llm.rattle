@@ -10,9 +10,15 @@ module adds the architecture layer: required keys with strict types,
 hybrid layer kinds, exact tensor sets/shapes/types, no extras, no
 unknown qwen35.* semantic keys (arch-audit H6 lesson).
 
-It does not run inference and does not claim engine support: types
-are fenced to what llm.rattle kernels dispatch today (F32 norms /
-small ssm tensors, Q4_K/Q6_K matvec, quantized ne0 % 256 == 0).
+It does not run inference and does not claim engine support.
+s680 real-file fences (2026-12-29): matvec types observed in real
+Qwen3.5-0.8B / Qwen3.8-27B headers (Q4_K/Q5_K/Q6_K/Q8_0/IQ4_XS/
+IQ4_NL/Q3_K/IQ3_S) accept at header level and are reported in
+config.quant_types; config.kernel_missing names every type the
+shipped engine cannot dispatch (engine-v20-residue dispatches
+Q4_K/Q6_K matvec only, engine.rt GGML_Q4_K/Q6_K), so accepting a
+header is never a silent engine-support claim. F32 norms/small
+ssm tensors stay F32-only; BF16/F16 matvec still rejects named.
 Norm weights are stored +1 by the converter except ssm_norm
 (config.norm_plus_one); values are not inspected here.
 """
@@ -24,9 +30,16 @@ from dataclasses import dataclass
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "loader", "gguf"))
-from gguf_ref import GgufError, parse  # noqa: E402
+from gguf_ref import GGML_TYPES, GgufError, parse, tensor_byte_size  # noqa: E402
 
-F32, Q4_K, Q6_K = 0, 12, 14
+F32, Q8_0, Q3_K, Q4_K, Q5_K, Q6_K = 0, 8, 11, 12, 13, 14
+IQ4_NL, IQ3_S, IQ4_XS = 20, 21, 23
+# Real-file matvec types (s680): Qwen3.5-0.8B Q5_K/Q8_0, Qwen3.8-27B
+# additionally IQ4_XS/IQ4_NL/Q3_K/IQ3_S (s683 inventory).
+MATVEC = {Q4_K: "Q4_K", Q5_K: "Q5_K", Q6_K: "Q6_K", Q8_0: "Q8_0",
+          IQ4_XS: "IQ4_XS", IQ4_NL: "IQ4_NL", Q3_K: "Q3_K",
+          IQ3_S: "IQ3_S"}
+DISPATCHED = {"Q4_K", "Q6_K"}  # shipped engine-v20-residue matvec
 ARCH = "qwen35"
 P = ARCH + "."
 
@@ -77,6 +90,9 @@ class Qwen35Config:
     conv_dim: int
     vocab: int
     tied_embeddings: bool
+    tokenizer_pre: object = None  # "qwen35" real / "qwen2" synthetic
+    quant_types: tuple = ()       # matvec ggml types present, sorted
+    kernel_missing: tuple = ()    # subset with no rattle kernel yet
     norm_plus_one: bool = True  # except ssm_norm (converter rule)
 
 
@@ -100,12 +116,43 @@ def _f32(md, key):
     return v
 
 
-def validate(data: bytes) -> Qwen35Config:
+def validate(data: bytes, file_size=None) -> Qwen35Config:
+    """Validate GGUF bytes; file_size set = data is header prefix only
+    (metadata fence, weights never read)."""
     try:
-        g = parse(data)
+        g = parse(data, file_size=file_size)
     except GgufError as e:
         raise Qwen35Error(f"gguf format: {e}") from e
-    md = g.metadata
+    return _validate(g.metadata, {t.name: t for t in g.tensors})
+
+
+def validate_inventory(metadata, tensors) -> Qwen35Config:
+    """Metadata-only fence over a tensor inventory (s680/s683):
+    tensors = iterable of (name, dims, ggml type name). No weights,
+    no file bytes; duplicates/unknown types/dims reject named."""
+    by_name = {}
+    name_to_id = {v[0]: k for k, v in GGML_TYPES.items()}
+    for name, dims, type_name in tensors:
+        if name in by_name:
+            raise Qwen35Error(f"duplicate tensor {name} in inventory")
+        if type_name not in name_to_id:
+            raise Qwen35Error(f"tensor {name} unknown ggml type {type_name!r}")
+        dims = tuple(int(d) for d in dims)
+        try:
+            tensor_byte_size(name, dims, name_to_id[type_name])
+        except GgufError as e:
+            raise Qwen35Error(str(e)) from e
+        by_name[name] = _InvTensor(name, dims, name_to_id[type_name])
+    return _validate(dict(metadata), by_name)
+
+
+class _InvTensor:
+    __slots__ = ("name", "dims", "type_id")
+    def __init__(self, name, dims, type_id):
+        self.name, self.dims, self.type_id = name, dims, type_id
+
+
+def _validate(md, tensors) -> Qwen35Config:
 
     arch = md.get("general.architecture")
     if arch != ARCH:
@@ -185,11 +232,10 @@ def validate(data: bytes) -> Qwen35Config:
             raise Qwen35Error("full_attention_interval must be >= 1")
         recurrent = tuple((i + 1) % interval != 0 for i in range(n_layer))
 
-    tensors = {t.name: t for t in g.tensors}
     expected = {}
 
     def expect(name, dims, kind):
-        """kind: 'f32' small/norm tensor, 'matvec' Q4_K/Q6_K."""
+        """kind: 'f32' small/norm tensor, 'matvec' real-file types."""
         expected[name] = (dims, kind)
 
     embd = tensors.get("token_embd.weight")
@@ -275,6 +321,7 @@ def validate(data: bytes) -> Qwen35Config:
     for i in range(n_layer, layers_all):
         block(i, "mtp")
 
+    quant_types = set()
     for name, (dims, kind) in expected.items():
         t = tensors.get(name)
         if t is None:
@@ -284,14 +331,18 @@ def validate(data: bytes) -> Qwen35Config:
         if kind == "f32" and t.type_id != F32:
             raise Qwen35Error(f"tensor {name} ggml type {t.type_id}, expected F32(0)")
         if kind == "matvec":
-            if t.type_id not in (Q4_K, Q6_K):
+            if t.type_id not in MATVEC:
                 raise Qwen35Error(
-                    f"tensor {name} ggml type {t.type_id}, engine dispatches "
-                    "only Q4_K(12)/Q6_K(14) matvec here")
-            if dims[0] % 256:
+                    f"tensor {name} ggml type {t.type_id} "
+                    f"({GGML_TYPES.get(t.type_id, ('?',))[0]}), expected a "
+                    "real-file matvec type Q4_K/Q5_K/Q6_K/Q8_0/IQ4_XS/"
+                    "IQ4_NL/Q3_K/IQ3_S (BF16/F16/F32 matvec unsupported)")
+            quant_types.add(MATVEC[t.type_id])
+            block = GGML_TYPES[t.type_id][1]
+            if dims[0] % block:
                 raise Qwen35Error(
                     f"tensor {name} shape policy: quantized ne0={dims[0]} "
-                    "not a multiple of 256 (K block)")
+                    f"not a multiple of {block} ({MATVEC[t.type_id]} block)")
     for name in tensors:
         if name not in expected:
             raise Qwen35Error(f"unexpected tensor {name}")
@@ -301,8 +352,10 @@ def validate(data: bytes) -> Qwen35Config:
     if model is not None and model != "gpt2":
         raise Qwen35Error(f'tokenizer.ggml.model is {model!r}, expected "gpt2"')
     pre = md.get("tokenizer.ggml.pre")
-    if pre is not None and pre != "qwen2":
-        raise Qwen35Error(f'tokenizer.ggml.pre is {pre!r}, expected "qwen2"')
+    if pre is not None and pre not in ("qwen35", "qwen2"):
+        raise Qwen35Error(
+            f'tokenizer.ggml.pre is {pre!r}, expected "qwen35" '
+            '(real files, s680) or "qwen2" (synthetic contract)')
     tokens = md.get("tokenizer.ggml.tokens")
     if tokens is not None and (not isinstance(tokens, list)
                                or not tokens or len(tokens) > vocab):
@@ -324,12 +377,18 @@ def validate(data: bytes) -> Qwen35Config:
         ssm_conv_kernel=conv_k, ssm_inner_size=inner, ssm_state_size=state,
         ssm_time_step_rank=n_v, ssm_group_count=n_k, key_dim=key_dim,
         value_dim=value_dim, conv_dim=conv_dim, vocab=vocab,
-        tied_embeddings=tied)
+        tied_embeddings=tied, tokenizer_pre=pre,
+        quant_types=tuple(sorted(quant_types)),
+        kernel_missing=tuple(sorted(quant_types - DISPATCHED)))
 
 
-def validate_file(path):
+def validate_file(path, header_bytes=64 * 1024 * 1024):
+    """Header-prefix validation: reads at most header_bytes, checks
+    tensor spans against the real file size; weights never read."""
+    import os
+    size = os.path.getsize(path)
     with open(path, "rb") as f:
-        return validate(f.read())
+        return validate(f.read(header_bytes), file_size=size)
 
 
 if __name__ == "__main__":
