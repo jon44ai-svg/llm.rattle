@@ -1,0 +1,36 @@
+loadavg (0.931640625, 1.1103515625, 0.8291015625)
+ggml 16
+ggml 17
+ggml 18
+ggml 19
+ggml 20
+ggml 21
+ggml 22
+ggml 23
+ggml 24
+ggml 25
+ggml 26
+ggml 27
+ggml 28
+ggml 29
+ggml 30
+ggml 31
+ggml 32
+ggml 33
+ggml 34
+ggml 35
+ggml 36
+ggml 37
+ggml 38
+ggml 39
+ggml 40
+ggml 41
+ggml 42
+ggml 43
+ggml 44
+ggml 45
+ggml 46
+ggml 47
+KL(ggml-default||shipped) mean=0.0501 max=0.3189 flips=4/32 top20=17.78
+KL(ggml-default||candidate) mean=0.0356 max=0.1884 flips=5/32 top20=18.06
+KL(ggml-default||exact) mean=0.0349 max=0.1539 flips=4/32 top20=17.81
