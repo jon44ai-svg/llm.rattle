@@ -1,7 +1,7 @@
 # [GH Actions] s709 prefill quant/silu/qk diet round 2: candidate
 # (transform.py on shipped engine-v20-residue) vs shipped, paired
 # interleaved t1, A/A arm, identity gen_sha asserted every run.
-# Hypotheses pre-registered in perf-prefill-diet2-s709/README.md
+# Hypotheses pre-registered in archive/perf-prefill-diet2-s709/README.md
 # (rule 12) before first dispatch. No secrets: workflow
 # GITHUB_TOKEN only (contents:read + actions:read for the
 # cross-repo compiler artifact, same shape as bench-s648.yml).
@@ -119,7 +119,7 @@ jobs:
              "$SRC/engine-v20-residue/vnni_prefill.h" \
              "$RUNNER_TEMP/cand-src/"
           S709_SKIP_QK="${{ inputs.skip_qk }}" \
-          python3 "$SRC/perf-prefill-diet2-s709/transform.py" \
+          python3 "$SRC/archive/perf-prefill-diet2-s709/transform.py" \
             "$SRC/engine-v20-residue/engine.rt" \
             "$RUNNER_TEMP/cand-src/engine.rt"
           CANDIDATE_OUT="$RUNNER_TEMP/bench/bin/engine_candidate" \
@@ -158,7 +158,7 @@ jobs:
           set -uo pipefail
           python3 - <<'PY'
           import json, os
-          m = json.load(open("perf-prefill-diet2-s709/manifest.json"))
+          m = json.load(open("archive/perf-prefill-diet2-s709/manifest.json"))
           m["rounds"] = int(os.environ["ROUNDS"])
           m["vars"] = {
               "model": os.environ["RUNNER_TEMP"] + "/bench/model.gguf",
