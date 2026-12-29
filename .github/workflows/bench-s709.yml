@@ -15,6 +15,10 @@ on:
         description: "Interleaved rounds per shape"
         type: string
         default: "9"
+      skip_qk:
+        description: "H6 ablation: 1 = quant+silu only, shipped qk"
+        type: string
+        default: "0"
 
 permissions:
   contents: read
@@ -114,6 +118,7 @@ jobs:
              "$SRC/engine-v20-residue/vnni_prefill.c" \
              "$SRC/engine-v20-residue/vnni_prefill.h" \
              "$RUNNER_TEMP/cand-src/"
+          S709_SKIP_QK="${{ inputs.skip_qk }}" \
           python3 "$SRC/perf-prefill-diet2-s709/transform.py" \
             "$SRC/engine-v20-residue/engine.rt" \
             "$RUNNER_TEMP/cand-src/engine.rt"
@@ -165,13 +170,13 @@ jobs:
           PY
           python3 bench/harness/harness.py /tmp/manifest-s709.json \
             --out bench-out-s709.json --markdown \
-            --notices /tmp/notices-s709.txt \
+            --summary-txt /tmp/notices-s709.txt \
             --exit-on identity > /tmp/harness.log 2>&1
           rc=$?
           cat /tmp/harness.log
           cat /tmp/harness.log >> "$GITHUB_STEP_SUMMARY" || true
           if [ -f /tmp/notices-s709.txt ]; then
-            head -n 9 /tmp/notices-s709.txt | while IFS= read -r line; do
+            grep -E "^s709|^\\[|verdict" /tmp/notices-s709.txt | head -n 9 | while IFS= read -r line; do
               esc=${line//%/%25}
               echo "::notice title=s709-bench::$esc"
             done

@@ -6,6 +6,7 @@ Exact diet bundle (see README hypotheses): quantize_block guard-merge
 g>=17 shortcut, qk cos/sin+norm preload. Anchor-asserted: fails loud
 on drift. Usage: transform.py SRC_ENGINE_RT DST_ENGINE_RT
 """
+import os
 import sys
 
 QUANT_NEW = '''/// s709 quantize_block diet: bit-identical outputs to the shipped
@@ -236,7 +237,13 @@ def main():
     # 3. silu prefill loop
     assert out.count(SILU_OLD) == 1, "silu anchor drift"
     out = out.replace(SILU_OLD, SILU_NEW)
-    # 4. qk cos/sin + norm preload (d==128 path)
+    # 4. qk cos/sin + norm preload (d==128 path); H6 ablation
+    # S709_SKIP_QK=1 keeps shipped qk (spill suspect on AVX2).
+    if os.environ.get("S709_SKIP_QK") == "1":
+        assert out != src
+        open(sys.argv[2], "w").write(out)
+        print(f"s709 transform ok (skip qk): {len(src)} -> {len(out)} bytes")
+        return
     anchor = "    let half = 64usize;\n    let mut j = 0;\n    while j < nq {"
     assert out.count(anchor) == 1, "qk anchor drift"
     preload = """    let half = 64usize;
