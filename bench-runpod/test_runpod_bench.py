@@ -419,5 +419,22 @@ class ReportTest(unittest.TestCase):
             self.assertIn("inconclusive", open(out).read())
 
 
+
+
+class NoticeSurvivesTest(unittest.TestCase):
+    def test_workflow_grep_matches_notice_title_form(self):
+        # report.py emits "::notice title=runpod-bench::..."; the
+        # workflow grep must pass that form (slot 3 s702: pattern
+        # '^::(warning|notice)::' silently dropped it).
+        import re
+        wf = open(os.path.join(HERE, "..", ".github", "workflows",
+                               "runpod-bench.yml")).read()
+        m = re.search(r"grep -E '([^']+)'", wf)
+        self.assertIsNotNone(m)
+        self.assertRegex("::notice title=runpod-bench::verdict=x",
+                         m.group(1))
+        self.assertRegex("::warning::cpu mismatch", m.group(1))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

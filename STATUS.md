@@ -387,3 +387,22 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   inventory accepts kernel_missing (BF16,IQ4_NL,Q8_0), lone
   shard rejects named incomplete. Suites 12/12 + 54/54 +
   fixture gate PASS [VM t1, metadata only]. No engine claim.
+
+## 2026-12-29 04:45 IST RunPod slot3 final + promotion PARK (s702/s703, Quill)
+
+- Exactly-3 RunPod budget spent, all inconclusive A/A>3%
+  numbers not quotable: slot1 cpu3c ~$0.010, slot2 cpu5c
+  52429290924 ~$0.069, slot3 cpu5c t1 stack vs residue vs
+  ggml 52432006176 ~$0.106 (preflight clean, section
+  noisy, pod deleted + cleanup success). Total ~$0.185.
+  No retry/4th. Detail
+  `bench-runpod/runs/2026-12-29-52432006176/README.md`.
+- Promotion s703 PARKED for Jon, no pointer flip: shipped
+  stays `engine-v20-residue`. Stack identity/KL0 exact,
+  [GH Actions t1] AMD pp128 1.2032, Xeon pp 0.968-0.982
+  pre-vendor-cap decode pass; pp gate AMD-conditional
+  (reprio#4), no clean AMD RunPod confirmation, gate not
+  redefined. Packet `docs/PROMOTION-STACK-S703-PACKET.md`;
+  notebook unchanged (shipped engine unchanged).
+- Notice-grep bug (`::notice title=` dropped) fixed +
+  regression test, bench-runpod tests 17/17.
