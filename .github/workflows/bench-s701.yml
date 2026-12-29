@@ -152,25 +152,18 @@ jobs:
             --summary-txt /tmp/notices-s701.txt | tee bench-out/summary.md
           rc=${PIPESTATUS[0]}
           set -e
-          if [ -f /tmp/notices-s701.txt ]; then
-            head -n 40 /tmp/notices-s701.txt | while IFS= read -r line; do
-              esc=${line//%/%25}
-              echo "::notice title=s701-bench::$esc"
-            done
-          fi
           cat bench-out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
           python3 - <<'PYEOF' || true
           import json, pathlib
           r = json.loads(pathlib.Path("bench-out/result.json").read_text())
+          parts = []
           for name, sh in r["shapes"].items():
               v = sh["verdicts"].get("stack", {})
               g = sh["targets"].get("ggml", {}).get("paired_vs_baseline", {})
-              print(f"::notice title=s701-bench::{name} stack/residue={v.get('median_ratio')} "
-                    f"verdict={v.get('verdict')} gate={v.get('min_median_ratio')} "
-                    f"aa={sh['aa_median_ratio']:.4f} identity_ok={sh['identity_ok']} "
-                    f"ggml/residue={g.get('median_ratio')} "
-                    f"gen_shas residue={sh['targets']['residue']['gen_shas']} "
-                    f"stack={sh['targets']['stack']['gen_shas']}")
+              parts.append(f"{name} stack={v.get('median_ratio')} {v.get('verdict')} "
+                           f"aa={sh['aa_median_ratio']:.4f} id={sh['identity_ok']} "
+                           f"ggml={g.get('median_ratio')}")
+          print("::notice title=s701-bench::" + " | ".join(parts))
           PYEOF
           exit $rc
       - name: Upload bench results artifact
