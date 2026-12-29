@@ -7,7 +7,7 @@
  * Synthetic deterministic Q6 data, rows=8192 cols=1024 (0.6B h),
  * pseudo-random tok order, identity check bitwise across arms. */
 #define _GNU_SOURCE
-#include "../engine-v20-residue/vnni_decode.h"
+#include "../../engine-v20-residue/vnni_decode.h"
 #include <immintrin.h>
 #include <stdint.h>
 #include <stdio.h>
