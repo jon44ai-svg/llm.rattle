@@ -46,3 +46,60 @@ would have repeated the s691 inconclusive sessions.
 H1–H4: not tested. No ratios claimed, no thresholds tuned.
 Retry when other agents are idle, or schedule in a declared
 quiet window; bands and manifest unchanged.
+
+## Retry — Jon-declared quiet window 2026-12-29 19:02 IST
+
+### Hypotheses (retry, written before the run)
+
+Jon declared "quiet window" 19:02 IST. At claim: loadavg1
+0.95, cpu3 2% busy [VM]. Same bands, no tuning:
+
+- H1 identity: A and B gen_sha `6f9867799d6f` every run,
+  Paris verify true both.
+- H2 A/B paired medians within ±0.03 of original
+  (pp 0.9952, tg 0.9958) [VM t1].
+- H3 A/C paired medians within ±0.05 of original
+  (pp 0.5382, tg 0.7734) [VM t1].
+- H4 A/A median within 0.98–1.02, else inconclusive.
+- Quiet gate re-checked immediately before the run
+  (loadavg1 < 1.5 and cpu3 busy < 15%); load recorded
+  before/during/after. Binaries rebuilt to /tmp/bench6*
+  (VM restarted since Phase 2); sha256 checked vs manifest
+  pins, mismatch recorded not hidden.
+- Estimate: builds ~5–10 min, bench wall ~5–10 min quiet.
+
+### Hypotheses checked (retry)
+
+Run 2026-12-29 17:04–17:11 UTC [VM t1], Jon-declared quiet
+window. Load: loadavg1 0.78 before, 1.21 after; cpu3 2%
+busy pre-run. Result: `bench-fair6/harness-result-s695.json`
+(bench-result/1), summary `bench-fair6/harness-summary-s695.md`.
+Binaries rebuilt (VM restarted since Phase 2): A sha256
+`aa16fdbb…` vs pin `c2a52b29…`, B `2131c469…` vs pin
+`394f46fc…` — binary pins differ, identity below is the gate.
+
+- H1 identity: **held.** A/B gen_sha `6f9867799d6f` every
+  run both shapes, Paris verify clean both.
+- H2 A/B: pp paired median **1.0400** [VM t1] vs original
+  0.9952 ±0.03 — **failed** (also outside 0.97–1.03).
+  tg **0.9906** vs 0.9958 ±0.03 — held.
+- H3 A/C: pp **0.6355** [VM t1] vs original 0.5382 ±0.05 —
+  **failed** (also above 0.60 band top).
+  tg **0.7716** vs 0.7734 ±0.05 — held.
+- H4 A/A: pp 1.0020, tg 1.0039 [VM t1] — **held**, inside
+  0.98–1.02. Session was quiet and self-consistent; this
+  is a parity FAIL, not inconclusive.
+
+Absolutes [VM t1] medians: A pp 59.03 / tg 23.86,
+B pp 56.76 / tg 24.35, C_ggml pp 92.95 / tg 30.65 tok/s.
+Original fair6: A 65.75/30.55, C 120.17/39.50. tg scaled
+proportionally (ratio preserved); ggml pp fell
+disproportionately (0.77x of original vs engine 0.90x).
+Host CPU in result environment: AMD EPYC 7D13 — Phase 2
+sessions recorded EPYC 9D64. The VM host changed under the
+same [VM t1] label, so pp ratios are not comparable across
+the migration. Harness verdict: identity + A/A + tg parity
+held; pp parity failed per pre-registered bands, no
+thresholds tuned. Lesson: record host CPU in the machine
+label / result environment comparison before quoting
+cross-session ratios.
