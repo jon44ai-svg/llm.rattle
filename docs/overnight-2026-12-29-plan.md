@@ -339,3 +339,157 @@ row's gate or its named external blocker.
 Next checkpoint ~02:45 IST: s697/s698/s699 evidence,
 cpu5c availability, slot-2 dispatch decision, board
 recount + refill trigger.
+
+### Reprioritization #2 — 2026-12-29 ~01:54 IST (s711, checkpoint 2/5, pulled forward from ~02:45)
+
+Board at origin/main `4d572c4` (PR #389 merged) at claim,
+last line per id: **674 done / 29 todo / 4 doing / 6
+blocked** (713 unique); during writing PR #391 landed
+(s697 done, s703 doing), board **675 / 28 / 4 / 6**.
+Todo > 10 either way, so no rule-7 refill. Doing:
+s696 (duplicate B-tile claim row, finisher to reconcile,
+not edited here), s703 (promotion packet), s709
+(primary lane), s711 (this checkpoint). Checkpoint pulled
+forward because the §4 checkpoint-2 inputs (s699
+reprofile, s709 verdict, s698 kill) all landed by ~01:52;
+checkpoints 3-5 still owed, next ~04:15 IST or earlier
+on s697/slot-2 verdict. This checkpoint edits no row but
+s711.
+
+What changed since Reprioritization #1 (PR #380, order
+s697 > s699 > s709 > s708 > s710):
+
+- **s698 g4 KILLED** (PR #382, row done): exact bad=0,
+  excl-head [GH Actions t1 Xeon 6975P-C] 1.014-1.025 /
+  [EPYC 9V45] 0.943-0.971 vs >=1.05 gate, both strata
+  fail; s674 already harvested the s676 win. Removed
+  from the order entirely — no decode stack candidate
+  from g4, no revival without new mechanism evidence.
+- **s699 reprofile DONE** (PR #389, row done;
+  `profile-residue-s699/`, pooled n=16 [VM t1 contended,
+  shares only], bucket sums 99.95-99.99, gen_sha
+  `6f9867799d6f` every run): prefill TU **71.05%**, attn
+  9.90, quant 7.13, transpose 3.37, qk 3.33, silu 3.15,
+  quant+silu+qk pool 13.23; decode TU **85.40%** (head
+  19.32), attn 10.53, glue 0.21. TU is still the dominant
+  lever (s697 rank 1 confirmed); attn is now the second
+  pool on both axes (9.90 pp / 10.53 dec) — covered by
+  existing todo lane s567/s598/s617/s619, exact forms
+  only, no new row while todo=29. Head re-priced
+  26.5% -> 19.32% (s708 below).
+- **s709 diet2 exact but sub-gate standalone** (PR #388
+  bundle + PR #389 replication; primary lane still
+  running, row doing): identity ALL PASS, KL 0.0 bitwise
+  vs residue, paired [GH Actions t1, runs 52409406042 /
+  52410285526] pp **1.0150 / 1.0110**, decode ~1.00
+  (0.9987 / 1.0031), A/A ~0.99 in gate. Below the
+  pre-registered 1.02 standalone gate and far below §5
+  pp>=1.05: **PARK standalone, no re-run to chase the
+  gate, no standalone promotion**. Its value is exactly
+  as a stack component: exact + decode-held + ~1.1-1.5%
+  pp on a pool (quant/silu/qk) disjoint from s697's TU
+  tile pool.
+- **s697 B-tile DONE, paired PASS** (PR #386 candidate +
+  PR #391 evidence, row done): identity ALL PASS, KL 0.0
+  vs residue both dirs f32/f16 32 pos flips 0, paired
+  [GH Actions t1 EPYC 9V45 run 52410563374, 7 rounds,
+  A/A 0.984-0.990] btile/residue pp128 **1.1852** /
+  tg128 0.9905, pp512 **1.1248** / tg512 1.0066 — clears
+  §5 speed line (pp>=1.05, dec>=0.99) on the Actions
+  stratum. H1 pp>=1.15 held at pp128, not pp512.
+  s703 packet drafted, **no pointer flip** until RunPod
+  slot 2 cpu5c confirms. Primary s709 lane (PR #388
+  lineage) still running.
+- Hypotheses: H1 held at pp128 (1.1852) / partial pp512
+  (1.1248); H2 untested
+  (cpu5c never probed, slot 1 burned on cpu3c
+  inconclusive ~$0.010, counts); H3 unmeasured (no
+  RunPod ratio yet — slot 2 owes the baseline); H4 open
+  but narrowed to one path (stack, below); H5 holds
+  (todo 29 > 10).
+
+New order (supersedes Reprioritization #1 candidate order):
+
+1. **Build the stack s697+diet2 as the slot-2
+   candidate** (s697 alone is already slot-2-ready per
+   PR #391; the stack is the higher-EV arm, s697-alone
+   is the fallback/attribution arm). Both components
+   are individually exact (identity ALL PASS, KL 0.0);
+   the stack must re-verify identity + KL 0.0 + Paris on
+   the combined engine before any pod dispatch — exactness
+   is measured on the stack, never assumed from parts,
+   and pp gains are never multiplied on paper. Stack
+   integration is claimed under s701 (slot-2 prep)
+   claim-first by its lane; s697/s709 rows are not edited
+   by this checkpoint. If stack identity/KL or its
+   Actions paired check fails, slot 2 falls back to
+   s697-alone (already PASS) — never to diet2 standalone
+   (known 1.011-1.015, sub-gate).
+2. **Slot 2 (s701) = stack vs shipped residue vs ggml,
+   cpu5c only** (no cpu3c substitution, Reprioritization
+   #1 rule stands): residue A/A preflight first (IQR
+   <=3% or abort inconclusive, counts against exactly-3),
+   then paired interleaved t1 pp128/pp512 + gen128 +
+   ctx512 decode, gen_sha/Paris asserted every run —
+   recovering the residue/ggml baseline denominator slot
+   1 owed. An s697-alone attribution arm rides only if
+   A/A is clean and pod time remains; it never displaces
+   stack/residue/ggml rounds. Dispatch when stack
+   identity+KL+Actions-paired evidence is ready and
+   cpu5c is available (target ~03:30 IST, pull forward
+   if ready; if cpu5c unavailable, hold the slot and run
+   the gate on GH Actions meanwhile).
+3. **Slot 3 (s702) + promotion packet (s703) unchanged**:
+   ~06:00 IST, stacked exact wins only, cpu5c only,
+   feeds §5 exactly as written (identity, KL parity,
+   paired pp>=1.05/dec>=0.99 or dec>=1.05/pp>=0.99, CI
+   green, notebook sync, rollback = revert to
+   `engine-v20-residue`; ambiguous/noise = park, no
+   promotion). Diet2's 1.011-1.015 contributes to a stack
+   claim only inside a measured stack ratio.
+4. **s709 primary lane closes the row, nothing more**:
+   replication already parked diet2 standalone; primary
+   verdict confirms or refutes that park, then the row
+   closes with hypotheses checked. No third bench, no
+   gate-chasing.
+5. **s708 head Q6 stays gated on s581, demoted below
+   stack/slot prep**: head is 19.32% of decode (s699),
+   still material, but s581 quiet gate is unmet (parked
+   inconclusive: TU decode paired 0.7614 gen128 / 0.954
+   gen64 [VM t1 contended]). No dispatch change and no
+   RunPod time until s581 quiet/Actions paired >=1.03;
+   below that, s708 closes per its kill line. Next
+   s581 attempt is a quiet-window/Actions lane, off the
+   critical path.
+6. **s710 after s697 verdict, split by outcome**: if
+   B-tile wins, transfer 1.7B/4B proceeds; if B-tile
+   kills, the transfer half dies with it and only the
+   s686 auto-RAM portable-store drop survives as an
+   independent lane.
+7. **Parallel lanes continue, off critical path**:
+   s705 RMSNorm proof (s42+s175), s706 embed Q6
+   priced-null micro (s155), s707 phone pack prep (s209,
+   execution Jon-gated), s695 quiet parity re-run,
+   s680/s681 later-Qwen loader fences (metadata-only to
+   morning; s682/s684 stay gated, no downloads resumed).
+   s704 threading remains ride-along t2/t4 arms inside
+   slots 2-3 only if t1 A/A clean and time remains.
+
+Blocked updates (still 6, none edited by this checkpoint):
+s38 claude -> s704 ride-along evidence, Ryzen confirm
+optional Jon-side; s42 claude + s175 jewel -> s705
+(toolchain/harness exist, blocker stale); s155 jewel ->
+s706 micro; s209 jewel -> s707 prep, execution blocker
+exactly Jon device time; s442 quill stays blocked, exact
+blocker = Jon-paused VM download + ~2 MiB/s egress cap,
+metadata scope validated (PR #378), clears only when Jon
+unpauses broker resume; s684 waits on shard sha256. No
+blocked row is unblocked by assertion; each clears
+through its re-scoped row's gate or its named external
+blocker. s698's kill does not unblock anything — it
+removes a candidate.
+
+Next checkpoint ~04:15 IST (3/5), or earlier on stack
+verdict / slot-2 dispatch: stack identity+KL+paired,
+cpu5c availability, slot-2 result or hold reason, board
+recount + refill trigger, promotion packet go/no-go draft.
