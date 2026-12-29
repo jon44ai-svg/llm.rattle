@@ -1,0 +1,207 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "bench-runpod-stack-t1-harness",
+  "machine": "{machine}",
+  "hypotheses": "{hypotheses}",
+  "rounds": 15,
+  "warmup": 1,
+  "timeout_s": 900,
+  "notes": "s701 slot2: t1 stack vs residue vs ggml via harness. Arms residue(+auto A/A residue__aa), stack, ggml, ggml2 (explicit ggml A/A), pp128+pp512 gen128, warmup 1, rotated rounds, pinned cpu var. Gates judged by pod_bench/report: Paris+gen_sha both engines, residue A/A preflight IQR<=3% abort, section A/A IQR gate, stack/residue pp>=1.05 decode>=0.99 read from paired ratios. Vars substituted by pod_bench.",
+  "shapes": [
+    {
+      "name": "pp128-pp",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v20-residue/ids_pp128.txt"
+    },
+    {
+      "name": "pp128-tg",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v20-residue/ids_pp128.txt"
+    },
+    {
+      "name": "pp512-pp",
+      "pp": 512,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v17/ids_pp512.txt"
+    },
+    {
+      "name": "pp512-tg",
+      "pp": 512,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v17/ids_pp512.txt"
+    }
+  ],
+  "baseline": "residue",
+  "targets": [
+    {
+      "name": "residue",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "{cpu}",
+        "{engine}",
+        "{model}",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "128",
+        "--chunk",
+        "128",
+        "--vnni",
+        "auto"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "engine_dir": "engine-v20-residue"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "require_gen_sha": true,
+        "expect_gen_sha_shapes": {
+          "pp128-pp": "6f9867799d6f",
+          "pp128-tg": "6f9867799d6f"
+        }
+      }
+    },
+    {
+      "name": "stack",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "{cpu}",
+        "{engine_stack}",
+        "{model}",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "128",
+        "--chunk",
+        "128",
+        "--vnni",
+        "auto"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "engine_dir": "engine-v20-stack"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "require_gen_sha": true,
+        "expect_gen_sha_shapes": {
+          "pp128-pp": "6f9867799d6f",
+          "pp128-tg": "6f9867799d6f"
+        }
+      }
+    },
+    {
+      "name": "ggml",
+      "adapter": "ggml",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "{cpu}",
+        "{llama_bench}",
+        "-m",
+        "{model}",
+        "-p",
+        "{ggml_pp}",
+        "-n",
+        "{tg}",
+        "-d",
+        "{depth}",
+        "-r",
+        "1",
+        "-t",
+        "1",
+        "-ngl",
+        "0"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "\\|\\s*pp\\d+\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1",
+        "tg": "\\|\\s*tg\\d+(?: @ d\\d+)?\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1"
+      },
+      "pins": {
+        "ggml_build": "b13368",
+        "llama_tarball_sha256": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+      }
+    },
+    {
+      "name": "ggml2",
+      "adapter": "ggml",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "{cpu}",
+        "{llama_bench}",
+        "-m",
+        "{model}",
+        "-p",
+        "{ggml_pp}",
+        "-n",
+        "{tg}",
+        "-d",
+        "{depth}",
+        "-r",
+        "1",
+        "-t",
+        "1",
+        "-ngl",
+        "0"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "\\|\\s*pp\\d+\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1",
+        "tg": "\\|\\s*tg\\d+(?: @ d\\d+)?\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1"
+      },
+      "pins": {
+        "ggml_build": "b13368",
+        "llama_tarball_sha256": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+      }
+    }
+  ],
+  "identity": {
+    "require_equal_gen_sha": true
+  },
+  "promotion": {
+    "min_median_ratio": null,
+    "aa_tolerance": 0.02
+  },
+  "vars": {
+    "machine": "[RunPod t1]",
+    "hypotheses": "bench-runpod/hypotheses/cpu3c-8-t1-eu-ro-1.md",
+    "model": "MODEL_PATH_SUBSTITUTE_ON_POD",
+    "engine": "ENGINE_BIN_SUBSTITUTE_ON_POD",
+    "llama_bench": "LLAMA_BENCH_SUBSTITUTE_ON_POD",
+    "cpu": "0",
+    "engine_stack": "STACK_BIN_SUBSTITUTE_ON_POD"
+  }
+}

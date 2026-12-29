@@ -1,0 +1,6 @@
+s701 stack identity gates [VM t1 contended, loadavg ~3.1-4.0]
+build: OUT=/tmp/stack-s701 python3 engine-v20-stack/build.py rc=0, simplify notes 3 (known)
+engine.rt sha256 5945324b9e5eca7acac11a5ae695c240ea0886981e69bdb5f87896e8f294bbe9 (= diet2 transform of residue b7cc1820...)
+vnni_prefill.c = engine-v20-btile (B8 Q4/B4 Q6); vnni_decode.c = residue byte-identical
+check.py ALL PASS: gen_sha 6f9867799d6f off/auto/prefill/decode/all pp128/gen128, f16 auto 4a9dee8c4031, Paris every mode
+KL vs residue (kl_parity.py, 32 pos 16..47): stack||residue and reverse KL 0.0 mean/max flips 0 maxdiff 0.0, f32+f16 (kl_results.json)

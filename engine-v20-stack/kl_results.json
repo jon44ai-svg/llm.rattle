@@ -1,0 +1,72 @@
+{
+ "pos": [
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29,
+  30,
+  31,
+  32,
+  33,
+  34,
+  35,
+  36,
+  37,
+  38,
+  39,
+  40,
+  41,
+  42,
+  43,
+  44,
+  45,
+  46,
+  47
+ ],
+ "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+ "loadavg_end": [
+  3.412109375,
+  3.51904296875,
+  3.18310546875
+ ],
+ "pairs": {
+  "stack_f32_simd__residue_f32_simd": {
+   "kl_mean": 0.0,
+   "kl_max": 0.0,
+   "top4_share": 0.0,
+   "flips": 0,
+   "max_lp_diff": 0.0
+  },
+  "residue_f32_simd__stack_f32_simd": {
+   "kl_mean": 0.0,
+   "kl_max": 0.0,
+   "top4_share": 0.0,
+   "flips": 0,
+   "max_lp_diff": 0.0
+  },
+  "stack_f16_simd__residue_f16_simd": {
+   "kl_mean": 0.0,
+   "kl_max": 0.0,
+   "top4_share": 0.0,
+   "flips": 0,
+   "max_lp_diff": 0.0
+  },
+  "residue_f16_simd__stack_f16_simd": {
+   "kl_mean": 0.0,
+   "kl_max": 0.0,
+   "top4_share": 0.0,
+   "flips": 0,
+   "max_lp_diff": 0.0
+  }
+ }
+}

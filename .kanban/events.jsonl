@@ -1394,3 +1394,4 @@
 {"ts": "2026-12-29T01:56:00+02:00", "actor": "quill", "event": "progress", "id": "s711", "detail": "PR #391 landed during checkpoint: s697 done paired PASS pp128 1.1852 pp512 1.1248, s703 doing packet no flip; board 675/28/4/6; amendment updated, stack fallback = s697-alone"}
 {"ts": "2026-12-29T01:53:22+02:00", "actor": "quill", "event": "done", "id": "s697", "detail": "PR #386 merged b1f5462 CI green; identity ALL PASS, KL 0.0 vs residue; Actions paired pp128 1.1852/tg128 0.9905 pp512 1.1248/tg512 1.0066 run 52410563374; ready slot2 cpu5c, no flip"}
 {"ts": "2026-12-29T01:53:22+02:00", "actor": "quill", "event": "claim", "id": "s703", "detail": "promotion packet drafted docs/PROMOTION-BTILE-S703-PACKET.md; gates PASS on Actions stratum, flip waits slot2/coordinator"}
+{"ts": "2026-12-29T00:01:48Z", "actor": "quill", "event": "claim", "id": "s701", "detail": "stack s697+diet2 slot2 cpu5c; hypotheses pre-registered"}

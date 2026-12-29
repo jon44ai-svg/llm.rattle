@@ -58,6 +58,7 @@ LLAMA_SHA = "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
 OPENRATTLE_REPO = "https://github.com/openrattleorg/rattle.git"
 OPENRATTLE_COMMIT = "01736db1beb1a38876fbae7bb98eecb1c5528c08"
 ENGINE_DIR = "engine-v20-residue"
+STACK_DIR = "engine-v20-stack"  # s701 candidate (s697 B-tile + s709 diet2)
 GEN_SHA_BENCH = "6f9867799d6f"   # pp128 gen128 repack, bench-fair5 / s309
 GEN_SHA_QA = "1b5d1aac0789"      # Paris gen32 orig-drop, s309
 
@@ -171,7 +172,7 @@ def pin_sets(info, threads):
 
 
 # ---------------------------------------------------------------- setup
-def setup(nproc):
+def setup(nproc, candidate="none"):
     os.makedirs(W, exist_ok=True)
     zp = fetch(f"{RELEASE}/{COMPILER_ZIP[0]}", f"{W}/{COMPILER_ZIP[0]}", COMPILER_ZIP[1])
     model = fetch(f"{RELEASE}/{MODEL[0]}", f"{W}/{MODEL[0]}", MODEL[1])
@@ -208,22 +209,33 @@ def setup(nproc):
     sh(["cp", f"{W}/rattle", f"{root}/build/rattle"])
     # shipped engine-v20-residue via its build.py (foreign decode+prefill
     # VNNI TUs, cc image link); same route as bench.yml build-actions.sh
-    src = os.path.join(HERE, ENGINE_DIR, "engine.rt")
-    outdir = f"{W}/residuebuild"
-    out = f"{outdir}/engine_residue"
-    env = dict(os.environ, OPENRATTLE_ROOT=root, OUT=outdir)
-    t0 = time.time()
-    r = subprocess.run(["python3", os.path.join(HERE, ENGINE_DIR, "build.py")],
-                       capture_output=True, text=True, env=env)
-    blog = r.stdout + r.stderr
-    open(f"{OUT}/build.log", "w").write(blog)
-    if r.returncode != 0:
-        raise Fail(5, f"engine build failed rc={r.returncode}: {blog[-800:]}")
-    notes = blog.count("simplify")
-    log(f"engine built in {time.time() - t0:.0f}s, simplify notes {notes}")
-    return {"model": model, "engine": out, "llama_bench": llama_bench,
-            "engine_rt_sha256": sha256(src), "engine_bin_sha256": sha256(out),
-            "simplify_notes": notes, "build_s": round(time.time() - t0, 1)}
+    def build_engine(dir_name, out_name, tag):
+        src = os.path.join(HERE, dir_name, "engine.rt")
+        outdir = f"{W}/{tag}build"
+        out = f"{outdir}/{out_name}"
+        env = dict(os.environ, OPENRATTLE_ROOT=root, OUT=outdir)
+        t0 = time.time()
+        r = subprocess.run(["python3", os.path.join(HERE, dir_name, "build.py")],
+                           capture_output=True, text=True, env=env)
+        blog = r.stdout + r.stderr
+        open(f"{OUT}/build-{tag}.log", "w").write(blog)
+        if tag == "residue":
+            open(f"{OUT}/build.log", "w").write(blog)
+        if r.returncode != 0:
+            raise Fail(5, f"{tag} build failed rc={r.returncode}: {blog[-800:]}")
+        notes = blog.count("simplify")
+        log(f"{tag} built in {time.time() - t0:.0f}s, simplify notes {notes}")
+        return out, src, notes, round(time.time() - t0, 1)
+    out, src, notes, build_s = build_engine(ENGINE_DIR, "engine_residue", "residue")
+    ret = {"model": model, "engine": out, "llama_bench": llama_bench,
+           "engine_rt_sha256": sha256(src), "engine_bin_sha256": sha256(out),
+           "simplify_notes": notes, "build_s": build_s}
+    if candidate == "stack":
+        sout, ssrc, snotes, sbuild_s = build_engine(STACK_DIR, "engine_stack", "stack")
+        ret.update(engine_stack=sout, stack_rt_sha256=sha256(ssrc),
+                   stack_bin_sha256=sha256(sout),
+                   stack_simplify_notes=snotes, stack_build_s=sbuild_s)
+    return ret
 
 
 # ---------------------------------------------------------------- runs
@@ -350,7 +362,7 @@ def harness_rows(result, raw_dir=None):
     for shape in result["shapes"].values():
         met = shape["shape"].get("metric")
         for name, entry in shape["targets"].items():
-            legacy = "G2" if name == "G__aa" else name
+            legacy = {"G__aa": "G2", "residue__aa": "residue2"}.get(name, name)
             for i, det in enumerate(entry.get("rounds_detail") or []):
                 r = rows.setdefault((legacy, i + 1),
                                     {"name": legacy, "round": i + 1, "rc": 0,
@@ -366,16 +378,35 @@ def harness_rows(result, raw_dir=None):
     return [rows[k] for k in sorted(rows, key=lambda k: (k[1], k[0]))]
 
 
-def run_harness_t1(pin, rounds, label, hypotheses, model, engine, llama_bench):
+def harness_rows_by_shape(result, raw_dir=None):
+    """Like harness_rows but split pp128/pp512 shape groups (s701 stack
+    manifest has both; merging would overwrite pp/tg by round)."""
+    groups = {}
+    for shape_name, shape in result["shapes"].items():
+        grp = shape_name.split("-")[0]
+        sub = {"shapes": {shape_name: shape}}
+        rows = harness_rows(sub, raw_dir)
+        merged = {(r["name"], r["round"]): r for r in groups.get(grp, [])}
+        for r in rows:
+            merged.setdefault((r["name"], r["round"]), r).update(r)
+        groups[grp] = [merged[k] for k in sorted(merged, key=lambda k: (k[1], k[0]))]
+    return groups
+
+
+def run_harness_t1(pin, rounds, label, hypotheses, model, engine, llama_bench,
+                   candidate="none", engine_stack=""):
     """t1 section via bench/harness + committed manifest (s713).
 
     Identity failure / run error -> Fail(4), the old correctness-gate code;
     A/A IQR and quotability stay judged by the caller from the rows."""
-    cmd = ["python3", "-I", "bench/harness/harness.py", "bench-runpod/manifest.json",
+    manifest = ("bench-runpod/manifest-stack.json" if candidate == "stack"
+                else "bench-runpod/manifest.json")
+    cmd = ["python3", "-I", "bench/harness/harness.py", manifest,
            "--rounds", str(rounds), "--exit-on", "identity",
            "--var", f"machine=[{label} t1]", "--var", f"hypotheses={hypotheses}",
            "--var", f"model={model}", "--var", f"engine={engine}",
            "--var", f"llama_bench={llama_bench}", "--var", f"cpu={pin}",
+           "--var", f"engine_stack={engine_stack}",
            "--out", f"{OUT}/bench-result.json",
            "--summary-md", f"{OUT}/bench-summary.md",
            "--raw-dir", f"{OUT}/runs"]
@@ -389,7 +420,7 @@ def run_harness_t1(pin, rounds, label, hypotheses, model, engine, llama_bench):
     result = json.load(open(f"{OUT}/bench-result.json"))
     if result.get("schema") != "bench-result/1":
         raise Fail(4, f"harness result schema {result.get('schema')!r} != bench-result/1")
-    return harness_rows(result, f"{OUT}/runs")
+    return harness_rows_by_shape(result, f"{OUT}/runs")
 
 
 # ---------------------------------------------------------------- main
@@ -404,6 +435,8 @@ def main():
     ap.add_argument("--aa-gate", type=float, default=3.0,
                     help="max A/A paired-ratio IQR %% for a quotable run")
     ap.add_argument("--noisy", choices=("fail", "flag"), default="fail")
+    ap.add_argument("--candidate", choices=("none", "stack"), default="none",
+                    help="stack = s701 engine-v20-stack arm vs residue vs ggml")
     ap.add_argument("--hypotheses",
                     default="bench-runpod/hypotheses/cpu3c-8-t1-eu-ro-1.md",
                     help="committed hypotheses file for the harness manifest")
@@ -428,12 +461,16 @@ def main():
         pins = pin_sets(info, threads)
         res["pins"] = {f"t{t}": p for t, p in pins.items()}
         save()
-        s = setup(len(info["cpuset"]))
-        res["build"] = {k: v for k, v in s.items() if k not in ("model", "engine", "llama_bench")}
+        s = setup(len(info["cpuset"]), a.candidate)
+        res["build"] = {k: v for k, v in s.items()
+                        if k not in ("model", "engine", "llama_bench", "engine_stack")}
         res["gates"]["simplify_notes_le3"] = s["simplify_notes"] <= 3  # residue known 3 (README)
+        if a.candidate == "stack":
+            res["gates"]["stack_simplify_notes_le3"] = s["stack_simplify_notes"] <= 3
         save()
-        if s["simplify_notes"] > 3:
-            raise Fail(4, f"{s['simplify_notes']} simplify notes in the build log (>3 known)")
+        if s["simplify_notes"] > 3 or s.get("stack_simplify_notes", 0) > 3:
+            raise Fail(4, f"simplify notes residue={s['simplify_notes']} "
+                          f"stack={s.get('stack_simplify_notes')} (>3 known)")
         M, V, G = s["model"], s["engine"], s["llama_bench"]
         env_ld = os.path.dirname(G)
         os.environ["LD_LIBRARY_PATH"] = env_ld + ":" + os.environ.get("LD_LIBRARY_PATH", "")
@@ -450,6 +487,17 @@ def main():
         save()
         if not res["gates"]["qa_paris"]:
             raise Fail(4, "Paris QA gate failed")
+        if a.candidate == "stack":
+            r = sh([s["engine_stack"], M, "--prompt", "What is the capital of France?",
+                    "--gen", "32", "--prefill", "orig-drop", "--vnni", "auto"])
+            open(f"{OUT}/qa-stack.txt", "w").write(r.stdout + r.stderr)
+            text = r.stdout.split("text_begin\n")[-1].split("\ntext_end")[0]
+            res["gates"]["qa_stack_paris"] = r.returncode == 0 and "Paris" in text
+            res["gates"]["qa_stack_gen_sha"] = parse_engine(r.stdout)["gen_sha"]
+            log(f"stack QA rc={r.returncode} gen_sha={res['gates']['qa_stack_gen_sha']}")
+            save()
+            if not res["gates"]["qa_stack_paris"]:
+                raise Fail(4, "stack Paris QA gate failed")
 
         def gg(t):
             return ([G, "-m", M, "-p", "128", "-n", "128", "-r", "1", "-t", str(t),
@@ -457,12 +505,26 @@ def main():
 
         tmax = max(threads)
         if a.preflight_rounds > 0:
-            log(f"preflight: ggml A/A at t{tmax}, {a.preflight_rounds} rounds")
-            rows = section(tmax, pins[tmax]["cpus"], {"G": gg(tmax), "G2": gg(tmax)},
-                           a.preflight_rounds, prefix="pre_")
-            pre = summarize(tmax, rows, {"aa_ggml": ("G", "G2")})
-            res["preflight"] = {"t": tmax, **pre}
-            worst = max((v["iqr_pct"] or 0) for v in pre["aa"].get("aa_ggml", {}).values())
+            if a.candidate == "stack":
+                # Reprio#2: residue A/A preflight first (IQR<=3 or abort).
+                ids = ",".join(open(os.path.join(
+                    HERE, ENGINE_DIR, "ids_pp128.txt")).read().split())
+                eng = ([V, M, "--ids", ids, "--gen", "128", "--chunk", "128",
+                        "--vnni", "auto"], True)
+                log(f"preflight: residue A/A at t1, {a.preflight_rounds} rounds")
+                rows = section(1, pins[1]["cpus"], {"A": eng, "A2": eng},
+                               a.preflight_rounds, prefix="pre_")
+                pre = summarize(1, rows, {"aa_residue": ("A", "A2")})
+                pre_t = 1
+            else:
+                log(f"preflight: ggml A/A at t{tmax}, {a.preflight_rounds} rounds")
+                rows = section(tmax, pins[tmax]["cpus"], {"G": gg(tmax), "G2": gg(tmax)},
+                               a.preflight_rounds, prefix="pre_")
+                pre = summarize(tmax, rows, {"aa_ggml": ("G", "G2")})
+                pre_t = tmax
+            res["preflight"] = {"t": pre_t, **pre}
+            worst = max((v["iqr_pct"] or 0) for kind in pre["aa"].values()
+                        for v in kind.values())
             res["gates"]["preflight_aa_iqr_max_pct"] = worst
             save()
             log(f"preflight worst A/A IQR {worst}% (gate {a.aa_gate}%)")
@@ -470,14 +532,40 @@ def main():
                 raise Fail(3, f"preflight: host noisy (A/A IQR {worst}% > {a.aa_gate}%); "
                               "stopped before the full bench to save money")
 
+        t1_aa_clean = None
         for t in threads:
             pin = pins[t]["cpus"]
+            if t > 1 and a.candidate == "stack" and t1_aa_clean is not True:
+                # s704 ride-along only if t1 A/A clean (Reprio#2).
+                res["ride_along_skipped"] = (
+                    f"t{t} skipped: t1 A/A not clean (clean={t1_aa_clean})")
+                log(res["ride_along_skipped"]); save(); continue
             if t == 1:
+                groups = run_harness_t1(pin, a.rounds, a.label, a.hypotheses,
+                                        M, V, G, a.candidate,
+                                        s.get("engine_stack", ""))
+                if a.candidate == "stack":
+                    pairs = {"aa_residue": ("residue", "residue2"),
+                             "aa_ggml": ("ggml", "ggml2"),
+                             "stack_over_residue": ("residue", "stack"),
+                             "rattle_over_ggml": ("ggml", "residue"),
+                             "stack_over_ggml": ("ggml", "stack")}
+                    for grp in sorted(groups):
+                        sec = summarize(t, groups[grp], pairs)
+                        res["sections"][f"t1_{grp}"] = {
+                            "cpus": pin, "smt": pins[t]["smt"], **sec,
+                            "rows": groups[grp]}
+                    aa_vals = [v["iqr_pct"] or 0
+                               for sec in res["sections"].values()
+                               for kind in sec["aa"].values() for v in kind.values()]
+                    t1_aa_clean = bool(aa_vals) and max(aa_vals) <= a.aa_gate
+                    log(f"t1 A/A max IQR {max(aa_vals) if aa_vals else None}% "
+                        f"clean={t1_aa_clean}")
+                    save(); continue
                 pairs = {"aa_residue": ("A", "A2"), "aa_ggml": ("G", "G2"),
                          "rattle_over_ggml": ("G", "A")}
                 log(f"section t1 on cpus {pin}: harness A/A2/G/G2 x {a.rounds} rounds")
-                rows = run_harness_t1(pin, a.rounds, a.label, a.hypotheses,
-                                      M, V, G)
+                rows = groups.get("pp128", [])
             else:
                 cs = {"G": gg(t), "G2": gg(t)}
                 pairs = {"aa_ggml": ("G", "G2")}
@@ -490,7 +578,9 @@ def main():
 
         # gates
         shas = sorted({r["gen_sha"] for sec in res["sections"].values()
-                       for r in sec["rows"] if r["name"].startswith("A")})
+                       for r in sec["rows"]
+                       if r["name"] in ("A", "A2", "residue", "residue2", "stack")
+                       and r.get("gen_sha")})
         res["gates"]["bench_gen_sha_set"] = shas
         res["gates"]["ggml_backends"] = sorted({r.get("backend") for sec in res["sections"].values()
                                                  for r in sec["rows"] if r.get("backend")})
@@ -501,8 +591,20 @@ def main():
               for kind in sec["aa"].values() for v in kind.values()]
         res["gates"]["aa_iqr_max_pct"] = max(aa) if aa else None
         res["gates"]["aa_gate_pct"] = a.aa_gate
-        if (shas and shas != [GEN_SHA_BENCH]) or rc_bad:
-            raise Fail(4, f"correctness gate: gen_sha {shas} (want {GEN_SHA_BENCH}), "
+        # pp128 sha pinned; pp512 sha differs by prompt, equality only.
+        pp128_shas = sorted({r["gen_sha"] for name, sec in res["sections"].items()
+                             if "pp512" not in name for r in sec["rows"]
+                             if r["name"] in ("A", "A2", "residue", "residue2", "stack")
+                             and r.get("gen_sha")})
+        pp512_shas = sorted({r["gen_sha"] for name, sec in res["sections"].items()
+                             if "pp512" in name for r in sec["rows"]
+                             if r["name"] in ("residue", "residue2", "stack")
+                             and r.get("gen_sha")})
+        res["gates"]["bench_gen_sha_pp128"] = pp128_shas
+        res["gates"]["bench_gen_sha_pp512"] = pp512_shas
+        if (pp128_shas and pp128_shas != [GEN_SHA_BENCH]) or len(pp512_shas) > 1 or rc_bad:
+            raise Fail(4, f"correctness gate: pp128 gen_sha {pp128_shas} "
+                          f"(want {GEN_SHA_BENCH}), pp512 {pp512_shas}, "
                           f"{rc_bad} runs rc!=0")
         if aa and max(aa) > a.aa_gate:
             code = 3 if a.noisy == "fail" else 0
