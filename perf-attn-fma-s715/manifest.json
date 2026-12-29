@@ -1,0 +1,146 @@
+{
+ "baseline": "shipped",
+ "hypotheses": "perf-attn-fma-s715/README.md",
+ "identity": {
+  "require_equal_gen_sha": false
+ },
+ "machine": "[GH Actions t1]",
+ "name": "s715-attn-fma-denom-vs-shipped-residue",
+ "notes": "s715 FMA dot+V + denom-fuse bundle vs shipped engine-v20-residue, paired interleaved rotated rounds, taskset cpu0, A/A = shipped baseline arm. Identity drift DECLARED: shipped gen_sha pin asserted, candidate gen_sha recorded not pinned (FMA bits change), Paris verify both. Bundle gate pp128-pp AND pp128-tg median >=1.005 or kill (s714); pp512 secondary regression floor 0.99. aa_tolerance 0.005 per H3.",
+ "promotion": {
+  "aa_tolerance": 0.005,
+  "min_median_ratio": null
+ },
+ "rounds": 15,
+ "schema": "bench-manifest/1",
+ "shapes": [
+  {
+   "depth": 0,
+   "ids_file": "engine-v20-residue/ids_pp128.txt",
+   "metric": "pp",
+   "min_median_ratio": 1.005,
+   "name": "pp128-pp",
+   "pp": 128,
+   "tg": 128,
+   "threads": 1
+  },
+  {
+   "depth": 0,
+   "ids_file": "engine-v20-residue/ids_pp128.txt",
+   "metric": "tg",
+   "min_median_ratio": 1.005,
+   "name": "pp128-tg",
+   "pp": 128,
+   "tg": 128,
+   "threads": 1
+  },
+  {
+   "depth": 0,
+   "ids_file": "engine-v17/ids_pp512.txt",
+   "metric": "pp",
+   "min_median_ratio": 0.99,
+   "name": "pp512-pp",
+   "pp": 512,
+   "tg": 32,
+   "threads": 1
+  }
+ ],
+ "targets": [
+  {
+   "adapter": "rattle-engine",
+   "command": [
+    "taskset",
+    "-c",
+    "{cpu}",
+    "{shipped}",
+    "{model}",
+    "--ids",
+    "{ids}",
+    "--gen",
+    "{tg}",
+    "--vnni",
+    "auto"
+   ],
+   "gate": true,
+   "identity": {
+    "expect_gen_sha_shapes": {
+     "pp128-pp": "6f9867799d6f",
+     "pp128-tg": "6f9867799d6f"
+    },
+    "gen_sha_from_gen_lines": true,
+    "output_contains": "Paris",
+    "require_gen_sha": true
+   },
+   "name": "shipped",
+   "parse_regex_by_metric": {
+    "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+    "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+   },
+   "pins": {
+    "compiler": "openrattle-01736db1",
+    "engine": "engine-v20-residue",
+    "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+   },
+   "verify_command": [
+    "{shipped}",
+    "{model}",
+    "--prompt",
+    "What is the capital of France?",
+    "--gen",
+    "32",
+    "--vnni",
+    "auto"
+   ]
+  },
+  {
+   "adapter": "rattle-engine",
+   "command": [
+    "taskset",
+    "-c",
+    "{cpu}",
+    "{candidate}",
+    "{model}",
+    "--ids",
+    "{ids}",
+    "--gen",
+    "{tg}",
+    "--vnni",
+    "auto"
+   ],
+   "gate": true,
+   "identity": {
+    "gen_sha_from_gen_lines": true,
+    "output_contains": "Paris",
+    "require_gen_sha": true
+   },
+   "name": "candidate",
+   "parse_regex_by_metric": {
+    "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+    "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+   },
+   "pins": {
+    "compiler": "openrattle-01736db1",
+    "engine": "perf-attn-fma-s715/transform.py on engine-v20-residue",
+    "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+   },
+   "verify_command": [
+    "{candidate}",
+    "{model}",
+    "--prompt",
+    "What is the capital of France?",
+    "--gen",
+    "32",
+    "--vnni",
+    "auto"
+   ]
+  }
+ ],
+ "timeout_s": 900,
+ "vars": {
+  "candidate": "CANDIDATE_BIN_SUBSTITUTE_AT_DISPATCH",
+  "cpu": "0",
+  "model": "MODEL_PATH_SUBSTITUTE_AT_DISPATCH",
+  "shipped": "SHIPPED_BIN_SUBSTITUTE_AT_DISPATCH"
+ },
+ "warmup": 1
+}
