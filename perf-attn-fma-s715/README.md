@@ -100,3 +100,80 @@ integrator, re-gated there (identity drift declared
 + KL + paired on the combined engine, never
 multiplied from parts). This row does not flip the
 shipped pointer; Jon decides promotion.
+
+## Results
+
+Identity [VM t1, identity.txt; GH Actions t1 run
+52424982435 identity step PASS]: shipped pin
+`6f9867799d6f` all `--vnni` modes, f16 `4a9dee8c4031`;
+candidate `2369151496d5` all modes (same sha on VM
+and Actions), f16 `fa5235af3dd1`, Paris PASS both,
+gen n=128. `--attn exact` bitwise `dec864eb86fb`
+both arms; `--attn w` shipped `dec864eb86fb` ->
+candidate `405b63ae5695` (V-FMA drift, declared).
+Denom-only ablation bitwise `6f9867799d6f` (exact
+half proven); dot-only and V-only ablations each
+move score nll at pos1 (both FMA halves live).
+Candidate binary vfmadd count 691 vs shipped 307
+[VM objdump], no fmaf libcall; build simplify notes
+3 -> 1 (attn_head_prefill_simd{,_f16} now fully
+simplified, quantize_block_scalar note remains).
+
+KL [VM t1, alice pos16..47, kl.log / kl-ggml.log]:
+KL(candidate||residue) mean **0.0210**, max 0.0686,
+top4 share 0.344, max |logprob diff| 3.39, top1
+31/32 (flip pos42, shipped gap 0.71). Quality vs
+ggml-default (llama-b13368 -t 1): KL(ggml||candidate)
+mean **0.0356** max 0.1884 flips 5/32 top20 18.06;
+KL(ggml||shipped) 0.0501 / 0.3189 / 4 / 17.78
+(s685 reproduced); KL(ggml||attn-exact) 0.0349.
+KL(candidate||exact) 0.0244 vs KL(shipped||exact)
+0.0251. Read: FMA drift vs residue is the
+attn-rounding perturbation class (exact-vs-simd
+0.0257, s685) amplified through Q8K activation
+quantization bin flips; shipped simd rounding was
+the outlier vs ggml/exact, candidate is exact-class
+quality. H2's 1e-6 drift expectation was wrong by
+~4 orders (micro rel_l2 does not survive the
+quantizer); the gate as written failed and is not
+retroactively moved — quality parity is the
+separate, s685-shaped evidence for Jon/integrator.
+
+Paired [GH Actions t1, AMD EPYC 7763, run
+52424982435, harness rounds=15 + warmup, A/A arm,
+bench-result-s715.json]: pp128-pp median **1.0120**
+(gate 1.005, A/A 1.0031, candidate range
+1.0031-1.0216, 15/15 > 1), pp128-tg median
+**1.0053** (gate 1.005, A/A 0.9992, range
+0.9973-1.0161, 11/15 > 1), pp512-pp median
+**1.0208** (floor 0.99, A/A 1.0018). Identity_ok
+all shapes; shipped sha pin every run, candidate
+`2369151496d5` every pp128 run, pp512 gen32 sha
+`d58d6e2e9553` both arms. Absolutes [GH Actions t1]
+shipped pp128 54.9 / tg 26.29 tok/s, candidate
+55.49 / 26.43 — runner numbers, ratios only.
+
+## Hypotheses checked
+
+| # | predicted | measured | verdict | changes |
+|---|---|---|---|---|
+| H1 | drift declared, Paris, exact bitwise | cand 2369151496d5, f16 fa5235af3dd1, exact dec864eb86fb both [VM+Actions t1] | held | candidate pin recorded; w doc line must update if landed |
+| H2 | KL vs residue mean <=1e-6, top1>=31/32 near-tie only | mean 0.0210, flip gap 0.71 [VM t1]; vs ggml 0.0356 < shipped 0.0501 | **failed as written** | drift gate model wrong (Q8K bin flips); quality parity exact-class, Jon judges |
+| H3 | pp/tg 1.004-1.011, gate both >=1.005, A/A 0.995-1.005 | pp128 1.0120, tg128 1.0053, pp512 1.0208, A/A 1.0031/0.9992/1.0018 [GH Actions t1] | held (tg margin thin) | bundle clears garnish gate; tg rerun on stack integration |
+| H4 | clean build, anchors exact, f16 Paris | denom 4+2, FMA 192, simplify 3->1, f16 Paris [VM t1] | held | transform reusable on stack base |
+
+## Verdict: GARNISH PASS on paired+quality, H2 drift gate FAILED as written
+
+Speed gate cleared (pp +1.20%, decode +0.53%,
+pp512 +2.08% [GH Actions t1]) and quality vs ggml
+improves to exact-class (0.0356 vs shipped 0.0501),
+but identity pin moves and KL-vs-residue drift is
+0.021, not the pre-registered <=1e-6. No pointer
+flip, no stack edit here. Stack integrator may apply
+`transform.py` on the slot2 stack and must re-gate
+combined (identity pin, KL vs ggml, paired — tg
+margin 1.0053 is thin, rerun there); Jon decides
+whether exact-class quality + ~+0.5-1.2% garnish
+pays the pin move. If Jon requires KL-vs-residue
+~0 for garnish, this is a kill and denom-fuse alone
+(exact, bitwise) is the salvageable half.
