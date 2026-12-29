@@ -838,3 +838,181 @@ denom-fuse salvage re-gate state, s581/s708 gate
 state, board recount + refill trigger, wrap/handoff
 by 07:30 with north-star ratio stated honestly
 (>=1.05 both axes paired same-machine or not reached).
+
+### Reprioritization #5 — 2026-12-29 ~04:50 IST (s711, checkpoint 5/5, pulled forward from ~07:00 on slot-3 verdict; wrap prep for 07:30)
+
+Board at origin/main `f5c8eb8` (PR #411 merged), last
+line per id: **686 done / 22 todo / 2 doing / 6 blocked**
+(716 unique). Todo 22 > 10, so no rule-7 refill; the
+refill trigger stays armed (todo <=10 => refill to >=100
+meaningful gated rows before new work). Doing: s696
+(stale duplicate B-tile claim row — the work landed via
+s697/stack, finisher to reconcile, not edited here) and
+s711 (this checkpoint, claimed by quill on
+`quill/s711-reprio5`; closing it below makes the board
+687/22/1/6). This checkpoint edits no row but s711
+(claim-first), dispatches no RunPod pod, flips no
+pointer, resumes no download. Pulled forward because
+the checkpoint-5 inputs all landed by ~04:45 (slot-3
+verdict + promotion park, PR #411); waiting to 07:00
+would add no evidence, only delay Jon's morning
+decision. Wrap prep is therefore done early; the
+07:30 wrap itself is Jon's decision (item 1), not
+another checkpoint.
+
+What changed since Reprioritization #4 (PR #407, order
+slot 2 > slot 3 > promotion > garnish freeze > s708 >
+s710/s716 > metadata):
+
+- **Exactly-3 RunPod budget spent, all inconclusive,
+  total ~$0.185, no retry/4th.** Slot 1 cpu3c ~$0.010;
+  slot 2 cpu5c run 52429290924 ~$0.069 (s701, PR #409);
+  slot 3 cpu5c t1 stack vs residue vs ggml run
+  52432006176 ~$0.106 (s702, PR #411; preflight clean,
+  section A/A IQR >3%, numbers not quotable, pod
+  deleted + cleanup success). Vendor-cap stack
+  (AMD B8/B4, else shipped lane16) landed PR #408 with
+  identity ALL PASS + KL 0.0 [VM t1]; notice-grep bug
+  (`::notice title=` dropped, slot-3 vendor
+  unrecovered) fixed + regression test 17/17 in
+  PR #411. No clean AMD-stratum RunPod pod was ever
+  measured, and no residue/ggml RunPod denominator
+  exists — both are unmeasured, not estimated.
+- **Promotion PARKED for Jon, no flip (s703 done,
+  PR #411).** Packet `docs/PROMOTION-STACK-S703-PACKET.md`.
+  Shipped stays `engine-v20-residue`, notebook
+  unchanged (rule 11: shipped engine unchanged).
+  Stack = residue + s697 vendor-dispatched B-tile cap
+  + s709 diet2 exact; FMA garnish s715 stays OUT
+  (KL-vs-residue drift gate failed, reprio #4).
+  §5 gates: identity PASS exact (gen_sha
+  `6f9867799d6f`, f16 `4a9dee8c4031`, Paris), KL vs
+  residue PASS bitwise 0.0, paired speed stratum-split
+  ([GH Actions t1] AMD EPYC 9V74 pp128 **1.2032**;
+  Xeon pp128 0.9817/0.9679, pp512 0.9541
+  pre-vendor-cap, tg128 1.0026/tg512 1.0030; Intel
+  post-vendor-cap pp ~1.00-1.03 predicted, not
+  measured), RunPod confirmation inconclusive x3.
+  Jon's conditional pre-approval (00:44 IST) required
+  the paired confirmation; ambiguous/noise = park, as
+  written. The pp>=1.05 gate was not redefined.
+- **North star NOT reached.** Best labelled paired
+  residue/ggml remains s648 [GH Actions t1] pp128
+  0.7130 / decode 1.0785; stack/ggml pp is ~0.7-0.85
+  class (packet), decode below ggml on GH strata.
+  No >=1.05 both-axes same-machine claim exists.
+- Hypotheses checked (final, §8): H1 held on AMD
+  stratum only ([GH Actions t1] pp128 1.2032, decode
+  in band, identity exact), refuted vendor-blind
+  (Xeon 0.954-0.982), RunPod unconfirmed; H2 FAILED
+  (cpu5c slots 2-3 also A/A >3%; 0/3 slots clean —
+  cpu5c is not a quiet stratum at t1 either); H3
+  unmeasured (no clean RunPod residue/ggml ratio);
+  H4 held in its park branch (no candidate cleared
+  §5, park evidence decisive, no ambiguous
+  promotion, no quiet-rerun debt owed overnight);
+  H5 held (todo 22 > 10 all night, no refill).
+
+New order — Jon's morning queue (supersedes
+Reprioritization #4; nothing below starts overnight
+without Jon, no new paid compute, no downloads):
+
+1. **Promotion decision (s703 packet, Jon only).**
+   Option A: ship the vendor-dispatched stack on
+   [GH Actions t1] AMD evidence (pp128 1.2032,
+   identity/KL exact, decode pass, Intel
+   no-regression by construction lane16+diet2) —
+   flip PR carries notebook sync + STATUS, rollback
+   = revert to `engine-v20-residue`. Option B: hold
+   for a clean AMD-stratum paired run (new RunPod
+   budget, quiet AMD host, or Actions stratum
+   replication incl. Intel post-vendor-cap pp
+   measurement) and re-decide on that evidence.
+   Option C: reject/park the stack and keep residue
+   shipped; s697/s709 evidence stays on record.
+   Sub-decisions, not bundled into any option: FMA
+   garnish s715 (paired 1.0120/1.0053/1.0208
+   [GH Actions t1], KL drift gate failed mean
+   0.0210, quality vs ggml exact-class 0.0356 vs
+   shipped 0.0501 [VM t1], pin move
+   `2369151496d5`) and denom-fuse exact salvage
+   (bitwise exact alone, only if re-gated combined).
+2. **s708 head Q6, kill-or-clear via s581.** Head is
+   19.32% of decode (s699 head-argmax pool). Gate
+   unchanged: s581 quiet/Actions paired >=1.03
+   first (s581 todo, contended 0.7614/0.954 is not
+   evidence), then engine decode >=1.02 paired
+   exact; below 1.03 s708 closes per its kill line.
+   No RunPod time; quiet window or Actions only.
+3. **s716 long-ctx f16 cvtph/guardless exact**
+   (scopes s617, stratum s420): zero at f32
+   pp128/gen128, large at ctx>=2048 (s506 fullcvt
+   1.81-1.94x attn f16 [VM t1]). Needs Rattle F16C
+   intrinsic exposure (upstream ask) or guardless
+   with s277 inf/NaN semantics decided+proved —
+   that semantics call is Jon's. Gate: ctx4096
+   `--kv f16/auto` paired decode >=1.05, exact f16
+   pin, f32 regression 1.000.
+4. **s710 B-tile transfer 1.7B/4B + s686 auto-RAM:**
+   transfer the vendor-cap dispatch, not the
+   vendor-blind cap. Gate: 4B `--vnni auto` Paris
+   within MemAvailable (s168 auto OOM rc-9,
+   RSS 4.30 GB), 0.6B gen_sha `6f9867799d6f`
+   regression, paired pp/dec vs ggml labelled by
+   machine+threads. Sequenced after item 1: if the
+   stack ships, transfer from shipped; if it parks,
+   transfer is still valid candidate work.
+5. **Rest of todo (22), in order:** s704 threading
+   t2/t4 (RunPod ride-along evidence never landed
+   clean — all 3 slots inconclusive — so the
+   decision is still owed and needs Jon-approved
+   unquota'd hardware; re-scopes s38); s695 harness
+   parity quiet-window re-run (fills quiet windows
+   only); s682 Qwen3.5 trunk / s684 Qwen4 load stay
+   gated on kernels / shard sha256, downloads
+   Jon-paused, no 27B load; s567/s598/s617/s619
+   stay priced-out at pp128/gen128 f32 t1 per s714
+   (s716 supersedes s617's live part); remaining
+   refill-era rows (s179/s420/s444/s597/s600/s610/
+   s611/s622/s628) unchanged, hypotheses-first,
+   exact+paired gates as written. s696 stale
+   duplicate doing row: finisher reconciles against
+   s697/stack evidence, nobody else edits it.
+
+Blocked dispositions (still 6, none edited here —
+claim-first, owners close against evidence):
+s42 claude + s175 jewel: evidence DONE via s705
+(PR #398), closable by owners; s155 jewel:
+priced-null KILL via s706 (PR #398), closable by
+owner; s209 jewel: prep DONE via s707 (PR #400),
+exact remaining blocker = Jon device time (~15 min
+sheet), s179 same gate; s38 claude: threading
+decision still open, s704 evidence did not land
+clean in slots 1-3, Ryzen confirm optional Jon-side;
+s442 quill: metadata validated, exact blocker =
+Jon-paused VM shard download (bitmaps shard2
+5459/6674, shard3 576/1168 preserved), clears only
+when Jon unpauses broker resume, then s684. No
+blocked row is unblocked by assertion; slot-3 /
+promotion park closes no blocked row.
+
+Wrap criteria (§8) check: 5/5 checkpoint amendments
+appended; 3 RunPod slots run and explicitly
+inconclusive with A/A evidence, ~$0.185 total;
+candidate parked with packet + kill-line evidence,
+shipped `engine-v20-residue` unchanged; board
+recounted 686/22/2/6 at `f5c8eb8` (687/22/1/6 after
+s711 closes), todo >10, no refill; STATUS.md entry
+below with labelled paired numbers only; handoff
+names next lever (Jon promotion decision, then
+s708/s716/s710) and exact blockers above; north
+star stated not reached with ratios. Estimate vs
+actual: checkpoints 2-5 all pulled forward on
+evidence landing early (5/5 at ~04:50 vs ~07:00
+planned, wrap 07:30); RunPod spend ~$0.185 of the
+exactly-3 budget, 0/3 clean vs H2's >=2/3 clean
+predicted — the stratum, not the candidate, was
+the night's failed assumption. Remaining to 07:30:
+no new pod, no flip, no download; quiet-window
+work only (s581/s695) if a lane picks it up, and
+Jon's morning decision starts at item 1.

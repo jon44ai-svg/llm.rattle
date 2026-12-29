@@ -406,3 +406,37 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   notebook unchanged (shipped engine unchanged).
 - Notice-grep bug (`::notice title=` dropped) fixed +
   regression test, bench-runpod tests 17/17.
+
+## 2026-12-29 ~04:50 IST reprioritization #5 + wrap prep (s711, Quill)
+
+- Checkpoint 5/5, pulled forward from ~07:00 on the
+  slot-3 verdict (PR #411, main `f5c8eb8`). Exactly-3
+  RunPod budget spent, all inconclusive A/A >3%,
+  numbers not quotable, total ~$0.185, no 4th;
+  promotion s703 PARKED, packet
+  `docs/PROMOTION-STACK-S703-PACKET.md`, shipped
+  `engine-v20-residue` unchanged, notebook unchanged.
+- Stack evidence on record: identity/KL exact
+  [VM t1] (gen_sha `6f9867799d6f`, KL 0.0);
+  [GH Actions t1] AMD pp128 1.2032, Xeon pp
+  0.954-0.982 pre-vendor-cap, tg 1.0026/1.0030.
+  North star NOT reached (residue/ggml s648
+  [GH Actions t1] pp 0.7130 / decode 1.0785).
+- Board 686 done / 22 todo / 2 doing / 6 blocked
+  (716 unique) at `f5c8eb8`; todo >10, no rule-7
+  refill. s711 closes with this checkpoint
+  (687/22/1/6; s696 stale duplicate doing remains
+  for its finisher). Blocked 6 dispositions in
+  plan Reprioritization #5, none unblocked by
+  assertion.
+- Jon morning order: (1) promotion decision —
+  ship stack on Actions AMD evidence / hold for
+  clean AMD paired run / park stack, FMA garnish
+  s715 + denom-fuse as separate sub-decisions;
+  (2) s708 via s581 quiet >=1.03 else kill;
+  (3) s716 long-ctx f16 cvtph/guardless (semantics
+  call Jon's); (4) s710 vendor-cap transfer
+  1.7B/4B + s686 auto-RAM. No new paid compute,
+  no downloads, no flip overnight. Detail:
+  `docs/overnight-2026-12-29-plan.md`
+  Reprioritization #5.
