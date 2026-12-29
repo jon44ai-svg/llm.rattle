@@ -4,13 +4,16 @@
  * s697: dispatch tile cap B8 Q4 / B4 Q6 (lane16 spills:
  * 4B=64 live zmm vs 32 arch, s677 micro 1.53-1.71x paired
  * exact). BTILE_Q4/Q6 compile-time, 16/16 = shipped form.
- * Per-token arithmetic/order unchanged => bitwise. */
+ * Per-token arithmetic/order unchanged => bitwise.
+ * s701: cap is AMD-only (GH Actions: EPYC pp128 1.2032,
+ * Xeon pp128 0.968-0.982); non-AMD keeps lane16. */
 #define _GNU_SOURCE
 #include "vnni_prefill.h"
 #include <immintrin.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <cpuid.h>
 
 #ifndef BTILE_Q4
 #define BTILE_Q4 8
@@ -244,7 +247,15 @@ int vnni_prefill_matmat_bs(VnniPfMat *m, const int8_t *qs,
   for (size_t i = 0; i < (size_t)T * m->blocks; i++)
     if (!isfinite(ad[i])) return -1;
   int tb = 0;
-  const int cap = m->type == 4 ? BTILE_Q4 : BTILE_Q6;
+  static int amd = -1;
+  if (amd < 0) {
+    unsigned eax, ebx, ecx, edx;
+    amd = 0;
+    if (__get_cpuid(0, &eax, &ebx, &ecx, &edx))
+      amd = ebx == 0x68747541u && edx == 0x69746e65u &&
+            ecx == 0x444d4163u; /* AuthenticAMD */
+  }
+  const int cap = !amd ? 16 : (m->type == 4 ? BTILE_Q4 : BTILE_Q6);
   if (cap >= 16) {
     while (T - tb >= 16) { lane16(m, qs, ad, bsums, T, tb, out); tb += 16; }
   } else if (cap >= 8) {
