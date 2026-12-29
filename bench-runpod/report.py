@@ -77,6 +77,9 @@ def metrics(res):
             for met, v in d.items():
                 out[f"{kind}_t{t}{suffix}_{met}"] = v["median"]
                 out[f"{kind}_t{t}{suffix}_{met}_iqr"] = v["iqr_pct"]
+                if kind.startswith("stack_over_"):
+                    alias = "candidate_over_" + kind[len("stack_over_"):]
+                    out[f"{alias}_t{t}{suffix}_{met}"] = v["median"]
                 if kind == "rattle_over_ggml":
                     out[f"ratio_t{t}{suffix}_{met}"] = v["median"]
                     out[f"ratio_t{t}{suffix}_{met}_iqr"] = v["iqr_pct"]
@@ -102,7 +105,7 @@ def metrics(res):
 
 KNOWN = re.compile(r"(aa_iqr_max|preflight_aa_iqr_max|collapsed_runs|steal_max_pct|"
                    r"aa_iqr_t\d+(_pp512)?_(pp|tg)|ratio_t1(_pp512)?_(pp|tg)(_iqr)?|"
-                   r"(stack_over_residue|stack_over_ggml|rattle_over_ggml)_t1(_pp512)?_(pp|tg)(_iqr)?|"
+                   r"(stack_over_residue|stack_over_ggml|candidate_over_residue|candidate_over_ggml|rattle_over_ggml)_t1(_pp512)?_(pp|tg)(_iqr)?|"
                    r"v17_(pp|tg)_t1|ggml_(pp|tg)_t\d+|ggml_scaling_(pp|tg)_t\d+)")
 
 

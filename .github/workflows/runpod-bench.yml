@@ -75,7 +75,7 @@ on:
       candidate:
         description: "Candidate arm: none = residue vs ggml; stack = s701 engine-v20-stack vs residue vs ggml (residue A/A preflight, pp128+pp512, t2/t4 ride-along only if t1 A/A clean)"
         type: choice
-        options: [none, stack]
+        options: [none, stack, btile]
         default: none
       data_center:
         description: "Runpod data center id. Default EU-RO-1 (Jon 2026-12-27): both probes got AVX-512 EPYCs there, and the ratio only compares on the same CPU type. Empty = scheduler picks"
@@ -139,7 +139,7 @@ jobs:
           python3 -I bench-runpod/report.py check --hypotheses "$IN_HYP" \
             --cpu "$IN_CPU" --vcpu "$IN_VCPU" --threads "$IN_THREADS" --dc "$IN_DC"
           MANIFEST=bench-runpod/manifest.json
-          [ "$IN_CAND" = "stack" ] && MANIFEST=bench-runpod/manifest-stack.json
+          [ "$IN_CAND" != "none" ] && MANIFEST=bench-runpod/manifest-stack.json
           python3 -I bench/harness/harness.py "$MANIFEST" --check \
             --var "hypotheses=$IN_HYP" --var "machine=[runpod-$IN_CPU-$IN_VCPU t1]"
           {
