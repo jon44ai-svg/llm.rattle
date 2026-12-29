@@ -107,3 +107,40 @@ gen_sha asserted every run) [VM t1] direction + GH Actions
 workflow `bench-s709.yml` clean stratum pp128/pp512 +
 decode control. Also lands DEAD-ENDS #31 (s698 g4 kill,
 incl. EPYC 9V74 numbers from closed PR #383) in this PR.
+
+## Interim results + ablation amendment (before rerun)
+
+Identity H1 HELD: check.py ALL PASS [VM t1 contended],
+gen_sha `6f9867799d6f` all --vnni modes, f16
+`4a9dee8c4031`, Paris; Actions identity PASS both arms
+runs 52411179848 [EPYC 9V74] + 52413265770 [EPYC 7763].
+KL H2 HELD: KL(candidate||shipped) mean/max 0.000e+00,
+max|logprob diff| 0, top1 32/32 [VM t1] (kl.log).
+
+Paired bench run 52413265770 [GH Actions t1, EPYC 7763
+(AVX2, no AVX-512), 9 rounds, A/A in gate, identity_ok]:
+pp128-pp candidate paired **1.0183x** (median 55.8 vs
+shipped 54.78 tok/s, A/A 1.0009) — below the 1.02 row
+gate; pp128-tg candidate paired **0.9850x** (26.24 vs
+26.58, A/A 0.9992) — decode regression, H4 band broken.
+pp512 shapes ran but notices truncated them (workflow
+notice filter fixed in ablation PR). Run 52411179848
+[EPYC 9V74] also completed identity PASS with non-pass
+verdict, numbers lost to artifact/log redirect refusal
+(disclosed, not quoted). H3 predicted 1.02-1.06: FAILED
+low on 7763 stratum (1.0183); H5 promotion: NO (needs
+pp>=1.05). As-is bundle = park per kill line.
+
+- H6 ablation (pre-registered before rerun): dropping
+  the qk cos/sin+norm preload (24 live f32x16 vectors =
+  48 ymm on AVX2-only 7763, spill suspect; qk is shared
+  prefill+decode) while keeping quant+silu diet will
+  move pp128-pp paired to >=1.02 and pp128-tg to
+  >=0.99 [GH Actions t1, same manifest/rounds, A/A in
+  gate]. Why: quant+silu shares (6.75+2.92%) carry the
+  pp gain; qk preload reloads were L1-hot, so its
+  removal costs little pp and removes decode spill.
+  If H6 fails either line: park whole bundle, row done
+  with kill evidence, no further ablation tonight.
+  Identity/KL must re-pass (exact subset of exact bundle;
+  gen_sha asserted in workflow every run).
