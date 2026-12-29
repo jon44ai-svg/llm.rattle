@@ -164,14 +164,23 @@ jobs:
           json.dump(m, open("/tmp/manifest-s709.json", "w"), indent=1)
           PY
           python3 bench/harness/harness.py /tmp/manifest-s709.json \
-            --out bench-out-s709.json --markdown | tee /tmp/harness.log
+            --out bench-out-s709.json --markdown \
+            --notices /tmp/notices-s709.txt \
+            --exit-on identity > /tmp/harness.log 2>&1
           rc=$?
-          tail -n 60 /tmp/harness.log >> "$GITHUB_STEP_SUMMARY" || true
-          grep -E "median|ratio|verdict|A/A|aa" /tmp/harness.log | head -n 9 | \
-            while IFS= read -r line; do
+          cat /tmp/harness.log
+          cat /tmp/harness.log >> "$GITHUB_STEP_SUMMARY" || true
+          if [ -f /tmp/notices-s709.txt ]; then
+            head -n 9 /tmp/notices-s709.txt | while IFS= read -r line; do
               esc=${line//%/%25}
               echo "::notice title=s709-bench::$esc"
             done
+          else
+            tail -n 9 /tmp/harness.log | while IFS= read -r line; do
+              esc=${line//%/%25}
+              echo "::notice title=s709-bench-err::$esc"
+            done
+          fi
           exit $rc
       - name: Upload bench results artifact
         if: always()
