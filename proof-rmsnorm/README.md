@@ -1,13 +1,14 @@
-# proof-rmsnorm — s330 harness (s175 findings)
+# proof-rmsnorm — s705 proof (s42+s175) + s330 harness
 
-`harness.py` — stdlib-only fast subset + engine-v17 source needles,
-wired into CI python job. **Tested, not proved.** The s175 RMSNorm
-proof is authored in its own worktree, not merged or verified;
-this harness pins the behaviour quoted in
-`docs/PRODUCER-OBLIGATIONS.md` obligation 3 so it cannot drift
-silently: finite-grid bound |y_i| <= sqrt(n)|w_i|, sign, zero,
-scale invariance; extremes — ss overflow (RMS >~ 5.7e17 at
-n=1024) silently zeroes the norm, NaN poisons all outputs,
-inf gives NaN at its lane and 0 elsewhere, denormals safe.
-Discharge stays the P0 `ss` finite assert / residual invariant;
-nothing here machine-checks the norm.
+- `PROOF.md` — paper proof of the RMSNorm contract (error bound
+  gamma_n/2+6u, zero/sign exact, |y_i| <= sqrt(n)|w_i|), extremes,
+  obligation-3 discharge by shipped `guard_finite(ss)` at all five
+  `engine-v20-residue` norm sites, draft-contract counterexample
+  (x*w overflow) and the requires it forces, machine-check
+  blockers. Re-derived 2026-12-29: s175 jewel worktree unreachable.
+  **Paper-proved + tested, not machine-checked.**
+- `harness.py` — stdlib-only, CI python job: shipped-engine needles
+  (5/5 ss guards), finite-grid properties, error bound vs f64
+  exact, counterexample, unguarded-replica extremes. PASS
+  cases=888 worst_bound_fraction=0.3788 at s705.
+- `S705.md` — hypotheses first + checked (rule 12).

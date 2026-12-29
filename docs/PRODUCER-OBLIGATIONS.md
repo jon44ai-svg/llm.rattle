@@ -2,8 +2,9 @@
 
 Consolidates the open obligations from `proof-q8quant/` (s174),
 `proof-repack/` (s173), `proof-softmax/` (s176), and the RMSNorm
-proof (s175, authored in its worktree, not yet merged — its findings
-are quoted here, re-verify on merge). Nothing below is machine-checked
+proof (s175; jewel worktree unreachable, re-derived and merged
+s705 as `proof-rmsnorm/PROOF.md`, paper proof + harness, not
+machine-checked). Nothing below is machine-checked
 today; the proved crates *assume* several of these. Rule: **assert
 first (cheap, loud), prove second (extract crate), never weaken an
 existing proof to close a gap.**
@@ -29,7 +30,7 @@ P1 = blocks a machine-checked claim; P2 = completeness.
 |---|---|---|---|---|
 | 1 | Activations finite, amax = 0 or ≥ 2^-121 (hypothesis H) | every `quantize_input` call (RMSNorm/SwiGLU outputs) | debug+release check `amax` finite and not tiny-subnormal; NaN/inf upstream currently voids AllQ8 silently, q unspecified | s174 §5.1; q=−128 → Q6 i16 overflow 32768 (s173 gap 4) |
 | 2 | Softmax denom > 0 and not NaN | attention softmax, once per head | `assert denom > 0 && denom == denom`, or init `mx = scores[0]` instead of −1e6 sentinel | all-`−inf`/`+inf`/NaN/sentinel-underflow silently NaN all outputs; s45 reference rejects (s176 §5) |
-| 3 | RMSNorm `ss` finite | 3 scalar norm sites | assert `ss` finite once per norm, or pow2-scale ss when max\|x\| large | ss overflow (RMS ≳ 5.7e17 @ n=1024) silently zeroes the norm; NaN poisons all (s175 §4) |
+| 3 | RMSNorm `ss` finite | 5 norm sites in shipped residue | assert `ss` finite once per norm | **DISCHARGED by assert (verified s705)**: `guard_finite(ss)` at rmsnorm_into/head_norm_fast/qk_norm_rope_kv x2/rmsnorm_quant_fused, needle-pinned 5/5 in proof-rmsnorm harness; ss overflow fails loud, no silent zero (PROOF.md §4) |
 | 4 | Stale `acts` never consumed | `quantize_input` `cols % 256 != 0` no-op fallback | caller assert / poison-fill in debug | fallback leaves stale Q8K blocks indistinguishable from fresh (s174 §5.3) |
 | 5 | Sampler `temp` sane | sampler entry | reject NaN temp (tiny→one-hot, inf→uniform are defined) | NaN temp → NaN output silently (s176 §5) |
 

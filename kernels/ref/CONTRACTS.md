@@ -20,8 +20,11 @@ fn rmsnorm(x: &[f32], w: &[f32], eps: f32) -> Vec<f32>
 ```
 
 Measured: rel err <= 6.6e-7 for n <= 2048 over x scales 1e-3..1e3, inside the
-bound (gamma_2048/2 = 6.1e-5 is loose; it is the provable one). The proof
-itself needs the Rattle toolchain and float lemmas; not attempted here.
+bound (gamma_2048/2 = 6.1e-5 is loose; it is the provable one). Paper proof
+merged s705 (`proof-rmsnorm/PROOF.md`, not machine-checked): bound proved
+under added requires that every intermediate is normal-or-zero — draft
+requires alone is false (x=[2], w=[2e38]: fl(x*w)=inf, y* finite; PROOF.md
+3.3). Machine-check blocked on f32 spec lemmas (PROOF.md section 6).
 QK-norm is the same kernel per head over head_dim (`rmsnorm_heads_f32`).
 
 ## Others
