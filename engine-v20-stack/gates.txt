@@ -4,3 +4,5 @@ engine.rt sha256 5945324b9e5eca7acac11a5ae695c240ea0886981e69bdb5f87896e8f294bbe
 vnni_prefill.c = engine-v20-btile (B8 Q4/B4 Q6); vnni_decode.c = residue byte-identical
 check.py ALL PASS: gen_sha 6f9867799d6f off/auto/prefill/decode/all pp128/gen128, f16 auto 4a9dee8c4031, Paris every mode
 KL vs residue (kl_parity.py, 32 pos 16..47): stack||residue and reverse KL 0.0 mean/max flips 0 maxdiff 0.0, f32+f16 (kl_results.json)
+vendor-cap (s701 H7): check.py ALL PASS [VM t1 EPYC], KL 0.0 both dirs f32/f16 rerun
+GH Actions strata: EPYC9V74 pp128 1.2032 pass (52424517141); Xeon6975P-C pp128 0.9817 tg? (52420522099); Xeon8573C pp128 0.9679 pp512 0.9541 tg128 1.0026 tg512 1.0030 (52426336761) pre-vendor-cap

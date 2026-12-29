@@ -70,3 +70,26 @@ Promotion: Jon pre-approved without him IF §5 gates
 pass (identity, KL, paired pp>=1.05/dec>=0.99, CI
 green, rollback = `engine-v20-residue`). Slot 2 alone
 does not flip the pointer; s702/s703 decide.
+
+## Amendment 2026-12-29 ~04:25 IST (before vendor-cap build)
+
+GH Actions stratum split measured: EPYC 9V74 pp128
+stack/residue 1.2032 pass (run 52424517141, A/A
+0.9930); Xeon 6975P-C pp128 0.9817 (52420522099);
+Xeon 8573C pp128 0.9679 / pp512 0.9541, tg128
+1.0026 / tg512 1.0030 pass decode (52426336761,
+A/A 0.9959-1.0028, identity ok all). B-tile cap is
+an AMD-stratum win, Intel-stratum pp loss; stack
+decode >= 0.99 held on Xeon stratum (s709 diet tg
+caution not realized in stack tg).
+
+- H7 vendor dispatch: cap B8/B4 only on AuthenticAMD,
+  lane16 (shipped form) elsewhere, cpuid leaf-0
+  vendor, cached. Exact by same re-tiling argument.
+  Predict [VM t1 EPYC]: identity ALL PASS + KL 0.0
+  unchanged (AMD path identical to current stack).
+  Predict Intel stratum: pp stack/residue ~diet2-only
+  1.00-1.03 (below 1.05 promotion gate, no
+  regression), tg ~1.00. Slot 2 cpu5c then measures
+  whichever stratum the pod is; pp>=1.05 gate is
+  stratum-conditional and reported as such.
