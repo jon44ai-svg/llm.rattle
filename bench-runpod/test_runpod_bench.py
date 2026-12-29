@@ -286,6 +286,43 @@ class PodBenchTest(unittest.TestCase):
         self.assertEqual(summ["aa"]["aa_residue"]["pp"]["iqr_pct"], 0.0)
         self.assertEqual(summ["contenders"]["A"]["rc_nonzero"], 0)
 
+    def test_stack_rows_by_shape_and_metrics(self):
+        # s701: pp128+pp512 groups split, residue__aa -> residue2,
+        # stack ratios in report metrics (pp128 plain, pp512 suffixed).
+        def entry(vals, sha=None):
+            return {"rounds_detail": [
+                {"value": v, "gen_sha": sha, "wall_s": 1.0, "loadavg1": 0.5}
+                for v in vals]}
+        shapes = {}
+        for grp, base in (("pp128", 100.0), ("pp512", 80.0)):
+            for met, scale in (("pp", 1.0), ("tg", 0.25)):
+                shapes[f"{grp}-{met}"] = {"shape": {"metric": met}, "targets": {
+                    "residue": entry([base * scale] * 5, "6f9867799d6f"),
+                    "residue__aa": entry([base * scale] * 5, "6f9867799d6f"),
+                    "stack": entry([base * scale * (1.2 if met == "pp" else 1.0)] * 5,
+                                   "6f9867799d6f"),
+                    "ggml": entry([base * scale * 1.4] * 5),
+                    "ggml2": entry([base * scale * 1.4] * 5)}}
+        groups = self.pb.harness_rows_by_shape({"shapes": shapes})
+        self.assertEqual(sorted(groups), ["pp128", "pp512"])
+        pairs = {"aa_residue": ("residue", "residue2"),
+                 "aa_ggml": ("ggml", "ggml2"),
+                 "stack_over_residue": ("residue", "stack"),
+                 "rattle_over_ggml": ("ggml", "residue"),
+                 "stack_over_ggml": ("ggml", "stack")}
+        secs = {f"t1_{g}": self.pb.summarize(1, groups[g], pairs) for g in groups}
+        rp = load("report")
+        m = rp.metrics({"sections": secs, "gates": {}})
+        self.assertEqual(m["stack_over_residue_t1_pp"], 1.2)
+        self.assertEqual(m["stack_over_residue_t1_tg"], 1.0)
+        self.assertEqual(m["stack_over_residue_t1_pp512_pp"], 1.2)
+        self.assertAlmostEqual(m["ratio_t1_pp"], 1 / 1.4, places=4)
+        self.assertEqual(m["aa_iqr_t1_pp"], 0.0)
+        for metric in ("stack_over_residue_t1_pp", "stack_over_ggml_t1_tg",
+                       "preflight_aa_iqr_max"):
+            self.assertTrue(rp.KNOWN.fullmatch(metric), metric)
+
+
 class ReportTest(unittest.TestCase):
     def run_report(self, *args):
         return subprocess.run([sys.executable, "-I", REPORT, *args],

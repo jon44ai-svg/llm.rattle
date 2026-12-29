@@ -1,0 +1,72 @@
+# engine-v20-stack — s697 B-tile + s709 diet2 combined (s701)
+
+Reprio#2 (PR #392): slot-2 candidate = stack, fallback
+s697-alone. Composition, nothing else:
+
+- `engine.rt` = `transform_stack.py` output: the s709
+  diet2 anchor-asserted exact transform of shipped
+  `engine-v20-residue/engine.rt` (quant guard fusion +
+  direct-write quantize, flat SiLU, SIMD rmsnorm-out,
+  SIMD decode residual adds; `diet2-s709/README.md`).
+- `vnni_prefill.c` = `engine-v20-btile` version: TU
+  dispatch tile cap B8 Q4 / B4 Q6 (s697; lane16 spills).
+- `vnni_decode.c/.h`, `vnni_prefill.h` byte-identical
+  to shipped residue. Foreign-C TUs remain UNPROVED.
+
+Components individually exact: s697 identity ALL PASS,
+KL 0.0 both dirs, paired [GH Actions t1] pp128 1.1852 /
+pp512 1.1248 / tg128 0.9905 / tg512 1.0066 (PR #391);
+diet2 identity ALL PASS, paired [GH Actions t1] pp
+1.0150 / decode 0.9987, parked standalone sub-gate.
+**Stack gains are measured on the combined engine,
+never multiplied from parts.** Exactness likewise
+re-verified on the stack, never assumed.
+
+## Hypotheses
+
+Written before any build/bench of the combined engine
+(CLAUDE rule 12), 2026-12-29 ~02:05 IST.
+
+- H1 identity [VM t1]: BIT-identical to shipped
+  residue — check.py ALL PASS, pp128/gen128 gen_sha
+  `6f9867799d6f` all `--vnni` modes
+  (off/auto/prefill/decode/all), f16 auto
+  `4a9dee8c4031`, Paris every mode. Why: both halves
+  exact and touch disjoint code (diet2 = engine.rt
+  glue/quant; B-tile = prefill TU dispatch only).
+  Any mismatch = kill stack, slot 2 falls back to
+  s697-alone; no KL rescue of a non-bitwise stack.
+- H2 KL [VM t1]: KL stack||residue and reverse = 0.0
+  mean/max, flips 0, f32+f16, 32 positions (s685
+  harness shape, `kl_parity.py`). Follows from H1;
+  measured anyway per Reprio#2.
+- H3 prefill [GH Actions t1]: paired interleaved
+  stack/residue pp128 median 1.17-1.22, pp512
+  1.11-1.16 (s697 measured 1.1852/1.1248; diet2 adds
+  ~1.0-1.5% on the non-TU share, sub-additive because
+  B-tile shrinks TU time and raises glue share).
+  Gates (plan §5): pp >= 1.05 both shapes, A/A
+  0.98-1.02. Below 1.05 = stack fails, fallback
+  s697-alone for slot 2.
+- H4 decode [GH Actions t1]: paired tg128/tg512
+  median 0.99-1.02 (s697 0.9905/1.0066, diet2 decode
+  0.9987; decode TU untouched by both). Gate
+  >= 0.99; below = park stack, fallback s697-alone.
+- H5 RunPod slot 2 [RunPod cpu5c t1]: residue A/A
+  preflight IQR <= 3% (else abort, inconclusive,
+  counts against exactly-3, no retry); then paired
+  stack/residue pp128 >= 1.05 and decode >= 0.99,
+  residue/ggml baseline recovered same-pod. cpu5c
+  never probed: absolutes unquotable, paired ratios
+  only. If cpu5c unavailable (create fails, no pod):
+  hold slot, GH Actions gate stands meanwhile, no
+  cpu3c substitution.
+- H6 s704 ride-along [RunPod cpu5c t2/t4]: ggml-only
+  scaling sections run ONLY if t1 A/A clean; rattle
+  arm is single-threaded, so no rattle t2/t4 claim —
+  evidence is ggml scaling + host noise for s704.
+
+Promotion: Jon pre-approved without him IF §5 gates
+pass (identity, KL, paired pp>=1.05/dec>=0.99, CI
+green, rollback = `engine-v20-residue`). Slot 2 alone
+does not flip the pointer; s702/s703 decide.

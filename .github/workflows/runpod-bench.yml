@@ -72,6 +72,11 @@ on:
         description: "Refuse a pod whose hourly cost is above this"
         type: string
         default: "0.60"
+      candidate:
+        description: "Candidate arm: none = residue vs ggml; stack = s701 engine-v20-stack vs residue vs ggml (residue A/A preflight, pp128+pp512, t2/t4 ride-along only if t1 A/A clean)"
+        type: choice
+        options: [none, stack]
+        default: none
       data_center:
         description: "Runpod data center id. Default EU-RO-1 (Jon 2026-12-27): both probes got AVX-512 EPYCs there, and the ratio only compares on the same CPU type. Empty = scheduler picks"
         type: string
@@ -115,6 +120,7 @@ jobs:
           IN_VCPU: ${{ inputs.vcpu }}
           IN_CPU: ${{ inputs.cpu_flavor }}
           IN_HYP: ${{ inputs.hypotheses }}
+          IN_CAND: ${{ inputs.candidate }}
           HAS_KEY: ${{ secrets.RUNPOD_API_KEY != '' }}
         run: |
           set -euo pipefail
@@ -132,7 +138,9 @@ jobs:
           [[ "$IN_HYP" =~ ^bench-runpod/hypotheses/[A-Za-z0-9._-]+\.md$ ]] || { echo "::error::hypotheses must be a file under bench-runpod/hypotheses/"; exit 1; }
           python3 -I bench-runpod/report.py check --hypotheses "$IN_HYP" \
             --cpu "$IN_CPU" --vcpu "$IN_VCPU" --threads "$IN_THREADS" --dc "$IN_DC"
-          python3 -I bench/harness/harness.py bench-runpod/manifest.json --check \
+          MANIFEST=bench-runpod/manifest.json
+          [ "$IN_CAND" = "stack" ] && MANIFEST=bench-runpod/manifest-stack.json
+          python3 -I bench/harness/harness.py "$MANIFEST" --check \
             --var "hypotheses=$IN_HYP" --var "machine=[runpod-$IN_CPU-$IN_VCPU t1]"
           {
             echo "## runpod-bench: $IN_CPU x$IN_VCPU vCPU, threads $IN_THREADS, $IN_ROUNDS rounds"
@@ -173,12 +181,14 @@ jobs:
           IN_GATE: ${{ inputs.aa_gate_pct }}
           IN_NOISY: ${{ inputs.noisy_host }}
           IN_HYP: ${{ inputs.hypotheses }}
+          IN_CAND: ${{ inputs.candidate }}
         run: |
           python3 -I bench-runpod/runpod_ctl.py start --id-file "$RUNNER_TEMP/pod_id" \
             --repo "https://github.com/${GITHUB_REPOSITORY}.git" --sha "$GITHUB_SHA" -- \
             --label "runpod-${IN_CPU}-${IN_VCPU}" --threads "$IN_THREADS" \
             --rounds "$IN_ROUNDS" --preflight-rounds "$IN_PRE" \
-            --aa-gate "$IN_GATE" --noisy "$IN_NOISY" --hypotheses "$IN_HYP"
+            --aa-gate "$IN_GATE" --noisy "$IN_NOISY" --hypotheses "$IN_HYP" \
+            --candidate "$IN_CAND"
 
       - name: Follow the bench (stops at the max_minutes cap)
         id: poll

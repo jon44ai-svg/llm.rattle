@@ -59,26 +59,38 @@ def metrics(res):
     g = res.get("gates", {})
     out["aa_iqr_max"] = g.get("aa_iqr_max_pct")
     out["preflight_aa_iqr_max"] = g.get("preflight_aa_iqr_max_pct")
-    t1g = secs.get("t1", {}).get("contenders", {}).get("G", {})
+    t1sec = secs.get("t1") or secs.get("t1_pp128") or {}
+    t1g = (t1sec.get("contenders", {}).get("G")
+           or t1sec.get("contenders", {}).get("ggml") or {})
     for name, sec in secs.items():
-        t = name[1:]
+        m = re.fullmatch(r"t(\d+)(?:_(pp\d+))?", name)
+        if not m:
+            continue
+        t, grp = m.group(1), m.group(2)
+        suffix = "" if grp in (None, "pp128") else f"_{grp}"
         for kind in sec.get("aa", {}).values():
             for met, v in kind.items():
-                k = f"aa_iqr_t{t}_{met}"
+                k = f"aa_iqr_t{t}{suffix}_{met}"
                 if v.get("iqr_pct") is not None:
                     out[k] = max(out.get(k, 0), v["iqr_pct"])
-        for met, v in sec.get("ratio", {}).get("rattle_over_ggml", {}).items():
-            out[f"ratio_t{t}_{met}"] = v["median"]
-            out[f"ratio_t{t}_{met}_iqr"] = v["iqr_pct"]
+        for kind, d in sec.get("ratio", {}).items():
+            for met, v in d.items():
+                out[f"{kind}_t{t}{suffix}_{met}"] = v["median"]
+                out[f"{kind}_t{t}{suffix}_{met}_iqr"] = v["iqr_pct"]
+                if kind == "rattle_over_ggml":
+                    out[f"ratio_t{t}{suffix}_{met}"] = v["median"]
+                    out[f"ratio_t{t}{suffix}_{met}_iqr"] = v["iqr_pct"]
         cs = sec.get("contenders", {})
+        a_arm = cs.get("A") or cs.get("residue") or {}
+        g_arm = cs.get("G") or cs.get("ggml") or {}
         for met in ("pp", "tg"):
-            if met in cs.get("A", {}):
-                out[f"v17_{met}_t{t}"] = cs["A"][met]["median"]
-            if met in cs.get("G", {}):
-                out[f"ggml_{met}_t{t}"] = cs["G"][met]["median"]
+            if met in a_arm and not suffix:
+                out[f"v17_{met}_t{t}"] = a_arm[met]["median"]
+            if met in g_arm and not suffix:
+                out[f"ggml_{met}_t{t}"] = g_arm[met]["median"]
                 if met in t1g and t1g[met]["median"]:
                     out[f"ggml_scaling_{met}_t{t}"] = round(
-                        cs["G"][met]["median"] / t1g[met]["median"], 3)
+                        g_arm[met]["median"] / t1g[met]["median"], 3)
         out.setdefault("collapsed_runs", 0)
         out["collapsed_runs"] += sum(c.get(m, {}).get("collapsed_runs", 0)
                                      for c in cs.values() for m in ("pp", "tg"))
@@ -89,8 +101,9 @@ def metrics(res):
 
 
 KNOWN = re.compile(r"(aa_iqr_max|preflight_aa_iqr_max|collapsed_runs|steal_max_pct|"
-                   r"aa_iqr_t\d+_(pp|tg)|ratio_t1_(pp|tg)(_iqr)?|v17_(pp|tg)_t1|"
-                   r"ggml_(pp|tg)_t\d+|ggml_scaling_(pp|tg)_t\d+)")
+                   r"aa_iqr_t\d+(_pp512)?_(pp|tg)|ratio_t1(_pp512)?_(pp|tg)(_iqr)?|"
+                   r"(stack_over_residue|stack_over_ggml|rattle_over_ggml)_t1(_pp512)?_(pp|tg)(_iqr)?|"
+                   r"v17_(pp|tg)_t1|ggml_(pp|tg)_t\d+|ggml_scaling_(pp|tg)_t\d+)")
 
 
 def judge(expect, val):
@@ -205,7 +218,7 @@ def cmd_report(a):
         L.append("| section | contender | pp128 | tg128 / decode | collapsed | steal max % |")
         L.append("|---|---|---|---|---|---|")
         for name, sec in res["sections"].items():
-            t = name[1:]
+            t = name[1:].replace("_", " ")
             lab = LABEL_FMT.format(label=label, t=t) + (" SMT" if sec.get("smt") else "")
             for n, c in sec["contenders"].items():
                 cell = lambda met: (f"{c[met]['median']} ({c[met]['min']}-{c[met]['max']})"
@@ -219,7 +232,7 @@ def cmd_report(a):
         L.append("| section | pair | pp128 | tg128 / decode |")
         L.append("|---|---|---|---|")
         for name, sec in res["sections"].items():
-            lab = LABEL_FMT.format(label=label, t=name[1:])
+            lab = LABEL_FMT.format(label=label, t=name[1:].replace("_", " "))
             for kind, d in list(sec.get("aa", {}).items()) + list(sec.get("ratio", {}).items()):
                 cell = lambda met: (f"{d[met]['median']} / {d[met]['iqr_pct']}%"
                                     if met in d else "n/a")
