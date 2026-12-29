@@ -230,8 +230,10 @@ def setup(nproc, candidate="none"):
     ret = {"model": model, "engine": out, "llama_bench": llama_bench,
            "engine_rt_sha256": sha256(src), "engine_bin_sha256": sha256(out),
            "simplify_notes": notes, "build_s": build_s}
-    if candidate == "stack":
-        sout, ssrc, snotes, sbuild_s = build_engine(STACK_DIR, "engine_stack", "stack")
+    if candidate in ("stack", "btile"):
+        cdir = STACK_DIR if candidate == "stack" else "engine-v20-btile"
+        cbin = "engine_stack" if candidate == "stack" else "engine_btile"
+        sout, ssrc, snotes, sbuild_s = build_engine(cdir, cbin, "stack")
         ret.update(engine_stack=sout, stack_rt_sha256=sha256(ssrc),
                    stack_bin_sha256=sha256(sout),
                    stack_simplify_notes=snotes, stack_build_s=sbuild_s)
@@ -399,7 +401,7 @@ def run_harness_t1(pin, rounds, label, hypotheses, model, engine, llama_bench,
 
     Identity failure / run error -> Fail(4), the old correctness-gate code;
     A/A IQR and quotability stay judged by the caller from the rows."""
-    manifest = ("bench-runpod/manifest-stack.json" if candidate == "stack"
+    manifest = ("bench-runpod/manifest-stack.json" if candidate in ("stack", "btile")
                 else "bench-runpod/manifest.json")
     cmd = ["python3", "-I", "bench/harness/harness.py", manifest,
            "--rounds", str(rounds), "--exit-on", "identity",
@@ -435,7 +437,7 @@ def main():
     ap.add_argument("--aa-gate", type=float, default=3.0,
                     help="max A/A paired-ratio IQR %% for a quotable run")
     ap.add_argument("--noisy", choices=("fail", "flag"), default="fail")
-    ap.add_argument("--candidate", choices=("none", "stack"), default="none",
+    ap.add_argument("--candidate", choices=("none", "stack", "btile"), default="none",
                     help="stack = s701 engine-v20-stack arm vs residue vs ggml")
     ap.add_argument("--hypotheses",
                     default="bench-runpod/hypotheses/cpu3c-8-t1-eu-ro-1.md",
@@ -465,7 +467,7 @@ def main():
         res["build"] = {k: v for k, v in s.items()
                         if k not in ("model", "engine", "llama_bench", "engine_stack")}
         res["gates"]["simplify_notes_le3"] = s["simplify_notes"] <= 3  # residue known 3 (README)
-        if a.candidate == "stack":
+        if a.candidate in ("stack", "btile"):
             res["gates"]["stack_simplify_notes_le3"] = s["stack_simplify_notes"] <= 3
         save()
         if s["simplify_notes"] > 3 or s.get("stack_simplify_notes", 0) > 3:
@@ -487,7 +489,7 @@ def main():
         save()
         if not res["gates"]["qa_paris"]:
             raise Fail(4, "Paris QA gate failed")
-        if a.candidate == "stack":
+        if a.candidate in ("stack", "btile"):
             r = sh([s["engine_stack"], M, "--prompt", "What is the capital of France?",
                     "--gen", "32", "--prefill", "orig-drop", "--vnni", "auto"])
             open(f"{OUT}/qa-stack.txt", "w").write(r.stdout + r.stderr)
@@ -505,7 +507,7 @@ def main():
 
         tmax = max(threads)
         if a.preflight_rounds > 0:
-            if a.candidate == "stack":
+            if a.candidate in ("stack", "btile"):
                 # Reprio#2: residue A/A preflight first (IQR<=3 or abort).
                 ids = ",".join(open(os.path.join(
                     HERE, ENGINE_DIR, "ids_pp128.txt")).read().split())
@@ -535,7 +537,7 @@ def main():
         t1_aa_clean = None
         for t in threads:
             pin = pins[t]["cpus"]
-            if t > 1 and a.candidate == "stack" and t1_aa_clean is not True:
+            if t > 1 and a.candidate in ("stack", "btile") and t1_aa_clean is not True:
                 # s704 ride-along only if t1 A/A clean (Reprio#2).
                 res["ride_along_skipped"] = (
                     f"t{t} skipped: t1 A/A not clean (clean={t1_aa_clean})")
@@ -544,7 +546,7 @@ def main():
                 groups = run_harness_t1(pin, a.rounds, a.label, a.hypotheses,
                                         M, V, G, a.candidate,
                                         s.get("engine_stack", ""))
-                if a.candidate == "stack":
+                if a.candidate in ("stack", "btile"):
                     pairs = {"aa_residue": ("residue", "residue2"),
                              "aa_ggml": ("ggml", "ggml2"),
                              "stack_over_residue": ("residue", "stack"),

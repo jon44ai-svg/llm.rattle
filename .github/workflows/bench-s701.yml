@@ -148,7 +148,7 @@ jobs:
           PYEOF
           python3 bench/harness/harness.py bench-out/manifest.json \
             --markdown --out bench-out/result.json \
-            --summary-txt /tmp/notices-s701.txt | tee bench-out/summary.md
+            --summary-txt /tmp/notices-s701.txt | tee bench-out/summary.md || true
           rc=${PIPESTATUS[0]}
           if [ -f /tmp/notices-s701.txt ]; then
             head -n 9 /tmp/notices-s701.txt | while IFS= read -r line; do
