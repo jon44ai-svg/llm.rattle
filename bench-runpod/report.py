@@ -261,10 +261,24 @@ def cmd_report(a):
     L.append("```json\n" + json.dumps(m, indent=1, sort_keys=True) + "\n```\n</details>")
     open(a.out, "w").write("\n".join(L) + "\n")
     print("\n".join(L))
+    # Key metrics first: annotations survive when artifact download
+    # redirects refuse the PAT helper (slot 2 lesson); truncation
+    # must never eat the promotion ratios.
+    prio = ["preflight_aa_iqr_max", "aa_iqr_max",
+            "stack_over_residue_t1_pp", "stack_over_residue_t1_tg",
+            "stack_over_residue_t1_pp512_pp",
+            "stack_over_residue_t1_pp512_tg",
+            "ratio_t1_pp", "ratio_t1_tg", "stack_over_ggml_t1_pp",
+            "stack_over_ggml_t1_tg"]
+    keys = [k for k in prio if k in m] + [k for k in sorted(m)
+                                          if k not in prio]
+    gt = res.get("gates", {})
     notice = (f"verdict={res.get('verdict', 'n/a')} cpu={mc.get('cpu_model', 'n/a')} "
               f"pod={pod.get('pod_id', 'n/a')} cost_hr={pod.get('cost_per_hr', 'n/a')} "
-              + " ".join(f"{k}={fmt(v)}" for k, v in sorted(m.items())))
-    print("::notice title=runpod-bench::" + notice.replace("%", "%25")[:900])
+              f"qa_paris={gt.get('qa_paris')} qa_stack_paris={gt.get('qa_stack_paris')} "
+              f"gen_sha={gt.get('bench_gen_sha_pp128')} "
+              + " ".join(f"{k}={fmt(m[k])}" for k in keys))
+    print("::notice title=runpod-bench::" + notice.replace("%", "%25")[:1500])
 
 
 def main():
