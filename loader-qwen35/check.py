@@ -8,10 +8,13 @@ import struct
 import sys
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-from qwen35_validate import Qwen35Error, validate  # noqa: E402
+from qwen35_validate import Qwen35Error, validate, validate_inventory  # noqa: E402
 
-F32, Q4_K, Q6_K, Q8_0 = 0, 12, 14, 8
-BLOCK = {F32: (1, 4), Q4_K: (256, 144), Q6_K: (256, 210), Q8_0: (32, 34)}
+F32, Q4_K, Q6_K, Q8_0, Q5_K, BF16 = 0, 12, 14, 8, 13, 30
+IQ4_NL, IQ3_S, IQ4_XS, Q3_K = 20, 21, 23, 11
+BLOCK = {F32: (1, 4), Q4_K: (256, 144), Q6_K: (256, 210), Q8_0: (32, 34),
+         Q5_K: (256, 176), BF16: (1, 2), IQ4_NL: (32, 18),
+         IQ3_S: (256, 110), IQ4_XS: (256, 136), Q3_K: (256, 110)}
 
 # Base coherent shape: h=256 ffn=512 nq=4 nkv=2 d=64 vocab=512,
 # 8 trunk layers interval 4 -> kinds L L L F L L L F.
@@ -264,7 +267,7 @@ def _():
     reject("blk.3.attn_q.weight dims", tensors=t)
     t = base_tensors(); t["blk.0.ssm_conv1d.weight"] = ((4, 512), Q8_0)
     reject("ssm_conv1d", tensors=t)
-    t = base_tensors(); t["blk.0.ffn_gate.weight"] = ((H, FFN), Q8_0)
+    t = base_tensors(); t["blk.0.ffn_gate.weight"] = ((H, FFN), BF16)
     reject("ffn_gate", tensors=t)
     t = base_tensors(); t["blk.0.attn_norm.weight"] = ((H,), Q8_0)
     reject("attn_norm", tensors=t)
@@ -322,6 +325,49 @@ def _():
             pass
         else:
             raise AssertionError("silent accept of truncated/bad file")
+
+
+@case("s680 real-file types accept named kernel-missing; twins reject")
+def _():
+    # Qwen3.5-0.8B forms: Q5_K attn_qkv/ssm_out, Q8_0 ssm_alpha/beta
+    # (separate), tokenizer pre qwen35.
+    t = base_tensors(fused=False)
+    for i in (0, 1, 2, 4, 5, 6):
+        t[f"blk.{i}.attn_qkv.weight"] = ((H, 512), Q5_K)
+        t[f"blk.{i}.ssm_out.weight"] = ((256, H), Q5_K)
+        t[f"blk.{i}.ssm_alpha.weight"] = ((H, 4), Q8_0)
+        t[f"blk.{i}.ssm_beta.weight"] = ((H, 4), Q8_0)
+    md = base_md(); md["tokenizer.ggml.pre"] = "qwen35"
+    c = accept(md, t)
+    assert c.tokenizer_pre == "qwen35"
+    assert c.kernel_missing == ("Q5_K", "Q8_0"), c.kernel_missing
+    assert set(c.quant_types) == {"Q4_K", "Q6_K", "Q5_K", "Q8_0"} or \
+        set(c.quant_types) >= {"Q5_K", "Q8_0"}
+    # Qwen3.8 IQ-class types accept named, never silently dispatched.
+    t2 = dict(t)
+    t2["blk.0.ffn_gate.weight"] = ((H, FFN), IQ4_XS)
+    t2["blk.0.ffn_up.weight"] = ((H, FFN), IQ4_NL)
+    t2["blk.0.ffn_down.weight"] = ((FFN, H), IQ3_S)
+    t2["blk.1.ffn_gate.weight"] = ((H, FFN), Q3_K)
+    c2 = accept(md, t2)
+    assert set(c2.kernel_missing) == \
+        {"Q5_K", "Q8_0", "IQ4_XS", "IQ4_NL", "IQ3_S", "Q3_K"}, c2.kernel_missing
+    # Mutated twins still reject named.
+    t3 = dict(t); t3["blk.0.attn_qkv.weight"] = ((H, 256), Q5_K)
+    reject("blk.0.attn_qkv.weight dims", md=md, tensors=t3)
+    t4 = dict(t); t4["blk.0.attn_gate.weight"] = ((H, 256), BF16)
+    reject("attn_gate", md=md, tensors=t4)
+    # Inventory path: duplicates / unknown types reject named.
+    inv = [(n, d, {0: "F32", 12: "Q4_K", 14: "Q6_K"}[ty])
+           for n, (d, ty) in base_tensors().items()]
+    assert validate_inventory(base_md(), inv).vocab == VOCAB
+    for bad in (inv + [inv[0]], [(inv[0][0], inv[0][1], "NOPE")] + inv[1:]):
+        try:
+            validate_inventory(base_md(), bad)
+        except Qwen35Error:
+            pass
+        else:
+            raise AssertionError("silent accept of bad inventory")
 
 
 if __name__ == "__main__":

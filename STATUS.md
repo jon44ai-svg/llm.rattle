@@ -371,3 +371,19 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   decode 0.9987, A/A 0.9931/0.9924 — below 1.02 gate,
   PARKED standalone, stack candidate with s697.
   No promotion. `diet2-s709/`, PR #389.
+
+## 2026-12-29 ~03:00 IST s707 phone pack + s680/s681 fences (Quill)
+- s707 prep DONE (s209 execution still Jon device time, row
+  untouched): `phone-pack-s707/` hash-pinned pack (10 files)
+  tying s553/s554/s555/s180/NEON to shipped residue gen_sha
+  `6f9867799d6f`, stepped ~15 min ggml-only run sheet,
+  idempotent stage, noexec refuse, bench-manifest/1 template
+  [phone t4]. Gate PASS [VM t1]; no [phone] number claimed.
+- s680/s681 metadata fences DONE (downloads paused, s682/s684
+  untouched): validators resurrected from archive (import path
+  was broken), real Qwen3.5-0.8B header accepts kernel_missing
+  (Q5_K,Q8_0); Qwen3.8-27B 65L inventory accepts kernel_missing
+  (IQ3_S,IQ4_NL,IQ4_XS,Q3_K,Q5_K,Q8_0); Qwen4 882-tensor split
+  inventory accepts kernel_missing (BF16,IQ4_NL,Q8_0), lone
+  shard rejects named incomplete. Suites 12/12 + 54/54 +
+  fixture gate PASS [VM t1, metadata only]. No engine claim.

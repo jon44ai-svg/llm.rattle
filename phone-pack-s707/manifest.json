@@ -1,0 +1,77 @@
+{
+ "schema": "phone-pack-s707/1",
+ "pins": {
+  "shipped_engine": "engine-v20-residue",
+  "gen_sha_f32": "6f9867799d6f",
+  "gen_sha_f16": "4a9dee8c4031",
+  "model_file": "Qwen3-0.6B-Q4_K_M.gguf",
+  "model_bytes": 396705472,
+  "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+  "ggml_build": "b13368",
+  "compiler": "openrattle-ci-01736db1",
+  "device": "realme 11 Pro+ 5G Dimensity 7050 (cpu0-5 A55, cpu6-7 A78), Termux"
+ },
+ "execution_blocker": "Jon device time (s209/s179); engine arms additionally blocked x86-only codegen (s553)",
+ "files": [
+  {
+   "src": "archive/phone-s553-termux-build/preflight.py",
+   "staged": "s553/preflight.py",
+   "sha256": "348c96362c254aee899504a3695f5b674264efbb442664e04dbf30ddadf38418",
+   "bytes": 13413
+  },
+  {
+   "src": "archive/phone-s553-termux-build/run.zsh",
+   "staged": "s553/run.zsh",
+   "sha256": "ea9c43db16c097714305df394d10654e605f35c008761e79b8a599a4af807e74",
+   "bytes": 1282
+  },
+  {
+   "src": "archive/perf-neon/test_neon.c",
+   "staged": "s553/test_neon.c",
+   "sha256": "c1de9586aa194114390efea4d16fb379a90ce89a4a8ad7edd7fe686d05364676",
+   "bytes": 4103
+  },
+  {
+   "src": "archive/perf-neon/neon_kernel.h",
+   "staged": "s553/neon_kernel.h",
+   "sha256": "9e5ebc366d0f236e4d294cf25ea379a368b11a40893352748e78470faaca7e04",
+   "bytes": 7385
+  },
+  {
+   "src": "archive/phone-s554-pinning-prep/pin_prep.py",
+   "staged": "phone-s554-pinning-prep/pin_prep.py",
+   "sha256": "b5ece517525306c291e08c4043e34353fc44daaf414efbc680f70410ac1d54c9",
+   "bytes": 18593
+  },
+  {
+   "src": "archive/phone-s554-pinning-prep/run.zsh",
+   "staged": "phone-s554-pinning-prep/run.zsh",
+   "sha256": "a20074abd272cea4b82ca9473ef00d0f6e207a3959f90ef785de4ea158d1bdc7",
+   "bytes": 1369
+  },
+  {
+   "src": "archive/bench-s180-phone-pinning/pin_bench.py",
+   "staged": "bench-s180-phone-pinning/pin_bench.py",
+   "sha256": "70cf9dea86bedb886d17e55b49f033a1b012c0a12558bd258d32d629dd8d76f7",
+   "bytes": 16023
+  },
+  {
+   "src": "archive/phone-s555-bench-harness/bench_harness.py",
+   "staged": "s555/bench_harness.py",
+   "sha256": "6c821038e0691936d601eb4cd148d17943d11edd22de1b532281cedd9abc2c4e",
+   "bytes": 23910
+  },
+  {
+   "src": "archive/phone-s555-bench-harness/run.zsh",
+   "staged": "s555/run.zsh",
+   "sha256": "8929d7b923d98b465b91cd1e83821e4dbc82d656e07ac52a8a92b08cea021e85",
+   "bytes": 1347
+  },
+  {
+   "src": "engine-v20-residue/ids_pp128.txt",
+   "staged": "s555/ids_pp128.txt",
+   "sha256": "ddcf2ed8ba5864dd450c59f27e1c076bfc93ca7896ad960f11448618fd374910",
+   "bytes": 639
+  }
+ ]
+}

@@ -84,6 +84,15 @@ jobs:
         run: python3 tools/check_transforms.py
       - name: GGUF reference parser tests (synthetic file)
         run: python3 loader/gguf/test_gguf_ref.py
+      # s680/s681/s707: later-Qwen metadata fences (fixture inventory,
+      # no model/download) + phone pack verify/stage gate.
+      - name: later-Qwen fences + phone pack (s680/s681/s707)
+        run: |
+          python3 -I loader-qwen35/check.py
+          python3 -I loader-qwen4/check.py
+          python3 -I later-qwen-fences-s680-s681/check_fences.py
+          python3 -I phone-pack-s707/test_pack.py
+          python3 bench/harness/harness.py phone-pack-s707/bench-manifest.json --check
       - name: tokenizer toy BPE tests
         run: python3 -m unittest discover -s tokenizer -p 'test_*.py' -v
       # s220: fast subsets of fuzz-tokenizer (s207, synthetic vocab)

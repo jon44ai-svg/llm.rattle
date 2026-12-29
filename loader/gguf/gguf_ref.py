@@ -38,9 +38,20 @@ GGML_TYPES = {
     8: ("Q8_0", 32, 34), 9: ("Q8_1", 32, 36), 10: ("Q2_K", 256, 84),
     11: ("Q3_K", 256, 110), 12: ("Q4_K", 256, 144),
     13: ("Q5_K", 256, 176), 14: ("Q6_K", 256, 210),
-    15: ("Q8_K", 256, 292), 24: ("I8", 1, 1), 25: ("I16", 1, 2),
+    15: ("Q8_K", 256, 292),
+    # IQ/TQ/MX types (s680/s681): geometry as in
+    # tools/gguf_header_range.py, needed so real later-Qwen headers
+    # (IQ4_XS/IQ4_NL/Q3_K/IQ3_S tensors) parse at format level;
+    # arch validators name them kernel-missing, never dispatch them.
+    16: ("IQ2_XXS", 256, 66), 17: ("IQ2_XS", 256, 74),
+    18: ("IQ3_XXS", 256, 98), 19: ("IQ1_S", 256, 50),
+    20: ("IQ4_NL", 32, 18), 21: ("IQ3_S", 256, 110),
+    22: ("IQ2_S", 256, 82), 23: ("IQ4_XS", 256, 136),
+    24: ("I8", 1, 1), 25: ("I16", 1, 2),
     26: ("I32", 1, 4), 27: ("I64", 1, 8), 28: ("F64", 1, 8),
-    30: ("BF16", 1, 2),
+    29: ("IQ1_M", 256, 56), 30: ("BF16", 1, 2),
+    34: ("TQ1_0", 256, 54), 35: ("TQ2_0", 256, 66),
+    39: ("MXFP4", 32, 17),
 }
 
 
@@ -180,7 +191,11 @@ def _meta_value(cur: Cursor, type_id: int, what: str):
     return bool(value) if name == "BOOL" else value
 
 
-def parse(data: bytes) -> GgufFile:
+def parse(data: bytes, file_size: int | None = None) -> GgufFile:
+    """Parse GGUF bytes. With file_size set, `data` may be only the
+    header prefix of a file of that size (s680/s681 metadata fences:
+    tensor spans are checked against file_size, weights never read);
+    without it, data must be the whole file (original contract)."""
     cur = Cursor(data)
     magic = cur.take(4, "magic")
     if magic != MAGIC:
@@ -231,16 +246,17 @@ def parse(data: bytes) -> GgufFile:
                                   byte_size=tensor_byte_size(name, dims, type_id)))
 
     data_start = align_up(cur.pos, alignment)
-    if data_start > len(data):
+    total = len(data) if file_size is None else file_size
+    if data_start > total:
         raise GgufError("tensor data start beyond end of file")
 
     spans = []
     for t in tensors:
         t.abs_offset = _checked_add(data_start, t.offset, f"abs offset of {t.name}")
         end = _checked_add(t.abs_offset, t.byte_size, f"end of {t.name}")
-        if end > len(data):
+        if end > total:
             raise GgufError(
-                f"tensor {t.name!r} [{t.abs_offset},{end}) beyond file size {len(data)}")
+                f"tensor {t.name!r} [{t.abs_offset},{end}) beyond file size {total}")
         spans.append((t.abs_offset, end, t.name))
     spans.sort()
     for (a0, a1, an), (b0, _b1, bn) in zip(spans, spans[1:]):

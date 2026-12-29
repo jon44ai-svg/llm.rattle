@@ -11,9 +11,16 @@ fallback), optional PLE n-gram module, nextn/MTP block, tokenizer
 pre fence (qwen4 = tiktoken/ignore_merges, qwen35 = BPE merges).
 
 No inference, no engine-support claim. Matvec types fenced to Jon's
-four quants Q4_K/Q5_K/Q6_K/Q8_0; config.kernel_missing flags types
-llm.rattle cannot dispatch yet (Q5_K s321, Q8_0 s322). Norm gammas
-are stored folded (1+w) by the converter; values not inspected.
+four quants Q4_K/Q5_K/Q6_K/Q8_0. s681 real-file fences (2026-12-29,
+s442/s683 inventory): split GGUF (combined inventory required,
+incomplete split rejects named), no feed_forward_length on MoE
+files, flat [hc_dim] HC norms, separate ffn_gate/up_exps, BF16
+HC-ffn/indexer/ssm_beta_alpha/output_hc/ple_conv1d, IQ4_NL PLE
+table, Q8_0 non-expert matvec. config.quant_types lists every
+non-F32 type present; config.kernel_missing names those the shipped
+engine cannot dispatch (engine-v20-residue: Q4_K/Q6_K matvec only).
+BF16/F16 generic matvec still rejects named. Norm gammas are stored
+folded (1+w) by the converter; values not inspected.
 """
 from __future__ import annotations
 
@@ -23,17 +30,29 @@ from dataclasses import dataclass
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "loader", "gguf"))
-from gguf_ref import GgufError, parse  # noqa: E402
+from gguf_ref import GGML_TYPES, GgufError, parse, tensor_byte_size  # noqa: E402
 
-F32, Q8_0, Q4_K, Q5_K, Q6_K, I8 = 0, 8, 12, 13, 14, 24
+F32, Q8_0, Q4_K, Q5_K, Q6_K, I8, BF16, IQ4_NL = 0, 8, 12, 13, 14, 24, 30, 20
 MATVEC = {Q4_K: "Q4_K", Q5_K: "Q5_K", Q6_K: "Q6_K", Q8_0: "Q8_0"}
-KERNEL_MISSING = {"Q5_K", "Q8_0"}  # s321 / s322
+DISPATCHED = {"Q4_K", "Q6_K"}  # shipped engine-v20-residue matvec
+# Per-kind type fences (s681 real inventory): HC projections are
+# Q8_0 (attn) / BF16 (ffn) / F32 (synthetic); indexer + ssm_beta_alpha
+# BF16 in the real file; PLE table IQ4_NL.
+KIND_TYPES = {
+    "matvec": set(MATVEC),
+    "router": set(MATVEC) | {F32},
+    "hc": {F32, Q8_0, BF16},
+    "indexer": set(MATVEC) | {BF16},
+    "small": set(MATVEC) | {F32, BF16},
+    "ple_table": {F32, I8, IQ4_NL},
+    "ple_conv": {F32, BF16},
+}
 ARCH = "qwen4exp"
 P = ARCH + "."
 
 REQUIRED_U32 = [
     "context_length", "embedding_length", "block_count",
-    "feed_forward_length", "attention.head_count",
+    "attention.head_count",
     "attention.head_count_kv", "attention.key_length",
     "rope.dimension_count", "ssm.conv_kernel", "ssm.inner_size",
     "ssm.state_size", "ssm.time_step_rank", "ssm.group_count",
@@ -41,7 +60,11 @@ REQUIRED_U32 = [
     "attention.indexer.head_count", "attention.indexer.key_length",
     "attention.indexer.top_k",
 ]
-OPTIONAL_U32 = ["attention.value_length", "full_attention_interval",
+# feed_forward_length optional since s681: real MoE files omit it
+# (expert_feed_forward_length carries the width); dense files must
+# still have it (checked in _validate).
+OPTIONAL_U32 = ["feed_forward_length", "attention.value_length",
+                "full_attention_interval",
                 "nextn_predict_layers", "expert_count",
                 "expert_used_count", "expert_shared_feed_forward_length"]
 REQUIRED_F32 = ["attention.layer_norm_rms_epsilon", "rope.freq_base"]
@@ -107,8 +130,10 @@ class Qwen4Config:
     vocab: int
     tied_embeddings: bool
     tokenizer_pre: object      # "qwen4" | "qwen35" | None (absent)
-    quant_types: tuple         # matvec ggml types present, sorted
+    quant_types: tuple         # non-F32 ggml types present, sorted
     kernel_missing: tuple      # subset with no rattle kernel yet
+    split_count: int = 1       # GGUF split parts (real Qwen4: 3)
+    split_tensors: int = 0     # split.tensors.count (0 = not split)
 
 
 def _u32(md, key, required=True, default=None):
@@ -139,12 +164,45 @@ def _int_list(md, key, what):
     return v
 
 
-def validate(data: bytes) -> Qwen4Config:
+def validate(data: bytes, file_size=None) -> Qwen4Config:
+    """Validate GGUF bytes; file_size set = data is header prefix only
+    (metadata fence, weights never read)."""
     try:
-        g = parse(data)
+        g = parse(data, file_size=file_size)
     except GgufError as e:
         raise Qwen4Error(f"gguf format: {e}") from e
-    md = g.metadata
+    return _validate(g.metadata, {t.name: t for t in g.tensors})
+
+
+def validate_inventory(metadata, tensors) -> Qwen4Config:
+    """Metadata-only fence over a combined split inventory (s681):
+    tensors = iterable of (name, dims, ggml type name) across all
+    shards. No weights; duplicates/unknown types reject named, and
+    an incomplete split (split.tensors.count != inventory size)
+    rejects instead of pretending a shard is the whole model."""
+    by_name = {}
+    name_to_id = {v[0]: k for k, v in GGML_TYPES.items()}
+    for name, dims, type_name in tensors:
+        if name in by_name:
+            raise Qwen4Error(f"duplicate tensor {name} in inventory")
+        if type_name not in name_to_id:
+            raise Qwen4Error(f"tensor {name} unknown ggml type {type_name!r}")
+        dims = tuple(int(d) for d in dims)
+        try:
+            tensor_byte_size(name, dims, name_to_id[type_name])
+        except GgufError as e:
+            raise Qwen4Error(str(e)) from e
+        by_name[name] = _InvTensor(name, dims, name_to_id[type_name])
+    return _validate(dict(metadata), by_name)
+
+
+class _InvTensor:
+    __slots__ = ("name", "dims", "type_id")
+    def __init__(self, name, dims, type_id):
+        self.name, self.dims, self.type_id = name, dims, type_id
+
+
+def _validate(md, tensors) -> Qwen4Config:
 
     arch = md.get("general.architecture")
     if arch != ARCH:
@@ -170,8 +228,8 @@ def validate(data: bytes) -> Qwen4Config:
     if not (0.0 < theta < 1e30):
         raise Qwen4Error(f"rope.freq_base {theta} not in (0,1e30)")
 
-    h, layers_all, ffn = (v["embedding_length"], v["block_count"],
-                          v["feed_forward_length"])
+    h, layers_all = v["embedding_length"], v["block_count"]
+    ffn = _u32(md, "feed_forward_length", False, 0)
     nq, nkv, d = (v["attention.head_count"],
                   v["attention.head_count_kv"], v["attention.key_length"])
     if nkv > nq or nq % nkv:
@@ -273,7 +331,13 @@ def validate(data: bytes) -> Qwen4Config:
         ff_exp = tuple(ff_exp_list)
     else:
         raise Qwen4Error(f"expert_feed_forward_length {raw_ff_exp!r} not u32/array")
+    if n_exp == 0 and ffn == 0:
+        raise Qwen4Error(
+            "metadata qwen4exp.feed_forward_length missing on a dense "
+            "(expert_count=0) file; only MoE files may omit it (s681)")
     ff_shexp = _u32(md, "expert_shared_feed_forward_length", False, ffn)
+    if n_exp and ff_shexp == 0:
+        raise Qwen4Error("expert_shared_feed_forward_length missing/zero")
 
     # PLE: whole key group present or wholly absent.
     ple_keys = [k for k in PLE_U32 + ["ple.layers", "ple.layer_multipliers",
@@ -319,11 +383,27 @@ def validate(data: bytes) -> Qwen4Config:
     else:
         ple_conv_k = ple_eos = 0
 
-    tensors = {t.name: t for t in g.tensors}
+    split_count = md.get("split.count", 1)
+    split_tensors = md.get("split.tensors.count", 0)
+    for nm, x in (("split.count", split_count),
+                  ("split.tensors.count", split_tensors)):
+        if type(x) is not int or x < 0:
+            raise Qwen4Error(f"metadata {nm}={x!r} not a non-negative int")
+    if split_tensors and split_tensors != len(tensors):
+        raise Qwen4Error(
+            f"split inventory incomplete: {len(tensors)} of "
+            f"{split_tensors} tensors present across {split_count} "
+            "shards (metadata fence needs the combined inventory; "
+            "full-file run stays gated on shard sha256, s442/s684)")
     expected = {}
 
     def expect(name, dims, kind):
-        expected[name] = (dims, kind)
+        expected[name] = ((dims,), kind)
+
+    def expect_any(name, dims_options, kind):
+        # Real files store HC norms flat [hc_dim]; synthetic contract
+        # used [h, hc]. Both name the same tensor; anything else rejects.
+        expected[name] = (tuple(dims_options), kind)
 
     embd = tensors.get("token_embd.weight")
     if embd is None or len(embd.dims) != 2 or embd.dims[0] != h:
@@ -332,7 +412,7 @@ def validate(data: bytes) -> Qwen4Config:
     vocab = embd.dims[1]
     expect("token_embd.weight", (h, vocab), "matvec")
     # No output_norm: final HC mixer carries it.
-    expect("output_hc_norm.weight", (h, hc), "f32")
+    expect_any("output_hc_norm.weight", [(h, hc), (hc_dim,)], "f32")
     expect("output_hc_down.weight", (hc_dim, hc_lr), "hc")
     expect("output_hc_up.weight", (hc_lr, hc_dim), "hc")
     tied = "output.weight" not in tensors
@@ -367,7 +447,7 @@ def validate(data: bytes) -> Qwen4Config:
             expect(p + b_name, (n_in, n_b), kind)
 
     def hc_module(p, tag):
-        expect(p + f"hc_{tag}_norm.weight", (h, hc), "f32")
+        expect_any(p + f"hc_{tag}_norm.weight", [(h, hc), (hc_dim,)], "f32")
         expect(p + f"hc_{tag}_up.weight", (hc_lr, hc_dim), "hc")
         merged(p, f"hc_{tag}_down_inject.weight", f"hc_{tag}_down.weight",
                f"hc_{tag}_inject.weight", hc_dim, hc_lr, hc, "hc")
@@ -389,8 +469,8 @@ def validate(data: bytes) -> Qwen4Config:
             expect(p + "attn_output.weight", (nq * d, h), "matvec")
             expect(p + "attn_q_norm.weight", (d,), "f32")
             expect(p + "attn_k_norm.weight", (d,), "f32")
-            expect(p + "indexer.q_proj.weight", (h, idx_heads * idx_dim), "matvec")
-            expect(p + "indexer.k_proj.weight", (h, idx_dim), "matvec")
+            expect(p + "indexer.q_proj.weight", (h, idx_heads * idx_dim), "indexer")
+            expect(p + "indexer.k_proj.weight", (h, idx_dim), "indexer")
             expect(p + "indexer.q_norm.weight", (idx_dim,), "f32")
             expect(p + "indexer.k_norm.weight", (idx_dim,), "f32")
         else:  # gated delta net
@@ -400,15 +480,17 @@ def validate(data: bytes) -> Qwen4Config:
             expect(p + "ssm_dt.bias", (n_v,), "f32")
             expect(p + "ssm_a", (n_v,), "f32")
             merged(p, "ssm_beta_alpha.weight", "ssm_beta.weight",
-                   "ssm_alpha.weight", h, n_v, n_v)
+                   "ssm_alpha.weight", h, n_v, n_v, "small")
             expect(p + "ssm_norm.weight", (state,), "f32")
             expect(p + "ssm_out.weight", (value_dim, h), "matvec")
         if i == ple_layer:
             expect(p + "ple_key.weight", (h, hc_dim), "matvec")
             expect(p + "ple_value.weight", (h, h), "matvec")
             for nm in ("ple_norm_key", "ple_norm_query", "ple_norm_conv"):
-                expect(p + nm + ".weight", (h, hc), "f32")
-            expect(p + "ple_conv1d.weight", (ple_conv_k, 1, hc_dim), "f32")
+                expect_any(p + nm + ".weight", [(h, hc), (hc_dim,)], "f32")
+            expect_any(p + "ple_conv1d.weight",
+                       [(ple_conv_k, 1, hc_dim), (ple_conv_k, hc_dim)],
+                       "ple_conv")
         if n_exp == 0:
             expect(p + "ffn_gate.weight", (h, ffn), "matvec")
             expect(p + "ffn_up.weight", (h, ffn), "matvec")
@@ -435,7 +517,7 @@ def validate(data: bytes) -> Qwen4Config:
             expect(p + "nextn.eh_proj.weight", (2 * h, h), "matvec")
             expect(p + "nextn.enorm.weight", (h,), "f32")
             expect(p + "nextn.hnorm.weight", (hc_dim,), "f32")
-            expect(p + "nextn.hc_head_norm.weight", (h, hc), "f32")
+            expect_any(p + "nextn.hc_head_norm.weight", [(h, hc), (hc_dim,)], "f32")
             expect(p + "nextn.hc_head_down.weight", (hc_dim, hc_lr), "hc")
             expect(p + "nextn.hc_head_up.weight", (hc_lr, hc_dim), "hc")
 
@@ -443,28 +525,28 @@ def validate(data: bytes) -> Qwen4Config:
         block(i)
 
     quant_types = set()
-    for name, (dims, kind) in expected.items():
+    for name, (dims_options, kind) in expected.items():
         t = tensors.get(name)
         if t is None:
             raise Qwen4Error(f"missing tensor {name}")
-        if t.dims != dims:
-            raise Qwen4Error(f"tensor {name} dims={t.dims} expected {dims}")
-        if kind == "f32" and t.type_id != F32:
-            raise Qwen4Error(f"tensor {name} ggml type {t.type_id}, expected F32(0)")
-        elif kind in ("matvec", "router", "hc"):
-            if t.type_id == F32 and kind in ("router", "hc"):
-                pass  # small projections may stay F32 in real quants
-            elif t.type_id in MATVEC:
-                quant_types.add(MATVEC[t.type_id])
-            else:
-                raise Qwen4Error(
-                    f"tensor {name} ggml type {t.type_id}, expected "
-                    "Q4_K(12)/Q5_K(13)/Q6_K(14)/Q8_0(8)"
-                    + (" or F32(0)" if kind != "matvec" else ""))
-        elif kind == "ple_table" and t.type_id not in (F32, I8):
+        if t.dims not in dims_options:
             raise Qwen4Error(
-                f"tensor {name} ggml type {t.type_id}, expected F32(0) "
-                "or I8(24) FP8-bytes table")
+                f"tensor {name} dims={t.dims} expected "
+                f"{' or '.join(str(d) for d in dims_options)}")
+        if kind == "f32":
+            if t.type_id != F32:
+                raise Qwen4Error(
+                    f"tensor {name} ggml type {t.type_id}, expected F32(0)")
+        elif t.type_id in KIND_TYPES[kind]:
+            if t.type_id != F32:
+                quant_types.add(GGML_TYPES[t.type_id][0])
+        else:
+            allowed = "/".join(sorted(
+                GGML_TYPES[i][0] for i in KIND_TYPES[kind]))
+            raise Qwen4Error(
+                f"tensor {name} ggml type {t.type_id} "
+                f"({GGML_TYPES.get(t.type_id, ('?',))[0]}), expected "
+                f"{allowed} for {kind} tensors")
     for name in tensors:
         if name not in expected:
             raise Qwen4Error(f"unexpected tensor {name}")
@@ -519,12 +601,17 @@ def validate(data: bytes) -> Qwen4Config:
         ple_n_heads=ple_heads, ple_head_dim=ple_dim, ple_rows=ple_rows,
         vocab=vocab, tied_embeddings=tied, tokenizer_pre=pre,
         quant_types=tuple(sorted(quant_types)),
-        kernel_missing=tuple(sorted(quant_types & KERNEL_MISSING)))
+        kernel_missing=tuple(sorted(quant_types - DISPATCHED)),
+        split_count=split_count, split_tensors=split_tensors)
 
 
-def validate_file(path):
+def validate_file(path, header_bytes=64 * 1024 * 1024):
+    """Header-prefix validation of one file. A lone split shard
+    rejects as incomplete inventory (named), never as a model."""
+    import os
+    size = os.path.getsize(path)
     with open(path, "rb") as f:
-        return validate(f.read())
+        return validate(f.read(header_bytes), file_size=size)
 
 
 if __name__ == "__main__":
