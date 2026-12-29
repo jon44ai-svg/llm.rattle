@@ -1,0 +1,62 @@
+# Promotion packet: engine-v20-stack (s703) — PARKED for Jon
+
+Decision 2026-12-29 ~04:45 IST: **NO FLIP overnight.**
+Shipped pointer stays `engine-v20-residue` (rollback =
+itself; a future flip PR reverts to it). Jon's conditional
+pre-approval (00:44 IST, plan §5) required identity + KL +
+paired pp>=1.05/dec>=0.99 + CI green + notebook sync,
+ambiguous/noise = park. The paired RunPod confirmation
+never landed clean, so the condition is unmet — gates not
+redefined (reprio#4 PR #407).
+
+## Candidate
+
+`engine-v20-stack` = shipped residue + s697 B-tile cap
+(vendor-dispatched: AMD B8/B4, else shipped lane16,
+PR #408) + s709 diet2 exact transform. FMA garnish s715
+OUT (KL drift gate failed, reprio#4).
+
+## §5 gates
+
+1. Identity — PASS exact [VM t1]: check.py ALL PASS,
+   gen_sha `6f9867799d6f` all --vnni modes, f16
+   `4a9dee8c4031`, Paris; rerun after vendor-cap PASS.
+2. KL vs residue — PASS bitwise: KL 0.0 mean/max, flips 0,
+   f32+f16, rerun after vendor-cap.
+3. Paired speed — STRATUM-SPLIT, RunPod unconfirmed:
+   - [GH Actions t1] AMD EPYC 9V74 pp128 **1.2032** pass
+     (52424517141); Xeon pp128 0.9817 / 0.9679, pp512
+     0.9541 pre-vendor-cap, tg 1.0026/1.0030 pass decode.
+     Vendor-cap predicted Intel pp ~1.00-1.03 diet2-only
+     (no regression), Intel rerun not measured.
+   - RunPod exactly-3, all inconclusive A/A>3%, numbers
+     not quotable: slot1 cpu3c ~$0.010, slot2 cpu5c
+     52429290924 ~$0.069, slot3 cpu5c 52432006176
+     ~$0.106 (preflight clean, section noisy, pod deleted
+     + cleanup verified). Total ~$0.185. No 4th.
+   - pp>=1.05 gate is AMD-conditional: no clean AMD
+     RunPod pod ever measured (slot3 vendor unrecovered,
+     notice-grep bug fixed with regression test).
+4. CI green — candidate/claim PRs green (#408, #410);
+   no flip PR opened, notebook unchanged (rule 11: shipped
+   engine unchanged, ENGINE_DIR stays engine-v20-residue).
+5. Rollback — n/a, nothing flipped; future flip reverts
+   to `engine-v20-residue`, recorded here + STATUS.
+
+## Jon's morning decision
+
+Ship vendor-dispatched stack on [GH Actions t1] AMD
+evidence (pp128 1.2032, identity/KL exact, decode pass,
+Intel no-regression by construction lane16+diet2) with
+notebook sync + STATUS in the flip PR — or hold for a
+clean AMD-stratum paired run (new RunPod budget / quiet
+AMD host / Actions stratum replication). North star
+(>=1.05 both axes vs ggml) NOT reached: stack/ggml pp
+~0.7-0.85 class, decode below ggml on GH strata.
+
+## Hypotheses checked
+
+HP1 pp128 1.10-1.25: held AMD GH 1.2032, refuted
+vendor-blind Xeon 0.968-0.982, RunPod inconclusive x3.
+HP2 decode 0.99-1.01: held GH Xeon 1.0026/1.0030.
+HP3 identity exact: held every measured run.

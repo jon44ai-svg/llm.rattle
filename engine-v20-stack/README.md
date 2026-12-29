@@ -108,3 +108,10 @@ caution not realized in stack tg).
 | H5 slot2 cpu5c | A/A IQR<=3, pp>=1.05 dec>=0.99 | run 52429290924 host noisy A/A IQR>3 exit 3, numbers not quotable, counts slot 2/3, pod deleted, ~$0.069 | inconclusive | no promotion flip; slot 3 carries baseline+confirm |
 | H6 ride-along | t2/t4 only if t1 A/A clean | t1 A/A not clean => ride-along gated off in pod_bench | held (by construction) | s704 evidence still owed |
 | H7 vendor cap | AMD cap, else lane16, identity/KL unchanged | ALL PASS + KL 0.0 [VM t1 EPYC]; Intel GH rerun not done | held VM, Intel unmeasured | slot 3 pod stratum decides |
+
+Slot 3 (s702, run 52432006176 cpu5c t1): INCONCLUSIVE
+section A/A IQR>3% after clean preflight, numbers not
+quotable, pod deleted+cleanup verified, ~$0.106; exactly-3
+budget spent (total ~$0.185), no 4th. Promotion s703
+PARKED for Jon, pointer stays engine-v20-residue;
+`docs/PROMOTION-STACK-S703-PACKET.md`.
