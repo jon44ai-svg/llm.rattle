@@ -238,7 +238,7 @@ Proofs are never weakened; labels are honest about proved vs tested.
 | `../crates/` | 5 proved crates: q4k-asm, q4k-block, q6k-block, matvec-proved, matvec-q6-proved; `q8k-quantize/` is s239 skeleton only (not compiled/proved/CI-wired). Engine itself is unproved |
 | `../proof-repack/` | s173 equivalence *tested* exhaustive (1.38M+46k cases), not machine-proved |
 | `../proof-q8quant/` | s174 bounds proved on paper under hypothesis H; producer obligations remain |
-| `../proof-rmsnorm/` | s330 harness 407 cases PASS in CI, tested-not-proved; s175 proof unmerged/unverified (execution-risk worktree) |
+| `../proof-rmsnorm/` | s705 paper proof (s42+s175 re-derived, obligation 3 discharged by shipped ss guards 5/5) + harness 888 cases PASS in CI; not machine-checked |
 | `../proof-softmax/` | s176 bounds conditional on exp assumptions; silent-NaN extremes documented |
 | `../proof-f32/` | s238 f32 spec lemmas (to_bits/nearest_int/rounding/exp monotonicity): proved on paper + grid-tested, **not machine-checked**; upstream ask shapes |
 | `../kernels/`, `../loader/`, `../tokenizer/`, `../sampler/` | Kernel layouts, GGUF loader, byte-BPE tokenizer, sampler oracle |
