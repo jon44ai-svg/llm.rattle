@@ -144,3 +144,45 @@ pp>=1.05). As-is bundle = park per kill line.
   with kill evidence, no further ablation tonight.
   Identity/KL must re-pass (exact subset of exact bundle;
   gen_sha asserted in workflow every run).
+
+## Hypotheses checked
+
+- H1 identity: **HELD.** check.py ALL PASS [VM t1
+  contended] gen_sha `6f9867799d6f` all --vnni modes,
+  f16 `4a9dee8c4031`, Paris; Actions identity PASS both
+  arms runs 52411179848 [9V74], 52413265770 [7763],
+  52416949907 [9V74 skip-qk]. Exact as constructed.
+- H2 KL: **HELD.** KL(candidate||shipped) mean/max
+  0.000e+00, max|logprob diff| 0, top1 32/32, top4
+  share 0 [VM t1, kl.log]. Bitwise logits.
+- H3 prefill 1.02-1.06: **FAILED low.** Full bundle
+  pp128-pp paired **1.0183x** [GH Actions t1 EPYC 7763,
+  run 52413265770, 9 rounds, A/A 1.0009, identity_ok];
+  skip-qk pp128-pp **1.0025x** [EPYC 9V74, run
+  52416949907, A/A 1.0016]. Both below 1.02 row gate.
+  Skip-qk pp512-pp 1.0229x [9V74, A/A 0.9939] passes
+  its shape gate but the row gate is pp128; strata
+  differ between runs, no cross-stratum ratio claimed.
+  The 12.94% s673 share over-priced deletable work:
+  guard/widen/copy removal is worth ~0.3-1.8% pp
+  depending on stratum, not 2.5-4.5%.
+- H4 decode 0.99-1.01: **FAILED full bundle, held
+  skip-qk.** Full bundle pp128-tg 0.9850x [7763,
+  A/A 0.9992]; skip-qk pp128-tg 1.0039x / pp512-tg
+  0.9945x [9V74, A/A 0.9991/0.9907]. Consistent with
+  qk preload spill on AVX2, not proven (strata differ).
+- H5 promotion: **NO.** pp < 1.05 on every stratum;
+  plan §5 gates not met despite identity+KL exact.
+  Shipped engine-v20-residue untouched, no pointer flip.
+- H6 ablation: **FAILED pp128 line** (1.0025 < 1.02),
+  decode line held. Per pre-registration: park whole
+  bundle, no further ablation tonight.
+
+Verdict s709: **PARK.** Exact quant/silu(/qk) diet is a
+real but sub-gate pp win (1.00-1.02x stratum-dependent,
+pp512 1.0229x skip-qk [9V74]); stack candidate only if
+a future promotion stack (s697 B-tile / s702) wants a
+free exact ~1-2% pp with decode held — re-gate paired
+on the stack stratum before stacking, do not assume
+additivity. Dir archived on close (rule 13; workflow
+paths updated). DEAD-ENDS #31 landed in PR #388.
