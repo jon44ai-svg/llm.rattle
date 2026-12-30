@@ -110,4 +110,61 @@ residue, theirs dispatchshape, `git merge-file` clean.)
 
 ## Hypotheses checked
 
-(filled after the run; never edit the Before section above)
+Run 52858011162 — dispatched `bench-s648` at ref `hermes/s708-run`
+(throwaway: engine-v20-vnni dir replaced by this candidate +
+bench-s648/manifest override), completed 2026-12-30 23:26 UTC.
+Host stamped: `[GH Actions EPYC-7763 t1]`; raw CPU `AMD EPYC 7763
+64-Core Processor`, no host change. 9 rotated rounds, `taskset cpu0`
+t1, model sha256 verified, candidate build succeeded on Actions
+(unproved Rattle build of the merged engine.rt; binary built as
+engine_v20). Artifact copied to `evidence-52858011162/`
+(bench-result, summary, per-run raw logs).
+
+| shape | arm | median tok/s | paired vs residue | A/A | gen_sha |
+|---|---|---:|---:|---:|---|
+| pp128-pp | residue | 55.24 | — | — | `6f9867799d6f` |
+| pp128-pp | cand | 56.85 | **1.0256x** | 0.9995x | `6f9867799d6f` |
+| pp128-pp | residue__aa | 55.20 | 0.9995x | — | `6f9867799d6f` |
+| pp128-tg | residue | 26.60 | — | — | `6f9867799d6f` |
+| pp128-tg | cand | 26.39 | **0.9943x** | 0.9944x | `6f9867799d6f` |
+| pp128-tg | residue__aa | 26.45 | 0.9944x | — | `6f9867799d6f` |
+
+- H1 identity: **held.** gen_sha `6f9867799d6f` every run on both
+  arms and both shapes; Paris verify clean both arms (verify gen_sha
+  `1b5d1aac0789`). Pin note (honest): on the throwaway dispatch ref
+  the harness `--check` verified `s708-head-dispatch/engine.rt`
+  sha256 `5acfd3...` (`source_ok` true) for both targets; the
+  baseline target's pin block in `manifest.json` repeats the
+  candidate source file (a copy error in this manifest — the
+  baseline binary is the unmodified shipped `engine-v20-residue`,
+  source sha256 `b7cc18...` as stated in the Method section). This
+  does not touch identity, which is gen_sha-pinned, and is recorded
+  here rather than silently editing the manifest after the run
+  (the embedded manifest in `bench-result.json` is the as-run one).
+- H2 paired decode: **prediction held, gate FAILED.** Candidate/
+  shipped paired median decode 0.9943, per-round ratios [0.9868,
+  0.9943, 0.9996, 0.9932, 0.9985, 0.9996, 0.9910, 0.9838, 1.0023]
+  (range 0.9838-1.0023) — inside the predicted 0.99-1.02 parity
+  band (lower edge) and below the 1.02 row gate. Per-class dispatch
+  routes identically to shipped auto on this clean host (head
+  TU-favour; no class flips to a win), so no decode gain.
+- H3 prefill: **band missed high (favourable, small).** Candidate/
+  shipped paired median pp128-pp **1.0256**, per-round [1.0288,
+  1.0089, 1.0291, 1.0256, 1.0272, 1.0243, 1.0209, 1.0245, 1.0265]
+  (predicted 0.99-1.01). Prefill routing is unchanged in s676, so
+  this ~2.6% is not attributed to a dispatch mechanism here;
+  recorded as observed (A/A 0.9995 clean), not claimed as a prefill
+  win and not a gate in this row.
+- H4 A/A: **held.** residue-vs-residue 0.9995 (pp) / 0.9944 (tg),
+  both inside 0.98-1.02.
+
+Verdict: **s708 closes per its kill line — gate NOT PASS**
+(engine decode 0.9943 < 1.02; s581 gate passed, candidate built and
+benched exact, no decode win on [GH Actions EPYC-7763 t1]). Keep
+shipped dispatch; candidate not promoted; no shipped engine/default
+change; shipped pointer stays `engine-v20-residue`. Re-open only
+with a decode form not already harvested by s676 (s581 micro says
+TU beats portable, s581 engine says TU decode 1.10x on the INTEL-R
+stratum — the per-class dispatch cannot beat an already-TU choice
+on a clean host). Numbers [GH Actions EPYC-7763 t1] only, never
+compared to [VM t1].

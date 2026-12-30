@@ -1,0 +1,11 @@
+s708-head-dispatch [GH Actions EPYC-7763 t1] baseline=residue
+[pp128-pp] identity_ok=True A/A=0.9995x aa_ok=True
+  residue                  median=55.24 (baseline)
+  cand                     median=56.85 paired=1.0256x
+  residue__aa              median=55.2 paired=0.9995x
+  verdict cand: pass (ratio 1.0256x, gate 1.0)
+[pp128-tg] identity_ok=True A/A=0.9944x aa_ok=True
+  residue                  median=26.6 (baseline)
+  cand                     median=26.39 paired=0.9943x
+  residue__aa              median=26.45 paired=0.9944x
+  verdict cand: below-gate (ratio 0.9943x, gate 1.02)
