@@ -1,0 +1,93 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "s708-head-dispatch",
+  "machine": "[GH Actions t1]",
+  "hypotheses": "s708-head-dispatch/README.md",
+  "rounds": 9,
+  "warmup": 0,
+  "timeout_s": 900,
+  "notes": "s708 decode head Q6 dispatch candidate vs shipped engine-v20-residue, --vnni auto both arms, Qwen3-0.6B Q4_K_M, pp128-pp (metric pp, gate 1.0) + pp128-tg (metric tg, gate 1.02 = row gate), taskset cpu0 t1, A/A auto control, gen_sha 6f9867799d6f + Paris identity. Candidate = 3-way merge base vnni + residue + s676 dispatchshape, diff vs residue = dispatch hunks only. On the throwaway dispatch ref hermes/s708-run, engine-v20-vnni/ is replaced by s708-head-dispatch/ so the runner's engine_v20 build is the candidate; on main the manifest is the record. Pins: candidate source s708-head-dispatch/engine.rt sha256 5acfd3023f9183eae32804df83e141b9fbb7a343e9b885aaac76af50c503a99f; baseline shipped source sha256 b7cc1820c7cfedd3d1b2a214e6cbfbff2e0762cdd184ffbfa8111c859e8efef2. Measurement verdict; NO promotion flip in this row, shipped pointer stays engine-v20-residue either way.",
+  "shapes": [
+    {
+      "name": "pp128-pp",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v20-residue/ids_pp128.txt",
+      "min_median_ratio": 1.0
+    },
+    {
+      "name": "pp128-tg",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v20-residue/ids_pp128.txt",
+      "min_median_ratio": 1.02
+    }
+  ],
+  "baseline": "residue",
+  "targets": [
+    {
+      "name": "residue",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset", "-c", "0", "engine_residue", "{model}",
+        "--ids", "{ids}", "--gen", "{tg}", "--vnni", "auto"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "engine_residue", "{model}", "--prompt",
+        "What is the capital of France?", "--gen", "32", "--vnni", "auto"
+      ],
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "source_file": "s708-head-dispatch/engine.rt",
+        "source_sha256": "5acfd3023f9183eae32804df83e141b9fbb7a343e9b885aaac76af50c503a99f",
+        "compiler": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true,
+        "expect_gen_sha": "6f9867799d6f"
+      }
+    },
+    {
+      "name": "cand",
+      "adapter": "rattle-engine",
+      "gate": true,
+      "command": [
+        "taskset", "-c", "0", "engine_v20", "{model}",
+        "--ids", "{ids}", "--gen", "{tg}", "--vnni", "auto"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "engine_v20", "{model}", "--prompt",
+        "What is the capital of France?", "--gen", "32", "--vnni", "auto"
+      ],
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "source_file": "s708-head-dispatch/engine.rt",
+        "source_sha256": "5acfd3023f9183eae32804df83e141b9fbb7a343e9b885aaac76af50c503a99f",
+        "compiler": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true,
+        "expect_gen_sha": "6f9867799d6f"
+      }
+    }
+  ]
+}
