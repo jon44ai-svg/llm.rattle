@@ -1424,3 +1424,4 @@
 {"ts": "2026-12-29T04:50:00+02:00", "actor": "quill", "event": "done", "id": "s711", "detail": "checkpoint 5/5 reprioritization #5 + wrap prep; board 686/22/2/6 at f5c8eb8 no refill; promotion parked, shipped residue unchanged; Jon morning order promotion>s708>s716>s710"}
 {"ts": "2026-12-29T17:03:23.167157+00:00", "actor": "quill", "event": "claim", "id": "s695", "detail": "retry in Jon-declared quiet window 2026-12-29 19:02 IST; cpu3 2% busy loadavg 0.95 [VM]; bands unchanged"}
 {"ts": "2026-12-29T17:11:29.107135+00:00", "actor": "quill", "event": "done", "id": "s695", "detail": "quiet retry run [VM t1]: identity+A/A+tg parity held, pp parity failed pre-registered bands; host CPU EPYC 7D13 vs 9D64; no tuning"}
+{"ts": "2026-12-30T12:22:11+02:00", "actor": "quill", "event": "claim", "id": "s720", "detail": "clean AMD paired bench stack vs residue; hypotheses+workflow before dispatch; no flip"}
