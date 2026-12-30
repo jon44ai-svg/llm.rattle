@@ -1,0 +1,52 @@
+# s735/s734 residency gate raw output [VM Xeon-8321HC t1] loadavg=2.11 1.57 1.41 3/472 81508
+# bash build.sh (threads 2) && python3 check.py && python3 check_residency.py
+fixtures in /tmp/engine-qwen4-residency-ejxl7gxu loadavg=(2.10595703125, 1.56982421875, 1.40673828125)
+PASS H10 sparse real-geometry --plan accepts, plan exact  rc=0 plan={'resident': (759, 2166493696), 'shelf': (120, 18119393280), 'gather': (2, 12060602368), 'stream': (1, 540344320)} err=
+PASS H10 plan RSS < 256 MiB bound (headers only, no load)  maxrss=14.7 MiB wall=0.01s [VM Xeon-8321HC t1] loadavg=(2.10595703125, 1.56982421875, 1.40673828125)
+PASS H8 split synthetic == single bitwise (stdout)  rc=0 err=plan shards=3 tensors=113 shelf_cap_bytes=536870912
+plan resident tensors=98 bytes=897568
+plan shelf tensors=12 bytes=221184
+plan gather tensors=2 bytes=12286
+plan stream tensors=1 bytes=8704
+plan tot
+PASS H8 residency plan printed (stderr), classes sum to tensors  plan={'resident': (98, 897568), 'shelf': (12, 221184), 'gather': (2, 12286), 'stream': (1, 8704)} tensors=113
+PASS H8 split --prefill == decode bitwise
+PASS H8 --plan on synthetic split: plan only, no forward
+PASS H11 default shelf: hits>0, evictions=0, MB stats printed  {'cap_bytes': 536870912, 'cur_bytes': 221184, 'peak_bytes': 221184, 'entries': 96, 'hits': 456, 'misses': 96, 'evictions': 0, 'hit_mb': 1.051, 'miss_mb': 0.221}
+PASS H11 tiny shelf (4096 B) evicts, stdout bitwise unchanged  {'cap_bytes': 4096, 'cur_bytes': 6912, 'peak_bytes': 6912, 'entries': 3, 'hits': 0, 'misses': 552, 'evictions': 549, 'hit_mb': 0.0, 'miss_mb': 1.272}
+PASS H11 zero-cap shelf still correct (pinned working set)  {'cap_bytes': 0, 'cur_bytes': 6912, 'peak_bytes': 6912, 'entries': 3, 'hits': 0, 'misses': 552, 'evictions': 549, 'hit_mb': 0.0, 'miss_mb': 1.272}
+PASS H12 stop-after-emits 7: partial stdout, heartbeat lines  rc=0 err=0.173
+heartbeat stopped after 7 emits (checkpoint written if requested)
+shelf cap_bytes=536870912 cur_bytes=172800 peak_bytes=172800 entries=75 hits=93 misses=75 evictions=0 hit_mb=0.214 miss_mb=0.173
+PASS H12 resume == uninterrupted (step/vals/gen/checksum)  rc=0 err=plan shards=3 tensors=113 shelf_cap_bytes=536870912
+plan resident tensors=98 bytes=897568
+plan shelf tensors=12 bytes=221184
+plan gather tensors=2 bytes=12286
+plan stream tensors=1 bytes=8704
+plan tot
+PASS H12 resume wrong prompt rejects checkpoint-mismatch  rc=1 err=plan shards=3 tensors=113 shelf_cap_bytes=536870912
+plan resident tensors=98 bytes=897568
+plan shelf tensors=12 bytes=221184
+plan gather tensors=2 bytes=12286
+p
+PASS H8 tied head (gather-class stream) == untied bitwise (modulo config tied= field)  rc=0 err=plan shards=1 tensors=112 shelf_cap_bytes=536870912
+plan resident tensors=98 bytes=897568
+plan shelf tensors=12 bytes=221184
+plan gather tensors=2 bytes=12286
+p
+PASS H12 resume from completed checkpoint reprints gen/checksum
+PASS H12 truncated checkpoint rejects checkpoint-corrupt   bytes=221184
+plan gather tensors=2 bytes=12286
+plan stream tensors=1 bytes=8704
+plan total_tensor_bytes=1139742
+error: checkpoint-corrupt: truncated checkpoint
+PASS H13 missing sibling rejects missing-shard, no tokens  error: missing-shard: /tmp/engine-qwen4-residency-ejxl7gxu/lone/synth-00002-of-00003.gguf not found
+PASS H13 declared tensors.count>present rejects incomplete-split  error: incomplete-split: 113 of 114 tensors present across 3 shard(s)
+PASS H13 split.no gap rejects incomplete-split  error: incomplete-split: have 3 of 3 shards; \
+                 missing split.no 2
+PASS H13 duplicate tensor rejects duplicate-tensor  error: duplicate-tensor: token_embd.weight appears in more than \
+                     one shard
+PASS H13 no foreign-C kernels-qwen4 TU linked (Rattle-native)
+
+ALL PASS
+check_residency rc=0

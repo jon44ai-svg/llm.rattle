@@ -1,0 +1,65 @@
+fixture 843840 bytes (s727 gate fixture, synthetic)
+s115 reference greedy: [[61, 63, 17, 5, 69, 39, 16, 85, 1, 108, 42, 21, 105, 84, 76, 46], [110, 43, 95, 126, 12, 60, 49, 26, 53, 12, 13, 111, 19, 38, 66, 78]]
+prompt1 binding positions [9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+  pos9 blocks=5 top=[0, 1, 2, 3] tail=[] scores=[0.03497, 1.829871, 1.791955, 1.258691, 0.0] cut_gap=0.034970
+  pos10 blocks=5 top=[0, 1, 2, 4] tail=[10] scores=[1.047674, 0.618927, 0.541578, 0.015324, 2.111604] cut_gap=0.526253
+  pos11 blocks=6 top=[1, 2, 4, 5] tail=[] scores=[0.587231, 0.872259, 1.788024, 0.0, 1.303234, 1.419258] cut_gap=0.285028
+  pos12 blocks=6 top=[0, 1, 4, 5] tail=[12] scores=[0.0, 2.543352, 0.0, 0.0, 2.190462, 2.078999] cut_gap=0.000000
+  exact-zero cut ties at pos [12] (ReLU-dead blocks score exactly 0)
+prompt2 binding positions [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+  pos9 blocks=5 top=[0, 1, 2, 4] tail=[] scores=[1.90272, 1.199668, 1.557792, 0.0, 2.410786] cut_gap=1.199668
+  pos10 blocks=5 top=[0, 1, 2, 3] tail=[10] scores=[0.0, 1.174509, 0.66579, 0.0, 0.0] cut_gap=0.000000
+  pos11 blocks=6 top=[0, 1, 2, 4] tail=[] scores=[1.028512, 1.10231, 1.812283, 0.0, 0.47902, 0.0] cut_gap=0.479020
+  pos12 blocks=6 top=[0, 1, 2, 5] tail=[12] scores=[1.128461, 2.396577, 0.485885, 0.256886, 0.0, 0.6631] cut_gap=0.228999
+  exact-zero cut ties at pos [10, 16] (ReLU-dead blocks score exactly 0)
+llama[default] greedy=[[61, 63, 17, 5, 69, 39, 16, 64, 123, 105, 60, 71, 30, 108, 93, 96], [110, 43, 95, 126, 12, 60, 51, 126, 118, 101, 83, 118, 101, 103, 88, 93]] agree_vs_ref=[7, 6]/16
+llama[fa_off] greedy=[[61, 63, 17, 5, 69, 39, 16, 64, 123, 105, 60, 71, 30, 108, 93, 96], [110, 43, 95, 126, 12, 60, 51, 126, 118, 101, 83, 118, 101, 103, 88, 93]] agree_vs_ref=[7, 6]/16
+llama[kv_f32] greedy=[[61, 63, 17, 5, 69, 39, 16, 64, 123, 105, 60, 71, 30, 108, 93, 96], [110, 43, 95, 126, 12, 60, 51, 126, 118, 101, 83, 118, 101, 103, 88, 93]] agree_vs_ref=[7, 6]/16
+llama[fa_off+kv_f32] greedy=[[61, 63, 17, 5, 69, 39, 16, 64, 123, 105, 60, 71, 30, 108, 93, 96], [110, 43, 95, 126, 12, 60, 51, 126, 118, 101, 83, 118, 101, 103, 88, 93]] agree_vs_ref=[7, 6]/16
+llama[ubatch1] greedy=[[61, 63, 17, 5, 69, 39, 16, 64, 123, 105, 60, 71, 30, 108, 93, 96], [110, 43, 95, 126, 12, 60, 51, 126, 118, 101, 83, 118, 101, 103, 88, 93]] agree_vs_ref=[7, 6]/16
+llama[ubatch1+fa_off+kv_f32] greedy=[[61, 63, 17, 5, 69, 39, 16, 64, 123, 105, 60, 71, 30, 108, 93, 96], [110, 43, 95, 126, 12, 60, 51, 126, 118, 101, 83, 118, 101, 103, 88, 93]] agree_vs_ref=[7, 6]/16
+PASS H1 reproduction 7/16+6/16: llama=[[61, 63, 17, 5, 69, 39, 16, 64, 123, 105, 60, 71, 30, 108, 93, 96], [110, 43, 95, 126, 12, 60, 51, 126, 118, 101, 83, 118, 101, 103, 88, 93]]
+teacher max|dlogprob| by pos (orig fixture, fa_off+kv_f32+ub1): [0.73023, 0.38117, 0.28093, 0.21893, 0.13716, 0.14176, 0.20831, 0.37752, 0.27274, 0.17842, 0.29512]
+PASS dense-regime logits NOT exact (pos3 diff > 0.05): pos3=0.21893
+llama[all-F32] greedy agree_vs_ref=[8, 16]/16 teacher pos[0,1,3,9,10] max|dlogprob|=[4e-05, 0.15225, 0.08633, 0.17336, 0.15144]
+PASS all-F32 prompt2 greedy exact 16/16 (QSA binding, selection matches): got=[110, 43, 95, 126, 12, 60, 49, 26, 53, 12, 13, 111, 19, 38, 66, 78]
+PASS all-F32 pos0 teacher exact (<1e-3): pos0=0.000042
+llama[Q8_0->F32 only] greedy agree_vs_ref=[8, 16]/16 teacher pos[0,1,3,9,10] max|dlogprob|=[0.00615, 0.26276, 0.09471, 0.15356, 0.15126]
+llama[BF16->F32 only] greedy agree_vs_ref=[7, 6]/16 teacher pos[0,1,3,9,10] max|dlogprob|=[0.72901, 0.38143, 0.22262, 0.21118, 0.34488]
+teacher allF32 topk1024 max|dlogprob| by pos: [4e-05, 0.15225, 0.02135, 0.08633, 0.11915, 0.07773, 0.1574, 0.11981, 0.15791, 0.14214, 0.17468]
+teacher allF32 compress0 max|dlogprob| by pos: [4e-05, 0.15225, 0.02135, 0.08633, 0.11915, 0.07773, 0.1574, 0.11981, 0.15791, 0.14214, 0.17468]
+teacher allF32 no-PLE max|dlogprob| by pos: [2e-05, 0.06032, 0.02476, 0.07406, 0.10987, 0.06459, 0.14468, 0.09775, 0.14887, 0.10998, 0.18448]
+variant sweep (agree vs llama-default / vs ref, per prompt):
+  baseline               vs_llama=[7, 6] vs_ref=[16, 16]
+  tie_flip               vs_llama=[7, 6] vs_ref=[16, 16]
+  scale_none             vs_llama=[7, 6] vs_ref=[16, 16]
+  pooled_pos_last        vs_llama=[7, 6] vs_ref=[12, 16]
+  pooled_pos_mid         vs_llama=[7, 6] vs_ref=[16, 16]
+  pooled_pos_blockidx    vs_llama=[7, 6] vs_ref=[16, 16]
+  vis_lag_tail           vs_llama=[7, 6] vs_ref=[12, 16]
+  vis_lag_drop           vs_llama=[2, 2] vs_ref=[2, 2]
+  tail_excluded          vs_llama=[7, 6] vs_ref=[13, 16]
+  tail_in_budget         vs_llama=[7, 6] vs_ref=[7, 16]
+  budget_blocks_topk     vs_llama=[11, 6] vs_ref=[7, 16]
+  align_offset1          vs_llama=[8, 6] vs_ref=[7, 16]
+  pooled_mean_normed     vs_llama=[7, 6] vs_ref=[16, 16]
+  pooled_mean_roped      vs_llama=[7, 6] vs_ref=[12, 16]
+  pooled_sum             vs_llama=[7, 6] vs_ref=[16, 16]
+  norm_swap              vs_llama=[7, 6] vs_ref=[16, 16]
+  no_q_norm              vs_llama=[7, 6] vs_ref=[16, 16]
+  no_k_norm              vs_llama=[7, 6] vs_ref=[12, 16]
+  no_norms               vs_llama=[7, 6] vs_ref=[12, 16]
+  norm_after_rope        vs_llama=[7, 6] vs_ref=[16, 16]
+  no_relu                vs_llama=[7, 6] vs_ref=[8, 16]
+  relu_after_sum         vs_llama=[7, 6] vs_ref=[8, 16]
+  score_max_head         vs_llama=[7, 6] vs_ref=[16, 16]
+  rope_full_dim          vs_llama=[7, 6] vs_ref=[8, 16]
+  rope_neox              vs_llama=[7, 6] vs_ref=[8, 16]
+  rope_none_pooled       vs_llama=[7, 6] vs_ref=[15, 16]
+  rope_none_q            vs_llama=[7, 6] vs_ref=[16, 16]
+  rope_none_both         vs_llama=[7, 6] vs_ref=[16, 16]
+  keep_oldest            vs_llama=[7, 6] vs_ref=[12, 16]
+  keep_newest            vs_llama=[7, 6] vs_ref=[8, 9]
+exact-llama variants: []
+PASS no single-change QSA semantic variant reproduces llama: winners=[]
+check ok: s733 investigation gate ran (verdict in README; synthetic only)

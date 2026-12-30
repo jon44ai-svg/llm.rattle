@@ -266,3 +266,18 @@ Open finding carried to tier B: QSA selection vs llama.cpp b13368
 diverges when top-k binds (s733) — resolve before trusting real-file
 logits diff. B1 download resumed by Jon 00:39 IST; tier B starts on
 sha256 signal, s442/s684/s729 sequencing via parent.
+
+## Wave 2 status + Paris runbook (2026-12-31)
+
+Wave 2 prep claimed: s733 QSA semantics vs llama.cpp, s734 dispatch
+wiring (quiet re-bench deferred), s735 residency loader — lane
+`quill/qwen4-w2-s733-s735`; lane C runbook prep on
+`quill/qwen4-w2-runbook`. Real-file load/Paris still gated on the
+parent sha256 signal for shards 2+3 (manifest `c51f43fd87d9eb68`);
+no load before it. When the signal lands, follow
+[`docs/qwen4-paris-runbook.md`](qwen4-paris-runbook.md): exact
+sequenced s442-close / s684 ggml Paris+bench / candidate shelf
+Paris / logits-KL diff procedure with RAM/flock gates, board
+transition templates, failure tree, and rule-12 hypotheses
+template; every unverified flag/path marked UNVERIFIED with its
+run-time check.

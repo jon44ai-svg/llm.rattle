@@ -88,13 +88,14 @@ rows in the flat stream at ne[0]=64, engine-synth precedent):
   first), SwiGLU experts, shared expert scaled by
   sigmoid(ffn_gate_inp_shexp . x). Dense FFN fallback
   (expert_count absent/0) also implemented.
-- Scalar dequant-on-load dispatch per tensor type: **F32, BF16,
+- Scalar packed-byte dispatch per tensor type: **F32, BF16,
   Q8_0, Q4_K, IQ4_NL** for any tensor (covers the separate
   real-file forms: separate ffn_gate/up_exps Q4_K, BF16
   HC-ffn/indexer/ssm_beta/ssm_alpha/ple_conv1d, Q8_0 HC-attn +
   token_embd/output, IQ4_NL per_layer_token_embd, F32 rest).
-  Weights are dequantised once into an f32 arena — synthetic scale
-  only, guarded by a named total-element cap.
+  Wave 1 dequantised once into an f32 arena under a synthetic cap;
+  wave 2 (below) dispatches from packed bytes under the residency
+  plan, bitwise-equal.
 
 ## Forms supported / rejected (named, never silent)
 
@@ -110,13 +111,14 @@ HC/PLE grouped norms flat or [hidden,hc]; ple_conv1d
 [conv_k,1,hc_dim] or [conv_k,hc_dim].
 
 Rejected named: nextn/MTP (`nextn_predict_layers > 0`, no MTP
-execution), split GGUF (`split.count > 1` / incomplete inventory),
-ggml types Q5_K/Q6_K/F16/I8/others (no dispatch in this candidate),
-unknown `qwen4exp.*` metadata keys, unexpected/missing/wrong-dims
-tensors, hc <= 1, PLE on a full layer / >1 PLE layer /
-ple_head_dim*n_heads != hidden, indexer_top_k % ratio != 0,
-ratio pattern violations, token >= vocab, prompt+gen > context,
-total elements over the synthetic cap. Tokenizer encoding is not
+execution), incomplete/mismatched split sets (`incomplete-split` /
+`missing-shard` / `split-mismatch` / `duplicate-tensor`; complete
+split sets accepted since wave 2), ggml types Q5_K/Q6_K/F16/I8/
+others (no dispatch in this candidate), unknown `qwen4exp.*`
+metadata keys, unexpected/missing/wrong-dims tensors, hc <= 1,
+PLE on a full layer / >1 PLE layer / ple_head_dim*n_heads !=
+hidden, indexer_top_k % ratio != 0, ratio pattern violations,
+token >= vocab, prompt+gen > context. Tokenizer encoding is not
 implemented (token ids in/out; pre=qwen4/qwen35 fence only).
 
 ## Files
@@ -133,7 +135,9 @@ implemented (token ids in/out; pre=qwen4/qwen35 fence only).
   protocol. Shares the spec reading with the engine, so the
   all-F32 fixture is additionally checked directly against s115
   `model.py` (the independent semantics anchor).
-- `check.py` — self-test gate (below). `results.txt` — raw output.
+- `check.py` — wave-1 self-test gate (below). `results.txt` — raw
+  output. `check_residency.py` — wave-2 residency gate (H8/H10–H13);
+  `results-residency.txt` — raw output.
 
 ## Hypotheses
 
@@ -207,3 +211,138 @@ validator rejects that ne[0] fence, real geometry has ne[0] a
 multiple of 256; engine flat-stream dequant is correct for both).
 One bug found by first run and fixed: scalar
 expert_feed_forward_length was routed into the array getter.
+
+## Wave 2 (s735 residency loader + s734 dispatch wiring) — design
+
+Candidate only; shipped `engine-v20-residue` untouched, no notebook
+changes, no real Qwen4 file load (shard sha signal pending — prep
+only). The wave-1 loader dequantised the whole model into an f32
+arena under a 64M-element cap and rejected split GGUF; neither
+survives contact with the real 32.9 GB file (docs/qwen4-support-plan.md:
+expert pool 18.12 GB, PLE 11.52 GB, resident excl. PLE/embd ~2.7 GB,
+output head 540 MB/token streamed). Wave 2 replaces the loader with
+a residency path in this candidate:
+
+- **Split GGUF accepted**: shard set resolved from the first shard
+  (`-00001-of-00003.gguf` siblings derived), merged tensor directory,
+  per-shard header-prefix parse + `pread` range reads. Named rejects
+  mirror `loader-qwen4-split`: `incomplete-split`, `missing-shard`,
+  `split-mismatch`, `duplicate-tensor`. Single-file GGUF still works
+  (1-shard set). All wave-1 named rejects preserved (nextn/MTP,
+  undispatched ggml types, unknown `qwen4exp.*` keys,
+  unexpected/missing/wrong-dims tensors, ambiguous merged forms);
+  the split reject and the synthetic element cap are the two wave-1
+  fences this lane removes, replaced by the residency plan below.
+- **No whole-model dequant**: tensors classified by name —
+  *resident* (dense set: attn/ssm/HC/indexer/router/shared/PLE
+  projections+norms) packed bytes loaded once; *shelf*
+  (`*_exps.weight` routed experts) bounded LRU cache of per-expert
+  packed slices loaded on demand via `pread`, hit/miss/eviction
+  byte stats printed to stderr; *gather* (`token_embd.weight`,
+  `per_layer_token_embd.weight`) row-gathered via `pread`, never
+  resident; *stream* (`output.weight`, or tied embedding) matvec in
+  row blocks via `pread`. `--plan` prints the classification
+  (counts/bytes per class + shelf cap) and exits before loading any
+  tensor data or running forward — loader/plan-level only.
+- **Dispatch from packed bytes in the hot path (s734 wiring half)**:
+  Rattle-native scalar dispatch for F32/BF16/Q8_0/Q4_K/IQ4_NL in
+  matvec/gather/scalar reads, same dequant formulas and same
+  accumulation order as wave 1, so results must be bitwise equal.
+  The foreign-C `kernels-qwen4/kq4.c` is **not** linked: adding a C
+  translation unit is a trust-surface call for Jon/coordinator, not
+  silently taken here (default-off by absence; decision needed only
+  if/when its speed is wanted).
+- **Heartbeat + checkpoint/resume**: `--heartbeat` progress lines to
+  stderr (resident load, per-token shelf snapshot); residency plan
+  summary + final shelf stats always on stderr (stdout protocol
+  unchanged). `--checkpoint FILE` serialises generation state
+  (pos/prev/PLE+conv history/delta-net S/KV/indexer raw keys/
+  generated/checksum + model/prompt fingerprint) after each emit;
+  `--resume FILE` continues; `--stop-after-emits K` stops cleanly
+  after K emits (checkpoint written) so a long shelf-bound run can
+  be split. Fingerprint mismatch rejects named
+  `checkpoint-mismatch`. Checkpoint write is O(state) per token —
+  opt-in, for shelf-bound Paris iteration, not a speed feature.
+- Flags: `--prefill` (wave 1), `--plan`, `--shelf-bytes N`
+  (default 512 MiB), `--heartbeat`, `--checkpoint FILE`,
+  `--resume FILE`, `--stop-after-emits K`. Quiet re-bench deferred:
+  no speed claims; any timing labelled [VM Xeon-8321HC t1] +
+  loadavg, direction-only.
+
+## Hypotheses (wave 2)
+
+Written before implementing/running (CLAUDE rule 12). Synthetic
+fixtures + sparse real-geometry inventory only; no real-file load,
+no Paris, no speed claim.
+
+- H8 (split == single == wave-1 gate): the main synthetic fixture
+  re-emitted as a 3-shard split set (same tensors/bytes, split
+  metadata) produces stdout **bitwise identical** to the single-file
+  run, prompt 2,10,20,30 gen 20; and vs the f64 oracle argmax/gen
+  exact, max|dlogit| <= 1e-4 (expect the wave-1 6.9e-6, since
+  packed dispatch uses identical dequant values + accumulation
+  order). Why: residency changes where bytes live, not arithmetic.
+- H9 (wave-1 gate preserved): existing `check.py` H1–H6 passes
+  unchanged (merged==separate bitwise, prefill==decode bitwise,
+  named rejects). The only behavioural removals are the split
+  reject + element cap, neither exercised by check.py.
+- H10 (sparse real-geometry plan): the 882-tensor real inventory
+  (s681 fixture metadata+tensors) as 3 sparse shards opens via
+  `--plan`, prints resident 759 tensors / 2,166,493,696 B, shelf
+  120 / 18,119,393,280 B, gather 2 / 12,060,602,368 B, stream 1 /
+  540,344,320 B (byte arithmetic from dims/types, cross-checked
+  against docs/qwen4-support-plan.md), no forward, no resident
+  load; child max RSS < 256 MiB bound (headers + directory only)
+  and wall < 10 s [VM Xeon-8321HC t1, direction-only].
+- H11 (shelf eviction correctness): `--shelf-bytes 4096` (holds one
+  2,304 B synthetic expert slice; one expert needs gate+up+down =
+  6,912 B) forces evictions > 0 and misses on (nearly) every
+  ensure, yet stdout is bitwise identical to the default-cap run;
+  default cap shows hits > 0, evictions = 0, and printed
+  hit/miss MB stats. Results must not depend on cache state.
+- H12 (checkpoint/resume): `--checkpoint` + `--stop-after-emits 7`
+  then `--resume` reproduces the uninterrupted run: combined
+  step/vals lines bitwise equal, final gen/checksum equal; resume
+  with a different prompt rejects named `checkpoint-mismatch`.
+- H13 (named split rejects + no foreign C): lone first shard of a
+  split set rejects `incomplete-split`, missing sibling rejects
+  `missing-shard`, duplicate tensor across shards rejects
+  `duplicate-tensor`, each nonzero exit with no token output;
+  `build.sh` links no `kernels-qwen4` C TU (grep-clean) — dispatch
+  is Rattle-native only.
+
+Pass line: `check.py` (wave 1) + `check_residency.py` (wave 2,
+H8/H10–H13) all pass; any stdout diff where bitwise equality is
+hypothesised, silent accept, or RSS over bound fails the gate.
+
+## Hypotheses checked (wave 2)
+
+Run: `bash build.sh` (threads 2, ~8 s wall) + `python3 check.py` +
+`python3 check_residency.py`, raw residency output
+`results-residency.txt` [VM Xeon-8321HC t1, loadavg ~1.4–2.1
+during runs — direction-only, no speed claim]. All cases PASS
+(check.py H1–H6; check_residency.py 18/18). Synthetic + sparse
+fixtures only — no real Qwen4 file read, no Paris.
+
+| # | Predicted | Measured [VM Xeon-8321HC t1] | Verdict |
+|---|---|---|---|
+| H8 | split == single bitwise; oracle max\|dlogit\| <= 1e-4 | stdout bitwise identical (decode + `--prefill`); tied-head stream == untied modulo config `tied=`; oracle max_abs 6.871e-6, identical to wave 1 | held |
+| H9 | check.py H1–H6 unchanged | all PASS, same gen/max_abs as wave-1 results (6.871e-6 / 7.718e-6 / 4.370e-6) | held |
+| H10 | sparse 882 plan exact; RSS < 256 MiB; wall < 10 s | resident 759/2,166,493,696 B, shelf 120/18,119,393,280 B, gather 2/12,060,602,368 B, stream 1/540,344,320 B; maxrss 14.5 MiB; wall 0.02 s | held |
+| H11 | tiny shelf evicts, results unchanged; default hits>0 | 4096 B cap: misses 552, evictions 549, peak 6,912 B (pinned gate+up+down), stdout bitwise identical; zero cap also identical; default: hits 456, misses 96, evictions 0, hit_mb 1.051 / miss_mb 0.221 | held |
+| H12 | stop+resume == uninterrupted; mismatch rejects | stop-after-7 + resume step/vals/gen/checksum bitwise equal; resume-from-completed reprints gen/checksum; wrong prompt `checkpoint-mismatch`, truncated `checkpoint-corrupt`; heartbeat lines present | held |
+| H13 | named split rejects; no foreign C | missing sibling `missing-shard` (hypothesis said lone shard `incomplete-split`; sibling derivation names the absent file first, mirroring loader-qwen4-split `open_first` — `incomplete-split` exercised via declared-count and split.no-gap cases), duplicate `duplicate-tensor`, all rc=1 no tokens; build.sh grep-clean of kernels-qwen4/kq4 | held with naming note |
+
+Notes: shelf cache unit is one expert slice (gate/up/down
+separately, merged gate_up as two slices); eviction skips pinned
+slices, so cache bytes <= cap + pinned working set (one expert:
+1.77 MB at real geometry, 6,912 B synthetic). Default shelf cap
+512 MiB — Paris on the VM shelf (f~0.14, ~2.5 GB) needs explicit
+`--shelf-bytes`. Resident dense set at real geometry is
+2,166,493,696 B packed. Loader relaxations vs loader-qwen4-split:
+sibling shards may omit `split.count`/`general.architecture`
+(split.no + completeness still fence wrong files). Checkpoint
+write is O(state) per emit, opt-in. Foreign-C `kernels-qwen4`
+remains unlinked pending a trust-surface decision; dispatch is
+Rattle-native scalar (Q8_0/Q4_K block-hoisted when row-aligned).
+Real-file load/Paris remains gated on the shard sha signal.
