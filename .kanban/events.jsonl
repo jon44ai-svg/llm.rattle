@@ -1434,6 +1434,8 @@
 {"ts": "2026-12-30T22:11:56.795356+02:00", "actor": "quill", "event": "done", "id": "s721", "detail": "DONE s721 run 52823347692 [GH Actions AMD EPYC 7763 t1] rounds15: pp128 1.0158/pp512 1.0194 FAIL pp gate A/A clean, tg128 1.0027/tg512 1.0017 pass, identity exa"}
 {"ts": "2026-12-30T19:21:00Z", "actor": "quill", "event": "claim", "id": "s721", "detail": "fair6 B pp gap investigation; provenance first, hypotheses before bench"}
 {"ts": "2026-12-30T20:14:36Z", "actor": "quill", "event": "done", "id": "s721", "detail": "B pp gap: provenance/asymmetry excluded, gap real on EPYC-9D64, Xeon sessions inconclusive; paths fixed"}
+{"ts": "2026-12-30T22:30:00Z", "actor": "quill", "event": "claim", "id": "s722", "detail": "host-generation dispatch; hypotheses bench-host-gen/README.md; no flip"}
+{"ts": "2026-12-30T22:30:00Z", "actor": "quill", "event": "claim", "id": "s723", "detail": "host-generation dispatch; hypotheses bench-host-gen/README.md; no flip"}
 {"ts": "2026-12-30T22:26:33Z", "actor": "quill", "event": "claim", "id": "s722", "detail": "Claimed: re-register A/B pp band 1.079 [VM EPYC-9D64 t1], check A/B tg, replace path-dependent bin_sha256 pins with source/.text pins + mismatch class. No bench run planned (synthetic verification)."}
 {"ts": "2026-12-30T22:29:43Z", "actor": "quill", "event": "done", "id": "s722", "detail": "Bands registered + pin scheme implemented, hypotheses checked in bench/harness/fair6-ab-band.md; 24/24+2/2 tests; --check path-only both arms."}
 {"ts": "2026-12-31T00:37:00+02:00", "actor": "quill", "event": "claim", "id": "s723", "detail": "Qwen4 wave1 (Jon 2026-12-31 00:34 IST): Qwen4 wave1 pricing/scope plan doc (tiers A-D, minutes, kill gates)"}
