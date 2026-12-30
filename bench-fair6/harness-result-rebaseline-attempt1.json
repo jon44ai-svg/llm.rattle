@@ -1,0 +1,794 @@
+{
+  "schema": "bench-result/1",
+  "name": "bench-fair6-rebaseline-s717",
+  "machine": "[VM EPYC-9D64 t1]",
+  "machine_base": "[VM t1]",
+  "host": "EPYC-9D64",
+  "baseline": "C_ggml",
+  "manifest": {
+    "schema": "bench-manifest/1",
+    "name": "bench-fair6-rebaseline-s717",
+    "machine": "[VM t1]",
+    "hypotheses": "bench/harness/fair6-rebaseline.md",
+    "rounds": 5,
+    "warmup": 0,
+    "timeout_s": 600.0,
+    "notes": "s717 re-baseline on EPYC-9D64 (host at claim 2026-12-30; expect_host refuses other hosts). Supersedes original fair6 for future parity on this host; originals + s695 (EPYC-7D13) remain evidence for their hosts, not comparable cross-host. Same targets/shapes/rounds/pins as Phase 2 manifest. Phase 2 re-expression of bench-fair6/run.py (s455). Original: 5r Latin interleaved, no warmup, no A/A; harness adds ggml A/A control + rotated order, splits pp/tg into metric shapes (separate invocations). Baseline C_ggml so A/C, B/C paired ratios match original headline; A/B derived from raw values. No promotion gate originally (hypothesis bands in README). Binaries built from engine-v19-kvauto / archive/engine-v19 build.sh to /tmp/bench6* as original.",
+    "shapes": [
+      {
+        "name": "pp128-pp",
+        "pp": 128,
+        "tg": 128,
+        "depth": 0,
+        "threads": 1,
+        "metric": "pp",
+        "ids_file": "engine-v19-kvauto/ids_pp128.txt"
+      },
+      {
+        "name": "pp128-tg",
+        "pp": 128,
+        "tg": 128,
+        "depth": 0,
+        "threads": 1,
+        "metric": "tg",
+        "ids_file": "engine-v19-kvauto/ids_pp128.txt"
+      }
+    ],
+    "baseline": "C_ggml",
+    "targets": [
+      {
+        "name": "A_kvauto",
+        "adapter": "rattle-engine",
+        "command": [
+          "taskset",
+          "-c",
+          "3",
+          "/tmp/bench6/engine_v19kvauto",
+          "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+          "--ids",
+          "{ids}",
+          "--gen",
+          "128",
+          "--prefill",
+          "orig-drop",
+          "--chunk",
+          "64"
+        ],
+        "parse_regex": "(?:tok/s|t/s)[:= ]+(?P<value>[0-9]+(?:\\.[0-9]+)?)",
+        "parse_regex_by_metric": {
+          "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+          "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+        },
+        "verify_command": [
+          "/tmp/bench6/engine_v19kvauto",
+          "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+          "--prompt",
+          "What is the capital of France?",
+          "--gen",
+          "32",
+          "--prefill",
+          "orig-drop"
+        ],
+        "gate": false,
+        "pins": {
+          "main": "7882706",
+          "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+          "bin_sha256": "c2a52b298823cedd7457d6f7702b0798eb7a5257dabec23803e7742f42200a0e"
+        },
+        "identity": {
+          "expect_gen_sha": "6f9867799d6f",
+          "gen_sha_from_gen_lines": true,
+          "output_contains": "Paris",
+          "gen_sha_regex": "gen_sha[:= ]+(?P<gen_sha>[0-9a-fA-F]+)"
+        }
+      },
+      {
+        "name": "B_v19",
+        "adapter": "rattle-engine",
+        "command": [
+          "taskset",
+          "-c",
+          "3",
+          "/tmp/bench6b/engine_v19",
+          "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+          "--ids",
+          "{ids}",
+          "--gen",
+          "128",
+          "--prefill",
+          "orig-drop",
+          "--chunk",
+          "64"
+        ],
+        "parse_regex": "(?:tok/s|t/s)[:= ]+(?P<value>[0-9]+(?:\\.[0-9]+)?)",
+        "parse_regex_by_metric": {
+          "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+          "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+        },
+        "verify_command": [
+          "/tmp/bench6b/engine_v19",
+          "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+          "--prompt",
+          "What is the capital of France?",
+          "--gen",
+          "32",
+          "--prefill",
+          "orig-drop"
+        ],
+        "gate": false,
+        "pins": {
+          "main": "7882706",
+          "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+          "bin_sha256": "394f46fc5447909408871bece92f5f17886a692cddedb340c9b242fe95d456cf"
+        },
+        "identity": {
+          "expect_gen_sha": "6f9867799d6f",
+          "gen_sha_from_gen_lines": true,
+          "output_contains": "Paris",
+          "gen_sha_regex": "gen_sha[:= ]+(?P<gen_sha>[0-9a-fA-F]+)"
+        }
+      },
+      {
+        "name": "C_ggml",
+        "adapter": "ggml",
+        "command": [
+          "taskset",
+          "-c",
+          "3",
+          "/home/hatch/workspace/llm-test-vm/llama-b13368/llama-b13368/llama-bench",
+          "-m",
+          "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+          "-p",
+          "128",
+          "-n",
+          "128",
+          "-r",
+          "1",
+          "-t",
+          "1",
+          "-ngl",
+          "0"
+        ],
+        "parse_regex": "\\|\\s*(?P<value>[0-9]+(?:\\.[0-9]+)?)\\s*\u00b1",
+        "parse_regex_by_metric": {
+          "pp": "\\|\\s*pp128\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1",
+          "tg": "\\|\\s*tg128(?: @ d\\d+)?\\s*\\|\\s*(?P<value>[0-9.]+)\\s*\u00b1"
+        },
+        "verify_command": null,
+        "gate": false,
+        "pins": {
+          "ggml_build": "b13368 (7b923e60a)",
+          "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+        },
+        "identity": {
+          "gen_sha_regex": null
+        }
+      }
+    ],
+    "promotion": {
+      "min_median_ratio": null,
+      "aa_tolerance": 0.02
+    },
+    "expect_host": "EPYC-9D64",
+    "vars": {}
+  },
+  "environment": {
+    "machine": "[VM t1]",
+    "label": "[VM EPYC-9D64 t1]",
+    "host": "EPYC-9D64",
+    "cpu": "AMD EPYC 9D64 88-Core Processor",
+    "os": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "timestamp_utc": "2026-12-30T10:32:38Z",
+    "host_after": "EPYC-9D64",
+    "host_changed": false
+  },
+  "verify": {
+    "A_kvauto": {
+      "gen_sha": "1b5d1aac0789",
+      "identity_problems": []
+    },
+    "B_v19": {
+      "gen_sha": "1b5d1aac0789",
+      "identity_problems": []
+    }
+  },
+  "shapes": {
+    "pp128-pp": {
+      "shape": {
+        "name": "pp128-pp",
+        "pp": 128,
+        "tg": 128,
+        "depth": 0,
+        "threads": 1,
+        "metric": "pp",
+        "ids_file": "engine-v19-kvauto/ids_pp128.txt"
+      },
+      "order": [
+        "A_kvauto",
+        "B_v19",
+        "C_ggml",
+        "C_ggml__aa",
+        "B_v19",
+        "C_ggml",
+        "C_ggml__aa",
+        "A_kvauto",
+        "C_ggml",
+        "C_ggml__aa",
+        "A_kvauto",
+        "B_v19",
+        "C_ggml__aa",
+        "A_kvauto",
+        "B_v19",
+        "C_ggml",
+        "A_kvauto",
+        "B_v19",
+        "C_ggml",
+        "C_ggml__aa"
+      ],
+      "targets": {
+        "A_kvauto": {
+          "n": 5,
+          "median": 65.31,
+          "min": 63.55,
+          "max": 67.72,
+          "values": [
+            65.02,
+            65.31,
+            63.55,
+            67.72,
+            66.68
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 65.02,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 7.63,
+              "loadavg1": 0.63
+            },
+            {
+              "value": 65.31,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.1,
+              "loadavg1": 1.06
+            },
+            {
+              "value": 63.55,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 7.8,
+              "loadavg1": 1.04
+            },
+            {
+              "value": 67.72,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 7.82,
+              "loadavg1": 1.17
+            },
+            {
+              "value": 66.68,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.17,
+              "loadavg1": 1.2
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              0.5257540228026198,
+              0.5269910433309126,
+              0.5095005211256314,
+              0.5421937550040031,
+              0.5369624738283137
+            ],
+            "median_ratio": 0.5269910433309126,
+            "min_ratio": 0.5095005211256314,
+            "max_ratio": 0.5421937550040031
+          }
+        },
+        "B_v19": {
+          "n": 5,
+          "median": 61.49,
+          "min": 59.69,
+          "max": 67.52,
+          "values": [
+            59.69,
+            60.55,
+            67.24,
+            67.52,
+            61.49
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 59.69,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.3,
+              "loadavg1": 0.74
+            },
+            {
+              "value": 60.55,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.29,
+              "loadavg1": 1.08
+            },
+            {
+              "value": 67.24,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 7.98,
+              "loadavg1": 1.04
+            },
+            {
+              "value": 67.52,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 7.63,
+              "loadavg1": 1.16
+            },
+            {
+              "value": 61.49,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.24,
+              "loadavg1": 1.17
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              0.4826554540308886,
+              0.48858226418139267,
+              0.5390844223522808,
+              0.5405924739791833,
+              0.4951683040747302
+            ],
+            "median_ratio": 0.4951683040747302,
+            "min_ratio": 0.4826554540308886,
+            "max_ratio": 0.5405924739791833
+          }
+        },
+        "C_ggml": {
+          "n": 5,
+          "median": 124.18,
+          "min": 123.67,
+          "max": 124.9,
+          "values": [
+            123.67,
+            123.93,
+            124.73,
+            124.9,
+            124.18
+          ],
+          "gen_shas": [],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 123.67,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.29,
+              "loadavg1": 0.76
+            },
+            {
+              "value": 123.93,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.09,
+              "loadavg1": 1.07
+            },
+            {
+              "value": 124.73,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.1,
+              "loadavg1": 1.05
+            },
+            {
+              "value": 124.9,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.29,
+              "loadavg1": 1.15
+            },
+            {
+              "value": 124.18,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.44,
+              "loadavg1": 1.15
+            }
+          ]
+        },
+        "C_ggml__aa": {
+          "n": 5,
+          "median": 124.27,
+          "min": 119.96,
+          "max": 126.49,
+          "values": [
+            126.49,
+            124.27,
+            125.11,
+            123.13,
+            119.96
+          ],
+          "gen_shas": [],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 126.49,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.19,
+              "loadavg1": 1.09
+            },
+            {
+              "value": 124.27,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 5.99,
+              "loadavg1": 1.07
+            },
+            {
+              "value": 125.11,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 5.98,
+              "loadavg1": 1.05
+            },
+            {
+              "value": 123.13,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.04,
+              "loadavg1": 1.03
+            },
+            {
+              "value": 119.96,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.05,
+              "loadavg1": 1.22
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              1.022802619875475,
+              1.0027434842249656,
+              1.0030465806141264,
+              0.9858286629303442,
+              0.9660170719922692
+            ],
+            "median_ratio": 1.0027434842249656,
+            "min_ratio": 0.9660170719922692,
+            "max_ratio": 1.022802619875475
+          }
+        }
+      },
+      "identity_ok": true,
+      "aa_median_ratio": 1.0027434842249656,
+      "aa_ok": true,
+      "verdicts": {
+        "A_kvauto": {
+          "median_ratio": 0.5269910433309126,
+          "min_median_ratio": null,
+          "verdict": "info"
+        },
+        "B_v19": {
+          "median_ratio": 0.4951683040747302,
+          "min_median_ratio": null,
+          "verdict": "info"
+        }
+      }
+    },
+    "pp128-tg": {
+      "shape": {
+        "name": "pp128-tg",
+        "pp": 128,
+        "tg": 128,
+        "depth": 0,
+        "threads": 1,
+        "metric": "tg",
+        "ids_file": "engine-v19-kvauto/ids_pp128.txt"
+      },
+      "order": [
+        "A_kvauto",
+        "B_v19",
+        "C_ggml",
+        "C_ggml__aa",
+        "B_v19",
+        "C_ggml",
+        "C_ggml__aa",
+        "A_kvauto",
+        "C_ggml",
+        "C_ggml__aa",
+        "A_kvauto",
+        "B_v19",
+        "C_ggml__aa",
+        "A_kvauto",
+        "B_v19",
+        "C_ggml",
+        "A_kvauto",
+        "B_v19",
+        "C_ggml",
+        "C_ggml__aa"
+      ],
+      "targets": {
+        "A_kvauto": {
+          "n": 5,
+          "median": 29.47,
+          "min": 29.24,
+          "max": 29.63,
+          "values": [
+            29.47,
+            29.24,
+            29.63,
+            29.54,
+            29.32
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 29.47,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.15,
+              "loadavg1": 1.19
+            },
+            {
+              "value": 29.24,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.08,
+              "loadavg1": 1.08
+            },
+            {
+              "value": 29.63,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.26,
+              "loadavg1": 1.06
+            },
+            {
+              "value": 29.54,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.01,
+              "loadavg1": 1.1
+            },
+            {
+              "value": 29.32,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 7.95,
+              "loadavg1": 1.15
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              0.7481594313277481,
+              0.7180746561886051,
+              0.763659793814433,
+              0.7549194991055456,
+              0.7195092024539878
+            ],
+            "median_ratio": 0.7481594313277481,
+            "min_ratio": 0.7180746561886051,
+            "max_ratio": 0.763659793814433
+          }
+        },
+        "B_v19": {
+          "n": 5,
+          "median": 28.96,
+          "min": 28.12,
+          "max": 30.07,
+          "values": [
+            30.07,
+            28.12,
+            29.31,
+            28.96,
+            28.3
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 30.07,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.31,
+              "loadavg1": 1.16
+            },
+            {
+              "value": 28.12,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.58,
+              "loadavg1": 1.11
+            },
+            {
+              "value": 29.31,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.25,
+              "loadavg1": 1.13
+            },
+            {
+              "value": 28.96,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.26,
+              "loadavg1": 1.09
+            },
+            {
+              "value": 28.3,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 8.98,
+              "loadavg1": 1.13
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              0.7633917237877634,
+              0.6905697445972495,
+              0.7554123711340206,
+              0.7400971121901354,
+              0.694478527607362
+            ],
+            "median_ratio": 0.7400971121901354,
+            "min_ratio": 0.6905697445972495,
+            "max_ratio": 0.7633917237877634
+          }
+        },
+        "C_ggml": {
+          "n": 5,
+          "median": 39.39,
+          "min": 38.8,
+          "max": 40.75,
+          "values": [
+            39.39,
+            40.72,
+            38.8,
+            39.13,
+            40.75
+          ],
+          "gen_shas": [],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 39.39,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.47,
+              "loadavg1": 1.14
+            },
+            {
+              "value": 40.72,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.62,
+              "loadavg1": 1.1
+            },
+            {
+              "value": 38.8,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.77,
+              "loadavg1": 1.07
+            },
+            {
+              "value": 39.13,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.35,
+              "loadavg1": 1.08
+            },
+            {
+              "value": 40.75,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.08,
+              "loadavg1": 1.12
+            }
+          ]
+        },
+        "C_ggml__aa": {
+          "n": 5,
+          "median": 39.45,
+          "min": 37.71,
+          "max": 39.64,
+          "values": [
+            39.64,
+            39.38,
+            37.71,
+            39.45,
+            39.6
+          ],
+          "gen_shas": [],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 39.64,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.06,
+              "loadavg1": 1.13
+            },
+            {
+              "value": 39.38,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.04,
+              "loadavg1": 1.09
+            },
+            {
+              "value": 37.71,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.29,
+              "loadavg1": 1.06
+            },
+            {
+              "value": 39.45,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.42,
+              "loadavg1": 1.12
+            },
+            {
+              "value": 39.6,
+              "gen_sha": null,
+              "identity_problems": [],
+              "wall_s": 6.15,
+              "loadavg1": 1.11
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              1.0063467885250064,
+              0.9670923379174854,
+              0.9719072164948455,
+              1.008177868642985,
+              0.9717791411042945
+            ],
+            "median_ratio": 0.9719072164948455,
+            "min_ratio": 0.9670923379174854,
+            "max_ratio": 1.008177868642985
+          }
+        }
+      },
+      "identity_ok": true,
+      "aa_median_ratio": 0.9719072164948455,
+      "aa_ok": false,
+      "verdicts": {
+        "A_kvauto": {
+          "median_ratio": 0.7481594313277481,
+          "min_median_ratio": null,
+          "verdict": "info"
+        },
+        "B_v19": {
+          "median_ratio": 0.7400971121901354,
+          "min_median_ratio": null,
+          "verdict": "info"
+        }
+      }
+    }
+  }
+}

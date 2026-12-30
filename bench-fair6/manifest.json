@@ -1,12 +1,12 @@
 {
   "schema": "bench-manifest/1",
-  "name": "bench-fair6-s455-harness",
+  "name": "bench-fair6-rebaseline-s717",
   "machine": "[VM t1]",
-  "hypotheses": "bench-fair6/README.md",
+  "hypotheses": "bench/harness/fair6-rebaseline.md",
   "rounds": 5,
   "warmup": 0,
   "timeout_s": 600,
-  "notes": "Phase 2 re-expression of bench-fair6/run.py (s455). Original: 5r Latin interleaved, no warmup, no A/A; harness adds ggml A/A control + rotated order, splits pp/tg into metric shapes (separate invocations). Baseline C_ggml so A/C, B/C paired ratios match original headline; A/B derived from raw values. No promotion gate originally (hypothesis bands in README). Binaries built from engine-v19-kvauto / archive/engine-v19 build.sh to /tmp/bench6* as original.",
+  "notes": "s717 re-baseline on EPYC-9D64 (host at claim 2026-12-30; expect_host refuses other hosts). Supersedes original fair6 for future parity on this host; originals + s695 (EPYC-7D13) remain evidence for their hosts, not comparable cross-host. Same targets/shapes/rounds/pins as Phase 2 manifest. Phase 2 re-expression of bench-fair6/run.py (s455). Original: 5r Latin interleaved, no warmup, no A/A; harness adds ggml A/A control + rotated order, splits pp/tg into metric shapes (separate invocations). Baseline C_ggml so A/C, B/C paired ratios match original headline; A/B derived from raw values. No promotion gate originally (hypothesis bands in README). Binaries built from engine-v19-kvauto / archive/engine-v19 build.sh to /tmp/bench6* as original.",
   "shapes": [
     {
       "name": "pp128-pp",
@@ -152,5 +152,6 @@
   "promotion": {
     "min_median_ratio": null,
     "aa_tolerance": 0.02
-  }
+  },
+  "expect_host": "EPYC-9D64"
 }

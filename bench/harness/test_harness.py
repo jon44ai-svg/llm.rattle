@@ -66,9 +66,68 @@ class T(unittest.TestCase):
         with self.assertRaises(H.BenchError): H.run_manifest(self.manifest(hypotheses=bad))
 
     def test_cross_machine_refused(self):
-        with self.assertRaises(H.BenchError):
-            H.compare_results({"machine": "[VM t1]"}, {"machine": "[GH Actions t1]"})
-        self.assertTrue(H.compare_results({"machine": "[VM t1]"}, {"machine": "[VM t1]"}))
+        vm = {"machine": "[VM EPYC-9D64 t1]", "environment": {"host": "EPYC-9D64"}}
+        gh = {"machine": "[GH Actions Xeon-6975P-C t1]",
+              "environment": {"host": "Xeon-6975P-C"}}
+        with self.assertRaises(H.BenchError): H.compare_results(vm, gh)
+        self.assertTrue(H.compare_results(vm, dict(vm)))
+
+    def test_host_slug_and_label(self):
+        self.assertEqual(H.host_slug("AMD EPYC 9D64 88-Core Processor"), "EPYC-9D64")
+        self.assertEqual(H.host_slug("AMD EPYC 7D13 64-Core Processor"), "EPYC-7D13")
+        self.assertEqual(H.host_slug("Intel(R) Xeon(R) Platinum 6975P-C"), "Xeon-6975P-C")
+        self.assertIsNone(H.host_slug(None))
+        self.assertEqual(H.machine_label("[VM t1]", "AMD EPYC 9D64 88-Core Processor"),
+                         "[VM EPYC-9D64 t1]")
+        self.assertEqual(H.machine_label("[GH Actions t1]", None),
+                         "[GH Actions host-unknown t1]")
+        self.assertEqual(H.machine_label("[VM EPYC-9D64 t1]",
+                                         "AMD EPYC 9D64 88-Core Processor"),
+                         "[VM EPYC-9D64 t1]")  # already stamped: unchanged
+
+    def test_cross_host_and_legacy_unknown_host_refused(self):
+        a = {"machine": "[VM EPYC-9D64 t1]", "environment": {"host": "EPYC-9D64"}}
+        b = {"machine": "[VM EPYC-7D13 t1]", "environment": {"host": "EPYC-7D13"}}
+        with self.assertRaisesRegex(H.BenchError, "inconclusive-host-change"):
+            H.compare_results(a, b)
+        legacy = {"machine": "[VM t1]"}  # pre-s717 result, no host recorded
+        with self.assertRaisesRegex(H.BenchError, "unknown-host"):
+            H.compare_results(a, legacy)
+        with self.assertRaisesRegex(H.BenchError, "unknown-host"):
+            H.compare_results(legacy, dict(legacy))  # not silently equal
+        # host recoverable from environment.cpu or from the label alone
+        c = {"machine": "[VM t1]",
+             "environment": {"cpu": "AMD EPYC 9D64 88-Core Processor"}}
+        self.assertTrue(H.compare_results(a, c))
+        self.assertTrue(H.compare_results(a, {"machine": "[VM EPYC-9D64 t1]"}))
+
+    def test_expect_host_mismatch_refused(self):
+        orig = H.host_cpu
+        H.host_cpu = lambda: "AMD EPYC 7D13 64-Core Processor"
+        try:
+            with self.assertRaisesRegex(H.BenchError, "host mismatch"):
+                H.run_manifest(self.manifest(expect_host="EPYC-9D64"))
+            r = H.run_manifest(self.manifest(expect_host="EPYC-7D13",
+                                             warmup=0, rounds=1))
+        finally:
+            H.host_cpu = orig
+        self.assertEqual(r["machine"], "[VM EPYC-7D13 t1]")
+        self.assertEqual(r["machine_base"], "[VM t1]")
+        self.assertEqual(r["host"], "EPYC-7D13")
+        self.assertFalse(r["environment"]["host_changed"])
+
+    def test_host_change_mid_run_inconclusive(self):
+        cpus = iter(["AMD EPYC 9D64 88-Core Processor",
+                     "AMD EPYC 7D13 64-Core Processor"])
+        orig = H.host_cpu
+        H.host_cpu = lambda: next(cpus)
+        try:
+            r = H.run_manifest(self.manifest(warmup=0, rounds=1))
+        finally:
+            H.host_cpu = orig
+        self.assertTrue(r["environment"]["host_changed"])
+        self.assertEqual(r["shapes"]["pp128"]["verdicts"]["cand"]["verdict"],
+                         "inconclusive-host-change")
 
     def test_ggml_adapter_parse(self):
         m = self.manifest()
@@ -157,7 +216,8 @@ class T(unittest.TestCase):
                "print('tok/s: 100'); print('gen_sha: abc123')", "{extra}"]
         for t in m["targets"]: t["command"] = cmd
         r = H.run_manifest(m)
-        self.assertEqual(r["machine"], "[VM t1]")
+        self.assertEqual(r["machine_base"], "[VM t1]")
+        self.assertTrue(r["machine"].startswith("[VM ") and r["machine"].endswith(" t1]"))
         self.assertTrue(r["shapes"]["pp128"]["identity_ok"])
 
     def test_phase3_cli_check_var_and_exit_on_identity(self):

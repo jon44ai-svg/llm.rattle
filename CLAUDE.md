@@ -122,4 +122,8 @@ shared source of truth all agents write.
     (pins, shapes, identity gates, promotion thresholds) — no new bespoke
     `run.py`. Evidence dirs stay in-repo; inventory + classification in
     `docs/BENCH-INVENTORY.md`. Result schema `bench-result/1` embeds the
-    manifest; identity before speed; no cross-machine ratios.
+    manifest; identity before speed; no cross-machine ratios. Labels
+    carry host CPU (`[VM EPYC-9D64 t1]`, s717): cross-host and
+    unknown-host (legacy) comparisons refused, `expect_host` pins a
+    baseline manifest to its host — VM hosts migrate under one label
+    (s695 pp parity fail).
