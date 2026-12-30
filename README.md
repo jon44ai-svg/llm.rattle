@@ -35,41 +35,66 @@ hardware. Not there yet — see Speed. Later Qwen versions
 (3.5/3.8/4) are planned after Qwen3, with metadata-driven arch
 params rather than hard-coded 0.6B shapes.
 
-## Speed [VM t1] / [VM t2]
+## Speed
 
-Qwen3-0.6B-Q4_K_M, pp128 / decode, medians of 5 interleaved
-rounds, same window (`archive/bench-fair5/`, engine-v17):
+Shipped `engine-v20-residue` vs ggml (llama.cpp b13368), same
+machine/model/threads, interleaved rounds, paired medians —
+Qwen3-0.6B Q4_K_M, [GH Actions t1] Xeon 6975P-C, 7 rounds
+(`bench-s648/`, run 52355110766, 2026-12-28):
 
-| [VM t1] | prefill tok/s | decode tok/s |
-|---|---:|---:|
-| llm.rattle engine-v17 orig-drop | 64.39 | 28.45 |
-| llm.rattle engine-v17 repack | 57.29 | 28.22 |
-| ggml (llama.cpp b13368) | 122.01 | 37.89 |
+| shape | llm.rattle tok/s | ggml tok/s | paired residue/ggml |
+|---|---:|---:|---:|
+| prefill pp128 | 175.66 | 246.56 | **0.7130** |
+| decode gen128 (pp128 shape) | 22.17 | 20.35 | **1.0785** |
+| prefill pp256 | 166.66 | 246.64 | 0.6760 |
+| prefill pp512 | 137.30 | 217.76 | 0.6275 |
+| prefill pp1024 | 97.24 | 171.82 | 0.5651 |
+| decode after pp512 | 20.64 | 20.64 | 0.9795 |
+| decode after pp1024 | 16.59 | 19.15 | 0.8587 |
+| decode at ctx512 | 19.45 | 14.29 | **1.3657** |
+| decode gen512 (long answer) | 21.89 | 18.08 | **1.2138** |
 
-So engine-v17 orig-drop is **52.8% of ggml prefill, 75.1% of
-ggml decode** [VM t1] (paired medians 53.0% / 76.7%; repack
-47.0% / 74.5%). North star not reached: ggml leads 1.89x
-prefill, 1.33x decode [VM t1]. History: engine-v12 was
-46.6% / 72.7% [VM t1] (`archive/bench-fair4/`); v13-v15 prefill
-tiles/epilogues (orig +7.3% then +4.3% paired, repack
-+14.4% paired [VM t1]) and v17 pair_fused decode attention
-(+1.3% paired decode [VM t1]) closed part of the gap, all
-bit-identical. `engine-v16` decode meta16 is HOLD (paired
-0.996 [VM t1], +45.5 MiB RSS).
+So decode already leads ggml at short prompts (+7.9% pp128) and
+pulls further ahead at deep context (1.37x) and on long
+generations (1.21x); prefill is the gap (0.71 at pp128, falling
+to 0.57 at pp1024), and decode slips behind by pp1024. North
+star (>=1.05 both axes in a named stratum) is NOT met — prefill
+first, decode kernel second. Identity exact in this suite
+(`gen_sha 6f9867799d6f`); ablation A/A inside the 0.98-1.02 gate.
+Qwen3-1.7B [VM t1] (`models-qwen3-1p7b/`): paired engine/ggml
+0.8696 prefill / 0.7744 decode — behind on both.
+Promotion candidate `engine-v20-stack` (residue + vendor-dispatched
+B-tile cap + s709 diet2) is NOT shipped: its clean AMD speed gate
+failed on 2026-12-30 (s720/s721). EPYC 9V45 (run 52730361234, 9
+rounds) read prefill 1.1902 pp128 / 1.1472 pp512 but A/A IQR
+0.0301/0.0348 > 0.03 (inconclusive) and decode tg128 0.9832 < 0.99
+(FAIL); replication EPYC 7763 (run 52823347692, 15 rounds) gave
+pp 1.0158/1.0194 (FAIL >=1.05, A/A clean) and tg 1.0027/1.0017
+(pass). Combined pre-registered rule NOT PASS. Prior EPYC 9V74
+pp128 was **1.2032**; the B-tile prefill gain is host-generation
+dependent (9V45/9V74 yes, 7763 ~no). Identity exact, KL 0.0
+throughout. Promotion call is back with Jon: park, or price
+host-generation dispatch before any new case. Detail:
+`bench-stack-amd/README.md`, addendum in
+`docs/PROMOTION-STACK-S703-PACKET.md`.
 
-Threaded [VM t2] (never compare to [VM t1] ggml):
-engine-threaded2 orig-drop pp128 79.08 / decode 37.14 vs
-ggml [VM t2] 168.96 / 42.84 — **46.8% prefill, 86.7%
-decode** [VM t2]. VM quota (~1.5 shared CPUs) caps t2
-scaling; do not extrapolate to unquota'd hardware.
+History: the earlier [VM t1] table (`archive/bench-fair5/`,
+engine-v17, 5 rounds) read 64.39 / 28.45 tok/s vs ggml 122.01 /
+37.89 — 52.8% prefill, 75.1% decode. The VM host CPU changed under
+the same `[VM t1]` label (EPYC 9D64 -> 7D13, s695: pp parity
+1.0400 vs original 0.9952 bands FAILED), so old [VM] absolutes and
+ratios are not comparable across sessions; since s717 labels carry
+the host CPU and the harness refuses cross-host / unknown-host
+comparisons. Quote same-run interleaved pairs only
+(`bench/harness/`). Threaded [VM t2]
+numbers (`engine-threaded2` 79.08 / 37.14 vs ggml 168.96 / 42.84,
+46.8% / 86.7%) are from that same old generation under the same
+caveat; the VM quota (~1.5 shared CPUs) caps t2 scaling.
 
 Caveats: llama-bench tg128 is depth-0 while engine decode is
-ctx 128-254 (engine handicapped); ggml loads its zen4
-AVX-512/VNNI backend, engine is portable SIMD only; VM
-numbers swing with steal/contention, so only same-window
-interleaved ratios are quoted and numbers are never compared
-across machines ([VM] vs [Colab 2-core] vs [GH Actions]).
-Remaining gap: prefill matmat first, decode kernel second.
+ctx 128-254; ggml loads its zen4 AVX-512/VNNI backend, engine
+is portable SIMD only. Numbers are never compared across
+machines ([VM] vs [Colab 2-core] vs [GH Actions]).
 
 ## QA
 
