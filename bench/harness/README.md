@@ -37,6 +37,10 @@ pod_bench). See `phase3-ci-rewire.md`.
 ## Manifest (`bench-manifest/1`)
 
 - `machine`: bracketed machine+thread label, e.g. `"[VM t1]"` — required.
+  Place+threads only; the harness stamps the detected host CPU slug
+  into the result label (`[VM EPYC-9D64 t1]`, s717).
+- `expect_host`: optional host slug (e.g. `"EPYC-9D64"`); mismatch with
+  the detected host refuses to run (baseline on the wrong host).
 - `hypotheses`: file containing `## Hypotheses` — required, checked first.
 - `rounds` / `warmup` / `timeout_s`.
 - `shapes`: grid of `{name, pp, tg, depth, threads}`; command placeholders
@@ -62,18 +66,29 @@ pod_bench). See `phase3-ci-rewire.md`.
 
 ## Result (`bench-result/1`)
 
-Embeds the full manifest, environment (CPU/OS/Python/timestamp), per-shape
-raw per-round values, paired ratios vs baseline, A/A control ratio,
-identity verdicts, and per-candidate verdict:
-`pass | below-gate | identity-fail | inconclusive-aa`.
-Identity is checked before any speed verdict. Cross-machine comparison is
-refused (`compare_results`). A result file alone must reproduce the run.
+Embeds the full manifest, environment (host slug + raw CPU/OS/Python/
+timestamp), per-shape raw per-round values, paired ratios vs baseline,
+A/A control ratio, identity verdicts, and per-candidate verdict:
+`pass | below-gate | identity-fail | inconclusive-aa |
+inconclusive-host-change`. Top-level `machine` is the host-stamped
+label, `machine_base` the manifest label, `host` the slug — additive
+fields, `bench-result/1` stays backward readable (no schema bump).
+Identity is checked before any speed verdict. `compare_results`
+refuses cross-machine pairs, cross-host pairs
+(`inconclusive-host-change`), and legacy results with no recorded
+host (`unknown-host`, never silently equal); host is recovered from
+`environment.host`, else `environment.cpu`, else the label token.
+Host changing mid-run downgrades verdicts to
+`inconclusive-host-change`. A result file alone must reproduce the run.
+Why (s695/s717): the VM host migrated EPYC 9D64→7D13 under one
+`[VM t1]` label and pp parity failed in a quiet window; place labels
+alone hide host changes. See `fair6-rebaseline.md`.
 
 ## Methodology (non-negotiable)
 
 Interleaved round-robin, warmup discarded, paired ratios headline,
-machine+thread label on every number, hypotheses pre-registered,
-identity before speed, no cross-machine ratios.
+machine+host+thread label on every number, hypotheses pre-registered,
+identity before speed, no cross-machine or cross-host ratios.
 
 ## Hypotheses checked
 
