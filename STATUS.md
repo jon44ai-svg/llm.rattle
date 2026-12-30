@@ -508,3 +508,65 @@ host-generation dependent (9V45/9V74 yes, 7763 ~no).
   actual ~120 agent-min wall ~35 min (00:35-01:10 IST) — s115/s681/
   engine-synth assets reused, lanes parallel. Tier B/C/D estimates
   unchanged until real-file divergence hunt prices them.
+
+## 2026-12-30 23:33 UTC (2026-12-31 01:33 IST) hermes rat10 batch (s581 s708 s420 s567 s617 s598 s610 s619 s597 s611)
+
+Hermes claimed 10 open rows (PR #430) and closed all 10; shipped
+`engine-v20-residue` and defaults untouched, no promotion, no RunPod
+spend, no new model download (pinned Qwen3-0.6B Q4_K_M only).
+
+- **s581** Q6 roofline stage2, Actions rerun (PR #434 manifest, #439
+  results/board) — run 52856284274 [GH Actions INTEL-R t1, Xeon
+  Platinum 8573C], 5 rounds: micro `perf-vnni-decode` exact bad=0 all
+  10 sessions, `c_matvec` med **0.714** [0.705..0.719] (H2 held);
+  shipped residue `--vnni auto/off` paired decode **1.1028x**
+  [1.0927..1.1148] >=1.03 gate, prefill **3.0298x** [3.0038..3.0416]
+  (above predicted band), A/A 1.0021/0.9988, gen_sha `6f9867799d6f`
+  every run, Paris clean. All H1-H4 held -> s708 gate passed.
+- **s708** head-Q6 dispatch candidate (PR #440 candidate, #444
+  results) — 3-way merge base vnni / ours residue / theirs s676
+  dispatchshape, 0 conflicts, diff vs residue = dispatch hunks only;
+  run 52858011162 [GH Actions EPYC-7763 t1], 9 rounds: paired
+  candidate/shipped decode **0.9943x** [0.9838..1.0023] < 1.02 gate
+  (H2 parity prediction held, gate NOT PASS), prefill 1.0256x
+  (observed, not attributed), A/A 0.9995/0.9944, gen_sha
+  `6f9867799d6f` every run. Closed per kill line: keep shipped
+  dispatch, candidate not promoted, shipped pointer unchanged.
+- **s420** long-ctx KV-f16 ctx4096, Actions rerun (PR #436 manifest,
+  #443 results) — run 52857150213 [GH Actions EPYC-7763 t1],
+  2 rounds: f32 decode med 9.88, f16 7.775 -> paired **0.7879x**
+  [0.7527..0.8231]; H2 **FAILED** (predicted 0.90-1.25 positive):
+  shipped shift-trick f16 is memory-only at ctx4096 here (~21%
+  slower decode; prefill raw-log ratio ~0.716). RSS raw-log hwm
+  delta -458,756/-458,804 KiB (~-448 MiB) matches formula; gen_sha
+  `d58d6e2e9553` every run both arms; A/A 1.0015. s231's ctx4096
+  direction does not carry; s716's ctx4096 f16 >=1.05 gate is not
+  met by shipped widening (cvtph/guardless would need ~1.33x over
+  shipped f16); auto T=4096 is a RAM policy, not a speed win on
+  this host. No default change.
+- **Six priced closures** (PR #438, write-up
+  `pricing-hermes-rat10/README.md`): s567 kvouter (s714 bound pp128
+  <=1.0030 vs gate 1.02; s464 micro attn-neutral; no rerun), s617
+  cvtph (f32 stratum 1.000x; live part superseded by s716), s619 kv
+  block layout (design-closed; DEAD #14 + s486 loop-order rejected
+  -25..-60% streaming), s600 qk ss parallel (s699 qk 3.33% pp /
+  1.27% dec -> deletion ceilings 1.0345/1.0129; t1 1.000; threading
+  belongs to s704), s611 q8tail (s500 candidate dec 0.6745x f16,
+  prefill 0.5892x, dnll +0.0094; P6-05 kill line -> bytes-only park,
+  flag-only + Jon gating), s597 prefill tile partition (s468
+  exactness-cleared but portable tiles never run on VNNI auto path:
+  `matmat_any` t%32==0 + vnni_pre_ok min_t=4 -> TU; 1.000x; fallback
+  host question left open).
+- **Two priced closures addendum** (PR #441, write-up
+  `pricing-hermes-rat10-2/README.md`): s598 decode attn partition
+  (structural 1.000x at t1; threading form belongs to s704, still
+  blocked), s610 f16 K-head hybrid (s499 proxy KL 0.47/0.46x
+  all-f16 at head128, +3.125% bytes; P6-03 speed H neutral vs f16;
+  no f16head flag in engine -> 1.000x at shipped f32 default; new
+  approximate KV flag is Jon's call).
+- Board at close: 713 done / 13 todo / 7 blocked / 2 doing
+  (Quill's Qwen4 wave doing) at `ca54cdf`; todo >10, no rule-7
+  refill. Ritual note: hermes PAT lacks workflow scope, so Actions
+  dispatches reused `.github/workflows/bench-s648.yml` at throwaway
+  refs (`hermes/s581-run`, `hermes/s420-run`, `hermes/s708-run`)
+  with a manifest override; workflows unchanged and refs not merged.
