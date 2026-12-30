@@ -1427,3 +1427,5 @@
 {"ts": "2026-12-30T10:21:14Z", "actor": "quill", "event": "claim", "id": "s717", "detail": "host-CPU label enforcement + fair6 re-baseline; Jon approved 2026-12-30 12:20 IST"}
 {"ts": "2026-12-30T10:38:10Z", "actor": "quill", "event": "done", "id": "s717", "detail": "host-label enforcement + fair6 re-baseline recorded with H3/H4 caveats"}
 {"ts": "2026-12-30T12:22:11+02:00", "actor": "quill", "event": "claim", "id": "s720", "detail": "clean AMD paired bench stack vs residue; hypotheses+workflow before dispatch; no flip"}
+{"ts": "2026-12-30T10:23:56Z", "actor": "quill", "event": "claim", "id": "s718", "detail": "Jon approved f7dca19 pin upgrade 2026-12-30; local gates pass, CI dispatch next"}
+{"ts": "2026-12-30T21:19:58+02:00", "actor": "quill", "event": "done", "id": "s718", "detail": "f7dca19 pin gates+proved CI pass; rebased onto ab3c0e6 clean; merge PR #415 on green"}

@@ -44,9 +44,9 @@ concurrency:
 
 env:
   # Same compiler pin as ci.yml; bump together.
-  OPENRATTLE_COMMIT: 01736db1beb1a38876fbae7bb98eecb1c5528c08
-  COMPILER_RUN_ID: "51664004893"
-  COMPILER_SHA256: 42eebc1404734ae66549a4876db684bc986e8d9477edba310efeea11983106bf
+  OPENRATTLE_COMMIT: f7dca19eebf4b7552fce66cf3fc13e86b7353dfb
+  COMPILER_RUN_ID: "52413661487"
+  COMPILER_SHA256: 680a05129b9535e0a71407317dc286086079c952e94710550fd55dba609840d5
   # Model + ggml pins, same as bench-runpod/pod_bench.py.
   MODEL_URL: https://github.com/jon44ai-svg/llm.rattle/releases/download/rattle-compiler-qwen3-2026-12-27/Qwen3-0.6B-Q4_K_M.gguf
   MODEL_SHA256: ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a
