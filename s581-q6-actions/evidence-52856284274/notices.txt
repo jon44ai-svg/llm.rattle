@@ -1,0 +1,10 @@
+s581-q6-actions [GH Actions INTEL-R t1] baseline=off
+[pp128-pp] identity_ok=True A/A=1.0021x aa_ok=True
+  off                      median=52.77 (baseline)
+  auto                     median=159.9 paired=3.0298x
+  micro_c                  median=0.714 paired=0.0136x
+  off__aa                  median=52.82 paired=1.0021x
+  verdict auto: pass (ratio 3.0298x, gate 1.03)
+  verdict micro_c: info (ratio 0.0136x, gate 1.03)
+[pp128-tg] identity_ok=True A/A=0.9988x aa_ok=True
+  off                      median=17.01 (baseline)
