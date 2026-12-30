@@ -13,6 +13,13 @@ agent-tools scripts/bench_interleaved.py semantics:
 - Identity gates (gen_sha / expected output) checked every run BEFORE any
   speed verdict; identity failure => no promotion pass, ratios still kept.
 - Bracketed machine+thread label required; cross-machine ratios refused.
+- Host CPU slug stamped into the result label (s717): manifest declares
+  place+threads ("[VM t1]"), result label is "[VM EPYC-9D64 t1]".
+  Cross-host comparisons refused (inconclusive-host-change); legacy
+  results with no recorded host are unknown-host, never silently equal.
+  Manifest expect_host mismatch refuses to run; host changing mid-run
+  yields verdict "inconclusive-host-change" (s695: VM host migrated
+  EPYC 9D64->7D13 under one label and pp parity failed).
 - Pre-registered hypotheses file (## Hypotheses) required before running.
 - Promotion thresholds produce a verdict only; promotion stays Jon's call.
 
@@ -47,6 +54,56 @@ def validate_machine(machine):
         raise BenchError("bracketed machine+thread label required, e.g. '[VM t1]'; unlabelled numbers are not comparable")
     return str(machine).strip()
 
+def host_cpu():
+    """Raw host CPU model string from /proc/cpuinfo, or None."""
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("model name"): return line.split(":", 1)[1].strip()
+    except OSError: pass
+    return None
+
+def host_slug(cpu):
+    """Short host token for labels: 'AMD EPYC 9D64 88-Core...' -> 'EPYC-9D64',
+    'Intel(R) Xeon(R) Platinum 6975P-C...' -> 'Xeon-6975P-C'. None if unknown."""
+    if not cpu: return None
+    m = re.search(r"\b(EPYC|Xeon|Ryzen|Core|Graviton|Ampere)\b(.*)", cpu)
+    if m:  # first digit-bearing token after the family (skips "(R) Platinum")
+        for tok in re.split(r"[^A-Za-z0-9-]+", m.group(2)):
+            if any(c.isdigit() for c in tok): return f"{m.group(1)}-{tok}"
+    toks = [t for t in re.split(r"[^A-Za-z0-9]+", cpu) if t and t not in ("Processor", "CPU")]
+    return "-".join(toks[:2]) if toks else None
+
+def machine_label(machine, cpu):
+    """Stamp host slug into a place+thread label: '[VM t1]' + EPYC 9D64
+    -> '[VM EPYC-9D64 t1]'. Unknown host -> '[VM host-unknown t1]' (explicit,
+    never silently equal to a known host). Already-stamped label unchanged."""
+    slug = host_slug(cpu) or "host-unknown"
+    inner = validate_machine(machine)[1:-1].split()
+    if slug in inner: return "[" + " ".join(inner) + "]"
+    # drop a stale host token if the manifest pre-stamped a different one;
+    # run_manifest refuses that case via expect_host before we get here
+    if inner and re.fullmatch(r"t\d+", inner[-1]):
+        inner = inner[:-1] + [slug, inner[-1]]
+    else:
+        inner = inner + [slug]
+    return "[" + " ".join(inner) + "]"
+
+def _label_parts(result):
+    """(place+thread base label, host slug or None) for a result dict.
+    Host comes from environment.host/cpu, else a host token in the label;
+    legacy results with neither are unknown-host (None)."""
+    label = str(result.get("machine") or "")
+    inner = label[1:-1].split() if label.startswith("[") and label.endswith("]") else label.split()
+    env = result.get("environment") or {}
+    slug = env.get("host") or host_slug(env.get("cpu"))
+    if slug == "host-unknown": slug = None
+    base = [t for t in inner if t != slug and t != "host-unknown"]
+    if slug is None:  # label may carry the slug with no environment
+        for t in inner:
+            if re.fullmatch(r"(EPYC|Xeon|Ryzen|Core|Graviton|Ampere)-[A-Za-z0-9-]+", t):
+                slug = t; base = [x for x in inner if x != t]; break
+    return "[" + " ".join(base) + "]", slug
+
 def check_hypotheses(path):
     if not path:
         raise BenchError("manifest must name a hypotheses file with a '## Hypotheses' heading (pre-register before running)")
@@ -71,6 +128,7 @@ def normalize_manifest(raw):
     def sub(v):
         return v.format(**vars_) if isinstance(v, str) and "{" in v else v
     m["machine"] = validate_machine(sub(m.get("machine") or m.get("label_machine")))
+    m["expect_host"] = sub(m["expect_host"]) if m.get("expect_host") else None
     m["hypotheses"] = check_hypotheses(sub(m.get("hypotheses")))
     m["rounds"] = int(m.get("rounds", 5)); m["warmup"] = int(m.get("warmup", 1))
     m["timeout_s"] = float(m.get("timeout_s", 600))
@@ -212,18 +270,20 @@ def run_once(target, shape, timeout, vars=None):
     return {"value": value, "gen_sha": gen_sha, "identity_problems": problems,
             "wall_s": wall, "loadavg1": load1}
 
-def environment(machine):
-    cpu = None
-    try:
-        for line in Path("/proc/cpuinfo").read_text().splitlines():
-            if line.startswith("model name"): cpu = line.split(":", 1)[1].strip(); break
-    except OSError: pass
-    return {"machine": machine, "cpu": cpu, "os": platform.platform(),
+def environment(machine, cpu=None):
+    if cpu is None: cpu = host_cpu()
+    return {"machine": machine, "label": machine_label(machine, cpu),
+            "host": host_slug(cpu), "cpu": cpu, "os": platform.platform(),
             "python": platform.python_version(),
             "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 def run_manifest(manifest, runner=None):
     m = normalize_manifest(manifest)
+    cpu_before = host_cpu(); slug_before = host_slug(cpu_before)
+    if m.get("expect_host") and slug_before != m["expect_host"]:
+        raise BenchError(f"host mismatch: manifest expect_host={m['expect_host']} "
+                         f"but detected host={slug_before or 'unknown'} ({cpu_before}); "
+                         "refusing to run a baseline on the wrong host")
     if runner is None:
         vars = m.get("vars") or {}
         runner = lambda t, s, to: run_once(t, s, to, vars)
@@ -285,14 +345,34 @@ def run_manifest(manifest, runner=None):
             verdicts[v["name"]] = {"median_ratio": ratio, "min_median_ratio": need, "verdict": verdict}
         shapes_out[shape["name"]] = {"shape": shape, "order": order, "targets": per,
             "identity_ok": identity_ok, "aa_median_ratio": aa, "aa_ok": aa_ok, "verdicts": verdicts}
-    return {"schema": RESULT_SCHEMA, "name": m.get("name"), "machine": m["machine"],
-            "baseline": m["baseline"], "manifest": m, "environment": environment(m["machine"]),
+    cpu_after = host_cpu(); slug_after = host_slug(cpu_after)
+    host_changed = slug_before != slug_after
+    if host_changed:  # ratios across a host migration are not a verdict
+        for s in shapes_out.values():
+            for v in s["verdicts"].values():
+                if v["verdict"] != "identity-fail":
+                    v["verdict"] = "inconclusive-host-change"
+    env = environment(m["machine"], cpu_before)
+    env["host_after"] = slug_after; env["host_changed"] = host_changed
+    return {"schema": RESULT_SCHEMA, "name": m.get("name"), "machine": env["label"],
+            "machine_base": m["machine"], "host": slug_before,
+            "baseline": m["baseline"], "manifest": m, "environment": env,
             "verify": verify_out, "shapes": shapes_out}
 
 def compare_results(a, b):
-    """Cross-machine ratios are refused, always."""
-    if a.get("machine") != b.get("machine"):
+    """Cross-machine and cross-host ratios are refused, always (s717).
+    Legacy results with no recorded host are unknown-host: refused
+    explicitly, never silently treated as the same host."""
+    base_a, host_a = _label_parts(a); base_b, host_b = _label_parts(b)
+    if base_a != base_b:
         raise BenchError(f"cross-machine comparison refused: {a.get('machine')} vs {b.get('machine')}")
+    if host_a is None or host_b is None:
+        raise BenchError(f"unknown-host comparison refused (legacy result without "
+                         f"recorded host CPU): {a.get('machine')} host={host_a} vs "
+                         f"{b.get('machine')} host={host_b}; re-baseline on a known host")
+    if host_a != host_b:
+        raise BenchError(f"inconclusive-host-change: cross-host comparison refused: "
+                         f"{base_a} host {host_a} vs {host_b}; re-baseline on one host")
     return True
 
 def format_summary(result):
