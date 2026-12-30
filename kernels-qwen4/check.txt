@@ -1,0 +1,48 @@
+cpu_path avx2
+q8_dequant KQ4_OK
+q8_matvec_f32 KQ4_OK
+q8_matmat_avx2 KQ4_OK
+corner_scalar c8fe0000
+corner_avx2 c8fe0000
+bf16_matvec KQ4_OK
+iq4_dequant KQ4_OK
+iq4_gather KQ4_OK
+reject_dispatch_iq4 KQ4_ERR_UNSUPPORTED
+reject_dispatch_unknown KQ4_ERR_TYPE
+reject_q8_cols1000 KQ4_ERR_SHAPE
+reject_bf16_cols0 KQ4_ERR_SHAPE
+reject_null KQ4_ERR_NULL
+reject_matmat_tokens0 KQ4_ERR_SHAPE
+reject_gather_oob KQ4_ERR_INDEX untouched=1
+reject_gather_neg KQ4_ERR_INDEX
+reject_gather_cols100 KQ4_ERR_SHAPE
+dispatch_q8 KQ4_OK
+dispatch_bf16 KQ4_OK
+ok   q8_dequant_bit_identical 262144/262144 elem
+ok   iq4_dequant_bit_identical 262144/262144 elem (all 16 codebook values, both nibbles)
+ok   bf16_dequant_bit_identical 8/8 edges incl inf/NaN payload
+ok   q8_matvec_f32_vs_f64 max_abs=1.133e-05 max_rel=1.161e-06 shape=512x2048
+ok   q8_matvec_q8_scalar_eq_avx2_bitwise 
+ok   q8_matvec_q8_rms_rel_vs_f32 rms_rel=0.00357
+ok   q8_matvec_q8_vs_exact_epilogue_f64 max_abs=1.923e-06 max_rel=1.968e-07
+ok   q8_matmat_avx2_bitwise_vs_matvec T=32 512x2048 16384 outputs
+ok   q8_matmat_scalar_bitwise_vs_matvec 
+ok   q8_matmat_t5_tail_bitwise 
+ok   corner_qs-128_q127_exact y=-520192 bits=c8fe0000 (pack 0000fec8)
+ok   bf16_y_scalar.bin_vs_f64 max_abs=1.930e-05 max_rel=9.436e-07 shape=512x2048
+ok   bf16_y_avx2.bin_vs_f64 max_abs=6.147e-06 max_rel=3.006e-07 shape=512x2048
+ok   iq4_gather_bit_identical 32768/32768 elem, 256 rows x 128 (repeats incl)
+ok   dispatch_q8_eq_direct 
+ok   dispatch_bf16_eq_avx2 
+ok   named_reject[reject_dispatch_iq4 KQ4_ERR_UNSUPPORTED] 
+ok   named_reject[reject_dispatch_unknown KQ4_ERR_TYPE] 
+ok   named_reject[reject_q8_cols1000 KQ4_ERR_SHAPE] 
+ok   named_reject[reject_bf16_cols0 KQ4_ERR_SHAPE] 
+ok   named_reject[reject_null KQ4_ERR_NULL] 
+ok   named_reject[reject_matmat_tokens0 KQ4_ERR_SHAPE] 
+ok   named_reject[reject_gather_oob KQ4_ERR_INDEX untouched=1] 
+ok   named_reject[reject_gather_neg KQ4_ERR_INDEX] 
+ok   named_reject[reject_gather_cols100 KQ4_ERR_SHAPE] 
+
+25/25 checks passed
+PASS
