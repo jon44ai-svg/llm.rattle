@@ -1,7 +1,7 @@
-# engine-v20-stack-gen — stack + host-generation dispatch (s722)
+# engine-v20-stack-gen — stack + host-generation dispatch (s731)
 
 Candidate only; shipped stays `engine-v20-residue`, no
-flip in s722/s723. Hypotheses + per-host gates:
+flip in s731/s732. Hypotheses + per-host gates:
 `bench-host-gen/README.md` (pre-registered 2026-12-31).
 
 Composition: `engine-v20-stack` (s697 B-tile cap + s709
@@ -38,4 +38,4 @@ class + resolved decision. Identity/KL: `check.py` +
 
 ## Hypotheses checked
 
-Filled after s723 bench; see bench-host-gen/README.md.
+Filled after s732 bench; see bench-host-gen/README.md.

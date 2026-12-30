@@ -1,4 +1,4 @@
-/* s722: print this host's CPUID vendor/family/model,
+/* s731: print this host's CPUID vendor/family/model,
  * generation class and resolved B-tile decision.
  * cc -O2 -o /tmp/cpu_probe cpu_probe.c vnni_prefill.c
  * (vnni_prefill.c needs -march=x86-64-v2; probe only

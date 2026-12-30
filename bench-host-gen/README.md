@@ -1,4 +1,10 @@
-# Host-generation B-tile dispatch: price Zen3 vs Zen4/5 (s722/s723)
+# Host-generation B-tile dispatch: price Zen3 vs Zen4/5 (s731/s732)
+
+Row renumber 2026-12-31: originally claimed s722/s723;
+parallel streams took s722 (fair6 band) and s723-s730
+(Qwen4 wave1) before PR #425 merged, shadowing these
+rows. Renumbered s731 (impl) / s732 (bench); substance
+and pre-registered gates unchanged.
 
 Jon chose 2026-12-31 00:26 IST: "Open host-generation
 dispatch work (price Zen3 vs Zen4/5 B-tile)". **No
@@ -18,7 +24,7 @@ the cap on Zen3-class AMD where it earns ~nothing.
 Packet: `docs/PROMOTION-STACK-S703-PACKET.md`;
 s720/s721 record: `bench-stack-amd/README.md`.
 
-## Design (s722)
+## Design (s731)
 
 Candidate dir `engine-v20-stack-gen` = stack, with the
 vendor check in `vnni_prefill.c` replaced by CPUID

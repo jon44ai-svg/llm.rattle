@@ -1,4 +1,4 @@
-/* s722 unit tests: cpu_gen.h mapping incl Jon's 3450U,
+/* s731 unit tests: cpu_gen.h mapping incl Jon's 3450U,
  * EPYC 7763/7D13 (Zen3), 9D64-class Genoa (Zen4),
  * 9V45/9V74-class Turin (Zen5), Xeon sample, unknown.
  * Build+run: cc -O2 -Wall -Wextra -o /tmp/test_cpu_gen

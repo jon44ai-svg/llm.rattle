@@ -1,4 +1,4 @@
-/* s722 host-generation dispatch: pure CPUID vendor/family/
+/* s731 host-generation dispatch: pure CPUID vendor/family/
  * model -> generation + B-tile cap decision. No cpuid here
  * (caller reads leaf 0 vendor + leaf 1 family/model), so
  * the mapping is unit-testable on any host

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""s722 stack-gen candidate identity gates [VM t1]: --vnni all modes gen_sha
+"""s731 stack-gen candidate identity gates [VM t1]: --vnni all modes gen_sha
 6f9867799d6f pp128/gen128, f16 auto 4a9dee8c4031,
 Paris both modes, vnni banner tensors>0 in auto.
 Run under RATTLE_BTILE=on, =off and unset: all must PASS
@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BIN = os.environ.get("BIN", "/tmp/stack-gen-s722/engine_stack_gen")
+BIN = os.environ.get("BIN", "/tmp/stack-gen-s731/engine_stack_gen")
 MODEL = os.path.expanduser(
     "~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf")
 IDS = ",".join(open(os.path.join(
