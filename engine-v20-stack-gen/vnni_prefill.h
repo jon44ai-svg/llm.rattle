@@ -20,7 +20,7 @@ int vnni_prefill_supported(void);
  * for any T >= 1. */
 int vnni_prefill_min_t(void);
 
-/* s722: 1 if B-tile cap (B8 Q4 / B4 Q6) resolved on for
+/* s731: 1 if B-tile cap (B8 Q4 / B4 Q6) resolved on for
  * this host (Zen4/Zen5, or RATTLE_BTILE=on), else 0
  * (shipped lane16). Cached; numerics identical either way. */
 int vnni_prefill_btile_on(void);

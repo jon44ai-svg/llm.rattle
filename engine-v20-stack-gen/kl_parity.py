@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""s722 stack-gen KL parity vs shipped residue [VM t1]: s685 harness shape.
+"""s731 stack-gen KL parity vs shipped residue [VM t1]: s685 harness shape.
 Full-logits --score dump copies of engine-v20-residue and
 engine-v20-stack-gen (sources untouched, anchor-asserted transform),
 32 alice positions 16..47, arms kv f32/f16 x attn simd,
 --vnni auto. Exact candidate => KL 0.0 bitwise expected (H1).
 Writes kl_results.json beside this file; raw logs in
-$KL_WORK (default ~/workspace/kl-s722-work; /tmp tmpfs is
+$KL_WORK (default ~/workspace/kl-s731-work; /tmp tmpfs is
 512M and 4 dump logs overflow it — s697 SIGILL/ENOSPC)."""
 import ast, hashlib, json, os, pathlib, shutil, subprocess
 import numpy as np
@@ -16,7 +16,7 @@ MODEL = os.path.expanduser("~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf")
 POS = list(range(16, 48))
 IDS = ast.literal_eval((ROOT / "archive/quality-kl/ggml_ids.txt").read_text())
 WORK = pathlib.Path(os.environ.get(
-    "KL_WORK", os.path.expanduser("~/workspace/kl-s722-work")))
+    "KL_WORK", os.path.expanduser("~/workspace/kl-s731-work")))
 WORK.mkdir(parents=True, exist_ok=True)
 
 h = hashlib.sha256()
@@ -35,7 +35,7 @@ def build_dump(name, src):
     assert s.count(ANCHOR) == 1, (name, s.count(ANCHOR))
     fmt16 = " ".join(["{:.6}"] * 16)
     args16 = ", ".join(f"logits[base + {i}]" for i in range(16))
-    dump = ANCHOR + f"""                // s722 stack-gen KL parity: full raw logits pos 16..47.
+    dump = ANCHOR + f"""                // s731 stack-gen KL parity: full raw logits pos 16..47.
                 if pos >= 16 && pos <= 47 {{
                     println!("klpos pos={{}} lse={{:.6}} mx={{:.6}} vocab={{}}",
                              pos, mx + denom.ln(), mx, vocab);

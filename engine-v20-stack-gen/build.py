@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""s722 stack-gen candidate build (copy of s416): rattle bodies/object per crate, imports,
+"""s731 stack-gen candidate build (copy of s416): rattle bodies/object per crate, imports,
 cc image with foreign decode+prefill TUs (-ffp-contract=off),
 rattle link --image.
-OUT default /tmp/stack-gen-s722; library objects cached there
+OUT default /tmp/stack-gen-s731; library objects cached there
 (rebuilt only if missing; engine always rebuilt)."""
 import os
 import subprocess
@@ -13,7 +13,7 @@ ROOT = os.environ.get(
     "OPENRATTLE_ROOT",
     os.path.expanduser("~/workspace/openrattle-01736db1/rattle"))
 BIN = os.path.join(ROOT, "build/rattle")
-OUT = os.environ.get("OUT", "/tmp/stack-gen-s722")
+OUT = os.environ.get("OUT", "/tmp/stack-gen-s731")
 OBJ = os.path.join(OUT, "obj")
 os.makedirs(OBJ, exist_ok=True)
 LIB = "core,os,access,heap,global,alloc,std,mapped"

@@ -1,4 +1,4 @@
-# [GH Actions AMD <model> <gen> t1] s723 per-host-gen bench:
+# [GH Actions AMD <model> <gen> t1] s732 per-host-gen bench:
 # engine-v20-stack-gen (stack + Zen4/Zen5-only B-tile cap)
 # vs shipped engine-v20-residue vs ggml b13368, pp128/pp512
 # gen128, interleaved t1, residue A/A control. Jon chose
@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       rounds:
-        description: "Interleaved rounds per shape (s723 pre-registered 15)"
+        description: "Interleaved rounds per shape (s732 pre-registered 15)"
         type: string
         default: "15"
       want_class:
@@ -50,7 +50,7 @@ env:
 
 jobs:
   bench:
-    name: s723 stack-gen vs residue [GH Actions AMD gen t1]
+    name: s732 stack-gen vs residue [GH Actions AMD gen t1]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -62,7 +62,7 @@ jobs:
           grep -m1 'vendor_id' /proc/cpuinfo
           grep -m1 'cpu family' /proc/cpuinfo
           grep -m1 '^model' /proc/cpuinfo
-          echo "::notice title=s723-cpu::$(grep -m1 'model name' /proc/cpuinfo)"
+          echo "::notice title=s732-cpu::$(grep -m1 'model name' /proc/cpuinfo)"
           python3 - <<'PYEOF'
           import os, sys
           info = {}
@@ -85,7 +85,7 @@ jobs:
                   gen = "Zen5" if model <= 0x2f or 0x40 <= model <= 0x4f or 0x70 <= model <= 0x7f else "unknown"
           want = os.environ["WANT"]
           ok = (want == "zen3" and gen == "Zen3") or (want == "zen45" and gen in ("Zen4","Zen5"))
-          print(f"::notice title=s723-class::want={want} gen={gen} vendor={vendor} family=0x{fam:02x} model=0x{model:02x} cpu={info.get('model name','')}")
+          print(f"::notice title=s732-class::want={want} gen={gen} vendor={vendor} family=0x{fam:02x} model=0x{model:02x} cpu={info.get('model name','')}")
           if not ok:
               print(f"CLASS MISS: want {want}, got {gen}; no bench run, no numbers claimed.")
               sys.exit(1)
@@ -109,7 +109,7 @@ jobs:
         run: |
           nproc; free -h | head -n 2; cat /proc/loadavg
           grep -m1 'model name' /proc/cpuinfo
-          echo "::notice title=s723-cpu::$(grep -m1 'model name' /proc/cpuinfo)"
+          echo "::notice title=s732-cpu::$(grep -m1 'model name' /proc/cpuinfo)"
           grep -q avx2 /proc/cpuinfo || { echo "::error::runner lacks AVX2"; exit 1; }
       - name: Restore cached compiler
         id: compiler-cache
@@ -178,7 +178,7 @@ jobs:
           done
           grep -m1 'model name' /proc/cpuinfo
           grep -o 'avx512_vnni\|avx_vnni' /proc/cpuinfo | sort -u || echo "no vnni flag"
-      - name: CPU generation probe + unit tests (s722)
+      - name: CPU generation probe + unit tests (s731)
         run: |
           set -euo pipefail
           cc -O2 -Wall -Wextra -o /tmp/test_cpu_gen engine-v20-stack-gen/test_cpu_gen.c
@@ -186,8 +186,8 @@ jobs:
           cc -O2 -Wall -Wextra -march=x86-64-v2 -ffp-contract=off -c engine-v20-stack-gen/vnni_prefill.c -o /tmp/vp.o
           cc -O2 -Wall -Wextra -o /tmp/cpu_probe engine-v20-stack-gen/cpu_probe.c /tmp/vp.o -lm
           /tmp/cpu_probe | tee /tmp/probe.txt
-          echo "::notice title=s723-probe::$(cat /tmp/probe.txt)"
-      - name: Run s723 paired bench [GH Actions AMD t1]
+          echo "::notice title=s732-probe::$(cat /tmp/probe.txt)"
+      - name: Run s732 paired bench [GH Actions AMD t1]
         env:
           ROUNDS: ${{ inputs.rounds }}
         run: |
@@ -197,7 +197,7 @@ jobs:
           m = json.loads(pathlib.Path("engine-v20-stack-gen/manifest.json").read_text())
           m["rounds"] = int(os.environ["ROUNDS"])
           cpu = next(ln.split(":",1)[1].strip() for ln in open("/proc/cpuinfo") if ln.startswith("model name"))
-          m["name"] = "s723-stack-gen-paired"
+          m["name"] = "s732-stack-gen-paired"
           m["machine"] = f"[GH Actions AMD {cpu} {os.environ.get('HOST_GEN','?')} t1]"
           m["hypotheses"] = "bench-host-gen/README.md"
           print("machine label:", m["machine"])
@@ -213,14 +213,14 @@ jobs:
           set +e
           python3 bench/harness/harness.py bench-out/manifest.json \
             --markdown --out bench-out/result.json \
-            --summary-txt /tmp/notices-s723.txt | tee bench-out/summary.md
+            --summary-txt /tmp/notices-s732.txt | tee bench-out/summary.md
           rc=${PIPESTATUS[0]}
           set -e
           cat bench-out/summary.md >> "$GITHUB_STEP_SUMMARY" || true
           python3 - <<'PYEOF' || true
           import json, pathlib, statistics
           r = json.loads(pathlib.Path("bench-out/result.json").read_text())
-          print("::notice title=s723-machine::" + str(r.get("machine")) + " cpu=" + str(r.get("environment",{}).get("cpu")))
+          print("::notice title=s732-machine::" + str(r.get("machine")) + " cpu=" + str(r.get("environment",{}).get("cpu")))
           parts = []
           for name, sh in r["shapes"].items():
               v = sh["verdicts"].get("stack_gen", {})
@@ -233,14 +233,14 @@ jobs:
                            f"ggml={g.get('median_ratio')} "
                            f"sha_res={sh['targets']['residue']['gen_shas']} "
                            f"sha_stack_gen={sh['targets']['stack_gen']['gen_shas']}")
-          print("::notice title=s723-bench::" + " | ".join(parts))
+          print("::notice title=s732-bench::" + " | ".join(parts))
           PYEOF
           exit $rc
       - name: Upload bench results artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: s723-bench-${{ github.run_id }}-${{ github.run_attempt }}
+          name: s732-bench-${{ github.run_id }}-${{ github.run_attempt }}
           path: bench-out
           if-no-files-found: warn
           retention-days: 90

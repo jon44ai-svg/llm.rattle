@@ -1,12 +1,12 @@
 {
   "schema": "bench-manifest/1",
-  "name": "s723-stack-gen-vs-residue",
+  "name": "s732-stack-gen-vs-residue",
   "machine": "[GH Actions AMD <model> <gen> t1]",
   "hypotheses": "bench-host-gen/README.md",
   "rounds": 15,
   "warmup": 0,
   "timeout_s": 900,
-  "notes": "s723 host-generation dispatch: stack-gen (Zen4/Zen5 cap on, Zen3/Intel/unknown lane16) vs shipped residue, ggml b13368 info, residue A/A auto. Per-class gates bench-host-gen/README.md; pooled never substitutes. Vars substituted by bench-host-gen.yml.",
+  "notes": "s732 host-generation dispatch: stack-gen (Zen4/Zen5 cap on, Zen3/Intel/unknown lane16) vs shipped residue, ggml b13368 info, residue A/A auto. Per-class gates bench-host-gen/README.md; pooled never substitutes. Vars substituted by bench-host-gen.yml.",
   "shapes": [
     {
       "name": "pp128-pp",

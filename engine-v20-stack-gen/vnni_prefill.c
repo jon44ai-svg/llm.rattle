@@ -7,7 +7,7 @@
  * Per-token arithmetic/order unchanged => bitwise.
  * s701: cap is AMD-only (GH Actions: EPYC pp128 1.2032,
  * Xeon pp128 0.968-0.982); non-AMD keeps lane16.
- * s722: vendor dispatch too coarse (Zen3 EPYC 7763 pp
+ * s731: vendor dispatch too coarse (Zen3 EPYC 7763 pp
  * ~1.02 vs Zen5-class 9V45/9V74 ~1.19-1.20): cap now
  * host-generation dispatched, Zen4/Zen5 only, via
  * cpu_gen.h; Zen3/Zen2/Zen/Intel/unknown keep lane16.
@@ -244,7 +244,7 @@ static int pad_rung(int r) { /* s395: pad only {3,5,6,7} */
   return 0;
 }
 
-/* s722: resolved B-tile cap decision, cached. Env
+/* s731: resolved B-tile cap decision, cached. Env
  * RATTLE_BTILE=on|off forces (identity tests); anything
  * else = CPUID generation dispatch (cpu_gen.h). */
 int vnni_prefill_btile_on(void) {
