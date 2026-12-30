@@ -13,23 +13,37 @@
 // loader-qwen4/qwen4_validate.py. Parser/arena/output protocol
 // adapted from engine-synth/engine.rt (check.py parse() format).
 //
-// Geometry is metadata-driven (no hardcoded 35B constants). Weights
-// are scalar-dequantised once into an f32 arena (dispatch F32/BF16/
-// Q8_0/Q4_K/IQ4_NL per tensor; other ggml types reject named),
-// guarded by a synthetic total-element cap. Separate and merged
-// tensor forms both supported (see README for the exact list);
-// nextn/MTP and split GGUF reject named.
+// Geometry is metadata-driven (no hardcoded 35B constants).
+// Wave 2 (s735/s734): residency loader -- split GGUF accepted, no
+// whole-model dequant. Dense tensors resident packed once, routed
+// experts via a bounded LRU shelf cache of packed slices, token/PLE
+// embeddings row-gathered, output head streamed in row blocks;
+// dispatch F32/BF16/Q8_0/Q4_K/IQ4_NL from packed bytes in Rattle
+// (foreign-C kernels-qwen4 deliberately not linked: trust-surface
+// call). Same dequant formulas + accumulation order as wave 1, so
+// output must match the wave-1 gate bitwise. Separate and merged
+// tensor forms both supported (see README); nextn/MTP rejects named.
 //
-// Usage: engine_qwen4 <file.gguf> [prompt_csv] [gen_count] [--prefill]
+// Usage: engine_qwen4 <first_shard.gguf> [prompt_csv] [gen_count]
+//        [--prefill] [--plan] [--shelf-bytes N] [--heartbeat]
+//        [--checkpoint FILE] [--resume FILE] [--stop-after-emits K]
 // --prefill processes the prompt layer-major (batch scheduling)
 // instead of token-major decode; per-token math order is identical,
 // so output must match decode bitwise (state-equivalence check).
+// --plan prints the residency classification and exits (no load of
+// tensor data, no forward). Plan + shelf stats go to stderr; the
+// stdout step/vals/gen protocol is unchanged from wave 1.
 
-use mapped::Mapped;
 use std::fs::File;
 use std::os::unix::fs::FileExt;
 
-const MAX_ELEMS: u64 = 67108864; // synthetic-scale cap (64M f32 = 256MiB)
+const DEFAULT_SHELF_BYTES: usize = 512 * 1024 * 1024;
+const HEADER_PREFIX_CAP: usize = 512 * 1024 * 1024;
+// Residency classes (classify()).
+const CLASS_RESIDENT: u8 = 0; // dense set, packed bytes loaded once
+const CLASS_SHELF: u8 = 1;    // routed experts, bounded LRU cache
+const CLASS_GATHER: u8 = 2;   // token/PLE embedding, row-gather
+const CLASS_STREAM: u8 = 3;   // output head, row-block stream
 
 // ---------- byte helpers (from engine-synth) ----------
 
@@ -92,14 +106,16 @@ struct Kv {
 }
 
 struct Tensor {
-    name_start: usize,
+    name_start: usize, // into merged bytes (prefix ++ names tail)
     name_len: usize,
     dims: [u64; 4],
     n_dims: usize,
     type_id: u32,
-    offset: u64,
+    offset: u64,     // relative to its shard's data_start
     byte_size: u64,
     elems: u64,
+    shard: usize,    // split.no of the shard holding the data
+    abs_offset: u64, // absolute byte offset within that shard file
 }
 
 struct Header {
@@ -287,7 +303,7 @@ fn parse_header(bytes: &[u8], file_len: u64) -> Option<Header> {
         let byte_size = (elems / block_elems).checked_mul(block_bytes)?;
         tensors.push(Tensor {
             name_start, name_len, dims, n_dims, type_id, offset,
-            byte_size, elems,
+            byte_size, elems, shard: 0, abs_offset: 0,
         });
         t += 1;
     }
@@ -322,6 +338,7 @@ fn parse_header(bytes: &[u8], file_len: u64) -> Option<Header> {
         if end > file_len {
             return None;
         }
+        header.tensors[j].abs_offset = data_start + tensor.offset;
         j += 1;
     }
     Some(header)
@@ -726,17 +743,12 @@ fn validate_qwen4(bytes: &[u8], header: &Header) -> Config {
         }
         ki += 1;
     }
-    if let Some(n) = opt_u32(bytes, header, "split.count") {
-        if n > 1 {
-            fail(format!(
-                "split GGUF (split.count={}) not supported by this \
-                 candidate (single-file synthetic scale only)", n));
-        }
-    }
+    // Split sets are resolved by the loader before validation; the
+    // merged directory must be complete (wave-2 residency).
     if let Some(n) = opt_u32(bytes, header, "split.tensors.count") {
         if n > 0 && n != header.tensors.len() {
             fail(format!(
-                "split inventory incomplete: {} of {} tensors present",
+                "incomplete-split: {} of {} tensors present",
                 header.tensors.len(), n));
         }
     }
@@ -1024,20 +1036,8 @@ fn validate_qwen4(bytes: &[u8], header: &Header) -> Config {
         }
     }
 
-    // Synthetic-scale cap before any allocation.
-    let mut total_elems: u64 = 0;
-    let mut t = 0;
-    while t < header.tensors.len() {
-        total_elems += header.tensors[t].elems;
-        t += 1;
-    }
-    if total_elems > MAX_ELEMS {
-        fail(format!(
-            "total tensor elements {} over synthetic cap {} (this \
-             candidate dequantises to f32; not real-35B support)",
-            total_elems, MAX_ELEMS));
-    }
-
+    // No total-element cap: residency classification (resident /
+    // shelf / gather / stream) bounds RAM, not model size.
     // Tensor set exactness.
     let (hu, hcu, lru) = (h as u64, hc as u64, lr as u64);
     let hcd = hu * hcu;
@@ -1298,17 +1298,18 @@ fn validate_qwen4(bytes: &[u8], header: &Header) -> Config {
     }
 }
 
-// ---------- resolved weights over the dequantised f32 arena ----------
+// ---------- resolved weights over the residency store ----------
 
 #[derive(Clone, Copy)]
 struct Weight {
-    off: usize, // element offset into the f32 arena
+    tensor: usize,   // index into Store.tensors (usize::MAX = dummy)
+    elem_off: usize, // flat element offset within that tensor
     rows: usize,
     cols: usize,
 }
 
 fn dummy() -> Weight {
-    Weight { off: 0, rows: 0, cols: 0 }
+    Weight { tensor: usize::MAX, elem_off: 0, rows: 0, cols: 0 }
 }
 
 #[derive(Clone, Copy)]
@@ -1361,62 +1362,47 @@ struct LayerW {
     down_shexp: Weight,
 }
 
-/// Element offsets of each header tensor in the dequantised arena.
-fn elem_offsets(header: &Header) -> Vec<usize> {
-    let mut offs: Vec<usize> = Vec::new();
-    let mut acc = 0usize;
-    let mut i = 0;
-    while i < header.tensors.len() {
-        offs.push(acc);
-        acc += header.tensors[i].elems as usize;
-        i += 1;
-    }
-    offs
-}
-
 fn resolve(
     bytes: &[u8],
     header: &Header,
-    offs: &[usize],
     name: &str,
     rows: usize,
     cols: usize,
     row0: usize,
 ) -> Weight {
     let idx = find_tensor_idx(bytes, header, name).unwrap();
-    Weight { off: offs[idx] + row0 * cols, rows, cols }
+    Weight { tensor: idx, elem_off: row0 * cols, rows, cols }
 }
 
 fn resolve_hc(
     bytes: &[u8],
     header: &Header,
-    offs: &[usize],
     prefix: &str,
     cfg: &Config,
     with_inject: bool,
 ) -> HcW {
     let hcd = cfg.hc * cfg.h;
-    let norm = resolve(bytes, header, offs,
+    let norm = resolve(bytes, header,
                        &format!("{}norm.weight", prefix), 1, hcd, 0);
-    let up = resolve(bytes, header, offs,
+    let up = resolve(bytes, header,
                      &format!("{}up.weight", prefix), hcd, cfg.lr, 0);
     let merged = format!("{}down_inject.weight", prefix);
     if with_inject && has_tensor(bytes, header, &merged) {
         HcW {
             norm,
-            down: resolve(bytes, header, offs, &merged, cfg.lr, hcd, 0),
+            down: resolve(bytes, header, &merged, cfg.lr, hcd, 0),
             up,
-            inject: resolve(bytes, header, offs, &merged, cfg.hc, hcd,
+            inject: resolve(bytes, header, &merged, cfg.hc, hcd,
                             cfg.lr),
         }
     } else {
         HcW {
             norm,
-            down: resolve(bytes, header, offs,
+            down: resolve(bytes, header,
                           &format!("{}down.weight", prefix), cfg.lr, hcd, 0),
             up,
             inject: if with_inject {
-                resolve(bytes, header, offs,
+                resolve(bytes, header,
                         &format!("{}inject.weight", prefix), cfg.hc, hcd, 0)
             } else {
                 dummy()
@@ -1428,7 +1414,6 @@ fn resolve_hc(
 fn resolve_layer(
     bytes: &[u8],
     header: &Header,
-    offs: &[usize],
     cfg: &Config,
     il: usize,
 ) -> LayerW {
@@ -1437,9 +1422,9 @@ fn resolve_layer(
     let conv_dim = 2 * cfg.nk * cfg.sd + cfg.nv * cfg.sd;
     let value_dim = cfg.nv * cfg.sd;
     let mut lw = LayerW {
-        hc_attn: resolve_hc(bytes, header, offs,
+        hc_attn: resolve_hc(bytes, header,
                             &format!("{}hc_attn_", p), cfg, true),
-        hc_ffn: resolve_hc(bytes, header, offs,
+        hc_ffn: resolve_hc(bytes, header,
                            &format!("{}hc_ffn_", p), cfg, true),
         qkv: dummy(), z: dummy(), beta: dummy(), alpha: dummy(),
         conv: dummy(), dt: dummy(), ssm_a: dummy(), ssm_norm: dummy(),
@@ -1455,137 +1440,309 @@ fn resolve_layer(
     if cfg.recurrent[il] {
         let fused = format!("{}attn_qkv_gate.weight", p);
         if has_tensor(bytes, header, &fused) {
-            lw.qkv = resolve(bytes, header, offs, &fused, conv_dim, h, 0);
-            lw.z = resolve(bytes, header, offs, &fused, value_dim, h,
+            lw.qkv = resolve(bytes, header, &fused, conv_dim, h, 0);
+            lw.z = resolve(bytes, header, &fused, value_dim, h,
                            conv_dim);
         } else {
-            lw.qkv = resolve(bytes, header, offs,
+            lw.qkv = resolve(bytes, header,
                              &format!("{}attn_qkv.weight", p), conv_dim, h, 0);
-            lw.z = resolve(bytes, header, offs,
+            lw.z = resolve(bytes, header,
                            &format!("{}attn_gate.weight", p), value_dim, h, 0);
         }
         let ba = format!("{}ssm_beta_alpha.weight", p);
         if has_tensor(bytes, header, &ba) {
-            lw.beta = resolve(bytes, header, offs, &ba, cfg.nv, h, 0);
-            lw.alpha = resolve(bytes, header, offs, &ba, cfg.nv, h, cfg.nv);
+            lw.beta = resolve(bytes, header, &ba, cfg.nv, h, 0);
+            lw.alpha = resolve(bytes, header, &ba, cfg.nv, h, cfg.nv);
         } else {
-            lw.beta = resolve(bytes, header, offs,
+            lw.beta = resolve(bytes, header,
                               &format!("{}ssm_beta.weight", p), cfg.nv, h, 0);
-            lw.alpha = resolve(bytes, header, offs,
+            lw.alpha = resolve(bytes, header,
                                &format!("{}ssm_alpha.weight", p), cfg.nv, h, 0);
         }
-        lw.conv = resolve(bytes, header, offs,
+        lw.conv = resolve(bytes, header,
                           &format!("{}ssm_conv1d.weight", p),
                           1, cfg.conv_k * conv_dim, 0);
-        lw.dt = resolve(bytes, header, offs,
+        lw.dt = resolve(bytes, header,
                         &format!("{}ssm_dt.bias", p), 1, cfg.nv, 0);
-        lw.ssm_a = resolve(bytes, header, offs,
+        lw.ssm_a = resolve(bytes, header,
                            &format!("{}ssm_a", p), 1, cfg.nv, 0);
-        lw.ssm_norm = resolve(bytes, header, offs,
+        lw.ssm_norm = resolve(bytes, header,
                               &format!("{}ssm_norm.weight", p), 1, cfg.sd, 0);
-        lw.ssm_out = resolve(bytes, header, offs,
+        lw.ssm_out = resolve(bytes, header,
                              &format!("{}ssm_out.weight", p), h, value_dim, 0);
     } else {
         let q_out = 2 * cfg.nq * cfg.d;
         let kv_out = cfg.nkv * cfg.d;
         let fused = format!("{}attn_qkv.weight", p);
         if has_tensor(bytes, header, &fused) {
-            lw.wq = resolve(bytes, header, offs, &fused, q_out, h, 0);
-            lw.wk = resolve(bytes, header, offs, &fused, kv_out, h, q_out);
-            lw.wv = resolve(bytes, header, offs, &fused, kv_out, h,
+            lw.wq = resolve(bytes, header, &fused, q_out, h, 0);
+            lw.wk = resolve(bytes, header, &fused, kv_out, h, q_out);
+            lw.wv = resolve(bytes, header, &fused, kv_out, h,
                             q_out + kv_out);
         } else {
-            lw.wq = resolve(bytes, header, offs,
+            lw.wq = resolve(bytes, header,
                             &format!("{}attn_q.weight", p), q_out, h, 0);
-            lw.wk = resolve(bytes, header, offs,
+            lw.wk = resolve(bytes, header,
                             &format!("{}attn_k.weight", p), kv_out, h, 0);
-            lw.wv = resolve(bytes, header, offs,
+            lw.wv = resolve(bytes, header,
                             &format!("{}attn_v.weight", p), kv_out, h, 0);
         }
-        lw.wo = resolve(bytes, header, offs,
+        lw.wo = resolve(bytes, header,
                         &format!("{}attn_output.weight", p), h,
                         cfg.nq * cfg.d, 0);
-        lw.q_norm = resolve(bytes, header, offs,
+        lw.q_norm = resolve(bytes, header,
                             &format!("{}attn_q_norm.weight", p), 1, cfg.d, 0);
-        lw.k_norm = resolve(bytes, header, offs,
+        lw.k_norm = resolve(bytes, header,
                             &format!("{}attn_k_norm.weight", p), 1, cfg.d, 0);
-        lw.idx_q = resolve(bytes, header, offs,
+        lw.idx_q = resolve(bytes, header,
                            &format!("{}indexer.q_proj.weight", p),
                            cfg.idx_h * cfg.idx_d, h, 0);
-        lw.idx_k = resolve(bytes, header, offs,
+        lw.idx_k = resolve(bytes, header,
                            &format!("{}indexer.k_proj.weight", p),
                            cfg.idx_d, h, 0);
-        lw.idx_q_norm = resolve(bytes, header, offs,
+        lw.idx_q_norm = resolve(bytes, header,
                                 &format!("{}indexer.q_norm.weight", p),
                                 1, cfg.idx_d, 0);
-        lw.idx_k_norm = resolve(bytes, header, offs,
+        lw.idx_k_norm = resolve(bytes, header,
                                 &format!("{}indexer.k_norm.weight", p),
                                 1, cfg.idx_d, 0);
     }
     if cfg.ple_layer == il as i64 {
         let hcd = cfg.hc * h;
-        lw.ple_key = resolve(bytes, header, offs,
+        lw.ple_key = resolve(bytes, header,
                              &format!("{}ple_key.weight", p), hcd, h, 0);
-        lw.ple_value = resolve(bytes, header, offs,
+        lw.ple_value = resolve(bytes, header,
                                &format!("{}ple_value.weight", p), h, h, 0);
-        lw.ple_norm_key = resolve(bytes, header, offs,
+        lw.ple_norm_key = resolve(bytes, header,
                                   &format!("{}ple_norm_key.weight", p),
                                   1, hcd, 0);
-        lw.ple_norm_query = resolve(bytes, header, offs,
+        lw.ple_norm_query = resolve(bytes, header,
                                     &format!("{}ple_norm_query.weight", p),
                                     1, hcd, 0);
-        lw.ple_norm_conv = resolve(bytes, header, offs,
+        lw.ple_norm_conv = resolve(bytes, header,
                                    &format!("{}ple_norm_conv.weight", p),
                                    1, hcd, 0);
-        lw.ple_conv = resolve(bytes, header, offs,
+        lw.ple_conv = resolve(bytes, header,
                               &format!("{}ple_conv1d.weight", p),
                               1, cfg.ple_conv_k * hcd, 0);
     }
     if cfg.experts == 0 {
-        lw.gate_exps = resolve(bytes, header, offs,
+        lw.gate_exps = resolve(bytes, header,
                                &format!("{}ffn_gate.weight", p), cfg.ffn, h, 0);
-        lw.up_exps = resolve(bytes, header, offs,
+        lw.up_exps = resolve(bytes, header,
                              &format!("{}ffn_up.weight", p), cfg.ffn, h, 0);
-        lw.down_exps = resolve(bytes, header, offs,
+        lw.down_exps = resolve(bytes, header,
                                &format!("{}ffn_down.weight", p), h, cfg.ffn, 0);
     } else {
         let fe = cfg.fe[il];
-        lw.router = resolve(bytes, header, offs,
+        lw.router = resolve(bytes, header,
                             &format!("{}ffn_gate_inp.weight", p),
                             cfg.experts, h, 0);
         let gu = format!("{}ffn_gate_up_exps.weight", p);
         if has_tensor(bytes, header, &gu) {
-            lw.gate_exps = resolve(bytes, header, offs, &gu,
+            lw.gate_exps = resolve(bytes, header, &gu,
                                    cfg.experts * 2 * fe, h, 0);
             lw.up_exps = dummy(); // merged marker: rows == 0
         } else {
-            lw.gate_exps = resolve(bytes, header, offs,
+            lw.gate_exps = resolve(bytes, header,
                                    &format!("{}ffn_gate_exps.weight", p),
                                    cfg.experts * fe, h, 0);
-            lw.up_exps = resolve(bytes, header, offs,
+            lw.up_exps = resolve(bytes, header,
                                  &format!("{}ffn_up_exps.weight", p),
                                  cfg.experts * fe, h, 0);
         }
-        lw.down_exps = resolve(bytes, header, offs,
+        lw.down_exps = resolve(bytes, header,
                                &format!("{}ffn_down_exps.weight", p),
                                cfg.experts * h, fe, 0);
-        lw.shexp_gate = resolve(bytes, header, offs,
+        lw.shexp_gate = resolve(bytes, header,
                                 &format!("{}ffn_gate_inp_shexp.weight", p),
                                 1, h, 0);
-        lw.gate_shexp = resolve(bytes, header, offs,
+        lw.gate_shexp = resolve(bytes, header,
                                 &format!("{}ffn_gate_shexp.weight", p),
                                 cfg.shexp, h, 0);
-        lw.up_shexp = resolve(bytes, header, offs,
+        lw.up_shexp = resolve(bytes, header,
                               &format!("{}ffn_up_shexp.weight", p),
                               cfg.shexp, h, 0);
-        lw.down_shexp = resolve(bytes, header, offs,
+        lw.down_shexp = resolve(bytes, header,
                                 &format!("{}ffn_down_shexp.weight", p),
                                 h, cfg.shexp, 0);
     }
     lw
 }
 
-// ---------- scalar dequant into the f32 arena ----------
+// ---------- residency store + packed dispatch (s735/s734) ----------
+//
+// No whole-model dequant: resident dense tensors keep packed bytes,
+// routed experts live in a bounded LRU shelf of packed slices,
+// embedding tables are row-gathered, the output head is streamed in
+// row blocks. Dispatch is Rattle-native scalar code for
+// F32/BF16/Q8_0/Q4_K/IQ4_NL with the exact wave-1 dequant formulas
+// and accumulation order (bitwise-equal results); the foreign-C
+// kernels-qwen4 TU is deliberately not linked (trust-surface call).
+
+fn classify(name: &str) -> u8 {
+    if name == "token_embd.weight"
+        || name == "per_layer_token_embd.weight" {
+        CLASS_GATHER
+    } else if name == "output.weight" {
+        CLASS_STREAM
+    } else if name.ends_with("_exps.weight") {
+        CLASS_SHELF
+    } else {
+        CLASS_RESIDENT
+    }
+}
+
+struct ShelfEntry {
+    tensor: usize,
+    base_elem: usize, // block-aligned flat elem the bytes start at
+    n_elems: usize,   // elems covered by bytes (block-rounded)
+    bytes: Vec<u8>,
+    last: u64,        // LRU tick
+    pins: usize,      // >0 while an expert compute uses the slice
+}
+
+struct Shelf {
+    cap_bytes: usize,
+    entries: Vec<ShelfEntry>,
+    tick: u64,
+    hits: u64,
+    misses: u64,
+    evictions: u64,
+    hit_bytes: u64,
+    miss_bytes: u64,
+    cur_bytes: usize,
+    peak_bytes: usize,
+}
+
+struct Store {
+    files: Vec<File>,          // per shard, split.no order
+    tensors: Vec<Tensor>,      // merged directory
+    classes: Vec<u8>,
+    resident: Vec<Vec<u8>>,    // packed bytes, resident class only
+    shelf: Shelf,
+    heartbeat: bool,
+}
+
+/// Packed byte length covering n_elems of type_id (block-rounded).
+fn packed_bytes(type_id: u32, n_elems: usize) -> usize {
+    let (be, bb) = type_block(type_id).unwrap();
+    ((n_elems as u64 + be - 1) / be * bb) as usize
+}
+
+/// Read the packed bytes covering flat elems [elem_off, elem_off+n)
+/// of a tensor via pread; returns (bytes, block-aligned base_elem).
+fn read_elem_range(store: &Store, tensor_idx: usize, elem_off: usize,
+                   n_elems: usize) -> (Vec<u8>, usize) {
+    let tensor = &store.tensors[tensor_idx];
+    let (be, bb) = type_block(tensor.type_id).unwrap();
+    let base_elem = (elem_off as u64 / be * be) as usize;
+    let end_elem = ((elem_off + n_elems) as u64 + be - 1) / be * be;
+    let byte_off = tensor.abs_offset + (base_elem as u64 / be) * bb;
+    let byte_len = ((end_elem - base_elem as u64) / be * bb) as usize;
+    let mut buf = vec![0u8; byte_len];
+    if let Err(e) = store.files[tensor.shard]
+        .read_exact_at(&mut buf[..], byte_off) {
+        fail(format!("read tensor range shard {} at {}: {}",
+                     tensor.shard, byte_off, e));
+    }
+    (buf, base_elem)
+}
+
+/// Ensure the packed slice for weight w is on the shelf and pin it
+/// for the duration of an expert compute (eviction skips pinned
+/// entries, so a cap smaller than one expert still computes; the
+/// cache may exceed cap only by the pinned working set).
+fn shelf_pin(store: &mut Store, w: Weight) {
+    let n_elems = w.rows * w.cols;
+    store.shelf.tick += 1;
+    let tick = store.shelf.tick;
+    let mut i = 0;
+    while i < store.shelf.entries.len() {
+        let e = &store.shelf.entries[i];
+        if e.tensor == w.tensor && e.base_elem <= w.elem_off
+            && w.elem_off + n_elems <= e.base_elem + e.n_elems {
+            store.shelf.hits += 1;
+            store.shelf.hit_bytes +=
+                packed_bytes(store.tensors[w.tensor].type_id, n_elems)
+                    as u64;
+            store.shelf.entries[i].last = tick;
+            store.shelf.entries[i].pins += 1;
+            return;
+        }
+        i += 1;
+    }
+    store.shelf.misses += 1;
+    let (bytes, base_elem) =
+        read_elem_range(store, w.tensor, w.elem_off, n_elems);
+    let n_bytes = bytes.len();
+    store.shelf.miss_bytes += n_bytes as u64;
+    // Evict LRU unpinned entries until the new slice fits (or only
+    // pinned entries remain).
+    while store.shelf.cur_bytes + n_bytes > store.shelf.cap_bytes {
+        let mut victim: Option<usize> = None;
+        let mut oldest = u64::MAX;
+        let mut j = 0;
+        while j < store.shelf.entries.len() {
+            let e = &store.shelf.entries[j];
+            if e.pins == 0 && e.last < oldest {
+                oldest = e.last;
+                victim = Some(j);
+            }
+            j += 1;
+        }
+        match victim {
+            Some(v) => {
+                let gone = store.shelf.entries.remove(v);
+                store.shelf.cur_bytes -= gone.bytes.len();
+                store.shelf.evictions += 1;
+            }
+            None => break,
+        }
+    }
+    let (be, _) = type_block(store.tensors[w.tensor].type_id).unwrap();
+    let covered = ((w.elem_off + n_elems) as u64 + be - 1) / be * be
+        - base_elem as u64;
+    store.shelf.cur_bytes += n_bytes;
+    if store.shelf.cur_bytes > store.shelf.peak_bytes {
+        store.shelf.peak_bytes = store.shelf.cur_bytes;
+    }
+    store.shelf.entries.push(ShelfEntry {
+        tensor: w.tensor,
+        base_elem,
+        n_elems: covered as usize,
+        bytes,
+        last: tick,
+        pins: 1,
+    });
+}
+
+fn shelf_unpin(store: &mut Store, w: Weight) {
+    let n_elems = w.rows * w.cols;
+    let mut i = 0;
+    while i < store.shelf.entries.len() {
+        let e = &store.shelf.entries[i];
+        if e.tensor == w.tensor && e.base_elem <= w.elem_off
+            && w.elem_off + n_elems <= e.base_elem + e.n_elems {
+            store.shelf.entries[i].pins -= 1;
+            return;
+        }
+        i += 1;
+    }
+    fail("shelf-unpin: slice not on shelf (internal bug)".to_string());
+}
+
+fn shelf_stats_line(store: &Store) -> String {
+    let sh = &store.shelf;
+    format!(
+        "shelf cap_bytes={} cur_bytes={} peak_bytes={} entries={} \
+         hits={} misses={} evictions={} hit_mb={:.3} miss_mb={:.3}",
+        sh.cap_bytes, sh.cur_bytes, sh.peak_bytes, sh.entries.len(),
+        sh.hits, sh.misses, sh.evictions,
+        sh.hit_bytes as f64 / 1000000.0,
+        sh.miss_bytes as f64 / 1000000.0)
+}
+
 
 /// 6-bit (scale, min) for Q4_K subblock j (ggml get_scale_min_k4).
 fn scale_min(packed: &[u8], j: usize) -> (i32, i32) {
@@ -1600,34 +1757,18 @@ fn scale_min(packed: &[u8], j: usize) -> (i32, i32) {
     }
 }
 
-fn dequant_tensor(data: &[u8], tensor: &Tensor, out: &mut [f32]) {
-    let base = tensor.offset as usize;
-    let n = tensor.elems as usize;
-    let mut i = 0;
-    match tensor.type_id {
-        0 => {
-            // F32
-            while i < n {
-                out[i] = f32_at(data, base + 4 * i);
-                i += 1;
-            }
-        }
-        30 => {
-            // BF16
-            while i < n {
-                out[i] = f32::from_bits((u16_at(data, base + 2 * i) as u32) << 16);
-                i += 1;
-            }
-        }
+/// Dequantise flat element idx from packed bytes starting at a
+/// block boundary. Formulas identical to wave-1 dequant-on-load.
+fn packed_elem(data: &[u8], type_id: u32, idx: usize) -> f32 {
+    match type_id {
+        0 => f32_at(data, 4 * idx), // F32
+        30 => f32::from_bits((u16_at(data, 2 * idx) as u32) << 16), // BF16
         8 => {
             // Q8_0: 32 elems, f16 scale + 32 i8
-            while i < n {
-                let block = i / 32;
-                let d = f16_to_f32(u16_at(data, base + block * 34));
-                let q = data[base + block * 34 + 2 + (i % 32)] as i8;
-                out[i] = d * (q as f32);
-                i += 1;
-            }
+            let block = idx / 32;
+            let d = f16_to_f32(u16_at(data, block * 34));
+            let q = data[block * 34 + 2 + (idx % 32)] as i8;
+            d * (q as f32)
         }
         20 => {
             // IQ4_NL: 32 elems, f16 scale + 16 nibble bytes (ggml
@@ -1636,35 +1777,172 @@ fn dequant_tensor(data: &[u8], tensor: &Tensor, out: &mut [f32]) {
                 -127, -104, -83, -65, -49, -35, -22, -10,
                 1, 13, 25, 38, 53, 69, 89, 113,
             ];
-            while i < n {
-                let block = i / 32;
-                let d = f16_to_f32(u16_at(data, base + block * 18));
-                let j = i % 32;
-                let byte = data[base + block * 18 + 2 + (j % 16)];
-                let nib = if j < 16 { byte & 0x0f } else { byte >> 4 };
-                out[i] = d * (values[nib as usize] as f32);
-                i += 1;
-            }
+            let block = idx / 32;
+            let d = f16_to_f32(u16_at(data, block * 18));
+            let j = idx % 32;
+            let byte = data[block * 18 + 2 + (j % 16)];
+            let nib = if j < 16 { byte & 0x0f } else { byte >> 4 };
+            d * (values[nib as usize] as f32)
         }
         12 => {
             // Q4_K: 256 elems, d/dmin f16 + packed scales/mins + nibbles
-            while i < n {
-                let block = i / 256;
-                let bbase = base + block * 144;
-                let d = f16_to_f32(u16_at(data, bbase));
-                let dmin = f16_to_f32(u16_at(data, bbase + 2));
-                let (sc, mn) = scale_min(&data[bbase + 4..bbase + 16], (i % 256) / 32);
-                let j = i % 256;
-                let byte = data[bbase + 16 + 32 * (j / 64) + (j % 32)];
-                let u = if j % 64 < 32 { byte & 0x0f } else { byte >> 4 };
-                out[i] = d * (sc as f32) * (u as f32) - dmin * (mn as f32);
-                i += 1;
-            }
+            let block = idx / 256;
+            let bbase = block * 144;
+            let d = f16_to_f32(u16_at(data, bbase));
+            let dmin = f16_to_f32(u16_at(data, bbase + 2));
+            let (sc, mn) =
+                scale_min(&data[bbase + 4..bbase + 16], (idx % 256) / 32);
+            let j = idx % 256;
+            let byte = data[bbase + 16 + 32 * (j / 64) + (j % 32)];
+            let u = if j % 64 < 32 { byte & 0x0f } else { byte >> 4 };
+            d * (sc as f32) * (u as f32) - dmin * (mn as f32)
         }
         _ => fail(format!(
             "tensor ggml type {} ({}) has no dispatch in this candidate",
-            tensor.type_id, type_name(tensor.type_id))),
+            type_id, type_name(type_id))),
     }
+}
+
+/// y[0..rows] = W . x[0..cols] from packed bytes (flat elem_off
+/// within the covered range). Accumulation order = wave 1 exactly.
+fn matvec_packed(data: &[u8], type_id: u32, elem_off: usize,
+                 rows: usize, cols: usize, x: &[f32], y: &mut [f32]) {
+    let mut r = 0;
+    while r < rows {
+        let base = elem_off + r * cols;
+        let mut acc = 0.0f32;
+        if type_id == 8 && cols % 32 == 0 && base % 32 == 0 {
+            // Q8_0 block-hoisted scale; per-elem value d*q unchanged.
+            let mut c = 0;
+            while c < cols {
+                let blk = (base + c) / 32;
+                let d = f16_to_f32(u16_at(data, blk * 34));
+                let mut j = 0;
+                while j < 32 {
+                    let q = data[blk * 34 + 2 + j] as i8;
+                    acc += (d * (q as f32)) * x[c + j];
+                    j += 1;
+                }
+                c += 32;
+            }
+        } else if type_id == 12 && cols % 256 == 0 && base % 256 == 0 {
+            // Q4_K block-hoisted d/dmin/scales; value formula unchanged.
+            let mut c = 0;
+            while c < cols {
+                let bbase = ((base + c) / 256) * 144;
+                let d = f16_to_f32(u16_at(data, bbase));
+                let dmin = f16_to_f32(u16_at(data, bbase + 2));
+                let mut sc = [0i32; 8];
+                let mut mn = [0i32; 8];
+                let mut j = 0;
+                while j < 8 {
+                    let (a, b) =
+                        scale_min(&data[bbase + 4..bbase + 16], j);
+                    sc[j] = a;
+                    mn[j] = b;
+                    j += 1;
+                }
+                j = 0;
+                while j < 256 {
+                    let byte = data[bbase + 16 + 32 * (j / 64) + (j % 32)];
+                    let u = if j % 64 < 32 { byte & 0x0f } else { byte >> 4 };
+                    let w = d * (sc[j / 32] as f32) * (u as f32)
+                        - dmin * (mn[j / 32] as f32);
+                    acc += w * x[c + j];
+                    j += 1;
+                }
+                c += 256;
+            }
+        } else {
+            let mut c = 0;
+            while c < cols {
+                acc += packed_elem(data, type_id, base + c) * x[c];
+                c += 1;
+            }
+        }
+        y[r] = acc;
+        r += 1;
+    }
+}
+
+/// y = W . x dispatching on residency class: resident packed bytes,
+/// pinned shelf slice, or streamed row blocks (head / tied embd).
+fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
+    if w.rows == 0 {
+        return;
+    }
+    let type_id = store.tensors[w.tensor].type_id;
+    match store.classes[w.tensor] {
+        CLASS_RESIDENT => {
+            matvec_packed(&store.resident[w.tensor], type_id,
+                          w.elem_off, w.rows, w.cols, x, y);
+        }
+        CLASS_SHELF => {
+            let n_elems = w.rows * w.cols;
+            let mut i = 0;
+            let mut found: Option<usize> = None;
+            while i < store.shelf.entries.len() {
+                let e = &store.shelf.entries[i];
+                if e.tensor == w.tensor && e.base_elem <= w.elem_off
+                    && w.elem_off + n_elems <= e.base_elem + e.n_elems {
+                    found = Some(i);
+                }
+                i += 1;
+            }
+            match found {
+                Some(i) => {
+                    let base = store.shelf.entries[i].base_elem;
+                    matvec_packed(&store.shelf.entries[i].bytes, type_id,
+                                  w.elem_off - base, w.rows, w.cols, x, y);
+                }
+                None => fail(format!(
+                    "shelf-miss: expert slice tensor {} elem {} not \
+                     pinned (internal bug)", w.tensor, w.elem_off)),
+            }
+        }
+        _ => {
+            // Stream/gather class as a matrix (output head): row
+            // blocks of ~1 MiB packed, pread per block.
+            let row_bytes = packed_bytes(type_id, w.cols).max(1);
+            let block_rows = (1048576 / row_bytes).max(1).min(w.rows);
+            let mut r0 = 0;
+            while r0 < w.rows {
+                let n = block_rows.min(w.rows - r0);
+                let (bytes, base_elem) = read_elem_range(
+                    store, w.tensor, w.elem_off + r0 * w.cols,
+                    n * w.cols);
+                matvec_packed(&bytes, type_id,
+                              w.elem_off + r0 * w.cols - base_elem,
+                              n, w.cols, x, &mut y[r0..r0 + n]);
+                r0 += n;
+            }
+        }
+    }
+}
+
+/// Gather one row of a gather-class tensor (token/PLE embedding).
+fn gather_row(store: &Store, w: Weight, row: usize, out: &mut [f32]) {
+    let type_id = store.tensors[w.tensor].type_id;
+    let (bytes, base_elem) =
+        read_elem_range(store, w.tensor, w.elem_off + row * w.cols,
+                        w.cols);
+    let mut i = 0;
+    while i < w.cols {
+        out[i] = packed_elem(&bytes, type_id,
+                             w.elem_off + row * w.cols - base_elem + i);
+        i += 1;
+    }
+}
+
+/// Scalar read from a resident tensor (norms, conv, ssm_a/dt, ...).
+fn w_elem(store: &Store, w: Weight, i: usize) -> f32 {
+    if store.classes[w.tensor] != CLASS_RESIDENT {
+        fail(format!(
+            "residency: scalar read of non-resident tensor {} \
+             (internal bug)", w.tensor));
+    }
+    packed_elem(&store.resident[w.tensor],
+                store.tensors[w.tensor].type_id, w.elem_off + i)
 }
 
 // ---------- forward ----------
@@ -1690,30 +1968,19 @@ fn softplus(x: f32) -> f32 {
     }
 }
 
-/// y[0..rows] = W . x[0..cols] over the dequantised arena.
-fn matvec(arena: &[f32], w: Weight, x: &[f32], y: &mut [f32]) {
-    let mut r = 0;
-    while r < w.rows {
-        let base = w.off + r * w.cols;
-        let mut acc = 0.0f32;
-        let mut c = 0;
-        while c < w.cols {
-            acc += arena[base + c] * x[c];
-            c += 1;
-        }
-        y[r] = acc;
-        r += 1;
+/// Sub-view of a stacked weight (expert slice / merged part).
+fn sub(w: Weight, row0: usize, rows: usize) -> Weight {
+    Weight {
+        tensor: w.tensor,
+        elem_off: w.elem_off + row0 * w.cols,
+        rows,
+        cols: w.cols,
     }
 }
 
-/// Sub-view of a stacked weight (expert slice / merged part).
-fn sub(w: Weight, row0: usize, rows: usize) -> Weight {
-    Weight { off: w.off + row0 * w.cols, rows, cols: w.cols }
-}
-
-/// In-place RMSNorm over v[0..n] with gamma at arena[woff..woff+n].
-fn rmsnorm_inplace(arena: &[f32], v: &mut [f32], woff: usize, n: usize,
-                   eps: f32) {
+/// In-place RMSNorm over v[0..n] with resident gamma w[off..off+n].
+fn rmsnorm_inplace(store: &Store, v: &mut [f32], w: Weight, off: usize,
+                   n: usize, eps: f32) {
     let mut ss = 0.0f32;
     let mut i = 0;
     while i < n {
@@ -1723,7 +1990,7 @@ fn rmsnorm_inplace(arena: &[f32], v: &mut [f32], woff: usize, n: usize,
     let inv = 1.0 / (ss / (n as f32) + eps).sqrt();
     i = 0;
     while i < n {
-        v[i] = v[i] * arena[woff + i] * inv;
+        v[i] = v[i] * w_elem(store, w, off + i) * inv;
         i += 1;
     }
 }
@@ -1796,11 +2063,12 @@ struct Ws {
     ple_normed: Vec<f32>,    // hc_dim
     ple_conv_out: Vec<f32>,  // hc_dim
     logits: Vec<f32>,   // vocab
+    emb_row: Vec<f32>,  // h, gathered token embedding row
 }
 
 /// HC mix: grouped RMSNorm per stream, low-rank sigmoid gate, mean
 /// over streams -> ws.mixed; inject weights -> ws.inject (if any).
-fn hc_mix(cfg: &Config, arena: &[f32], w: HcW, res: &[f32], ws: &mut Ws) {
+fn hc_mix(cfg: &Config, store: &mut Store, w: HcW, res: &[f32], ws: &mut Ws) {
     let (hc, h) = (cfg.hc, cfg.h);
     let mut s = 0;
     while s < hc {
@@ -1809,17 +2077,17 @@ fn hc_mix(cfg: &Config, arena: &[f32], w: HcW, res: &[f32], ws: &mut Ws) {
             ws.xn[s * h + i] = res[s * h + i];
             i += 1;
         }
-        rmsnorm_inplace(arena, &mut ws.xn[s * h..(s + 1) * h],
-                        w.norm.off + s * h, h, cfg.eps);
+        rmsnorm_inplace(store, &mut ws.xn[s * h..(s + 1) * h],
+                        w.norm, s * h, h, cfg.eps);
         s += 1;
     }
-    matvec(arena, w.down, &ws.xn, &mut ws.lo);
+    matvec(store, w.down, &ws.xn, &mut ws.lo);
     let mut i = 0;
     while i < cfg.lr {
         ws.lo[i] = silu(ws.lo[i] / (hc as f32));
         i += 1;
     }
-    matvec(arena, w.up, &ws.lo, &mut ws.gate_hc);
+    matvec(store, w.up, &ws.lo, &mut ws.gate_hc);
     i = 0;
     while i < h {
         let mut acc = 0.0f32;
@@ -1832,7 +2100,7 @@ fn hc_mix(cfg: &Config, arena: &[f32], w: HcW, res: &[f32], ws: &mut Ws) {
         i += 1;
     }
     if w.inject.rows > 0 {
-        matvec(arena, w.inject, &ws.xn, &mut ws.inject);
+        matvec(store, w.inject, &ws.xn, &mut ws.inject);
         i = 0;
         while i < hc {
             ws.inject[i] /= hc as f32;
@@ -1856,7 +2124,7 @@ fn hc_combine(cfg: &Config, res: &mut [f32], inject: &[f32], cur: &[f32]) {
 }
 
 /// Grouped RMSNorm: per-stream norm of x (hc_dim) with flat gamma.
-fn grouped_norm(cfg: &Config, arena: &[f32], x: &[f32], w: Weight,
+fn grouped_norm(cfg: &Config, store: &mut Store, x: &[f32], w: Weight,
                 y: &mut [f32]) {
     let mut s = 0;
     while s < cfg.hc {
@@ -1865,8 +2133,8 @@ fn grouped_norm(cfg: &Config, arena: &[f32], x: &[f32], w: Weight,
             y[s * cfg.h + i] = x[s * cfg.h + i];
             i += 1;
         }
-        rmsnorm_inplace(arena, &mut y[s * cfg.h..(s + 1) * cfg.h],
-                        w.off + s * cfg.h, cfg.h, cfg.eps);
+        rmsnorm_inplace(store, &mut y[s * cfg.h..(s + 1) * cfg.h],
+                        w, s * cfg.h, cfg.h, cfg.eps);
         s += 1;
     }
 }
@@ -1874,7 +2142,7 @@ fn grouped_norm(cfg: &Config, arena: &[f32], x: &[f32], w: Weight,
 /// PLE n-gram layer: hash gather, gated value + dilated depthwise
 /// conv added into the hc residual, before the attn HC mix.
 /// state.prev holds past tokens only; caller appends `token` after.
-fn ple_apply(cfg: &Config, arena: &[f32], lw: &LayerW, ple_table: Weight,
+fn ple_apply(cfg: &Config, store: &mut Store, lw: &LayerW, ple_table: Weight,
              ple_scale: f32, token: usize, state: &mut State,
              res: &mut [f32], ws: &mut Ws) {
     let (hc, h) = (cfg.hc, cfg.h);
@@ -1910,10 +2178,13 @@ fn ple_apply(cfg: &Config, arena: &[f32], lw: &LayerW, ple_table: Weight,
         while g < cfg.ple_per {
             let row = (mixed % cfg.ple_vocab[head] + cfg.ple_off[head])
                 as usize;
+            gather_row(store, ple_table, row,
+                       &mut ws.ple_emb[head * cfg.ple_dim
+                                       ..(head + 1) * cfg.ple_dim]);
             let mut i = 0;
             while i < cfg.ple_dim {
                 ws.ple_emb[head * cfg.ple_dim + i] =
-                    ple_scale * arena[ple_table.off + row * cfg.ple_dim + i];
+                    ple_scale * ws.ple_emb[head * cfg.ple_dim + i];
                 i += 1;
             }
             head += 1;
@@ -1921,11 +2192,11 @@ fn ple_apply(cfg: &Config, arena: &[f32], lw: &LayerW, ple_table: Weight,
         }
         gram += 1;
     }
-    matvec(arena, lw.ple_key, &ws.ple_emb, &mut ws.ple_key_out);
-    matvec(arena, lw.ple_value, &ws.ple_emb, &mut ws.ple_value);
-    grouped_norm(cfg, arena, &ws.ple_key_out, lw.ple_norm_key,
+    matvec(store, lw.ple_key, &ws.ple_emb, &mut ws.ple_key_out);
+    matvec(store, lw.ple_value, &ws.ple_emb, &mut ws.ple_value);
+    grouped_norm(cfg, store, &ws.ple_key_out, lw.ple_norm_key,
                  &mut ws.ple_key_n);
-    grouped_norm(cfg, arena, res, lw.ple_norm_query, &mut ws.ple_query_n);
+    grouped_norm(cfg, store, res, lw.ple_norm_query, &mut ws.ple_query_n);
     let mut s = 0;
     while s < hc {
         let mut dot = 0.0f32;
@@ -1944,7 +2215,7 @@ fn ple_apply(cfg: &Config, arena: &[f32], lw: &LayerW, ple_table: Weight,
         }
         s += 1;
     }
-    grouped_norm(cfg, arena, &ws.ple_gated, lw.ple_norm_conv,
+    grouped_norm(cfg, store, &ws.ple_gated, lw.ple_norm_conv,
                  &mut ws.ple_normed);
     // Depthwise causal conv dilated by ngram size:
     // out[ch] = silu(sum_k w[k][ch] * x_{t-(K-1-k)*dil}[ch])
@@ -1964,7 +2235,7 @@ fn ple_apply(cfg: &Config, arena: &[f32], lw: &LayerW, ple_table: Weight,
             } else {
                 state.ple_hist[(hist_rows - back) * hcd + ch]
             };
-            acc += arena[lw.ple_conv.off + ch * cfg.ple_conv_k + k] * src;
+            acc += w_elem(store, lw.ple_conv, ch * cfg.ple_conv_k + k) * src;
             k += 1;
         }
         ws.ple_conv_out[ch] = silu(acc);
@@ -1991,14 +2262,14 @@ fn ple_apply(cfg: &Config, arena: &[f32], lw: &LayerW, ple_table: Weight,
 }
 
 /// Gated delta-net linear layer: ws.mixed -> ws.cur.
-fn linear_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
+fn linear_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
                 state: &mut State, ws: &mut Ws) {
     let (nk, nv, sd) = (cfg.nk, cfg.nv, cfg.sd);
     let conv_dim = 2 * nk * sd + nv * sd;
-    matvec(arena, lw.qkv, &ws.mixed, &mut ws.qkv);
-    matvec(arena, lw.z, &ws.mixed, &mut ws.z);
-    matvec(arena, lw.beta, &ws.mixed, &mut ws.beta);
-    matvec(arena, lw.alpha, &ws.mixed, &mut ws.alpha);
+    matvec(store, lw.qkv, &ws.mixed, &mut ws.qkv);
+    matvec(store, lw.z, &ws.mixed, &mut ws.z);
+    matvec(store, lw.beta, &ws.mixed, &mut ws.beta);
+    matvec(store, lw.alpha, &ws.mixed, &mut ws.alpha);
     // Depthwise causal conv over [window..., qkv] + SiLU.
     let win_base = il * (cfg.conv_k - 1) * conv_dim;
     let mut ch = 0;
@@ -2011,7 +2282,7 @@ fn linear_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
             } else {
                 state.conv_win[win_base + k * conv_dim + ch]
             };
-            acc += arena[lw.conv.off + ch * cfg.conv_k + k] * src;
+            acc += w_elem(store, lw.conv, ch * cfg.conv_k + k) * src;
             k += 1;
         }
         ws.conv_out[ch] = silu(acc);
@@ -2057,8 +2328,8 @@ fn linear_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
         let qbase = kh * sd;
         let vbase = (2 * nk + hv) * sd;
         let sbase = (il * nv + hv) * sd * sd;
-        let decay = (arena[lw.ssm_a.off + hv]
-            * softplus(ws.alpha[hv] + arena[lw.dt.off + hv]))
+        let decay = (w_elem(store, lw.ssm_a, hv)
+            * softplus(ws.alpha[hv] + w_elem(store, lw.dt, hv)))
             .exp();
         let beta = sigmoid(ws.beta[hv]);
         let mut j = 0;
@@ -2096,7 +2367,7 @@ fn linear_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
             ws.oh[j] = acc * scale;
             j += 1;
         }
-        rmsnorm_inplace(arena, &mut ws.oh, lw.ssm_norm.off, sd, cfg.eps);
+        rmsnorm_inplace(store, &mut ws.oh, lw.ssm_norm, 0, sd, cfg.eps);
         j = 0;
         while j < sd {
             ws.lin_out[hv * sd + j] =
@@ -2105,12 +2376,12 @@ fn linear_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
         }
         hv += 1;
     }
-    matvec(arena, lw.ssm_out, &ws.lin_out, &mut ws.cur);
+    matvec(store, lw.ssm_out, &ws.lin_out, &mut ws.cur);
 }
 
 /// QSA selection: kept cells for query at pos (ascending) into
 /// ws.cells. Raw indexer key for pos must already be cached.
-fn qsa_selection(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
+fn qsa_selection(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
                  state: &State, pos: usize, ws: &mut Ws) {
     ws.cells.clear();
     let n_ctx = pos + 1;
@@ -2132,12 +2403,12 @@ fn qsa_selection(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
         }
         return;
     }
-    matvec(arena, lw.idx_q, &ws.mixed, &mut ws.idx_q);
+    matvec(store, lw.idx_q, &ws.mixed, &mut ws.idx_q);
     let mut head = 0;
     while head < cfg.idx_h {
-        rmsnorm_inplace(arena,
+        rmsnorm_inplace(store,
                         &mut ws.idx_q[head * cfg.idx_d..(head + 1) * cfg.idx_d],
-                        lw.idx_q_norm.off, cfg.idx_d, cfg.eps);
+                        lw.idx_q_norm, 0, cfg.idx_d, cfg.eps);
         rope_inplace(&mut ws.idx_q[head * cfg.idx_d..(head + 1) * cfg.idx_d],
                      pos, cfg.rope_dim, cfg.theta);
         head += 1;
@@ -2156,7 +2427,7 @@ fn qsa_selection(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
             ws.pooled[i] = acc / (ratio as f32);
             i += 1;
         }
-        rmsnorm_inplace(arena, &mut ws.pooled, lw.idx_k_norm.off,
+        rmsnorm_inplace(store, &mut ws.pooled, lw.idx_k_norm, 0,
                         cfg.idx_d, cfg.eps);
         rope_inplace(&mut ws.pooled, b * ratio, cfg.rope_dim, cfg.theta);
         let mut score = 0.0f32;
@@ -2203,31 +2474,31 @@ fn qsa_selection(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
 }
 
 /// Full attention + QSA: ws.mixed -> ws.cur at position pos.
-fn full_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
+fn full_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
               state: &mut State, pos: usize, ws: &mut Ws) {
     let (nq, nkv, d) = (cfg.nq, cfg.nkv, cfg.d);
     // Raw indexer key enters the cache before selection, so a block
     // completing at this token is visible to it.
     let idx_base = il * state.cap * cfg.idx_d;
-    matvec(arena, lw.idx_k, &ws.mixed,
+    matvec(store, lw.idx_k, &ws.mixed,
            &mut state.idx_raw[idx_base + pos * cfg.idx_d
                               ..idx_base + (pos + 1) * cfg.idx_d]);
-    qsa_selection(cfg, arena, lw, il, state, pos, ws);
-    matvec(arena, lw.wq, &ws.mixed, &mut ws.qfull);
-    matvec(arena, lw.wk, &ws.mixed, &mut ws.kraw);
-    matvec(arena, lw.wv, &ws.mixed, &mut ws.vraw);
+    qsa_selection(cfg, store, lw, il, state, pos, ws);
+    matvec(store, lw.wq, &ws.mixed, &mut ws.qfull);
+    matvec(store, lw.wk, &ws.mixed, &mut ws.kraw);
+    matvec(store, lw.wv, &ws.mixed, &mut ws.vraw);
     let mut head = 0;
     while head < nq {
-        rmsnorm_inplace(arena, &mut ws.qfull[head * 2 * d..head * 2 * d + d],
-                        lw.q_norm.off, d, cfg.eps);
+        rmsnorm_inplace(store, &mut ws.qfull[head * 2 * d..head * 2 * d + d],
+                        lw.q_norm, 0, d, cfg.eps);
         rope_inplace(&mut ws.qfull[head * 2 * d..head * 2 * d + d],
                      pos, cfg.rope_dim, cfg.theta);
         head += 1;
     }
     head = 0;
     while head < nkv {
-        rmsnorm_inplace(arena, &mut ws.kraw[head * d..(head + 1) * d],
-                        lw.k_norm.off, d, cfg.eps);
+        rmsnorm_inplace(store, &mut ws.kraw[head * d..(head + 1) * d],
+                        lw.k_norm, 0, d, cfg.eps);
         rope_inplace(&mut ws.kraw[head * d..(head + 1) * d],
                      pos, cfg.rope_dim, cfg.theta);
         let kbase = ((il * nkv + head) * state.cap + pos) * d;
@@ -2283,28 +2554,28 @@ fn full_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
         }
         head += 1;
     }
-    matvec(arena, lw.wo, &ws.attn, &mut ws.cur);
+    matvec(store, lw.wo, &ws.attn, &mut ws.cur);
 }
 
 /// One SwiGLU expert: ws.mixed -> ws.exp_out.
-fn expert_ffn(arena: &[f32], gate_w: Weight, up_w: Weight, down_w: Weight,
+fn expert_ffn(store: &mut Store, gate_w: Weight, up_w: Weight, down_w: Weight,
               ws: &mut Ws) {
-    matvec(arena, gate_w, &ws.mixed, &mut ws.gate);
-    matvec(arena, up_w, &ws.mixed, &mut ws.up);
+    matvec(store, gate_w, &ws.mixed, &mut ws.gate);
+    matvec(store, up_w, &ws.mixed, &mut ws.up);
     let mut i = 0;
     while i < gate_w.rows {
         ws.act[i] = silu(ws.gate[i]) * ws.up[i];
         i += 1;
     }
-    matvec(arena, down_w, &ws.act, &mut ws.exp_out);
+    matvec(store, down_w, &ws.act, &mut ws.exp_out);
 }
 
 /// MoE (top-k renormalised + shared sigmoid) or dense FFN:
 /// ws.mixed -> ws.cur.
-fn ffn_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
+fn ffn_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
              ws: &mut Ws) {
     if cfg.experts == 0 {
-        expert_ffn(arena, lw.gate_exps, lw.up_exps, lw.down_exps, ws);
+        expert_ffn(store, lw.gate_exps, lw.up_exps, lw.down_exps, ws);
         let mut i = 0;
         while i < cfg.h {
             ws.cur[i] = ws.exp_out[i];
@@ -2313,7 +2584,7 @@ fn ffn_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
         return;
     }
     let fe = cfg.fe[il];
-    matvec(arena, lw.router, &ws.mixed, &mut ws.router);
+    matvec(store, lw.router, &ws.mixed, &mut ws.router);
     let mut e = 0;
     while e < cfg.experts {
         ws.chosen[e] = false;
@@ -2366,8 +2637,14 @@ fn ffn_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
         } else {
             (sub(lw.gate_exps, e * fe, fe), sub(lw.up_exps, e * fe, fe))
         };
-        expert_ffn(arena, gate_w, up_w, sub(lw.down_exps, e * cfg.h, cfg.h),
-                   ws);
+        let down_w = sub(lw.down_exps, e * cfg.h, cfg.h);
+        shelf_pin(store, gate_w);
+        shelf_pin(store, up_w);
+        shelf_pin(store, down_w);
+        expert_ffn(store, gate_w, up_w, down_w, ws);
+        shelf_unpin(store, gate_w);
+        shelf_unpin(store, up_w);
+        shelf_unpin(store, down_w);
         i = 0;
         while i < cfg.h {
             ws.moe_out[i] += w * ws.exp_out[i];
@@ -2375,11 +2652,11 @@ fn ffn_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
         }
         n += 1;
     }
-    expert_ffn(arena, lw.gate_shexp, lw.up_shexp, lw.down_shexp, ws);
+    expert_ffn(store, lw.gate_shexp, lw.up_shexp, lw.down_shexp, ws);
     let mut gate_dot = 0.0f32;
     i = 0;
     while i < cfg.h {
-        gate_dot += arena[lw.shexp_gate.off + i] * ws.mixed[i];
+        gate_dot += w_elem(store, lw.shexp_gate, i) * ws.mixed[i];
         i += 1;
     }
     let sg = sigmoid(gate_dot);
@@ -2402,14 +2679,15 @@ struct Model {
 
 /// One token through the trunk: res (hc_dim) in/out, ws.logits out.
 /// Caller manages state.pos/prev (append after the step).
-fn step_token(model: &Model, arena: &[f32], token: usize, state: &mut State,
+fn step_token(model: &Model, store: &mut Store, token: usize, state: &mut State,
               res: &mut [f32], ws: &mut Ws) {
     let cfg = &model.cfg;
+    gather_row(store, model.emb, token, &mut ws.emb_row);
     let mut s = 0;
     while s < cfg.hc {
         let mut i = 0;
         while i < cfg.h {
-            res[s * cfg.h + i] = arena[model.emb.off + token * cfg.h + i];
+            res[s * cfg.h + i] = ws.emb_row[i];
             i += 1;
         }
         s += 1;
@@ -2418,23 +2696,23 @@ fn step_token(model: &Model, arena: &[f32], token: usize, state: &mut State,
     while il < cfg.layers {
         let lw = &model.layers[il];
         if cfg.ple_layer == il as i64 {
-            ple_apply(cfg, arena, lw, model.ple_table, model.ple_scale,
+            ple_apply(cfg, store, lw, model.ple_table, model.ple_scale,
                       token, state, res, ws);
         }
-        hc_mix(cfg, arena, lw.hc_attn, res, ws);
+        hc_mix(cfg, store, lw.hc_attn, res, ws);
         if cfg.recurrent[il] {
-            linear_layer(cfg, arena, lw, il, state, ws);
+            linear_layer(cfg, store, lw, il, state, ws);
         } else {
-            full_layer(cfg, arena, lw, il, state, state.pos, ws);
+            full_layer(cfg, store, lw, il, state, state.pos, ws);
         }
         hc_combine(cfg, res, &ws.inject, &ws.cur);
-        hc_mix(cfg, arena, lw.hc_ffn, res, ws);
-        ffn_layer(cfg, arena, lw, il, ws);
+        hc_mix(cfg, store, lw.hc_ffn, res, ws);
+        ffn_layer(cfg, store, lw, il, ws);
         hc_combine(cfg, res, &ws.inject, &ws.cur);
         il += 1;
     }
-    hc_mix(cfg, arena, model.hc_head, res, ws);
-    matvec(arena, model.head, &ws.mixed, &mut ws.logits);
+    hc_mix(cfg, store, model.hc_head, res, ws);
+    matvec(store, model.head, &ws.mixed, &mut ws.logits);
 }
 
 /// Print step/vals lines, fold into checksum, return argmax
@@ -2490,53 +2768,30 @@ fn fmt_opt(v: Option<u32>) -> String {
     }
 }
 
-fn main() {
-    let path = match std::env::args().nth(1) {
-        Some(p) => p,
-        None => {
-            eprintln!("usage: engine_qwen4 <file.gguf> [prompt_csv] \
-                       [gen_count] [--prefill]");
-            std::process::exit(2);
-        }
-    };
-    let mut prompt: Vec<usize> = vec![2, 10, 20, 30];
-    if let Some(csv) = std::env::args().nth(2) {
-        prompt = Vec::new();
-        let mut start = 0;
-        let bytes = csv.as_bytes();
-        let mut i = 0;
-        while i <= bytes.len() {
-            if i == bytes.len() || bytes[i] == b',' {
-                match parse_usize(&csv[start..i]) {
-                    Some(tok) => prompt.push(tok),
-                    None => fail(format!("bad prompt token in \"{}\"", csv)),
-                }
-                start = i + 1;
-            }
-            i += 1;
-        }
-    }
-    let gen_count = match std::env::args().nth(3) {
-        Some(text) => match parse_usize(&text) {
-            Some(n) if n > 0 => n,
-            _ => fail(format!("bad gen_count \"{}\"", text)),
-        },
-        None => 20,
-    };
-    let prefill = match std::env::args().nth(4) {
-        Some(flag) if flag == "--prefill" => true,
-        Some(other) => fail(format!("unknown argument \"{}\"", other)),
-        None => false,
-    };
-    if prompt.is_empty() {
-        fail("empty prompt".to_string());
-    }
+// ---------- split-GGUF residency loader (s735) ----------
+//
+// Resolves a shard set into one merged tensor directory. Merged
+// bytes = shard-0 header prefix ++ concatenated tensor names, so
+// metadata kv spans and tensor name spans share one buffer and the
+// wave-1 validate/resolve code works unchanged. Tensor data is
+// never loaded here: resident bytes load once in build_store,
+// shelf/gather/stream ranges are pread on demand. Named rejects
+// mirror loader-qwen4-split.
 
-    // Load: prefix-read header (grow x2), pread data section into a
-    // page-aligned Mapped arena, dequantise into the f32 arena.
-    let mut file = match File::open(&path) {
+struct ShardIn {
+    no: usize,
+    count: usize,
+    tensors_count: usize,
+    arch: String,
+    prefix: Vec<u8>,
+    header: Header,
+    file: Option<File>,
+}
+
+fn parse_shard(path: &str) -> ShardIn {
+    let mut file = match File::open(path) {
         Ok(f) => f,
-        Err(e) => fail(format!("open {}: {}", path, e)),
+        Err(_) => fail(format!("missing-shard: {} not found", path)),
     };
     let file_len = match file.metadata() {
         Ok(m) => m.len(),
@@ -2547,76 +2802,722 @@ fn main() {
         let n = prefix_len.min(file_len as usize);
         let mut prefix = vec![0u8; n];
         if let Err(e) = file.read_exact_at(&mut prefix, 0) {
-            fail(format!("read header prefix: {}", e));
+            fail(format!("read header prefix {}: {}", path, e));
         }
         match parse_header(&prefix, file_len) {
             Some(h) => break (prefix, h),
             None => {
-                if n >= file_len as usize {
-                    fail("GGUF header parse failed (corrupt or unsupported)"
-                         .to_string());
+                if n >= file_len as usize
+                    || prefix_len >= HEADER_PREFIX_CAP {
+                    fail(format!(
+                        "bad-header: {}: GGUF header parse failed \\
+                         (corrupt or unsupported)", path));
                 }
                 prefix_len *= 2;
             }
         }
     };
-    let cfg = validate_qwen4(&prefix, &header);
-    let data_len = file_len as usize - header.data_start;
-    let mut raw: Vec<u8, Mapped> = Vec::with_capacity_in(data_len, Mapped);
-    raw.resize(data_len, 0);
-    if let Err(e) = file.read_exact_at(&mut raw[..], header.data_start as u64) {
-        fail(format!("read data section: {}", e));
+    let count = match find_kv(&prefix, &header, "split.count") {
+        Some(_) => match get_u32(&prefix, &header, "split.count") {
+            Some(v) if v > 0 => v as usize,
+            _ => fail(format!(
+                "split-mismatch: {} split.count missing/zero/wrong type",
+                path)),
+        },
+        None => 0,
+    };
+    let no = match find_kv(&prefix, &header, "split.no") {
+        Some(_) => match get_u32(&prefix, &header, "split.no") {
+            Some(v) => v as usize,
+            None => fail(format!(
+                "split-mismatch: {} split.no wrong type", path)),
+        },
+        None => 0,
+    };
+    let tensors_count =
+        match find_kv(&prefix, &header, "split.tensors.count") {
+            Some(_) => {
+                match get_u32(&prefix, &header, "split.tensors.count") {
+                    Some(v) => v as usize,
+                    None => fail(format!(
+                        "split-mismatch: {} split.tensors.count \\
+                         wrong type", path)),
+                }
+            }
+            None => 0,
+        };
+    let arch = get_str(&prefix, &header, "general.architecture")
+        .unwrap_or("")
+        .to_string();
+    ShardIn {
+        no,
+        count,
+        tensors_count,
+        arch,
+        prefix,
+        header,
+        file: Some(file),
     }
-    let offs = elem_offsets(&header);
-    let total_elems = offs[offs.len() - 1]
-        + header.tensors[header.tensors.len() - 1].elems as usize;
-    let mut arena = vec![0.0f32; total_elems];
-    let mut t = 0;
-    while t < header.tensors.len() {
-        let tensor = &header.tensors[t];
-        let n = tensor.elems as usize;
-        dequant_tensor(&raw[..], tensor,
-                       &mut arena[offs[t]..offs[t] + n]);
-        t += 1;
-    }
-    drop(raw);
-    let arena: &[f32] = &arena[..];
+}
 
-    let emb = resolve(&prefix, &header, &offs, "token_embd.weight",
+fn pad5(n: usize) -> String {
+    let digits = format!("{}", n);
+    let mut out = String::new();
+    let mut i = digits.len();
+    while i < 5 {
+        out.push('0');
+        i += 1;
+    }
+    out.push_str(&digits);
+    out
+}
+
+/// Derive sibling shard paths from a -NNNNN-of-NNNNN.gguf name.
+fn shard_paths(path: &str, count: usize) -> Vec<String> {
+    let stem = if path.ends_with(".gguf") {
+        &path[..path.len() - 5]
+    } else {
+        fail(format!(
+            "split-mismatch: split.count={} but {} has no \\
+             -NNNNN-of-NNNNN.gguf suffix to derive siblings",
+            count, path));
+    };
+    // suffix "-00001-of-00003" is 15 chars
+    let ok = stem.len() > 15
+        && &stem[stem.len() - 15..stem.len() - 14] == "-"
+        && &stem[stem.len() - 9..stem.len() - 5] == "-of-";
+    if !ok {
+        fail(format!(
+            "split-mismatch: split.count={} but {} has no \\
+             -NNNNN-of-NNNNN.gguf suffix to derive siblings",
+            count, path));
+    }
+    let base = &stem[..stem.len() - 15];
+    let mut paths: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < count {
+        paths.push(format!("{}-{}-of-{}.gguf", base, pad5(i + 1),
+                           pad5(count)));
+        i += 1;
+    }
+    paths
+}
+
+/// Load a shard set: (merged bytes, merged header, shard files in
+/// split.no order, tensor names, shard count).
+fn load_shards(path: &str)
+    -> (Vec<u8>, Header, Vec<File>, Vec<String>, usize) {
+    let first = parse_shard(path);
+    let count = if first.count == 0 { 1 } else { first.count };
+    let mut shards: Vec<ShardIn> = Vec::new();
+    if count == 1 {
+        if first.no != 0 {
+            fail(format!(
+                "split-mismatch: split.count=1 but split.no={}",
+                first.no));
+        }
+        shards.push(first);
+    } else {
+        let paths = shard_paths(path, count);
+        shards.push(first);
+        let mut i = 0;
+        while i < count {
+            if paths[i] != path {
+                shards.push(parse_shard(&paths[i]));
+            }
+            i += 1;
+        }
+    }
+    // Cross-shard agreement + completeness, named like the Python
+    // loader (incomplete-split / split-mismatch / duplicate-tensor).
+    let mut i = 0;
+    while i < shards.len() {
+        let sh = &shards[i];
+        if (sh.count != 0 && sh.count != count)
+            || (sh.tensors_count != 0
+                && shards[0].tensors_count != 0
+                && sh.tensors_count != shards[0].tensors_count)
+            || (!sh.arch.is_empty() && !shards[0].arch.is_empty()
+                && sh.arch != shards[0].arch) {
+            fail(format!(
+                "split-mismatch: shards disagree on split.count/\\
+                 split.tensors.count/architecture ({} vs {})",
+                sh.count, count));
+        }
+        i += 1;
+    }
+    let mut no = 0;
+    while no < count {
+        let mut seen = 0;
+        let mut j = 0;
+        while j < shards.len() {
+            if shards[j].no == no {
+                seen += 1;
+            }
+            j += 1;
+        }
+        if seen > 1 {
+            fail(format!(
+                "split-mismatch: duplicate split.no {} \\
+                 (split.count={})", no, count));
+        }
+        if seen == 0 {
+            fail(format!(
+                "incomplete-split: have {} of {} shards; \\
+                 missing split.no {}", shards.len(), count, no));
+        }
+        no += 1;
+    }
+    // Merged directory in split.no order.
+    let mut merged: Vec<u8> = Vec::new();
+    {
+        let mut j = 0;
+        while shards[j].no != 0 {
+            j += 1;
+        }
+        merged.extend_from_slice(&shards[j].prefix[..]);
+    }
+    let mut tensors: Vec<Tensor> = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    no = 0;
+    while no < count {
+        let mut j = 0;
+        while shards[j].no != no {
+            j += 1;
+        }
+        let mut t = 0;
+        while t < shards[j].header.tensors.len() {
+            let tensor = &shards[j].header.tensors[t];
+            let name =
+                tensor_name(&shards[j].prefix, tensor).to_string();
+            let mut dup = false;
+            let mut k = 0;
+            while k < names.len() {
+                if names[k] == name {
+                    dup = true;
+                }
+                k += 1;
+            }
+            if dup {
+                fail(format!(
+                    "duplicate-tensor: {} appears in more than \\
+                     one shard", name));
+            }
+            let name_start = merged.len();
+            merged.extend_from_slice(name.as_bytes());
+            names.push(name);
+            tensors.push(Tensor {
+                name_start,
+                name_len: tensor.name_len,
+                dims: tensor.dims,
+                n_dims: tensor.n_dims,
+                type_id: tensor.type_id,
+                offset: tensor.offset,
+                byte_size: tensor.byte_size,
+                elems: tensor.elems,
+                shard: no,
+                abs_offset: tensor.abs_offset,
+            });
+            t += 1;
+        }
+        no += 1;
+    }
+    let mut declared_tensors = 0usize;
+    {
+        let mut j = 0;
+        while j < shards.len() {
+            if shards[j].tensors_count > declared_tensors {
+                declared_tensors = shards[j].tensors_count;
+            }
+            j += 1;
+        }
+    }
+    if declared_tensors > 0 && tensors.len() != declared_tensors {
+        fail(format!(
+            "incomplete-split: {} of {} tensors present across \
+             {} shard(s)",
+            tensors.len(), declared_tensors, count));
+    }
+    // Header: shard-0 metadata, merged tensors.
+    let mut kvs: Vec<Kv> = Vec::new();
+    let mut alignment = 32u64;
+    {
+        let mut j = 0;
+        while shards[j].no != 0 {
+            j += 1;
+        }
+        alignment = shards[j].header.alignment;
+        let mut k = 0;
+        while k < shards[j].header.kvs.len() {
+            let kv = &shards[j].header.kvs[k];
+            kvs.push(Kv {
+                key_start: kv.key_start,
+                key_len: kv.key_len,
+                type_id: kv.type_id,
+                val_start: kv.val_start,
+            });
+            k += 1;
+        }
+    }
+    let header = Header { alignment, data_start: 0, kvs, tensors };
+    let mut files: Vec<File> = Vec::new();
+    no = 0;
+    while no < count {
+        let mut j = 0;
+        while shards[j].no != no {
+            j += 1;
+        }
+        files.push(shards[j].file.take().unwrap());
+        no += 1;
+    }
+    (merged, header, files, names, count)
+}
+
+/// Residency plan lines (also the --plan output).
+fn plan_lines(names: &[String], header: &Header, shard_count: usize,
+              shelf_cap: usize) -> (Vec<String>, Vec<u8>) {
+    let mut classes: Vec<u8> = Vec::new();
+    let mut counts = [0u64; 4];
+    let mut bytes = [0u64; 4];
+    let mut i = 0;
+    while i < names.len() {
+        let class = classify(&names[i]);
+        classes.push(class);
+        counts[class as usize] += 1;
+        bytes[class as usize] += header.tensors[i].byte_size;
+        i += 1;
+    }
+    let total = bytes[0] + bytes[1] + bytes[2] + bytes[3];
+    let lines = vec![
+        format!("plan shards={} tensors={} shelf_cap_bytes={}",
+                shard_count, names.len(), shelf_cap),
+        format!("plan resident tensors={} bytes={}", counts[0], bytes[0]),
+        format!("plan shelf tensors={} bytes={}", counts[1], bytes[1]),
+        format!("plan gather tensors={} bytes={}", counts[2], bytes[2]),
+        format!("plan stream tensors={} bytes={}", counts[3], bytes[3]),
+        format!("plan total_tensor_bytes={}", total),
+    ];
+    (lines, classes)
+}
+
+/// Build the store: resident packed bytes loaded once (heartbeat
+/// progress if asked); shelf starts empty.
+fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
+               shelf_cap: usize, heartbeat: bool) -> Store {
+    let mut tensors: Vec<Tensor> = Vec::new();
+    let mut i = 0;
+    while i < header.tensors.len() {
+        let t = &header.tensors[i];
+        tensors.push(Tensor {
+            name_start: t.name_start,
+            name_len: t.name_len,
+            dims: t.dims,
+            n_dims: t.n_dims,
+            type_id: t.type_id,
+            offset: t.offset,
+            byte_size: t.byte_size,
+            elems: t.elems,
+            shard: t.shard,
+            abs_offset: t.abs_offset,
+        });
+        i += 1;
+    }
+    let mut resident: Vec<Vec<u8>> = Vec::new();
+    let mut loaded: u64 = 0;
+    let mut next_beat: u64 = 268435456; // 256 MiB
+    i = 0;
+    while i < tensors.len() {
+        if classes[i] == CLASS_RESIDENT {
+            let mut buf = vec![0u8; tensors[i].byte_size as usize];
+            if let Err(e) = files[tensors[i].shard]
+                .read_exact_at(&mut buf[..], tensors[i].abs_offset) {
+                fail(format!("read resident tensor {}: {}", i, e));
+            }
+            loaded += tensors[i].byte_size;
+            resident.push(buf);
+            if heartbeat && loaded >= next_beat {
+                eprintln!("heartbeat resident loaded_bytes={}", loaded);
+                next_beat += 268435456;
+            }
+        } else {
+            resident.push(Vec::new());
+        }
+        i += 1;
+    }
+    if heartbeat {
+        eprintln!("heartbeat resident done loaded_bytes={}", loaded);
+    }
+    Store {
+        files,
+        tensors,
+        classes,
+        resident,
+        shelf: Shelf {
+            cap_bytes: shelf_cap,
+            entries: Vec::new(),
+            tick: 0,
+            hits: 0,
+            misses: 0,
+            evictions: 0,
+            hit_bytes: 0,
+            miss_bytes: 0,
+            cur_bytes: 0,
+            peak_bytes: 0,
+        },
+        heartbeat,
+    }
+}
+
+// ---------- checkpoint / resume generation state ----------
+//
+// Binary, opt-in: written after each emit when --checkpoint is set,
+// so a shelf-bound run can stop (--stop-after-emits) and resume in
+// a later process. Fingerprint binds model geometry/tensors +
+// prompt + gen_count; mismatch rejects named checkpoint-mismatch,
+// truncation checkpoint-corrupt. Write is O(state) per token.
+
+fn fnv_mix(mut h: u64, bytes: &[u8]) -> u64 {
+    let mut i = 0;
+    while i < bytes.len() {
+        h ^= bytes[i] as u64;
+        h = h.wrapping_mul(1099511628211);
+        i += 1;
+    }
+    h
+}
+
+fn fingerprint(cfg: &Config, header: &Header, names: &[String],
+               prompt: &[usize], gen_count: usize) -> u64 {
+    let mut h: u64 = 1469598103934665603;
+    let fields: [u64; 12] = [
+        cfg.h as u64, cfg.layers as u64, cfg.hc as u64, cfg.lr as u64,
+        cfg.nq as u64, cfg.nkv as u64, cfg.d as u64,
+        cfg.vocab as u64, cfg.experts as u64, cfg.used as u64,
+        gen_count as u64, prompt.len() as u64,
+    ];
+    let mut i = 0;
+    while i < 12 {
+        h = fnv_mix(h, &fields[i].to_le_bytes());
+        i += 1;
+    }
+    i = 0;
+    while i < prompt.len() {
+        h = fnv_mix(h, &(prompt[i] as u64).to_le_bytes());
+        i += 1;
+    }
+    i = 0;
+    while i < names.len() {
+        h = fnv_mix(h, names[i].as_bytes());
+        let t = &header.tensors[i];
+        h = fnv_mix(h, &(t.type_id as u64).to_le_bytes());
+        h = fnv_mix(h, &t.byte_size.to_le_bytes());
+        h = fnv_mix(h, &t.elems.to_le_bytes());
+        i += 1;
+    }
+    h
+}
+
+fn push_u64(out: &mut Vec<u8>, v: u64) {
+    out.extend_from_slice(&v.to_le_bytes());
+}
+
+fn push_usizes(out: &mut Vec<u8>, vals: &[usize]) {
+    push_u64(out, vals.len() as u64);
+    let mut i = 0;
+    while i < vals.len() {
+        push_u64(out, vals[i] as u64);
+        i += 1;
+    }
+}
+
+fn push_f32s(out: &mut Vec<u8>, vals: &[f32]) {
+    push_u64(out, vals.len() as u64);
+    let mut i = 0;
+    while i < vals.len() {
+        out.extend_from_slice(&vals[i].to_bits().to_le_bytes());
+        i += 1;
+    }
+}
+
+fn write_checkpoint(path: &str, fp: u64, state: &State,
+                    generated: &[usize], checksum: f64,
+                    next_tok: usize, done: bool, emits: usize) {
+    let mut out: Vec<u8> = Vec::new();
+    out.extend_from_slice(b"Q4CKPT1\0");
+    push_u64(&mut out, fp);
+    push_u64(&mut out, state.pos as u64);
+    push_u64(&mut out, next_tok as u64);
+    push_u64(&mut out, if done { 1 } else { 0 });
+    push_u64(&mut out, emits as u64);
+    push_u64(&mut out, checksum.to_bits());
+    push_usizes(&mut out, generated);
+    push_usizes(&mut out, &state.prev);
+    push_f32s(&mut out, &state.ple_hist);
+    push_f32s(&mut out, &state.conv_win);
+    push_f32s(&mut out, &state.s_mat);
+    push_f32s(&mut out, &state.kcache);
+    push_f32s(&mut out, &state.vcache);
+    push_f32s(&mut out, &state.idx_raw);
+    if let Err(e) = std::fs::write(path, &out[..]) {
+        fail(format!("checkpoint-write: {}: {}", path, e));
+    }
+}
+
+struct CkptData {
+    pos: usize,
+    next_tok: usize,
+    done: bool,
+    emits: usize,
+    checksum: f64,
+    generated: Vec<usize>,
+    prev: Vec<usize>,
+    ple_hist: Vec<f32>,
+    conv_win: Vec<f32>,
+    s_mat: Vec<f32>,
+    kcache: Vec<f32>,
+    vcache: Vec<f32>,
+    idx_raw: Vec<f32>,
+}
+
+struct CkCur {
+    buf: Vec<u8>,
+    pos: usize,
+}
+
+impl CkCur {
+    fn u64(&mut self) -> u64 {
+        if self.pos + 8 > self.buf.len() {
+            fail("checkpoint-corrupt: truncated checkpoint".to_string());
+        }
+        let v = u64_at(&self.buf, self.pos);
+        self.pos += 8;
+        v
+    }
+    fn usizes(&mut self) -> Vec<usize> {
+        let n = self.u64() as usize;
+        if n > 100000000 {
+            fail("checkpoint-corrupt: implausible length".to_string());
+        }
+        let mut vals: Vec<usize> = Vec::new();
+        let mut i = 0;
+        while i < n {
+            vals.push(self.u64() as usize);
+            i += 1;
+        }
+        vals
+    }
+    fn f32s(&mut self) -> Vec<f32> {
+        let n = self.u64() as usize;
+        if n > 1000000000 {
+            fail("checkpoint-corrupt: implausible length".to_string());
+        }
+        let mut vals: Vec<f32> = Vec::new();
+        let mut i = 0;
+        while i < n {
+            if self.pos + 4 > self.buf.len() {
+                fail("checkpoint-corrupt: truncated checkpoint"
+                     .to_string());
+            }
+            vals.push(f32_at(&self.buf, self.pos));
+            self.pos += 4;
+            i += 1;
+        }
+        vals
+    }
+}
+
+fn read_checkpoint(path: &str, fp: u64) -> CkptData {
+    let buf = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(e) => fail(format!("checkpoint-read: {}: {}", path, e)),
+    };
+    if buf.len() < 16 || &buf[0..8] != b"Q4CKPT1\0" {
+        fail(format!("checkpoint-corrupt: {} bad magic", path));
+    }
+    let mut cur = CkCur { buf, pos: 8 };
+    let stored_fp = cur.u64();
+    if stored_fp != fp {
+        fail(format!(
+            "checkpoint-mismatch: {} fingerprint {:016x} != {:016x} \\
+             (model/prompt/gen_count differ)", path, stored_fp, fp));
+    }
+    let pos = cur.u64() as usize;
+    let next_tok = cur.u64() as usize;
+    let done = cur.u64() != 0;
+    let emits = cur.u64() as usize;
+    let checksum = f64::from_bits(cur.u64());
+    let generated = cur.usizes();
+    let prev = cur.usizes();
+    let ple_hist = cur.f32s();
+    let conv_win = cur.f32s();
+    let s_mat = cur.f32s();
+    let kcache = cur.f32s();
+    let vcache = cur.f32s();
+    let idx_raw = cur.f32s();
+    CkptData {
+        pos, next_tok, done, emits, checksum, generated, prev,
+        ple_hist, conv_win, s_mat, kcache, vcache, idx_raw,
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() < 2 {
+        eprintln!("usage: engine_qwen4 <first_shard.gguf> [prompt_csv] \
+                   [gen_count] [--prefill] [--plan] [--shelf-bytes N] \
+                   [--heartbeat] [--checkpoint FILE] [--resume FILE] \
+                   [--stop-after-emits K]");
+        std::process::exit(2);
+    }
+    let path = args[1].clone();
+    let mut prompt: Vec<usize> = vec![2, 10, 20, 30];
+    let mut gen_count: usize = 20;
+    let mut prefill = false;
+    let mut plan_only = false;
+    let mut heartbeat = false;
+    let mut shelf_cap = DEFAULT_SHELF_BYTES;
+    let mut checkpoint_path: Option<String> = None;
+    let mut resume_path: Option<String> = None;
+    let mut stop_after: Option<usize> = None;
+    let mut positional = 0usize;
+    let mut ai = 2usize;
+    while ai < args.len() {
+        let arg = &args[ai];
+        if arg == "--prefill" {
+            prefill = true;
+        } else if arg == "--plan" {
+            plan_only = true;
+        } else if arg == "--heartbeat" {
+            heartbeat = true;
+        } else if arg == "--shelf-bytes" || arg == "--checkpoint"
+            || arg == "--resume" || arg == "--stop-after-emits" {
+            ai += 1;
+            if ai >= args.len() {
+                fail(format!("{} needs a value", arg));
+            }
+            let value = args[ai].clone();
+            if arg == "--shelf-bytes" {
+                shelf_cap = match parse_usize(&value) {
+                    Some(n) => n,
+                    None => fail(format!("bad --shelf-bytes {}", value)),
+                };
+            } else if arg == "--checkpoint" {
+                checkpoint_path = Some(value);
+            } else if arg == "--resume" {
+                resume_path = Some(value);
+            } else {
+                stop_after = match parse_usize(&value) {
+                    Some(n) if n > 0 => Some(n),
+                    _ => fail(format!(
+                        "bad --stop-after-emits {}", value)),
+                };
+            }
+        } else if arg.starts_with("--") {
+            fail(format!("unknown argument \"{}\"", arg));
+        } else if positional == 0 {
+            prompt = Vec::new();
+            let mut start = 0;
+            let bytes = arg.as_bytes();
+            let mut i = 0;
+            while i <= bytes.len() {
+                if i == bytes.len() || bytes[i] == b',' {
+                    match parse_usize(&arg[start..i]) {
+                        Some(tok) => prompt.push(tok),
+                        None => fail(format!(
+                            "bad prompt token in \"{}\"", arg)),
+                    }
+                    start = i + 1;
+                }
+                i += 1;
+            }
+            positional += 1;
+        } else if positional == 1 {
+            gen_count = match parse_usize(arg) {
+                Some(n) if n > 0 => n,
+                _ => fail(format!("bad gen_count \"{}\"", arg)),
+            };
+            positional += 1;
+        } else {
+            fail(format!("unknown argument \"{}\"", arg));
+        }
+        ai += 1;
+    }
+    if prompt.is_empty() {
+        fail("empty prompt".to_string());
+    }
+    if prefill && (checkpoint_path.is_some() || resume_path.is_some()
+                   || stop_after.is_some()) {
+        fail("checkpoint/resume/stop-after-emits need the decode \
+              path (not --prefill)".to_string());
+    }
+
+    // Residency load: resolve shard set, validate merged directory,
+    // classify, print plan (stderr; stdout + exit for --plan),
+    // load resident packed bytes once. Experts/PLE/embd/head stay
+    // on disk behind shelf/gather/stream.
+    let (merged, header, files, names, shard_count) =
+        load_shards(&path);
+    let cfg = validate_qwen4(&merged, &header);
+    let (lines, classes) =
+        plan_lines(&names, &header, shard_count, shelf_cap);
+    if plan_only {
+        let mut i = 0;
+        while i < lines.len() {
+            println!("{}", lines[i]);
+            i += 1;
+        }
+        return;
+    }
+    {
+        let mut i = 0;
+        while i < lines.len() {
+            eprintln!("{}", lines[i]);
+            i += 1;
+        }
+    }
+    let emb = resolve(&merged, &header, "token_embd.weight",
                       cfg.vocab, cfg.h, 0);
     let head = if cfg.tied {
         emb
     } else {
-        resolve(&prefix, &header, &offs, "output.weight",
+        resolve(&merged, &header, "output.weight",
                 cfg.vocab, cfg.h, 0)
     };
-    let (ple_table, ple_scale) = if cfg.ple_layer >= 0 {
-        let idx = find_tensor_idx(&prefix, &header,
+    let (ple_table, ple_scale_w) = if cfg.ple_layer >= 0 {
+        let idx = find_tensor_idx(&merged, &header,
                                   "per_layer_token_embd.weight").unwrap();
         let rows = header.tensors[idx].dims[1] as usize;
-        let table = resolve(&prefix, &header, &offs,
-                            "per_layer_token_embd.weight", rows, cfg.ple_dim, 0);
-        let scale = if has_tensor(&prefix, &header,
-                                  "per_layer_token_embd.scale") {
-            let w = resolve(&prefix, &header, &offs,
-                            "per_layer_token_embd.scale", 1, 1, 0);
-            arena[w.off]
-        } else {
-            1.0
-        };
-        (table, scale)
+        let table = resolve(&merged, &header,
+                            "per_layer_token_embd.weight", rows,
+                            cfg.ple_dim, 0);
+        let scale_w =
+            if has_tensor(&merged, &header,
+                          "per_layer_token_embd.scale") {
+                Some(resolve(&merged, &header,
+                             "per_layer_token_embd.scale", 1, 1, 0))
+            } else {
+                None
+            };
+        (table, scale_w)
     } else {
-        (dummy(), 1.0)
+        (dummy(), None)
     };
     let mut layers: Vec<LayerW> = Vec::new();
     let mut il = 0;
     while il < cfg.layers {
-        layers.push(resolve_layer(&prefix, &header, &offs, &cfg, il));
+        layers.push(resolve_layer(&merged, &header, &cfg, il));
         il += 1;
     }
+    let hc_head = resolve_hc(&merged, &header, "output_hc_", &cfg,
+                             false);
+    let mut store = build_store(files, &header, classes, shelf_cap,
+                                heartbeat);
+    let ple_scale = match ple_scale_w {
+        Some(w) => w_elem(&store, w, 0),
+        None => 1.0,
+    };
     let model = Model {
-        hc_head: resolve_hc(&prefix, &header, &offs, "output_hc_", &cfg,
-                            false),
+        hc_head,
         cfg,
         emb,
         head,
@@ -2717,10 +3618,26 @@ fn main() {
         ple_normed: vec![0.0f32; hcd],
         ple_conv_out: vec![0.0f32; hcd],
         logits: vec![0.0f32; cfg.vocab],
+        emb_row: vec![0.0f32; cfg.h],
     };
 
     let mut generated: Vec<usize> = Vec::new();
     let mut checksum: f64 = 0.0;
+    let ckpt_fp = fingerprint(cfg, &header, &names, &prompt, gen_count);
+    let mut resume: Option<CkptData> = None;
+    if let Some(rp) = &resume_path {
+        let data = read_checkpoint(rp, ckpt_fp);
+        if data.ple_hist.len() != state.ple_hist.len()
+            || data.conv_win.len() != state.conv_win.len()
+            || data.s_mat.len() != state.s_mat.len()
+            || data.kcache.len() != state.kcache.len()
+            || data.vcache.len() != state.vcache.len()
+            || data.idx_raw.len() != state.idx_raw.len() {
+            fail("checkpoint-mismatch: state vector lengths differ \
+                  from this model/prompt".to_string());
+        }
+        resume = Some(data);
+    }
 
     if prefill {
         // Layer-major batch scheduling over the prompt: per layer,
@@ -2734,12 +3651,12 @@ fn main() {
         let mut inject_batch = vec![0.0f32; n_prompt * cfg.hc];
         let mut t = 0;
         while t < n_prompt {
+            gather_row(&store, model.emb, prompt[t], &mut ws.emb_row);
             let mut s = 0;
             while s < cfg.hc {
                 let mut i = 0;
                 while i < cfg.h {
-                    res_batch[t * hcd + s * cfg.h + i] =
-                        arena[model.emb.off + prompt[t] * cfg.h + i];
+                    res_batch[t * hcd + s * cfg.h + i] = ws.emb_row[i];
                     i += 1;
                 }
                 s += 1;
@@ -2752,7 +3669,7 @@ fn main() {
             if cfg.ple_layer == il as i64 {
                 t = 0;
                 while t < n_prompt {
-                    ple_apply(cfg, arena, lw, model.ple_table,
+                    ple_apply(cfg, &mut store, lw, model.ple_table,
                               model.ple_scale, prompt[t], &mut state,
                               &mut res_batch[t * hcd..(t + 1) * hcd],
                               &mut ws);
@@ -2763,7 +3680,7 @@ fn main() {
             // attn sub-block, batched mix then per-token attn+combine
             t = 0;
             while t < n_prompt {
-                hc_mix(cfg, arena, lw.hc_attn,
+                hc_mix(cfg, &mut store, lw.hc_attn,
                        &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
                 let mut i = 0;
                 while i < cfg.h {
@@ -2785,9 +3702,9 @@ fn main() {
                     i += 1;
                 }
                 if cfg.recurrent[il] {
-                    linear_layer(cfg, arena, lw, il, &mut state, &mut ws);
+                    linear_layer(cfg, &mut store, lw, il, &mut state, &mut ws);
                 } else {
-                    full_layer(cfg, arena, lw, il, &mut state, t, &mut ws);
+                    full_layer(cfg, &mut store, lw, il, &mut state, t, &mut ws);
                 }
                 hc_combine(cfg, &mut res_batch[t * hcd..(t + 1) * hcd],
                            &inject_batch[t * cfg.hc..(t + 1) * cfg.hc],
@@ -2797,7 +3714,7 @@ fn main() {
             // ffn sub-block, same scheduling
             t = 0;
             while t < n_prompt {
-                hc_mix(cfg, arena, lw.hc_ffn,
+                hc_mix(cfg, &mut store, lw.hc_ffn,
                        &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
                 let mut i = 0;
                 while i < cfg.h {
@@ -2818,11 +3735,15 @@ fn main() {
                     ws.mixed[i] = mixed_batch[t * cfg.h + i];
                     i += 1;
                 }
-                ffn_layer(cfg, arena, lw, il, &mut ws);
+                ffn_layer(cfg, &mut store, lw, il, &mut ws);
                 hc_combine(cfg, &mut res_batch[t * hcd..(t + 1) * hcd],
                            &inject_batch[t * cfg.hc..(t + 1) * cfg.hc],
                            &ws.cur);
                 t += 1;
+            }
+            if heartbeat {
+                eprintln!("heartbeat prefill layer={}/{} {}",
+                          il + 1, cfg.layers, shelf_stats_line(&store));
             }
             il += 1;
         }
@@ -2839,9 +3760,9 @@ fn main() {
         let mut best = 0;
         t = 0;
         while t < n_prompt {
-            hc_mix(cfg, arena, model.hc_head,
+            hc_mix(cfg, &mut store, model.hc_head,
                    &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
-            matvec(arena, model.head, &ws.mixed, &mut ws.logits);
+            matvec(&mut store, model.head, &ws.mixed, &mut ws.logits);
             best = emit(t, prompt[t], &ws.logits, cfg.vocab, &mut checksum);
             t += 1;
         }
@@ -2851,7 +3772,7 @@ fn main() {
         while generated.len() < gen_count
             && cfg.eos != Some(*generated.last().unwrap() as u32) {
             let tok = *generated.last().unwrap();
-            step_token(&model, arena, tok, &mut state, &mut res, &mut ws);
+            step_token(&model, &mut store, tok, &mut state, &mut res, &mut ws);
             let b = emit(state.pos, tok, &ws.logits, cfg.vocab,
                          &mut checksum);
             state.prev.push(tok);
@@ -2859,24 +3780,72 @@ fn main() {
             generated.push(b);
         }
     } else {
-        // Prefill-as-decode + greedy (engine-synth loop shape).
+        // Prefill-as-decode + greedy (engine-synth loop shape),
+        // with optional checkpoint/resume/stop-after-emits.
         let mut res = vec![0.0f32; hcd];
-        let mut pos = 0;
+        let mut pos = 0usize;
         let mut tok = prompt[0];
-        while generated.len() < gen_count {
-            step_token(&model, arena, tok, &mut state, &mut res, &mut ws);
-            let best = emit(pos, tok, &ws.logits, cfg.vocab, &mut checksum);
+        let mut emits = 0usize;
+        let mut done = false;
+        if let Some(data) = resume {
+            state.pos = data.pos;
+            state.prev = data.prev;
+            state.ple_hist = data.ple_hist;
+            state.conv_win = data.conv_win;
+            state.s_mat = data.s_mat;
+            state.kcache = data.kcache;
+            state.vcache = data.vcache;
+            state.idx_raw = data.idx_raw;
+            generated = data.generated;
+            checksum = data.checksum;
+            pos = data.pos;
+            tok = data.next_tok;
+            emits = data.emits;
+            done = data.done;
+            if heartbeat {
+                eprintln!("heartbeat resumed pos={} gen={} emits={}",
+                          pos, generated.len(), emits);
+            }
+        }
+        while !done {
+            step_token(&model, &mut store, tok, &mut state, &mut res,
+                       &mut ws);
+            let best = emit(pos, tok, &ws.logits, cfg.vocab,
+                            &mut checksum);
+            emits += 1;
             state.prev.push(tok);
             state.pos += 1;
             pos += 1;
             if pos >= prompt.len() {
                 generated.push(best);
-                if cfg.eos == Some(best as u32) {
-                    break;
+                if cfg.eos == Some(best as u32)
+                    || generated.len() >= gen_count {
+                    done = true;
+                } else {
+                    tok = best;
                 }
-                tok = best;
             } else {
                 tok = prompt[pos];
+            }
+            if let Some(cp) = &checkpoint_path {
+                write_checkpoint(cp, ckpt_fp, &state, &generated,
+                                 checksum, tok, done, emits);
+            }
+            if heartbeat {
+                eprintln!("heartbeat emit pos={} gen={} {}",
+                          pos, generated.len(),
+                          shelf_stats_line(&store));
+            }
+            if !done {
+                if let Some(k) = stop_after {
+                    if emits >= k {
+                        eprintln!(
+                            "heartbeat stopped after {} emits \
+                             (checkpoint written if requested)", emits);
+                        eprintln!("{}", shelf_stats_line(&store));
+                        return;
+                    }
+                }
             }
         }
     }
@@ -2888,4 +3857,5 @@ fn main() {
     }
     println!("checksum {:.10}", checksum);
     println!("done gen={}", generated.len());
+    eprintln!("{}", shelf_stats_line(&store));
 }
