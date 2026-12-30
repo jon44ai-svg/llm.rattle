@@ -1,0 +1,18 @@
+$ bash -c bash perf-vnni-decode/build.sh >/dev/null 2>&1 && taskset -c 0 ./perf-vnni-decode/bench 9
+s317 foreign vnni decode [VM t1] loadavg_start=1.25 0.72 0.35 1/245 4255 rounds=9
+boundary rejects bad=0
+oracle bad=0 (Q4 128x512 + Q6 64x512 bitwise)
+shard0 aggregate bitwise OK (10 mats)
+shard1 aggregate bitwise OK (10 mats)
+round 0 rowlane=41.15ms foreign=29.34ms c=0.713
+round 1 rowlane=40.97ms foreign=28.21ms c=0.689
+round 2 rowlane=40.62ms foreign=29.63ms c=0.729
+round 3 rowlane=40.80ms foreign=28.35ms c=0.695
+round 4 rowlane=40.69ms foreign=29.55ms c=0.726
+round 5 rowlane=41.02ms foreign=28.09ms c=0.685
+round 6 rowlane=40.33ms foreign=29.30ms c=0.726
+round 7 rowlane=40.75ms foreign=28.14ms c=0.691
+round 8 rowlane=40.35ms foreign=29.74ms c=0.737
+summary [VM t1] elem=595984384 bytes_rl=457.7MB bytes_vn=648.5MB ratio=1.417
+rowlane med=40.75ms foreign med=29.30ms c_matvec med=0.713 [0.685..0.737] foreign GB/s=22.1
+loadavg_end=1.23 0.73 0.35 1/245 4255
