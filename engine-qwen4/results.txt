@@ -1,0 +1,31 @@
+s726 engine-qwen4 gate [VM t1, build threads 2] synthetic scale, NOT real-35B, no speed claim
+
+$ bash build.sh
+note: `engine_qwen4::main` is simplified only in part (simplify: the check of SSA form refused a step)
+note: this build checks no proof, so no theorem covers it
+build wall 6s
+
+$ python3 check.py
+fixtures in /tmp/engine-qwen4-check-uuf4dktn
+PASS H1 main separate real-type forms gen=20: gen=[15, 14, 51, 15, 24, 55, 9, 119, 10, 43, 118, 77, 21, 105, 118, 3, 46, 121, 21, 21]
+     steps=23 logits=2944 max_abs=6.871e-06 checksum_rel=2.612e-06 oracle_min_top2_gap=0.0225
+     H1+H7 wall (oracle+engine) 1.30s
+PASS H1 alt prompt 2,7,99 gen=16: gen=[97, 69, 53, 122, 87, 45, 45, 46, 47, 70, 21, 49, 40, 122, 2, 119]
+     steps=18 logits=2304 max_abs=7.718e-06 checksum_rel=1.778e-06 oracle_min_top2_gap=0.0080
+PASS H2 all-F32 vs s115 model.py: argmax exact 23 steps, max_abs=4.370e-06, gen=[15, 14, 51, 15, 24, 55, 9, 119, 10, 43, 19, 62, 0, 109, 6, 121, 33, 1, 87, 32]
+PASS H3 merged forms == separate forms bitwise (all-F32)
+PASS H4 --prefill == decode bitwise (prompt 4 gen 20; prompt 37 gen 8, gen37=[88, 39, 90, 90, 57, 59, 22, 42])
+PASS H4 37-token prompt vs oracle gen=8: gen=[88, 39, 90, 90, 57, 59, 22, 42]
+     steps=44 logits=5632 max_abs=7.705e-06 checksum_rel=5.957e-09 oracle_min_top2_gap=0.0174
+PASS H5 no-ple gen=16: gen=[79, 61, 52, 20, 48, 124, 118, 113, 87, 90, 103, 120, 70, 45, 30, 123]
+     steps=19 logits=2432 max_abs=1.194e-05 checksum_rel=7.498e-06 oracle_min_top2_gap=0.0090
+PASS H5 dense-qsa gen=20: gen=[15, 14, 51, 15, 24, 55, 9, 119, 81, 43, 127]
+     steps=14 logits=1792 max_abs=4.977e-06 checksum_rel=4.351e-05 oracle_min_top2_gap=0.0307
+PASS H5 dense-QSA logits differ from QSA (max 1.451e+00); selection drops cells
+PASS reject truncated (half file): rc=1 error: GGUF header parse failed (corrupt or unsupported)
+PASS reject bad magic: rc=1 error: GGUF header parse failed (corrupt or unsupported)
+PASS reject Q6_K expert tensor (unsupported dispatch): rc=1 error: tensor blk.0.ffn_gate_exps.weight ggml type 14 (Q6_K) has no dispatch in this candidate (dispatched: F32/BF16/Q8_0/Q4_K/IQ4_NL)
+PASS reject unexpected tensor: rc=1 error: unexpected tensor output.weighx
+PASS reject nextn/MTP metadata: rc=1 error: nextn_predict_layers=1 (MTP) not executed by this candidate
+PASS reject unknown qwen4exp.* key: rc=1 error: unknown semantic metadata qwen4exp.expert_counx (unimplemented; refusing to silently ignore it)
+check ok: H1-H6 pass (H7 build time in results.txt)

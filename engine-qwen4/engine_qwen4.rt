@@ -1,0 +1,2891 @@
+#![dialect(Rust)]
+
+// Engine-qwen4 (s726): qwen4exp trunk candidate in Rattle, SYNTHETIC
+// SCALE ONLY -- not real-35B support, no speed claim. Full forward
+// semantics from llama.cpp src/models/qwen4exp.cpp + delta-net-base,
+// cross-checked against archive/qwen4-synth-s115/model.py (f64
+// reference): hyper-connection mix/combine replacing every norm,
+// gated delta-net linear layers (sigmoid output gate), full
+// attention (doubled Q|gate, QK-norm, partial interleaved M-RoPE,
+// sigmoid gate) + QSA pooled indexer (top-k blocks + tail), PLE
+// n-gram layer, MoE top-k renormalised + shared expert sigmoid,
+// untied (or tied) output head. Tensor/metadata contract:
+// loader-qwen4/qwen4_validate.py. Parser/arena/output protocol
+// adapted from engine-synth/engine.rt (check.py parse() format).
+//
+// Geometry is metadata-driven (no hardcoded 35B constants). Weights
+// are scalar-dequantised once into an f32 arena (dispatch F32/BF16/
+// Q8_0/Q4_K/IQ4_NL per tensor; other ggml types reject named),
+// guarded by a synthetic total-element cap. Separate and merged
+// tensor forms both supported (see README for the exact list);
+// nextn/MTP and split GGUF reject named.
+//
+// Usage: engine_qwen4 <file.gguf> [prompt_csv] [gen_count] [--prefill]
+// --prefill processes the prompt layer-major (batch scheduling)
+// instead of token-major decode; per-token math order is identical,
+// so output must match decode bitwise (state-equivalence check).
+
+use mapped::Mapped;
+use std::fs::File;
+use std::os::unix::fs::FileExt;
+
+const MAX_ELEMS: u64 = 67108864; // synthetic-scale cap (64M f32 = 256MiB)
+
+// ---------- byte helpers (from engine-synth) ----------
+
+fn u16_at(b: &[u8], at: usize) -> u16 {
+    u16::from_le_bytes([b[at], b[at + 1]])
+}
+fn u32_at(b: &[u8], at: usize) -> u32 {
+    u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
+}
+fn u64_at(b: &[u8], at: usize) -> u64 {
+    let mut raw = [0u8; 8];
+    let mut i = 0;
+    while i < 8 {
+        raw[i] = b[at + i];
+        i += 1;
+    }
+    u64::from_le_bytes(raw)
+}
+fn f32_at(b: &[u8], at: usize) -> f32 {
+    f32::from_bits(u32_at(b, at))
+}
+
+/// IEEE f16 -> f32, bit-exact (from engine-synth; no f16 in core).
+fn f16_to_f32(h: u16) -> f32 {
+    let sign = ((h as u32) & 0x8000) << 16;
+    let exp = ((h as u32) >> 10) & 0x1f;
+    let frac = (h as u32) & 0x3ff;
+    let bits = if exp == 0 {
+        if frac == 0 {
+            sign
+        } else {
+            let mut e: i32 = -14;
+            let mut f = frac;
+            while f & 0x400 == 0 {
+                f <<= 1;
+                e -= 1;
+            }
+            sign | (((e + 127) as u32) << 23) | ((f & 0x3ff) << 13)
+        }
+    } else if exp == 31 {
+        sign | (0xff << 23) | (frac << 13)
+    } else {
+        sign | ((exp + 112) << 23) | (frac << 13)
+    };
+    f32::from_bits(bits)
+}
+
+fn fail(msg: String) -> ! {
+    eprintln!("error: {}", msg);
+    std::process::exit(1);
+}
+
+// ---------- GGUF header parse (adapted from engine-synth) ----------
+
+struct Kv {
+    key_start: usize,
+    key_len: usize,
+    type_id: u32,
+    val_start: usize,
+}
+
+struct Tensor {
+    name_start: usize,
+    name_len: usize,
+    dims: [u64; 4],
+    n_dims: usize,
+    type_id: u32,
+    offset: u64,
+    byte_size: u64,
+    elems: u64,
+}
+
+struct Header {
+    alignment: u64,
+    data_start: usize,
+    kvs: Vec<Kv>,
+    tensors: Vec<Tensor>,
+}
+
+/// (elems per block, bytes per block); table from loader/gguf/gguf_ref.py.
+/// Only F32/BF16/Q8_0/Q4_K/IQ4_NL are dispatched; the rest parse so
+/// validation can reject them by name.
+fn type_block(type_id: u32) -> Option<(u64, u64)> {
+    match type_id {
+        0 => Some((1, 4)),     // F32
+        1 => Some((1, 2)),     // F16
+        2 => Some((32, 18)),   // Q4_0
+        3 => Some((32, 20)),   // Q4_1
+        6 => Some((32, 22)),   // Q5_0
+        7 => Some((32, 24)),   // Q5_1
+        8 => Some((32, 34)),   // Q8_0
+        9 => Some((32, 36)),   // Q8_1
+        10 => Some((256, 84)), // Q2_K
+        11 => Some((256, 110)),// Q3_K
+        12 => Some((256, 144)),// Q4_K
+        13 => Some((256, 176)),// Q5_K
+        14 => Some((256, 210)),// Q6_K
+        15 => Some((256, 292)),// Q8_K
+        16 => Some((256, 66)), // IQ2_XXS
+        17 => Some((256, 74)), // IQ2_XS
+        18 => Some((256, 98)), // IQ3_XXS
+        19 => Some((256, 50)), // IQ1_S
+        20 => Some((32, 18)),  // IQ4_NL
+        21 => Some((256, 110)),// IQ3_S
+        22 => Some((256, 82)), // IQ2_S
+        23 => Some((256, 136)),// IQ4_XS
+        24 => Some((1, 1)),    // I8
+        25 => Some((1, 2)),    // I16
+        26 => Some((1, 4)),    // I32
+        27 => Some((1, 8)),    // I64
+        28 => Some((1, 8)),    // F64
+        29 => Some((256, 56)), // IQ1_M
+        30 => Some((1, 2)),    // BF16
+        34 => Some((256, 54)), // TQ1_0
+        35 => Some((256, 66)), // TQ2_0
+        39 => Some((32, 17)),  // MXFP4
+        _ => None,
+    }
+}
+
+fn type_name(type_id: u32) -> &'static str {
+    match type_id {
+        0 => "F32", 1 => "F16", 2 => "Q4_0", 3 => "Q4_1", 6 => "Q5_0",
+        7 => "Q5_1", 8 => "Q8_0", 9 => "Q8_1", 10 => "Q2_K",
+        11 => "Q3_K", 12 => "Q4_K", 13 => "Q5_K", 14 => "Q6_K",
+        15 => "Q8_K", 16 => "IQ2_XXS", 17 => "IQ2_XS", 18 => "IQ3_XXS",
+        19 => "IQ1_S", 20 => "IQ4_NL", 21 => "IQ3_S", 22 => "IQ2_S",
+        23 => "IQ4_XS", 24 => "I8", 25 => "I16", 26 => "I32",
+        27 => "I64", 28 => "F64", 29 => "IQ1_M", 30 => "BF16",
+        34 => "TQ1_0", 35 => "TQ2_0", 39 => "MXFP4",
+        _ => "unknown",
+    }
+}
+
+fn dispatched(type_id: u32) -> bool {
+    // F32, Q8_0, Q4_K, IQ4_NL, BF16: the separate real-file forms.
+    type_id == 0 || type_id == 8 || type_id == 12 || type_id == 20
+        || type_id == 30
+}
+
+struct Cur<'a> {
+    buf: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> Cur<'a> {
+    fn take(&mut self, n: usize) -> Option<&'a [u8]> {
+        let end = self.pos.checked_add(n)?;
+        let out = self.buf.get(self.pos..end)?;
+        self.pos = end;
+        Some(out)
+    }
+    fn u32(&mut self) -> Option<u32> {
+        Some(u32_at(self.take(4)?, 0))
+    }
+    fn u64(&mut self) -> Option<u64> {
+        Some(u64_at(self.take(8)?, 0))
+    }
+    fn string_span(&mut self) -> Option<(usize, usize)> {
+        let n = usize::try_from(self.u64()?).ok()?;
+        let start = self.pos;
+        self.take(n)?;
+        Some((start, n))
+    }
+    fn skip_value(&mut self, type_id: u32) -> Option<()> {
+        match type_id {
+            0 | 1 | 7 => {
+                self.take(1)?;
+            }
+            2 | 3 => {
+                self.take(2)?;
+            }
+            4 | 5 | 6 => {
+                self.take(4)?;
+            }
+            8 => {
+                self.string_span()?;
+            }
+            9 => {
+                let elem = self.u32()?;
+                if elem == 9 {
+                    return None;
+                }
+                let count = self.u64()?;
+                if count > 10000000 {
+                    return None;
+                }
+                let mut i = 0;
+                while i < count {
+                    self.skip_value(elem)?;
+                    i += 1;
+                }
+            }
+            10 | 11 | 12 => {
+                self.take(8)?;
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+}
+
+fn parse_header(bytes: &[u8], file_len: u64) -> Option<Header> {
+    let mut cur = Cur { buf: bytes, pos: 0 };
+    if cur.take(4)? != b"GGUF" {
+        return None;
+    }
+    let version = cur.u32()?;
+    if version != 2 && version != 3 {
+        return None;
+    }
+    let tensor_count = cur.u64()?;
+    let kv_count = cur.u64()?;
+    if tensor_count > 100000 || kv_count > 100000 {
+        return None;
+    }
+    let mut kvs: Vec<Kv> = Vec::new();
+    let mut i = 0;
+    while i < kv_count {
+        let (key_start, key_len) = cur.string_span()?;
+        let type_id = cur.u32()?;
+        let val_start = cur.pos;
+        cur.skip_value(type_id)?;
+        kvs.push(Kv { key_start, key_len, type_id, val_start });
+        i += 1;
+    }
+    let mut tensors: Vec<Tensor> = Vec::new();
+    let mut t = 0;
+    while t < tensor_count {
+        let (name_start, name_len) = cur.string_span()?;
+        let n_dims = cur.u32()? as usize;
+        if n_dims == 0 || n_dims > 4 {
+            return None;
+        }
+        let mut dims = [1u64; 4];
+        let mut elems: u64 = 1;
+        let mut d = 0;
+        while d < n_dims {
+            dims[d] = cur.u64()?;
+            if dims[d] == 0 {
+                return None;
+            }
+            elems = elems.checked_mul(dims[d])?;
+            d += 1;
+        }
+        let type_id = cur.u32()?;
+        let offset = cur.u64()?;
+        let (block_elems, block_bytes) = type_block(type_id)?;
+        // Flat-stream blocks: total elems must divide by block size.
+        // (Real geometry also has ne[0] % block == 0; synthetic
+        // ne[0] < block spans rows, engine-synth precedent.)
+        if elems % block_elems != 0 {
+            return None;
+        }
+        let byte_size = (elems / block_elems).checked_mul(block_bytes)?;
+        tensors.push(Tensor {
+            name_start, name_len, dims, n_dims, type_id, offset,
+            byte_size, elems,
+        });
+        t += 1;
+    }
+    let mut header = Header {
+        alignment: 32,
+        data_start: 0,
+        kvs,
+        tensors,
+    };
+    if let Some(a) = get_u32(bytes, &header, "general.alignment") {
+        header.alignment = a as u64;
+    }
+    let alignment = header.alignment;
+    if alignment == 0 || alignment & (alignment - 1) != 0 || alignment > 4096 {
+        return None;
+    }
+    let pos = cur.pos as u64;
+    let data_start = pos.checked_add(alignment - 1)? / alignment * alignment;
+    if data_start > file_len {
+        return None;
+    }
+    header.data_start = usize::try_from(data_start).ok()?;
+    let mut j = 0;
+    while j < header.tensors.len() {
+        let tensor = &header.tensors[j];
+        if tensor.offset % alignment != 0 {
+            return None;
+        }
+        let end = data_start
+            .checked_add(tensor.offset)?
+            .checked_add(tensor.byte_size)?;
+        if end > file_len {
+            return None;
+        }
+        j += 1;
+    }
+    Some(header)
+}
+
+// ---------- metadata getters ----------
+
+fn find_kv<'a>(bytes: &[u8], header: &'a Header, key: &str) -> Option<&'a Kv> {
+    let mut i = 0;
+    while i < header.kvs.len() {
+        let kv = &header.kvs[i];
+        if &bytes[kv.key_start..kv.key_start + kv.key_len] == key.as_bytes() {
+            return Some(kv);
+        }
+        i += 1;
+    }
+    None
+}
+
+fn kv_key<'a>(bytes: &'a [u8], kv: &Kv) -> &'a str {
+    std::str::from_utf8(&bytes[kv.key_start..kv.key_start + kv.key_len])
+        .unwrap_or("?")
+}
+
+fn get_u32(bytes: &[u8], header: &Header, key: &str) -> Option<u32> {
+    let kv = find_kv(bytes, header, key)?;
+    if kv.type_id != 4 {
+        return None;
+    }
+    Some(u32_at(bytes, kv.val_start))
+}
+
+fn get_f32(bytes: &[u8], header: &Header, key: &str) -> Option<f32> {
+    let kv = find_kv(bytes, header, key)?;
+    if kv.type_id != 6 {
+        return None;
+    }
+    Some(f32_at(bytes, kv.val_start))
+}
+
+fn get_bool(bytes: &[u8], header: &Header, key: &str) -> Option<bool> {
+    let kv = find_kv(bytes, header, key)?;
+    if kv.type_id != 7 {
+        return None;
+    }
+    Some(bytes[kv.val_start] != 0)
+}
+
+fn get_str<'a>(bytes: &'a [u8], header: &Header, key: &str) -> Option<&'a str> {
+    let kv = find_kv(bytes, header, key)?;
+    if kv.type_id != 8 {
+        return None;
+    }
+    let n = usize::try_from(u64_at(bytes, kv.val_start)).ok()?;
+    let start = kv.val_start + 8;
+    std::str::from_utf8(bytes.get(start..start + n)?).ok()
+}
+
+/// Integer array metadata as u64s (bool/u8/i8/u16/i16/u32/i32/u64/i64
+/// element types; negative values reject). None = absent; malformed
+/// present values fail named (never silently ignored).
+fn get_int_array(bytes: &[u8], header: &Header, key: &str) -> Option<Vec<u64>> {
+    let kv = find_kv(bytes, header, key)?;
+    if kv.type_id != 9 {
+        fail(format!("metadata {} is not an array", key));
+    }
+    let elem = u32_at(bytes, kv.val_start);
+    let count = u64_at(bytes, kv.val_start + 4);
+    let elem_size: usize = match elem {
+        0 | 1 | 7 => 1,
+        2 | 3 => 2,
+        4 | 5 => 4,
+        10 | 11 => 8,
+        _ => fail(format!(
+            "metadata {} array element type {} is not an integer type",
+            key, elem)),
+    };
+    let base = kv.val_start + 12;
+    let mut out: Vec<u64> = Vec::new();
+    let mut i = 0u64;
+    while i < count {
+        let at = base + (i as usize) * elem_size;
+        let v: u64 = match elem {
+            0 | 7 => bytes[at] as u64,
+            1 => {
+                let x = bytes[at] as i8;
+                if x < 0 {
+                    fail(format!("metadata {} has negative value {}", key, x));
+                }
+                x as u64
+            }
+            2 => u16_at(bytes, at) as u64,
+            3 => {
+                let x = u16_at(bytes, at) as i16;
+                if x < 0 {
+                    fail(format!("metadata {} has negative value {}", key, x));
+                }
+                x as u64
+            }
+            4 => u32_at(bytes, at) as u64,
+            5 => {
+                let x = u32_at(bytes, at) as i32;
+                if x < 0 {
+                    fail(format!("metadata {} has negative value {}", key, x));
+                }
+                x as u64
+            }
+            10 => u64_at(bytes, at),
+            _ => {
+                let x = u64_at(bytes, at) as i64;
+                if x < 0 {
+                    fail(format!("metadata {} has negative value {}", key, x));
+                }
+                x as u64
+            }
+        };
+        out.push(v);
+        i += 1;
+    }
+    Some(out)
+}
+
+fn array_info(bytes: &[u8], header: &Header, key: &str) -> Option<(u32, u64)> {
+    let kv = find_kv(bytes, header, key)?;
+    if kv.type_id != 9 {
+        return None;
+    }
+    Some((u32_at(bytes, kv.val_start), u64_at(bytes, kv.val_start + 4)))
+}
+
+fn tensor_name<'a>(bytes: &'a [u8], t: &Tensor) -> &'a str {
+    std::str::from_utf8(&bytes[t.name_start..t.name_start + t.name_len])
+        .unwrap_or("?")
+}
+
+fn find_tensor_idx(bytes: &[u8], header: &Header, name: &str) -> Option<usize> {
+    let mut i = 0;
+    while i < header.tensors.len() {
+        if tensor_name(bytes, &header.tensors[i]) == name {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+// ---------- config + validation (loader-qwen4 contract) ----------
+
+struct Config {
+    context: usize,
+    h: usize,
+    layers: usize, // trunk layers (block_count - nextn; nextn rejects)
+    hc: usize,
+    lr: usize,
+    nq: usize,
+    nkv: usize,
+    d: usize,
+    rope_dim: usize,
+    eps: f32,
+    theta: f32,
+    conv_k: usize,
+    nk: usize,
+    nv: usize,
+    sd: usize, // ssm state size (head dim for q/k/v)
+    idx_h: usize,
+    idx_d: usize,
+    topk: usize,
+    ratio: usize, // QSA compress ratio, 0 = dense
+    experts: usize,
+    used: usize,
+    fe: Vec<usize>, // per-layer expert inter (or dense ffn width)
+    ffn: usize,
+    shexp: usize,
+    vocab: usize,
+    tied: bool,
+    bos: Option<u32>,
+    eos: Option<u32>,
+    add_bos: bool,
+    recurrent: Vec<bool>,
+    ple_layer: i64, // -1 = no PLE
+    ple_ngram: usize,
+    ple_per: usize,
+    ple_heads: usize,
+    ple_dim: usize,
+    ple_conv_k: usize,
+    ple_eos: usize,
+    ple_mult: Vec<u64>,
+    ple_off: Vec<u64>,
+    ple_vocab: Vec<u64>,
+}
+
+fn req_u32(bytes: &[u8], header: &Header, key: &str) -> usize {
+    match get_u32(bytes, header, key) {
+        Some(v) if v > 0 => v as usize,
+        _ => fail(format!("metadata {} missing, wrong type, or zero", key)),
+    }
+}
+
+fn opt_u32(bytes: &[u8], header: &Header, key: &str) -> Option<usize> {
+    match find_kv(bytes, header, key) {
+        None => None,
+        Some(_) => match get_u32(bytes, header, key) {
+            Some(v) => Some(v as usize),
+            None => fail(format!("metadata {} has wrong type (expected u32)", key)),
+        },
+    }
+}
+
+/// Require tensor `name` with exact ggml dims (ne[] innermost first)
+/// and a dispatched ggml type; record it in `expected`.
+fn expect_tensor(
+    bytes: &[u8],
+    header: &Header,
+    expected: &mut Vec<String>,
+    name: &str,
+    dims: &[u64],
+) {
+    let idx = match find_tensor_idx(bytes, header, name) {
+        Some(i) => i,
+        None => fail(format!("missing tensor {}", name)),
+    };
+    let tensor = &header.tensors[idx];
+    let mut ok = tensor.n_dims == dims.len();
+    let mut i = 0;
+    while ok && i < dims.len() {
+        ok = tensor.dims[i] == dims[i];
+        i += 1;
+    }
+    if !ok {
+        fail(format!(
+            "tensor {} has n_dims={} dims=({},{},{},{}) expected {:?}",
+            name, tensor.n_dims, tensor.dims[0], tensor.dims[1],
+            tensor.dims[2], tensor.dims[3], dims));
+    }
+    if !dispatched(tensor.type_id) {
+        fail(format!(
+            "tensor {} ggml type {} ({}) has no dispatch in this candidate \
+             (dispatched: F32/BF16/Q8_0/Q4_K/IQ4_NL)",
+            name, tensor.type_id, type_name(tensor.type_id)));
+    }
+    expected.push(name.to_string());
+}
+
+/// Grouped-norm / ple-conv tensors accept two stored shapes with the
+/// same flat layout ([hc_dim] or [h,hc]; [K,1,hc_dim] or [K,hc_dim]).
+fn expect_any(
+    bytes: &[u8],
+    header: &Header,
+    expected: &mut Vec<String>,
+    name: &str,
+    dims_a: &[u64],
+    dims_b: &[u64],
+) {
+    let idx = match find_tensor_idx(bytes, header, name) {
+        Some(i) => i,
+        None => fail(format!("missing tensor {}", name)),
+    };
+    let tensor = &header.tensors[idx];
+    let matches = |dims: &[u64]| -> bool {
+        if tensor.n_dims != dims.len() {
+            return false;
+        }
+        let mut i = 0;
+        while i < dims.len() {
+            if tensor.dims[i] != dims[i] {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    };
+    if !matches(dims_a) && !matches(dims_b) {
+        fail(format!(
+            "tensor {} has n_dims={} dims=({},{},{},{}) expected {:?} or {:?}",
+            name, tensor.n_dims, tensor.dims[0], tensor.dims[1],
+            tensor.dims[2], tensor.dims[3], dims_a, dims_b));
+    }
+    if !dispatched(tensor.type_id) {
+        fail(format!(
+            "tensor {} ggml type {} ({}) has no dispatch in this candidate",
+            name, tensor.type_id, type_name(tensor.type_id)));
+    }
+    expected.push(name.to_string());
+}
+
+fn has_tensor(bytes: &[u8], header: &Header, name: &str) -> bool {
+    find_tensor_idx(bytes, header, name).is_some()
+}
+
+/// Merged XOR separate for a two-part projection (rows a then b).
+fn expect_merged(
+    bytes: &[u8],
+    header: &Header,
+    expected: &mut Vec<String>,
+    prefix: &str,
+    merged: &str,
+    a_name: &str,
+    b_name: &str,
+    n_in: u64,
+    n_a: u64,
+    n_b: u64,
+) {
+    let m = format!("{}{}", prefix, merged);
+    let a = format!("{}{}", prefix, a_name);
+    let b = format!("{}{}", prefix, b_name);
+    if has_tensor(bytes, header, &m) && has_tensor(bytes, header, &a) {
+        fail(format!("{} and {} both present (ambiguous)", m, a));
+    }
+    if has_tensor(bytes, header, &m) {
+        if has_tensor(bytes, header, &b) {
+            fail(format!("{} present beside merged {} (ambiguous)", b, m));
+        }
+        expect_tensor(bytes, header, expected, &m, &[n_in, n_a + n_b]);
+    } else {
+        expect_tensor(bytes, header, expected, &a, &[n_in, n_a]);
+        expect_tensor(bytes, header, expected, &b, &[n_in, n_b]);
+    }
+}
+
+fn expect_hc(
+    bytes: &[u8],
+    header: &Header,
+    expected: &mut Vec<String>,
+    prefix: &str, // e.g. "blk.0.hc_attn_" or "output_hc_"
+    h: u64,
+    hc: u64,
+    lr: u64,
+    with_inject: bool,
+) {
+    let hcd = h * hc;
+    expect_any(bytes, header, expected,
+               &format!("{}norm.weight", prefix), &[hcd], &[h, hc]);
+    expect_tensor(bytes, header, expected,
+                  &format!("{}up.weight", prefix), &[lr, hcd]);
+    if with_inject {
+        expect_merged(bytes, header, expected, prefix,
+                      "down_inject.weight", "down.weight",
+                      "inject.weight", hcd, lr, hc);
+    } else {
+        expect_tensor(bytes, header, expected,
+                      &format!("{}down.weight", prefix), &[hcd, lr]);
+    }
+}
+
+fn validate_qwen4(bytes: &[u8], header: &Header) -> Config {
+    match get_str(bytes, header, "general.architecture") {
+        Some("qwen4exp") => {}
+        other => fail(format!(
+            "general.architecture is {:?}, expected \"qwen4exp\" \
+             (qwen35/qwen3 are separate loaders)", other)),
+    }
+    // Unknown semantic keys reject (loader-qwen4 ALLOWED_KEYS).
+    let allowed: [&str; 40] = [
+        "qwen4exp.context_length", "qwen4exp.embedding_length",
+        "qwen4exp.block_count", "qwen4exp.feed_forward_length",
+        "qwen4exp.attention.head_count",
+        "qwen4exp.attention.head_count_kv",
+        "qwen4exp.attention.key_length",
+        "qwen4exp.attention.value_length",
+        "qwen4exp.attention.layer_norm_rms_epsilon",
+        "qwen4exp.rope.freq_base", "qwen4exp.rope.dimension_count",
+        "qwen4exp.rope.dimension_sections",
+        "qwen4exp.full_attention_interval",
+        "qwen4exp.nextn_predict_layers",
+        "qwen4exp.ssm.conv_kernel", "qwen4exp.ssm.inner_size",
+        "qwen4exp.ssm.state_size", "qwen4exp.ssm.time_step_rank",
+        "qwen4exp.ssm.group_count",
+        "qwen4exp.hyper_connection.count",
+        "qwen4exp.hyper_connection.low_rank",
+        "qwen4exp.attention.indexer.head_count",
+        "qwen4exp.attention.indexer.key_length",
+        "qwen4exp.attention.indexer.top_k",
+        "qwen4exp.attention.recurrent_layers",
+        "qwen4exp.attention.compress_ratios",
+        "qwen4exp.expert_count", "qwen4exp.expert_used_count",
+        "qwen4exp.expert_feed_forward_length",
+        "qwen4exp.expert_shared_feed_forward_length",
+        "qwen4exp.ple.ngram_size", "qwen4exp.ple.heads_per_ngram",
+        "qwen4exp.ple.conv_kernel", "qwen4exp.ple.eos_token_id",
+        "qwen4exp.embedding_length_per_layer_input",
+        "qwen4exp.ple.layers", "qwen4exp.ple.layer_multipliers",
+        "qwen4exp.ple.head_offsets", "qwen4exp.ple.head_vocab_sizes",
+        "qwen4exp.ple.image_token_id",
+    ];
+    let mut ki = 0;
+    while ki < header.kvs.len() {
+        let key = kv_key(bytes, &header.kvs[ki]);
+        if key.starts_with("qwen4exp.") {
+            let mut found = false;
+            let mut a = 0;
+            while a < 40 {
+                if allowed[a] == key {
+                    found = true;
+                }
+                a += 1;
+            }
+            if !found {
+                fail(format!(
+                    "unknown semantic metadata {} (unimplemented; \
+                     refusing to silently ignore it)", key));
+            }
+        }
+        ki += 1;
+    }
+    if let Some(n) = opt_u32(bytes, header, "split.count") {
+        if n > 1 {
+            fail(format!(
+                "split GGUF (split.count={}) not supported by this \
+                 candidate (single-file synthetic scale only)", n));
+        }
+    }
+    if let Some(n) = opt_u32(bytes, header, "split.tensors.count") {
+        if n > 0 && n != header.tensors.len() {
+            fail(format!(
+                "split inventory incomplete: {} of {} tensors present",
+                header.tensors.len(), n));
+        }
+    }
+    let nextn = opt_u32(bytes, header, "qwen4exp.nextn_predict_layers")
+        .unwrap_or(0);
+    if nextn > 0 {
+        fail(format!(
+            "nextn_predict_layers={} (MTP) not executed by this candidate",
+            nextn));
+    }
+
+    let p = "qwen4exp.";
+    let context = req_u32(bytes, header, &format!("{}context_length", p));
+    let h = req_u32(bytes, header, &format!("{}embedding_length", p));
+    let layers = req_u32(bytes, header, &format!("{}block_count", p));
+    let nq = req_u32(bytes, header, &format!("{}attention.head_count", p));
+    let nkv = req_u32(bytes, header,
+                      &format!("{}attention.head_count_kv", p));
+    let d = req_u32(bytes, header, &format!("{}attention.key_length", p));
+    if nkv > nq || nq % nkv != 0 {
+        fail(format!("head_count {} not a multiple of head_count_kv {}",
+                     nq, nkv));
+    }
+    if d % 2 != 0 {
+        fail(format!("key_length {} is odd (RoPE pairs need even)", d));
+    }
+    if let Some(v) = opt_u32(bytes, header,
+                             &format!("{}attention.value_length", p)) {
+        if v != d {
+            fail(format!("value_length {} != key_length {} (unsupported)",
+                         v, d));
+        }
+    }
+    let rope_dim = req_u32(bytes, header,
+                           &format!("{}rope.dimension_count", p));
+    if rope_dim % 2 != 0 || rope_dim > d {
+        fail(format!(
+            "rope.dimension_count {} not even/<= key_length {} (partial RoPE)",
+            rope_dim, d));
+    }
+    match get_int_array(bytes, header,
+                        &format!("{}rope.dimension_sections", p)) {
+        Some(sections) => {
+            let sum: u64 = sections.iter().sum();
+            if sections.len() != 4 || sum != (rope_dim / 2) as u64 {
+                fail(format!(
+                    "rope.dimension_sections {:?} sum != rope.dimension_count/2 {}",
+                    sections, rope_dim / 2));
+            }
+        }
+        None => fail("metadata qwen4exp.rope.dimension_sections missing"
+                     .to_string()),
+    }
+    let eps = match get_f32(bytes, header,
+                            &format!("{}attention.layer_norm_rms_epsilon", p)) {
+        Some(v) if v > 0.0 && v < 1.0 => v,
+        _ => fail("qwen4exp.attention.layer_norm_rms_epsilon missing or \
+                   not in (0,1)".to_string()),
+    };
+    let theta = match get_f32(bytes, header, &format!("{}rope.freq_base", p)) {
+        Some(v) if v > 0.0 && v < 1.0e30 => v,
+        _ => fail("qwen4exp.rope.freq_base missing or not in (0,1e30)"
+                   .to_string()),
+    };
+    let conv_k = req_u32(bytes, header, &format!("{}ssm.conv_kernel", p));
+    let inner = req_u32(bytes, header, &format!("{}ssm.inner_size", p));
+    let sd = req_u32(bytes, header, &format!("{}ssm.state_size", p));
+    let nv = req_u32(bytes, header, &format!("{}ssm.time_step_rank", p));
+    let nk = req_u32(bytes, header, &format!("{}ssm.group_count", p));
+    if inner != sd * nv {
+        fail(format!("ssm.inner_size {} != ssm.state_size*time_step_rank {}",
+                     inner, sd * nv));
+    }
+    let hc = req_u32(bytes, header,
+                     &format!("{}hyper_connection.count", p));
+    if hc <= 1 {
+        fail(format!("hyper_connection.count {} must be > 1 (nothing to mix)",
+                     hc));
+    }
+    let lr = req_u32(bytes, header,
+                     &format!("{}hyper_connection.low_rank", p));
+    let idx_h = req_u32(bytes, header,
+                        &format!("{}attention.indexer.head_count", p));
+    let idx_d = req_u32(bytes, header,
+                        &format!("{}attention.indexer.key_length", p));
+    let topk = req_u32(bytes, header,
+                       &format!("{}attention.indexer.top_k", p));
+    if idx_d < rope_dim {
+        fail(format!(
+            "attention.indexer.key_length {} < rope.dimension_count {} \
+             (indexer M-RoPE needs idx_dim >= rope_dim)", idx_d, rope_dim));
+    }
+    let interval = opt_u32(bytes, header,
+                           &format!("{}full_attention_interval", p))
+        .unwrap_or(4);
+    if interval == 0 {
+        fail("full_attention_interval is zero".to_string());
+    }
+    let recurrent: Vec<bool> =
+        match get_int_array(bytes, header,
+                            &format!("{}attention.recurrent_layers", p)) {
+            Some(rec) => {
+                if rec.len() != layers {
+                    fail(format!(
+                        "attention.recurrent_layers len {} != block_count {}",
+                        rec.len(), layers));
+                }
+                rec.iter().map(|x| *x != 0).collect()
+            }
+            None => (0..layers).map(|i| (i + 1) % interval != 0).collect(),
+        };
+    // QSA compress ratios: ratio on full layers, 0 on linear; absent = dense.
+    let mut ratio = 0usize;
+    if let Some(ratios) = get_int_array(
+        bytes, header, &format!("{}attention.compress_ratios", p)) {
+        if ratios.len() != layers {
+            fail(format!(
+                "attention.compress_ratios len {} != block_count {}",
+                ratios.len(), layers));
+        }
+        let mut i = 0;
+        while i < layers {
+            let r = ratios[i] as usize;
+            if recurrent[i] && r != 0 {
+                fail(format!("compress_ratios[{}]={} on a linear layer", i, r));
+            }
+            if !recurrent[i] && r == 0 {
+                fail(format!(
+                    "compress_ratios[{}]=0 on a full-attention layer", i));
+            }
+            if r != 0 {
+                if ratio != 0 && ratio != r {
+                    fail(format!(
+                        "QSA layers must share one compress ratio, got {} and {}",
+                        ratio, r));
+                }
+                ratio = r;
+            }
+            i += 1;
+        }
+        if ratio == 1 || (ratio > 0 && topk % ratio != 0) {
+            fail(format!(
+                "QSA compress ratio {} must be >1 and divide indexer top_k {}",
+                ratio, topk));
+        }
+    }
+    // Experts: absent/0 = dense fallback; else MoE + shared.
+    let experts = opt_u32(bytes, header, &format!("{}expert_count", p))
+        .unwrap_or(0);
+    let used = opt_u32(bytes, header, &format!("{}expert_used_count", p))
+        .unwrap_or(0);
+    if experts == 0 && used != 0 {
+        fail("expert_used_count set but expert_count is 0/absent (dense)"
+             .to_string());
+    }
+    if experts > 0 && (used == 0 || used > experts) {
+        fail(format!("expert_used_count {} not in [1, expert_count={}]",
+                     used, experts));
+    }
+    let ffn = opt_u32(bytes, header, &format!("{}feed_forward_length", p))
+        .unwrap_or(0);
+    if experts == 0 && ffn == 0 {
+        fail("metadata qwen4exp.feed_forward_length missing on a dense \
+              (expert_count=0) file".to_string());
+    }
+    let fe: Vec<usize> = if experts == 0 {
+        vec![ffn; layers]
+    } else if array_info(bytes, header,
+                         &format!("{}expert_feed_forward_length", p))
+        .is_some() {
+        let arr = get_int_array(
+            bytes, header, &format!("{}expert_feed_forward_length", p))
+            .unwrap();
+        if arr.len() != layers || arr.iter().any(|x| *x == 0) {
+            fail("expert_feed_forward_length array must be positive, \
+                  len == block_count".to_string());
+        }
+        arr.iter().map(|x| *x as usize).collect()
+    } else if let Some(v) = opt_u32(
+        bytes, header, &format!("{}expert_feed_forward_length", p)) {
+        if v == 0 {
+            fail("expert_feed_forward_length is zero".to_string());
+        }
+        vec![v; layers]
+    } else {
+        if ffn == 0 {
+            fail("expert_feed_forward_length and feed_forward_length both \
+                  missing on a MoE file".to_string());
+        }
+        vec![ffn / used.max(1); layers]
+    };
+    let shexp = opt_u32(bytes, header,
+                        &format!("{}expert_shared_feed_forward_length", p))
+        .unwrap_or(ffn);
+    if experts > 0 && shexp == 0 {
+        fail("expert_shared_feed_forward_length missing/zero".to_string());
+    }
+    // PLE: whole key group present or wholly absent.
+    let ple_keys: [&str; 9] = [
+        "qwen4exp.ple.layers", "qwen4exp.ple.ngram_size",
+        "qwen4exp.ple.heads_per_ngram", "qwen4exp.ple.conv_kernel",
+        "qwen4exp.ple.eos_token_id",
+        "qwen4exp.embedding_length_per_layer_input",
+        "qwen4exp.ple.layer_multipliers", "qwen4exp.ple.head_offsets",
+        "qwen4exp.ple.head_vocab_sizes",
+    ];
+    let mut ple_present = 0;
+    let mut i = 0;
+    while i < 9 {
+        if find_kv(bytes, header, ple_keys[i]).is_some() {
+            ple_present += 1;
+        }
+        i += 1;
+    }
+    let mut ple_layer: i64 = -1;
+    let mut ple_ngram = 0usize;
+    let mut ple_per = 0usize;
+    let mut ple_heads = 0usize;
+    let mut ple_dim = 0usize;
+    let mut ple_conv_k = 0usize;
+    let mut ple_eos = 0usize;
+    let mut ple_mult: Vec<u64> = Vec::new();
+    let mut ple_off: Vec<u64> = Vec::new();
+    let mut ple_vocab: Vec<u64> = Vec::new();
+    if ple_present > 0 {
+        if ple_present != 9 {
+            fail(format!(
+                "partial PLE metadata: {}/9 keys present, converter emits \
+                 the whole group or none", ple_present));
+        }
+        let ple_layers = get_int_array(bytes, header, ple_keys[0]).unwrap();
+        if ple_layers.len() != 1 {
+            fail(format!("ple.layers lists {} layers, only one supported",
+                         ple_layers.len()));
+        }
+        ple_layer = ple_layers[0] as i64;
+        if ple_layer as usize >= layers {
+            fail(format!("PLE layer {} out of trunk range [0,{})",
+                         ple_layer, layers));
+        }
+        if !recurrent[ple_layer as usize] {
+            fail(format!("PLE layer {} is not a linear attention layer",
+                         ple_layer));
+        }
+        ple_ngram = req_u32(bytes, header, ple_keys[1]);
+        if ple_ngram < 2 {
+            fail(format!("ple.ngram_size {} < 2", ple_ngram));
+        }
+        ple_per = req_u32(bytes, header, ple_keys[2]);
+        ple_conv_k = req_u32(bytes, header, ple_keys[3]);
+        ple_eos = opt_u32(bytes, header, ple_keys[4]).unwrap_or(0);
+        ple_dim = req_u32(bytes, header, ple_keys[5]);
+        ple_heads = (ple_ngram - 1) * ple_per;
+        if ple_dim * ple_heads != h {
+            fail(format!(
+                "PLE gather width ple_head_dim*n_heads = {}*{} = {} != \
+                 hidden {} (ple_key is [hidden, hc_dim] in the contract)",
+                ple_dim, ple_heads, ple_dim * ple_heads, h));
+        }
+        ple_mult = get_int_array(bytes, header, ple_keys[6]).unwrap();
+        ple_off = get_int_array(bytes, header, ple_keys[7]).unwrap();
+        ple_vocab = get_int_array(bytes, header, ple_keys[8]).unwrap();
+        if ple_mult.len() < ple_ngram {
+            fail("ple.layer_multipliers shorter than ple.ngram_size"
+                 .to_string());
+        }
+        if ple_off.len() < ple_heads || ple_vocab.len() < ple_heads {
+            fail("ple.head_offsets/head_vocab_sizes shorter than PLE head \
+                  count".to_string());
+        }
+        let mut a = 0;
+        while a < ple_heads {
+            if ple_vocab[a] == 0 {
+                fail(format!("PLE head {} range empty", a));
+            }
+            let mut b = a + 1;
+            while b < ple_heads {
+                if ple_off[a] < ple_off[b] + ple_vocab[b]
+                    && ple_off[b] < ple_off[a] + ple_vocab[a] {
+                    fail(format!("PLE head ranges {} and {} overlap", a, b));
+                }
+                b += 1;
+            }
+            a += 1;
+        }
+    }
+
+    // Synthetic-scale cap before any allocation.
+    let mut total_elems: u64 = 0;
+    let mut t = 0;
+    while t < header.tensors.len() {
+        total_elems += header.tensors[t].elems;
+        t += 1;
+    }
+    if total_elems > MAX_ELEMS {
+        fail(format!(
+            "total tensor elements {} over synthetic cap {} (this \
+             candidate dequantises to f32; not real-35B support)",
+            total_elems, MAX_ELEMS));
+    }
+
+    // Tensor set exactness.
+    let (hu, hcu, lru) = (h as u64, hc as u64, lr as u64);
+    let hcd = hu * hcu;
+    let mut expected: Vec<String> = Vec::new();
+    let embd_idx = match find_tensor_idx(bytes, header, "token_embd.weight") {
+        Some(i) => i,
+        None => fail("missing tensor token_embd.weight".to_string()),
+    };
+    let embd = &header.tensors[embd_idx];
+    if embd.n_dims != 2 || embd.dims[0] != hu {
+        fail(format!("token_embd.weight dims=({},{}) expected ({},vocab)",
+                     embd.dims[0], embd.dims[1], hu));
+    }
+    let vocab = embd.dims[1] as usize;
+    expect_tensor(bytes, header, &mut expected, "token_embd.weight",
+                  &[hu, vocab as u64]);
+    let tied = !has_tensor(bytes, header, "output.weight");
+    if !tied {
+        expect_tensor(bytes, header, &mut expected, "output.weight",
+                      &[hu, vocab as u64]);
+    }
+    expect_hc(bytes, header, &mut expected, "output_hc_", hu, hcu, lru, false);
+    if ple_layer >= 0 {
+        let ple_idx = match find_tensor_idx(
+            bytes, header, "per_layer_token_embd.weight") {
+            Some(i) => i,
+            None => fail("missing tensor per_layer_token_embd.weight"
+                         .to_string()),
+        };
+        let ple_t = &header.tensors[ple_idx];
+        if ple_t.n_dims != 2 || ple_t.dims[0] != ple_dim as u64 {
+            fail(format!(
+                "per_layer_token_embd.weight dims=({},{}) expected ({},rows)",
+                ple_t.dims[0], ple_t.dims[1], ple_dim));
+        }
+        let mut rows_needed: u64 = 0;
+        let mut a = 0;
+        while a < ple_heads {
+            rows_needed = rows_needed.max(ple_off[a] + ple_vocab[a]);
+            a += 1;
+        }
+        if ple_t.dims[1] < rows_needed {
+            fail(format!(
+                "per_layer_token_embd.weight has {} rows, too few for PLE \
+                 head ranges ({})", ple_t.dims[1], rows_needed));
+        }
+        expect_tensor(bytes, header, &mut expected,
+                      "per_layer_token_embd.weight",
+                      &[ple_dim as u64, ple_t.dims[1]]);
+        if has_tensor(bytes, header, "per_layer_token_embd.scale") {
+            expect_tensor(bytes, header, &mut expected,
+                          "per_layer_token_embd.scale", &[1]);
+        }
+        if ple_eos >= vocab {
+            fail(format!("ple.eos_token_id {} not in [0,vocab={})",
+                         ple_eos, vocab));
+        }
+    }
+    let key_dim = (sd * nk) as u64;
+    let value_dim = (sd * nv) as u64;
+    let conv_dim = 2 * key_dim + value_dim;
+    let mut il = 0;
+    while il < layers {
+        let pfx = format!("blk.{}.", il);
+        expect_hc(bytes, header, &mut expected,
+                  &format!("{}hc_attn_", pfx), hu, hcu, lru, true);
+        expect_hc(bytes, header, &mut expected,
+                  &format!("{}hc_ffn_", pfx), hu, hcu, lru, true);
+        if recurrent[il] {
+            expect_merged(bytes, header, &mut expected, &pfx,
+                          "attn_qkv_gate.weight", "attn_qkv.weight",
+                          "attn_gate.weight", hu, conv_dim, value_dim);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ssm_conv1d.weight", pfx),
+                          &[conv_k as u64, conv_dim]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ssm_dt.bias", pfx), &[nv as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ssm_a", pfx), &[nv as u64]);
+            expect_merged(bytes, header, &mut expected, &pfx,
+                          "ssm_beta_alpha.weight", "ssm_beta.weight",
+                          "ssm_alpha.weight", hu, nv as u64, nv as u64);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ssm_norm.weight", pfx), &[sd as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ssm_out.weight", pfx),
+                          &[value_dim, hu]);
+        } else {
+            let q_out = (2 * nq * d) as u64;
+            let kv_out = (nkv * d) as u64;
+            let fused = format!("{}attn_qkv.weight", pfx);
+            let sep = format!("{}attn_q.weight", pfx);
+            if has_tensor(bytes, header, &fused)
+                && has_tensor(bytes, header, &sep) {
+                fail(format!("{} and {} both present (ambiguous)", fused, sep));
+            }
+            if has_tensor(bytes, header, &fused) {
+                expect_tensor(bytes, header, &mut expected, &fused,
+                              &[hu, q_out + 2 * kv_out]);
+            } else {
+                expect_tensor(bytes, header, &mut expected, &sep,
+                              &[hu, q_out]);
+                expect_tensor(bytes, header, &mut expected,
+                              &format!("{}attn_k.weight", pfx), &[hu, kv_out]);
+                expect_tensor(bytes, header, &mut expected,
+                              &format!("{}attn_v.weight", pfx), &[hu, kv_out]);
+            }
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}attn_output.weight", pfx),
+                          &[(nq * d) as u64, hu]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}attn_q_norm.weight", pfx), &[d as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}attn_k_norm.weight", pfx), &[d as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}indexer.q_proj.weight", pfx),
+                          &[hu, (idx_h * idx_d) as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}indexer.k_proj.weight", pfx),
+                          &[hu, idx_d as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}indexer.q_norm.weight", pfx),
+                          &[idx_d as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}indexer.k_norm.weight", pfx),
+                          &[idx_d as u64]);
+        }
+        if ple_layer == il as i64 {
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ple_key.weight", pfx), &[hu, hcd]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ple_value.weight", pfx), &[hu, hu]);
+            let norms: [&str; 3] =
+                ["ple_norm_key", "ple_norm_query", "ple_norm_conv"];
+            let mut ni = 0;
+            while ni < 3 {
+                expect_any(bytes, header, &mut expected,
+                           &format!("{}{}.weight", pfx, norms[ni]),
+                           &[hcd], &[hu, hcu]);
+                ni += 1;
+            }
+            expect_any(bytes, header, &mut expected,
+                       &format!("{}ple_conv1d.weight", pfx),
+                       &[ple_conv_k as u64, 1, hcd],
+                       &[ple_conv_k as u64, hcd]);
+        }
+        if experts == 0 {
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_gate.weight", pfx),
+                          &[hu, ffn as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_up.weight", pfx),
+                          &[hu, ffn as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_down.weight", pfx),
+                          &[ffn as u64, hu]);
+        } else {
+            let fe_i = fe[il] as u64;
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_gate_inp.weight", pfx),
+                          &[hu, experts as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_down_exps.weight", pfx),
+                          &[fe_i, hu, experts as u64]);
+            let gu = format!("{}ffn_gate_up_exps.weight", pfx);
+            let gs = format!("{}ffn_gate_exps.weight", pfx);
+            if has_tensor(bytes, header, &gu)
+                && has_tensor(bytes, header, &gs) {
+                fail(format!("{} and {} both present (ambiguous)", gu, gs));
+            }
+            if has_tensor(bytes, header, &gu) {
+                if has_tensor(bytes, header,
+                              &format!("{}ffn_up_exps.weight", pfx)) {
+                    fail(format!(
+                        "{}ffn_up_exps present beside merged ffn_gate_up_exps \
+                         (ambiguous)", pfx));
+                }
+                expect_tensor(bytes, header, &mut expected, &gu,
+                              &[hu, 2 * fe_i, experts as u64]);
+            } else {
+                expect_tensor(bytes, header, &mut expected, &gs,
+                              &[hu, fe_i, experts as u64]);
+                expect_tensor(bytes, header, &mut expected,
+                              &format!("{}ffn_up_exps.weight", pfx),
+                              &[hu, fe_i, experts as u64]);
+            }
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_gate_inp_shexp.weight", pfx), &[hu]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_gate_shexp.weight", pfx),
+                          &[hu, shexp as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_up_shexp.weight", pfx),
+                          &[hu, shexp as u64]);
+            expect_tensor(bytes, header, &mut expected,
+                          &format!("{}ffn_down_shexp.weight", pfx),
+                          &[shexp as u64, hu]);
+        }
+        il += 1;
+    }
+    let mut t = 0;
+    while t < header.tensors.len() {
+        let name = tensor_name(bytes, &header.tensors[t]);
+        let mut found = false;
+        let mut e = 0;
+        while e < expected.len() {
+            if expected[e] == name {
+                found = true;
+            }
+            e += 1;
+        }
+        if !found {
+            fail(format!("unexpected tensor {}", name));
+        }
+        t += 1;
+    }
+    // Tokenizer fences only (encoding not implemented).
+    if let Some(model) = get_str(bytes, header, "tokenizer.ggml.model") {
+        if model != "gpt2" {
+            fail(format!("tokenizer.ggml.model is \"{}\", expected \"gpt2\"",
+                         model));
+        }
+    }
+    if let Some(pre) = get_str(bytes, header, "tokenizer.ggml.pre") {
+        if pre != "qwen4" && pre != "qwen35" {
+            fail(format!(
+                "tokenizer.ggml.pre is \"{}\", expected \"qwen4\" or \"qwen35\"",
+                pre));
+        }
+    }
+    if let Some((elem, len)) = array_info(bytes, header,
+                                          "tokenizer.ggml.tokens") {
+        if elem != 8 || len == 0 || len > vocab as u64 {
+            fail(format!("tokenizer.ggml.tokens elem={} len={} vs vocab {}",
+                         elem, len, vocab));
+        }
+    }
+    let bos = get_u32(bytes, header, "tokenizer.ggml.bos_token_id");
+    let eos = get_u32(bytes, header, "tokenizer.ggml.eos_token_id");
+    if let Some(b) = bos {
+        if b as usize >= vocab {
+            fail(format!("bos_token_id {} >= vocab {}", b, vocab));
+        }
+    }
+    if let Some(e) = eos {
+        if e as usize >= vocab {
+            fail(format!("eos_token_id {} >= vocab {}", e, vocab));
+        }
+    }
+    Config {
+        context, h, layers, hc, lr, nq, nkv, d, rope_dim, eps, theta,
+        conv_k, nk, nv, sd, idx_h, idx_d, topk, ratio, experts, used,
+        fe, ffn, shexp, vocab, tied, bos, eos,
+        add_bos: get_bool(bytes, header, "tokenizer.ggml.add_bos_token")
+            .unwrap_or(false),
+        recurrent, ple_layer, ple_ngram, ple_per, ple_heads, ple_dim,
+        ple_conv_k, ple_eos, ple_mult, ple_off, ple_vocab,
+    }
+}
+
+// ---------- resolved weights over the dequantised f32 arena ----------
+
+#[derive(Clone, Copy)]
+struct Weight {
+    off: usize, // element offset into the f32 arena
+    rows: usize,
+    cols: usize,
+}
+
+fn dummy() -> Weight {
+    Weight { off: 0, rows: 0, cols: 0 }
+}
+
+#[derive(Clone, Copy)]
+struct HcW {
+    norm: Weight, // 1 x hc_dim (stream-major flat)
+    down: Weight, // lr x hc_dim
+    up: Weight,   // hc_dim x lr
+    inject: Weight, // hc x hc_dim, rows=0 for the head mixer
+}
+
+struct LayerW {
+    hc_attn: HcW,
+    hc_ffn: HcW,
+    // linear
+    qkv: Weight,
+    z: Weight,
+    beta: Weight,
+    alpha: Weight,
+    conv: Weight, // 1 x conv_k*conv_dim, flat ch*conv_k+k
+    dt: Weight,
+    ssm_a: Weight,
+    ssm_norm: Weight,
+    ssm_out: Weight,
+    // full
+    wq: Weight,
+    wk: Weight,
+    wv: Weight,
+    wo: Weight,
+    q_norm: Weight,
+    k_norm: Weight,
+    idx_q: Weight,
+    idx_k: Weight,
+    idx_q_norm: Weight,
+    idx_k_norm: Weight,
+    // ple
+    ple_key: Weight,
+    ple_value: Weight,
+    ple_norm_key: Weight,
+    ple_norm_query: Weight,
+    ple_norm_conv: Weight,
+    ple_conv: Weight, // 1 x ple_conv_k*hc_dim, flat ch*K+k
+    // ffn (MoE or dense; dense reuses gate/up/down_exps as 1 expert)
+    router: Weight,
+    gate_exps: Weight, // experts*fe rows (merged: experts*2*fe)
+    up_exps: Weight,   // rows=0 when merged gate_up
+    down_exps: Weight, // experts*h rows
+    shexp_gate: Weight,
+    gate_shexp: Weight,
+    up_shexp: Weight,
+    down_shexp: Weight,
+}
+
+/// Element offsets of each header tensor in the dequantised arena.
+fn elem_offsets(header: &Header) -> Vec<usize> {
+    let mut offs: Vec<usize> = Vec::new();
+    let mut acc = 0usize;
+    let mut i = 0;
+    while i < header.tensors.len() {
+        offs.push(acc);
+        acc += header.tensors[i].elems as usize;
+        i += 1;
+    }
+    offs
+}
+
+fn resolve(
+    bytes: &[u8],
+    header: &Header,
+    offs: &[usize],
+    name: &str,
+    rows: usize,
+    cols: usize,
+    row0: usize,
+) -> Weight {
+    let idx = find_tensor_idx(bytes, header, name).unwrap();
+    Weight { off: offs[idx] + row0 * cols, rows, cols }
+}
+
+fn resolve_hc(
+    bytes: &[u8],
+    header: &Header,
+    offs: &[usize],
+    prefix: &str,
+    cfg: &Config,
+    with_inject: bool,
+) -> HcW {
+    let hcd = cfg.hc * cfg.h;
+    let norm = resolve(bytes, header, offs,
+                       &format!("{}norm.weight", prefix), 1, hcd, 0);
+    let up = resolve(bytes, header, offs,
+                     &format!("{}up.weight", prefix), hcd, cfg.lr, 0);
+    let merged = format!("{}down_inject.weight", prefix);
+    if with_inject && has_tensor(bytes, header, &merged) {
+        HcW {
+            norm,
+            down: resolve(bytes, header, offs, &merged, cfg.lr, hcd, 0),
+            up,
+            inject: resolve(bytes, header, offs, &merged, cfg.hc, hcd,
+                            cfg.lr),
+        }
+    } else {
+        HcW {
+            norm,
+            down: resolve(bytes, header, offs,
+                          &format!("{}down.weight", prefix), cfg.lr, hcd, 0),
+            up,
+            inject: if with_inject {
+                resolve(bytes, header, offs,
+                        &format!("{}inject.weight", prefix), cfg.hc, hcd, 0)
+            } else {
+                dummy()
+            },
+        }
+    }
+}
+
+fn resolve_layer(
+    bytes: &[u8],
+    header: &Header,
+    offs: &[usize],
+    cfg: &Config,
+    il: usize,
+) -> LayerW {
+    let p = format!("blk.{}.", il);
+    let h = cfg.h;
+    let conv_dim = 2 * cfg.nk * cfg.sd + cfg.nv * cfg.sd;
+    let value_dim = cfg.nv * cfg.sd;
+    let mut lw = LayerW {
+        hc_attn: resolve_hc(bytes, header, offs,
+                            &format!("{}hc_attn_", p), cfg, true),
+        hc_ffn: resolve_hc(bytes, header, offs,
+                           &format!("{}hc_ffn_", p), cfg, true),
+        qkv: dummy(), z: dummy(), beta: dummy(), alpha: dummy(),
+        conv: dummy(), dt: dummy(), ssm_a: dummy(), ssm_norm: dummy(),
+        ssm_out: dummy(), wq: dummy(), wk: dummy(), wv: dummy(),
+        wo: dummy(), q_norm: dummy(), k_norm: dummy(), idx_q: dummy(),
+        idx_k: dummy(), idx_q_norm: dummy(), idx_k_norm: dummy(),
+        ple_key: dummy(), ple_value: dummy(), ple_norm_key: dummy(),
+        ple_norm_query: dummy(), ple_norm_conv: dummy(),
+        ple_conv: dummy(), router: dummy(), gate_exps: dummy(),
+        up_exps: dummy(), down_exps: dummy(), shexp_gate: dummy(),
+        gate_shexp: dummy(), up_shexp: dummy(), down_shexp: dummy(),
+    };
+    if cfg.recurrent[il] {
+        let fused = format!("{}attn_qkv_gate.weight", p);
+        if has_tensor(bytes, header, &fused) {
+            lw.qkv = resolve(bytes, header, offs, &fused, conv_dim, h, 0);
+            lw.z = resolve(bytes, header, offs, &fused, value_dim, h,
+                           conv_dim);
+        } else {
+            lw.qkv = resolve(bytes, header, offs,
+                             &format!("{}attn_qkv.weight", p), conv_dim, h, 0);
+            lw.z = resolve(bytes, header, offs,
+                           &format!("{}attn_gate.weight", p), value_dim, h, 0);
+        }
+        let ba = format!("{}ssm_beta_alpha.weight", p);
+        if has_tensor(bytes, header, &ba) {
+            lw.beta = resolve(bytes, header, offs, &ba, cfg.nv, h, 0);
+            lw.alpha = resolve(bytes, header, offs, &ba, cfg.nv, h, cfg.nv);
+        } else {
+            lw.beta = resolve(bytes, header, offs,
+                              &format!("{}ssm_beta.weight", p), cfg.nv, h, 0);
+            lw.alpha = resolve(bytes, header, offs,
+                               &format!("{}ssm_alpha.weight", p), cfg.nv, h, 0);
+        }
+        lw.conv = resolve(bytes, header, offs,
+                          &format!("{}ssm_conv1d.weight", p),
+                          1, cfg.conv_k * conv_dim, 0);
+        lw.dt = resolve(bytes, header, offs,
+                        &format!("{}ssm_dt.bias", p), 1, cfg.nv, 0);
+        lw.ssm_a = resolve(bytes, header, offs,
+                           &format!("{}ssm_a", p), 1, cfg.nv, 0);
+        lw.ssm_norm = resolve(bytes, header, offs,
+                              &format!("{}ssm_norm.weight", p), 1, cfg.sd, 0);
+        lw.ssm_out = resolve(bytes, header, offs,
+                             &format!("{}ssm_out.weight", p), h, value_dim, 0);
+    } else {
+        let q_out = 2 * cfg.nq * cfg.d;
+        let kv_out = cfg.nkv * cfg.d;
+        let fused = format!("{}attn_qkv.weight", p);
+        if has_tensor(bytes, header, &fused) {
+            lw.wq = resolve(bytes, header, offs, &fused, q_out, h, 0);
+            lw.wk = resolve(bytes, header, offs, &fused, kv_out, h, q_out);
+            lw.wv = resolve(bytes, header, offs, &fused, kv_out, h,
+                            q_out + kv_out);
+        } else {
+            lw.wq = resolve(bytes, header, offs,
+                            &format!("{}attn_q.weight", p), q_out, h, 0);
+            lw.wk = resolve(bytes, header, offs,
+                            &format!("{}attn_k.weight", p), kv_out, h, 0);
+            lw.wv = resolve(bytes, header, offs,
+                            &format!("{}attn_v.weight", p), kv_out, h, 0);
+        }
+        lw.wo = resolve(bytes, header, offs,
+                        &format!("{}attn_output.weight", p), h,
+                        cfg.nq * cfg.d, 0);
+        lw.q_norm = resolve(bytes, header, offs,
+                            &format!("{}attn_q_norm.weight", p), 1, cfg.d, 0);
+        lw.k_norm = resolve(bytes, header, offs,
+                            &format!("{}attn_k_norm.weight", p), 1, cfg.d, 0);
+        lw.idx_q = resolve(bytes, header, offs,
+                           &format!("{}indexer.q_proj.weight", p),
+                           cfg.idx_h * cfg.idx_d, h, 0);
+        lw.idx_k = resolve(bytes, header, offs,
+                           &format!("{}indexer.k_proj.weight", p),
+                           cfg.idx_d, h, 0);
+        lw.idx_q_norm = resolve(bytes, header, offs,
+                                &format!("{}indexer.q_norm.weight", p),
+                                1, cfg.idx_d, 0);
+        lw.idx_k_norm = resolve(bytes, header, offs,
+                                &format!("{}indexer.k_norm.weight", p),
+                                1, cfg.idx_d, 0);
+    }
+    if cfg.ple_layer == il as i64 {
+        let hcd = cfg.hc * h;
+        lw.ple_key = resolve(bytes, header, offs,
+                             &format!("{}ple_key.weight", p), hcd, h, 0);
+        lw.ple_value = resolve(bytes, header, offs,
+                               &format!("{}ple_value.weight", p), h, h, 0);
+        lw.ple_norm_key = resolve(bytes, header, offs,
+                                  &format!("{}ple_norm_key.weight", p),
+                                  1, hcd, 0);
+        lw.ple_norm_query = resolve(bytes, header, offs,
+                                    &format!("{}ple_norm_query.weight", p),
+                                    1, hcd, 0);
+        lw.ple_norm_conv = resolve(bytes, header, offs,
+                                   &format!("{}ple_norm_conv.weight", p),
+                                   1, hcd, 0);
+        lw.ple_conv = resolve(bytes, header, offs,
+                              &format!("{}ple_conv1d.weight", p),
+                              1, cfg.ple_conv_k * hcd, 0);
+    }
+    if cfg.experts == 0 {
+        lw.gate_exps = resolve(bytes, header, offs,
+                               &format!("{}ffn_gate.weight", p), cfg.ffn, h, 0);
+        lw.up_exps = resolve(bytes, header, offs,
+                             &format!("{}ffn_up.weight", p), cfg.ffn, h, 0);
+        lw.down_exps = resolve(bytes, header, offs,
+                               &format!("{}ffn_down.weight", p), h, cfg.ffn, 0);
+    } else {
+        let fe = cfg.fe[il];
+        lw.router = resolve(bytes, header, offs,
+                            &format!("{}ffn_gate_inp.weight", p),
+                            cfg.experts, h, 0);
+        let gu = format!("{}ffn_gate_up_exps.weight", p);
+        if has_tensor(bytes, header, &gu) {
+            lw.gate_exps = resolve(bytes, header, offs, &gu,
+                                   cfg.experts * 2 * fe, h, 0);
+            lw.up_exps = dummy(); // merged marker: rows == 0
+        } else {
+            lw.gate_exps = resolve(bytes, header, offs,
+                                   &format!("{}ffn_gate_exps.weight", p),
+                                   cfg.experts * fe, h, 0);
+            lw.up_exps = resolve(bytes, header, offs,
+                                 &format!("{}ffn_up_exps.weight", p),
+                                 cfg.experts * fe, h, 0);
+        }
+        lw.down_exps = resolve(bytes, header, offs,
+                               &format!("{}ffn_down_exps.weight", p),
+                               cfg.experts * h, fe, 0);
+        lw.shexp_gate = resolve(bytes, header, offs,
+                                &format!("{}ffn_gate_inp_shexp.weight", p),
+                                1, h, 0);
+        lw.gate_shexp = resolve(bytes, header, offs,
+                                &format!("{}ffn_gate_shexp.weight", p),
+                                cfg.shexp, h, 0);
+        lw.up_shexp = resolve(bytes, header, offs,
+                              &format!("{}ffn_up_shexp.weight", p),
+                              cfg.shexp, h, 0);
+        lw.down_shexp = resolve(bytes, header, offs,
+                                &format!("{}ffn_down_shexp.weight", p),
+                                h, cfg.shexp, 0);
+    }
+    lw
+}
+
+// ---------- scalar dequant into the f32 arena ----------
+
+/// 6-bit (scale, min) for Q4_K subblock j (ggml get_scale_min_k4).
+fn scale_min(packed: &[u8], j: usize) -> (i32, i32) {
+    if j < 4 {
+        ((packed[j] & 63) as i32, (packed[j + 4] & 63) as i32)
+    } else {
+        let scale = (packed[j + 4] & 0x0f) as i32
+            | (((packed[j - 4] >> 6) as i32) << 4);
+        let min = (packed[j + 4] >> 4) as i32
+            | (((packed[j] >> 6) as i32) << 4);
+        (scale, min)
+    }
+}
+
+fn dequant_tensor(data: &[u8], tensor: &Tensor, out: &mut [f32]) {
+    let base = tensor.offset as usize;
+    let n = tensor.elems as usize;
+    let mut i = 0;
+    match tensor.type_id {
+        0 => {
+            // F32
+            while i < n {
+                out[i] = f32_at(data, base + 4 * i);
+                i += 1;
+            }
+        }
+        30 => {
+            // BF16
+            while i < n {
+                out[i] = f32::from_bits((u16_at(data, base + 2 * i) as u32) << 16);
+                i += 1;
+            }
+        }
+        8 => {
+            // Q8_0: 32 elems, f16 scale + 32 i8
+            while i < n {
+                let block = i / 32;
+                let d = f16_to_f32(u16_at(data, base + block * 34));
+                let q = data[base + block * 34 + 2 + (i % 32)] as i8;
+                out[i] = d * (q as f32);
+                i += 1;
+            }
+        }
+        20 => {
+            // IQ4_NL: 32 elems, f16 scale + 16 nibble bytes (ggml
+            // kvalues_iq4nl; low nibble = first half, high = second)
+            let values: [i32; 16] = [
+                -127, -104, -83, -65, -49, -35, -22, -10,
+                1, 13, 25, 38, 53, 69, 89, 113,
+            ];
+            while i < n {
+                let block = i / 32;
+                let d = f16_to_f32(u16_at(data, base + block * 18));
+                let j = i % 32;
+                let byte = data[base + block * 18 + 2 + (j % 16)];
+                let nib = if j < 16 { byte & 0x0f } else { byte >> 4 };
+                out[i] = d * (values[nib as usize] as f32);
+                i += 1;
+            }
+        }
+        12 => {
+            // Q4_K: 256 elems, d/dmin f16 + packed scales/mins + nibbles
+            while i < n {
+                let block = i / 256;
+                let bbase = base + block * 144;
+                let d = f16_to_f32(u16_at(data, bbase));
+                let dmin = f16_to_f32(u16_at(data, bbase + 2));
+                let (sc, mn) = scale_min(&data[bbase + 4..bbase + 16], (i % 256) / 32);
+                let j = i % 256;
+                let byte = data[bbase + 16 + 32 * (j / 64) + (j % 32)];
+                let u = if j % 64 < 32 { byte & 0x0f } else { byte >> 4 };
+                out[i] = d * (sc as f32) * (u as f32) - dmin * (mn as f32);
+                i += 1;
+            }
+        }
+        _ => fail(format!(
+            "tensor ggml type {} ({}) has no dispatch in this candidate",
+            tensor.type_id, type_name(tensor.type_id))),
+    }
+}
+
+// ---------- forward ----------
+
+fn sigmoid(x: f32) -> f32 {
+    if x >= 0.0 {
+        1.0 / (1.0 + (-x).exp())
+    } else {
+        let e = x.exp();
+        e / (1.0 + e)
+    }
+}
+
+fn silu(x: f32) -> f32 {
+    x * sigmoid(x)
+}
+
+fn softplus(x: f32) -> f32 {
+    if x < 30.0 {
+        (1.0 + x.exp()).ln()
+    } else {
+        x
+    }
+}
+
+/// y[0..rows] = W . x[0..cols] over the dequantised arena.
+fn matvec(arena: &[f32], w: Weight, x: &[f32], y: &mut [f32]) {
+    let mut r = 0;
+    while r < w.rows {
+        let base = w.off + r * w.cols;
+        let mut acc = 0.0f32;
+        let mut c = 0;
+        while c < w.cols {
+            acc += arena[base + c] * x[c];
+            c += 1;
+        }
+        y[r] = acc;
+        r += 1;
+    }
+}
+
+/// Sub-view of a stacked weight (expert slice / merged part).
+fn sub(w: Weight, row0: usize, rows: usize) -> Weight {
+    Weight { off: w.off + row0 * w.cols, rows, cols: w.cols }
+}
+
+/// In-place RMSNorm over v[0..n] with gamma at arena[woff..woff+n].
+fn rmsnorm_inplace(arena: &[f32], v: &mut [f32], woff: usize, n: usize,
+                   eps: f32) {
+    let mut ss = 0.0f32;
+    let mut i = 0;
+    while i < n {
+        ss += v[i] * v[i];
+        i += 1;
+    }
+    let inv = 1.0 / (ss / (n as f32) + eps).sqrt();
+    i = 0;
+    while i < n {
+        v[i] = v[i] * arena[woff + i] * inv;
+        i += 1;
+    }
+}
+
+/// Partial interleaved M-RoPE in place on v[0..rope_dim] (text
+/// positions t=h=w=pos; tail beyond rope_dim untouched).
+fn rope_inplace(v: &mut [f32], pos: usize, rope_dim: usize, theta: f32) {
+    let mut i = 0;
+    while i < rope_dim / 2 {
+        let freq = theta.powf(-(2.0 * (i as f32)) / (rope_dim as f32));
+        let ang = (pos as f32) * freq;
+        let c = ang.cos();
+        let s = ang.sin();
+        let a = v[2 * i];
+        let b = v[2 * i + 1];
+        v[2 * i] = a * c - b * s;
+        v[2 * i + 1] = a * s + b * c;
+        i += 1;
+    }
+}
+
+struct State {
+    pos: usize,
+    prev: Vec<usize>,      // past tokens (PLE hash window)
+    ple_hist: Vec<f32>,    // (ple_conv_k-1)*ngram rows of hc_dim, oldest first
+    conv_win: Vec<f32>,    // [L][conv_k-1][conv_dim] oldest first
+    s_mat: Vec<f32>,       // [L][nv][sd][sd] delta-net recurrent state
+    kcache: Vec<f32>,      // [L][nkv][cap][d]
+    vcache: Vec<f32>,      // [L][nkv][cap][d]
+    idx_raw: Vec<f32>,     // [L][cap][idx_d] raw indexer keys
+    cap: usize,
+}
+
+struct Ws {
+    xn: Vec<f32>,       // hc_dim normed residual streams
+    lo: Vec<f32>,       // lr
+    gate_hc: Vec<f32>,  // hc_dim
+    mixed: Vec<f32>,    // h
+    inject: Vec<f32>,   // hc
+    cur: Vec<f32>,      // h block output
+    qkv: Vec<f32>,      // conv_dim
+    z: Vec<f32>,        // nv*sd
+    beta: Vec<f32>,     // nv
+    alpha: Vec<f32>,    // nv
+    conv_out: Vec<f32>, // conv_dim
+    delta: Vec<f32>,    // sd
+    oh: Vec<f32>,       // sd
+    lin_out: Vec<f32>,  // nv*sd
+    qfull: Vec<f32>,    // 2*nq*d
+    kraw: Vec<f32>,     // nkv*d
+    vraw: Vec<f32>,     // nkv*d
+    attn: Vec<f32>,     // nq*d
+    idx_q: Vec<f32>,    // idx_h*idx_d
+    pooled: Vec<f32>,   // idx_d
+    scores: Vec<f32>,   // cap
+    cells: Vec<usize>,  // kept KV cells, ascending
+    chosen: Vec<bool>,  // cap (QSA block / expert selection scratch)
+    router: Vec<f32>,   // experts
+    gate: Vec<f32>,     // max inter
+    up: Vec<f32>,       // max inter
+    act: Vec<f32>,      // max inter
+    exp_out: Vec<f32>,  // h
+    moe_out: Vec<f32>,  // h
+    ple_emb: Vec<f32>,  // h (ple_dim*ple_heads)
+    ple_key_out: Vec<f32>,   // hc_dim
+    ple_value: Vec<f32>,     // h
+    ple_key_n: Vec<f32>,     // hc_dim
+    ple_query_n: Vec<f32>,   // hc_dim
+    ple_gated: Vec<f32>,     // hc_dim
+    ple_normed: Vec<f32>,    // hc_dim
+    ple_conv_out: Vec<f32>,  // hc_dim
+    logits: Vec<f32>,   // vocab
+}
+
+/// HC mix: grouped RMSNorm per stream, low-rank sigmoid gate, mean
+/// over streams -> ws.mixed; inject weights -> ws.inject (if any).
+fn hc_mix(cfg: &Config, arena: &[f32], w: HcW, res: &[f32], ws: &mut Ws) {
+    let (hc, h) = (cfg.hc, cfg.h);
+    let mut s = 0;
+    while s < hc {
+        let mut i = 0;
+        while i < h {
+            ws.xn[s * h + i] = res[s * h + i];
+            i += 1;
+        }
+        rmsnorm_inplace(arena, &mut ws.xn[s * h..(s + 1) * h],
+                        w.norm.off + s * h, h, cfg.eps);
+        s += 1;
+    }
+    matvec(arena, w.down, &ws.xn, &mut ws.lo);
+    let mut i = 0;
+    while i < cfg.lr {
+        ws.lo[i] = silu(ws.lo[i] / (hc as f32));
+        i += 1;
+    }
+    matvec(arena, w.up, &ws.lo, &mut ws.gate_hc);
+    i = 0;
+    while i < h {
+        let mut acc = 0.0f32;
+        s = 0;
+        while s < hc {
+            acc += sigmoid(ws.gate_hc[s * h + i]) * ws.xn[s * h + i];
+            s += 1;
+        }
+        ws.mixed[i] = acc / (hc as f32);
+        i += 1;
+    }
+    if w.inject.rows > 0 {
+        matvec(arena, w.inject, &ws.xn, &mut ws.inject);
+        i = 0;
+        while i < hc {
+            ws.inject[i] /= hc as f32;
+            i += 1;
+        }
+    }
+}
+
+/// HC combine: res[s] += 2*sigmoid(inject[s]) * cur, per stream.
+fn hc_combine(cfg: &Config, res: &mut [f32], inject: &[f32], cur: &[f32]) {
+    let mut s = 0;
+    while s < cfg.hc {
+        let w = 2.0 * sigmoid(inject[s]);
+        let mut i = 0;
+        while i < cfg.h {
+            res[s * cfg.h + i] += w * cur[i];
+            i += 1;
+        }
+        s += 1;
+    }
+}
+
+/// Grouped RMSNorm: per-stream norm of x (hc_dim) with flat gamma.
+fn grouped_norm(cfg: &Config, arena: &[f32], x: &[f32], w: Weight,
+                y: &mut [f32]) {
+    let mut s = 0;
+    while s < cfg.hc {
+        let mut i = 0;
+        while i < cfg.h {
+            y[s * cfg.h + i] = x[s * cfg.h + i];
+            i += 1;
+        }
+        rmsnorm_inplace(arena, &mut y[s * cfg.h..(s + 1) * cfg.h],
+                        w.off + s * cfg.h, cfg.h, cfg.eps);
+        s += 1;
+    }
+}
+
+/// PLE n-gram layer: hash gather, gated value + dilated depthwise
+/// conv added into the hc residual, before the attn HC mix.
+/// state.prev holds past tokens only; caller appends `token` after.
+fn ple_apply(cfg: &Config, arena: &[f32], lw: &LayerW, ple_table: Weight,
+             ple_scale: f32, token: usize, state: &mut State,
+             res: &mut [f32], ws: &mut Ws) {
+    let (hc, h) = (cfg.hc, cfg.h);
+    let hcd = hc * h;
+    let n = cfg.ple_ngram;
+    // Context window: ctx[0]=token, ctx[j]=j-th predecessor; EOS or
+    // missing predecessor resets the rest of the window to EOS.
+    let mut ctx: Vec<usize> = vec![0; n];
+    ctx[0] = token;
+    let mut cut = false;
+    let mut j = 1;
+    while j < n {
+        if cut || j > state.prev.len()
+            || state.prev[state.prev.len() - j] == cfg.ple_eos {
+            cut = true;
+            ctx[j] = cfg.ple_eos;
+        } else {
+            ctx[j] = state.prev[state.prev.len() - j];
+        }
+        j += 1;
+    }
+    // Gather head rows: mixed = XOR_j ctx[j]*mult[j] (u64).
+    let mut head = 0;
+    let mut gram = 2;
+    while gram <= n {
+        let mut mixed: u64 = (ctx[0] as u64).wrapping_mul(cfg.ple_mult[0]);
+        j = 1;
+        while j < gram {
+            mixed ^= (ctx[j] as u64).wrapping_mul(cfg.ple_mult[j]);
+            j += 1;
+        }
+        let mut g = 0;
+        while g < cfg.ple_per {
+            let row = (mixed % cfg.ple_vocab[head] + cfg.ple_off[head])
+                as usize;
+            let mut i = 0;
+            while i < cfg.ple_dim {
+                ws.ple_emb[head * cfg.ple_dim + i] =
+                    ple_scale * arena[ple_table.off + row * cfg.ple_dim + i];
+                i += 1;
+            }
+            head += 1;
+            g += 1;
+        }
+        gram += 1;
+    }
+    matvec(arena, lw.ple_key, &ws.ple_emb, &mut ws.ple_key_out);
+    matvec(arena, lw.ple_value, &ws.ple_emb, &mut ws.ple_value);
+    grouped_norm(cfg, arena, &ws.ple_key_out, lw.ple_norm_key,
+                 &mut ws.ple_key_n);
+    grouped_norm(cfg, arena, res, lw.ple_norm_query, &mut ws.ple_query_n);
+    let mut s = 0;
+    while s < hc {
+        let mut dot = 0.0f32;
+        let mut i = 0;
+        while i < h {
+            dot += ws.ple_key_n[s * h + i] * ws.ple_query_n[s * h + i];
+            i += 1;
+        }
+        dot /= (h as f32).sqrt();
+        let mag = dot.abs().max(1.0e-6).sqrt();
+        let gate = sigmoid(if dot < 0.0 { -mag } else { mag });
+        i = 0;
+        while i < h {
+            ws.ple_gated[s * h + i] = gate * ws.ple_value[i];
+            i += 1;
+        }
+        s += 1;
+    }
+    grouped_norm(cfg, arena, &ws.ple_gated, lw.ple_norm_conv,
+                 &mut ws.ple_normed);
+    // Depthwise causal conv dilated by ngram size:
+    // out[ch] = silu(sum_k w[k][ch] * x_{t-(K-1-k)*dil}[ch])
+    let hist_rows = if cfg.ple_conv_k > 1 {
+        (cfg.ple_conv_k - 1) * n
+    } else {
+        0
+    };
+    let mut ch = 0;
+    while ch < hcd {
+        let mut acc = 0.0f32;
+        let mut k = 0;
+        while k < cfg.ple_conv_k {
+            let back = (cfg.ple_conv_k - 1 - k) * n;
+            let src = if back == 0 {
+                ws.ple_normed[ch]
+            } else {
+                state.ple_hist[(hist_rows - back) * hcd + ch]
+            };
+            acc += arena[lw.ple_conv.off + ch * cfg.ple_conv_k + k] * src;
+            k += 1;
+        }
+        ws.ple_conv_out[ch] = silu(acc);
+        ch += 1;
+    }
+    if hist_rows > 0 {
+        // shift history left one row, append current normalized
+        let mut i = 0;
+        while i < (hist_rows - 1) * hcd {
+            state.ple_hist[i] = state.ple_hist[i + hcd];
+            i += 1;
+        }
+        i = 0;
+        while i < hcd {
+            state.ple_hist[(hist_rows - 1) * hcd + i] = ws.ple_normed[i];
+            i += 1;
+        }
+    }
+    let mut i = 0;
+    while i < hcd {
+        res[i] += ws.ple_gated[i] + ws.ple_conv_out[i];
+        i += 1;
+    }
+}
+
+/// Gated delta-net linear layer: ws.mixed -> ws.cur.
+fn linear_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
+                state: &mut State, ws: &mut Ws) {
+    let (nk, nv, sd) = (cfg.nk, cfg.nv, cfg.sd);
+    let conv_dim = 2 * nk * sd + nv * sd;
+    matvec(arena, lw.qkv, &ws.mixed, &mut ws.qkv);
+    matvec(arena, lw.z, &ws.mixed, &mut ws.z);
+    matvec(arena, lw.beta, &ws.mixed, &mut ws.beta);
+    matvec(arena, lw.alpha, &ws.mixed, &mut ws.alpha);
+    // Depthwise causal conv over [window..., qkv] + SiLU.
+    let win_base = il * (cfg.conv_k - 1) * conv_dim;
+    let mut ch = 0;
+    while ch < conv_dim {
+        let mut acc = 0.0f32;
+        let mut k = 0;
+        while k < cfg.conv_k {
+            let src = if k + 1 == cfg.conv_k {
+                ws.qkv[ch]
+            } else {
+                state.conv_win[win_base + k * conv_dim + ch]
+            };
+            acc += arena[lw.conv.off + ch * cfg.conv_k + k] * src;
+            k += 1;
+        }
+        ws.conv_out[ch] = silu(acc);
+        ch += 1;
+    }
+    if cfg.conv_k > 1 {
+        let mut i = 0;
+        while i < (cfg.conv_k - 2) * conv_dim {
+            state.conv_win[win_base + i] =
+                state.conv_win[win_base + i + conv_dim];
+            i += 1;
+        }
+        i = 0;
+        while i < conv_dim {
+            state.conv_win[win_base + (cfg.conv_k - 2) * conv_dim + i] =
+                ws.qkv[i];
+            i += 1;
+        }
+    }
+    // L2-norm q/k heads in place: x / max(|x|, eps).
+    let mut head = 0;
+    while head < 2 * nk {
+        let base = head * sd;
+        let mut ss = 0.0f32;
+        let mut i = 0;
+        while i < sd {
+            ss += ws.conv_out[base + i] * ws.conv_out[base + i];
+            i += 1;
+        }
+        let denom = ss.sqrt().max(cfg.eps);
+        i = 0;
+        while i < sd {
+            ws.conv_out[base + i] /= denom;
+            i += 1;
+        }
+        head += 1;
+    }
+    let scale = 1.0 / (sd as f32).sqrt();
+    let mut hv = 0;
+    while hv < nv {
+        let kh = hv % nk;
+        let kbase = (nk + kh) * sd;
+        let qbase = kh * sd;
+        let vbase = (2 * nk + hv) * sd;
+        let sbase = (il * nv + hv) * sd * sd;
+        let decay = (arena[lw.ssm_a.off + hv]
+            * softplus(ws.alpha[hv] + arena[lw.dt.off + hv]))
+            .exp();
+        let beta = sigmoid(ws.beta[hv]);
+        let mut j = 0;
+        while j < sd {
+            let mut mem = 0.0f32;
+            let mut i = 0;
+            while i < sd {
+                mem += state.s_mat[sbase + i * sd + j]
+                    * ws.conv_out[kbase + i];
+                i += 1;
+            }
+            ws.delta[j] = beta * (ws.conv_out[vbase + j] - decay * mem);
+            j += 1;
+        }
+        let mut i = 0;
+        while i < sd {
+            j = 0;
+            while j < sd {
+                state.s_mat[sbase + i * sd + j] =
+                    state.s_mat[sbase + i * sd + j] * decay
+                        + ws.conv_out[kbase + i] * ws.delta[j];
+                j += 1;
+            }
+            i += 1;
+        }
+        j = 0;
+        while j < sd {
+            let mut acc = 0.0f32;
+            i = 0;
+            while i < sd {
+                acc += state.s_mat[sbase + i * sd + j]
+                    * ws.conv_out[qbase + i];
+                i += 1;
+            }
+            ws.oh[j] = acc * scale;
+            j += 1;
+        }
+        rmsnorm_inplace(arena, &mut ws.oh, lw.ssm_norm.off, sd, cfg.eps);
+        j = 0;
+        while j < sd {
+            ws.lin_out[hv * sd + j] =
+                ws.oh[j] * sigmoid(ws.z[hv * sd + j]);
+            j += 1;
+        }
+        hv += 1;
+    }
+    matvec(arena, lw.ssm_out, &ws.lin_out, &mut ws.cur);
+}
+
+/// QSA selection: kept cells for query at pos (ascending) into
+/// ws.cells. Raw indexer key for pos must already be cached.
+fn qsa_selection(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
+                 state: &State, pos: usize, ws: &mut Ws) {
+    ws.cells.clear();
+    let n_ctx = pos + 1;
+    if cfg.ratio == 0 {
+        let mut t = 0;
+        while t < n_ctx {
+            ws.cells.push(t);
+            t += 1;
+        }
+        return;
+    }
+    let ratio = cfg.ratio;
+    let n_blocks = n_ctx / ratio;
+    if n_blocks == 0 {
+        let mut t = 0;
+        while t < n_ctx {
+            ws.cells.push(t);
+            t += 1;
+        }
+        return;
+    }
+    matvec(arena, lw.idx_q, &ws.mixed, &mut ws.idx_q);
+    let mut head = 0;
+    while head < cfg.idx_h {
+        rmsnorm_inplace(arena,
+                        &mut ws.idx_q[head * cfg.idx_d..(head + 1) * cfg.idx_d],
+                        lw.idx_q_norm.off, cfg.idx_d, cfg.eps);
+        rope_inplace(&mut ws.idx_q[head * cfg.idx_d..(head + 1) * cfg.idx_d],
+                     pos, cfg.rope_dim, cfg.theta);
+        head += 1;
+    }
+    let idx_base = il * state.cap * cfg.idx_d;
+    let mut b = 0;
+    while b < n_blocks {
+        let mut i = 0;
+        while i < cfg.idx_d {
+            let mut acc = 0.0f32;
+            let mut m = 0;
+            while m < ratio {
+                acc += state.idx_raw[idx_base + (b * ratio + m) * cfg.idx_d + i];
+                m += 1;
+            }
+            ws.pooled[i] = acc / (ratio as f32);
+            i += 1;
+        }
+        rmsnorm_inplace(arena, &mut ws.pooled, lw.idx_k_norm.off,
+                        cfg.idx_d, cfg.eps);
+        rope_inplace(&mut ws.pooled, b * ratio, cfg.rope_dim, cfg.theta);
+        let mut score = 0.0f32;
+        head = 0;
+        while head < cfg.idx_h {
+            let mut dot = 0.0f32;
+            i = 0;
+            while i < cfg.idx_d {
+                dot += ws.idx_q[head * cfg.idx_d + i] * ws.pooled[i];
+                i += 1;
+            }
+            if dot > 0.0 {
+                score += dot;
+            }
+            head += 1;
+        }
+        ws.scores[b] = score / (cfg.idx_d as f32).sqrt();
+        ws.chosen[b] = false;
+        b += 1;
+    }
+    let n_top = n_blocks.min(cfg.topk / ratio);
+    let mut picked = 0;
+    while picked < n_top {
+        // argmax, ties to the lower block (strict >)
+        let mut best = usize::MAX;
+        b = 0;
+        while b < n_blocks {
+            if !ws.chosen[b]
+                && (best == usize::MAX || ws.scores[b] > ws.scores[best]) {
+                best = b;
+            }
+            b += 1;
+        }
+        ws.chosen[best] = true;
+        picked += 1;
+    }
+    let mut t = 0;
+    while t < n_ctx {
+        if t >= n_blocks * ratio || ws.chosen[t / ratio] {
+            ws.cells.push(t);
+        }
+        t += 1;
+    }
+}
+
+/// Full attention + QSA: ws.mixed -> ws.cur at position pos.
+fn full_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
+              state: &mut State, pos: usize, ws: &mut Ws) {
+    let (nq, nkv, d) = (cfg.nq, cfg.nkv, cfg.d);
+    // Raw indexer key enters the cache before selection, so a block
+    // completing at this token is visible to it.
+    let idx_base = il * state.cap * cfg.idx_d;
+    matvec(arena, lw.idx_k, &ws.mixed,
+           &mut state.idx_raw[idx_base + pos * cfg.idx_d
+                              ..idx_base + (pos + 1) * cfg.idx_d]);
+    qsa_selection(cfg, arena, lw, il, state, pos, ws);
+    matvec(arena, lw.wq, &ws.mixed, &mut ws.qfull);
+    matvec(arena, lw.wk, &ws.mixed, &mut ws.kraw);
+    matvec(arena, lw.wv, &ws.mixed, &mut ws.vraw);
+    let mut head = 0;
+    while head < nq {
+        rmsnorm_inplace(arena, &mut ws.qfull[head * 2 * d..head * 2 * d + d],
+                        lw.q_norm.off, d, cfg.eps);
+        rope_inplace(&mut ws.qfull[head * 2 * d..head * 2 * d + d],
+                     pos, cfg.rope_dim, cfg.theta);
+        head += 1;
+    }
+    head = 0;
+    while head < nkv {
+        rmsnorm_inplace(arena, &mut ws.kraw[head * d..(head + 1) * d],
+                        lw.k_norm.off, d, cfg.eps);
+        rope_inplace(&mut ws.kraw[head * d..(head + 1) * d],
+                     pos, cfg.rope_dim, cfg.theta);
+        let kbase = ((il * nkv + head) * state.cap + pos) * d;
+        let mut i = 0;
+        while i < d {
+            state.kcache[kbase + i] = ws.kraw[head * d + i];
+            state.vcache[kbase + i] = ws.vraw[head * d + i];
+            i += 1;
+        }
+        head += 1;
+    }
+    let group = nq / nkv;
+    let attn_scale = 1.0 / (d as f32).sqrt();
+    head = 0;
+    while head < nq {
+        let kvh = head / group;
+        let kbase = (il * nkv + kvh) * state.cap * d;
+        let mut mx = -1000000.0f32;
+        let mut n = 0;
+        while n < ws.cells.len() {
+            let t = ws.cells[n];
+            let mut dot = 0.0f32;
+            let mut i = 0;
+            while i < d {
+                dot += ws.qfull[head * 2 * d + i] * state.kcache[kbase + t * d + i];
+                i += 1;
+            }
+            ws.scores[n] = dot * attn_scale;
+            if ws.scores[n] > mx {
+                mx = ws.scores[n];
+            }
+            n += 1;
+        }
+        let mut denom = 0.0f32;
+        n = 0;
+        while n < ws.cells.len() {
+            ws.scores[n] = (ws.scores[n] - mx).exp();
+            denom += ws.scores[n];
+            n += 1;
+        }
+        let mut i = 0;
+        while i < d {
+            let mut acc = 0.0f32;
+            n = 0;
+            while n < ws.cells.len() {
+                let t = ws.cells[n];
+                acc += ws.scores[n] * state.vcache[kbase + t * d + i];
+                n += 1;
+            }
+            ws.attn[head * d + i] =
+                (acc / denom) * sigmoid(ws.qfull[head * 2 * d + d + i]);
+            i += 1;
+        }
+        head += 1;
+    }
+    matvec(arena, lw.wo, &ws.attn, &mut ws.cur);
+}
+
+/// One SwiGLU expert: ws.mixed -> ws.exp_out.
+fn expert_ffn(arena: &[f32], gate_w: Weight, up_w: Weight, down_w: Weight,
+              ws: &mut Ws) {
+    matvec(arena, gate_w, &ws.mixed, &mut ws.gate);
+    matvec(arena, up_w, &ws.mixed, &mut ws.up);
+    let mut i = 0;
+    while i < gate_w.rows {
+        ws.act[i] = silu(ws.gate[i]) * ws.up[i];
+        i += 1;
+    }
+    matvec(arena, down_w, &ws.act, &mut ws.exp_out);
+}
+
+/// MoE (top-k renormalised + shared sigmoid) or dense FFN:
+/// ws.mixed -> ws.cur.
+fn ffn_layer(cfg: &Config, arena: &[f32], lw: &LayerW, il: usize,
+             ws: &mut Ws) {
+    if cfg.experts == 0 {
+        expert_ffn(arena, lw.gate_exps, lw.up_exps, lw.down_exps, ws);
+        let mut i = 0;
+        while i < cfg.h {
+            ws.cur[i] = ws.exp_out[i];
+            i += 1;
+        }
+        return;
+    }
+    let fe = cfg.fe[il];
+    matvec(arena, lw.router, &ws.mixed, &mut ws.router);
+    let mut e = 0;
+    while e < cfg.experts {
+        ws.chosen[e] = false;
+        e += 1;
+    }
+    // Top-k selection, ties to the lower expert (strict >).
+    let mut sel: Vec<usize> = Vec::new();
+    let mut picked = 0;
+    while picked < cfg.used {
+        let mut best = usize::MAX;
+        e = 0;
+        while e < cfg.experts {
+            if !ws.chosen[e]
+                && (best == usize::MAX || ws.router[e] > ws.router[best]) {
+                best = e;
+            }
+            e += 1;
+        }
+        ws.chosen[best] = true;
+        sel.push(best);
+        picked += 1;
+    }
+    let mut mx = -1000000.0f32;
+    let mut n = 0;
+    while n < sel.len() {
+        if ws.router[sel[n]] > mx {
+            mx = ws.router[sel[n]];
+        }
+        n += 1;
+    }
+    let mut denom = 0.0f32;
+    n = 0;
+    while n < sel.len() {
+        denom += (ws.router[sel[n]] - mx).exp();
+        n += 1;
+    }
+    let mut i = 0;
+    while i < cfg.h {
+        ws.moe_out[i] = 0.0;
+        i += 1;
+    }
+    n = 0;
+    while n < sel.len() {
+        let e = sel[n];
+        let w = (ws.router[e] - mx).exp() / denom;
+        let (gate_w, up_w) = if lw.up_exps.rows == 0 {
+            // merged gate_up: per expert gate rows then up rows
+            (sub(lw.gate_exps, e * 2 * fe, fe),
+             sub(lw.gate_exps, e * 2 * fe + fe, fe))
+        } else {
+            (sub(lw.gate_exps, e * fe, fe), sub(lw.up_exps, e * fe, fe))
+        };
+        expert_ffn(arena, gate_w, up_w, sub(lw.down_exps, e * cfg.h, cfg.h),
+                   ws);
+        i = 0;
+        while i < cfg.h {
+            ws.moe_out[i] += w * ws.exp_out[i];
+            i += 1;
+        }
+        n += 1;
+    }
+    expert_ffn(arena, lw.gate_shexp, lw.up_shexp, lw.down_shexp, ws);
+    let mut gate_dot = 0.0f32;
+    i = 0;
+    while i < cfg.h {
+        gate_dot += arena[lw.shexp_gate.off + i] * ws.mixed[i];
+        i += 1;
+    }
+    let sg = sigmoid(gate_dot);
+    i = 0;
+    while i < cfg.h {
+        ws.cur[i] = ws.moe_out[i] + sg * ws.exp_out[i];
+        i += 1;
+    }
+}
+
+struct Model {
+    cfg: Config,
+    emb: Weight,
+    head: Weight,
+    hc_head: HcW,
+    ple_table: Weight,
+    ple_scale: f32,
+    layers: Vec<LayerW>,
+}
+
+/// One token through the trunk: res (hc_dim) in/out, ws.logits out.
+/// Caller manages state.pos/prev (append after the step).
+fn step_token(model: &Model, arena: &[f32], token: usize, state: &mut State,
+              res: &mut [f32], ws: &mut Ws) {
+    let cfg = &model.cfg;
+    let mut s = 0;
+    while s < cfg.hc {
+        let mut i = 0;
+        while i < cfg.h {
+            res[s * cfg.h + i] = arena[model.emb.off + token * cfg.h + i];
+            i += 1;
+        }
+        s += 1;
+    }
+    let mut il = 0;
+    while il < cfg.layers {
+        let lw = &model.layers[il];
+        if cfg.ple_layer == il as i64 {
+            ple_apply(cfg, arena, lw, model.ple_table, model.ple_scale,
+                      token, state, res, ws);
+        }
+        hc_mix(cfg, arena, lw.hc_attn, res, ws);
+        if cfg.recurrent[il] {
+            linear_layer(cfg, arena, lw, il, state, ws);
+        } else {
+            full_layer(cfg, arena, lw, il, state, state.pos, ws);
+        }
+        hc_combine(cfg, res, &ws.inject, &ws.cur);
+        hc_mix(cfg, arena, lw.hc_ffn, res, ws);
+        ffn_layer(cfg, arena, lw, il, ws);
+        hc_combine(cfg, res, &ws.inject, &ws.cur);
+        il += 1;
+    }
+    hc_mix(cfg, arena, model.hc_head, res, ws);
+    matvec(arena, model.head, &ws.mixed, &mut ws.logits);
+}
+
+/// Print step/vals lines, fold into checksum, return argmax
+/// (first-max tie-break; top2 reported for the gap check).
+fn emit(pos: usize, tok: usize, logits: &[f32], vocab: usize,
+        checksum: &mut f64) -> usize {
+    let mut best = 0;
+    let mut top2 = -1000000.0f32;
+    let mut i = 1;
+    while i < vocab {
+        if logits[i] > logits[best] {
+            top2 = logits[best];
+            best = i;
+        } else if logits[i] > top2 {
+            top2 = logits[i];
+        }
+        i += 1;
+    }
+    println!("step {} {} {} {:.10} {:.10}", pos, tok, best,
+             logits[best], top2);
+    let mut weighted: f64 = 0.0;
+    i = 0;
+    while i < vocab {
+        println!("vals logits {} {} {:.10}", pos, i, logits[i]);
+        weighted += ((i + 1) as f64) * (logits[i] as f64);
+        i += 1;
+    }
+    *checksum += ((pos + 1) as f64) * weighted;
+    best
+}
+
+fn parse_usize(text: &str) -> Option<usize> {
+    if text.is_empty() {
+        return None;
+    }
+    let mut value: usize = 0;
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] < b'0' || bytes[i] > b'9' {
+            return None;
+        }
+        value = value.checked_mul(10)?.checked_add((bytes[i] - b'0') as usize)?;
+        i += 1;
+    }
+    Some(value)
+}
+
+fn fmt_opt(v: Option<u32>) -> String {
+    match v {
+        Some(n) => format!("{}", n),
+        None => "none".to_string(),
+    }
+}
+
+fn main() {
+    let path = match std::env::args().nth(1) {
+        Some(p) => p,
+        None => {
+            eprintln!("usage: engine_qwen4 <file.gguf> [prompt_csv] \
+                       [gen_count] [--prefill]");
+            std::process::exit(2);
+        }
+    };
+    let mut prompt: Vec<usize> = vec![2, 10, 20, 30];
+    if let Some(csv) = std::env::args().nth(2) {
+        prompt = Vec::new();
+        let mut start = 0;
+        let bytes = csv.as_bytes();
+        let mut i = 0;
+        while i <= bytes.len() {
+            if i == bytes.len() || bytes[i] == b',' {
+                match parse_usize(&csv[start..i]) {
+                    Some(tok) => prompt.push(tok),
+                    None => fail(format!("bad prompt token in \"{}\"", csv)),
+                }
+                start = i + 1;
+            }
+            i += 1;
+        }
+    }
+    let gen_count = match std::env::args().nth(3) {
+        Some(text) => match parse_usize(&text) {
+            Some(n) if n > 0 => n,
+            _ => fail(format!("bad gen_count \"{}\"", text)),
+        },
+        None => 20,
+    };
+    let prefill = match std::env::args().nth(4) {
+        Some(flag) if flag == "--prefill" => true,
+        Some(other) => fail(format!("unknown argument \"{}\"", other)),
+        None => false,
+    };
+    if prompt.is_empty() {
+        fail("empty prompt".to_string());
+    }
+
+    // Load: prefix-read header (grow x2), pread data section into a
+    // page-aligned Mapped arena, dequantise into the f32 arena.
+    let mut file = match File::open(&path) {
+        Ok(f) => f,
+        Err(e) => fail(format!("open {}: {}", path, e)),
+    };
+    let file_len = match file.metadata() {
+        Ok(m) => m.len(),
+        Err(e) => fail(format!("metadata {}: {}", path, e)),
+    };
+    let mut prefix_len = 65536usize;
+    let (prefix, header) = loop {
+        let n = prefix_len.min(file_len as usize);
+        let mut prefix = vec![0u8; n];
+        if let Err(e) = file.read_exact_at(&mut prefix, 0) {
+            fail(format!("read header prefix: {}", e));
+        }
+        match parse_header(&prefix, file_len) {
+            Some(h) => break (prefix, h),
+            None => {
+                if n >= file_len as usize {
+                    fail("GGUF header parse failed (corrupt or unsupported)"
+                         .to_string());
+                }
+                prefix_len *= 2;
+            }
+        }
+    };
+    let cfg = validate_qwen4(&prefix, &header);
+    let data_len = file_len as usize - header.data_start;
+    let mut raw: Vec<u8, Mapped> = Vec::with_capacity_in(data_len, Mapped);
+    raw.resize(data_len, 0);
+    if let Err(e) = file.read_exact_at(&mut raw[..], header.data_start as u64) {
+        fail(format!("read data section: {}", e));
+    }
+    let offs = elem_offsets(&header);
+    let total_elems = offs[offs.len() - 1]
+        + header.tensors[header.tensors.len() - 1].elems as usize;
+    let mut arena = vec![0.0f32; total_elems];
+    let mut t = 0;
+    while t < header.tensors.len() {
+        let tensor = &header.tensors[t];
+        let n = tensor.elems as usize;
+        dequant_tensor(&raw[..], tensor,
+                       &mut arena[offs[t]..offs[t] + n]);
+        t += 1;
+    }
+    drop(raw);
+    let arena: &[f32] = &arena[..];
+
+    let emb = resolve(&prefix, &header, &offs, "token_embd.weight",
+                      cfg.vocab, cfg.h, 0);
+    let head = if cfg.tied {
+        emb
+    } else {
+        resolve(&prefix, &header, &offs, "output.weight",
+                cfg.vocab, cfg.h, 0)
+    };
+    let (ple_table, ple_scale) = if cfg.ple_layer >= 0 {
+        let idx = find_tensor_idx(&prefix, &header,
+                                  "per_layer_token_embd.weight").unwrap();
+        let rows = header.tensors[idx].dims[1] as usize;
+        let table = resolve(&prefix, &header, &offs,
+                            "per_layer_token_embd.weight", rows, cfg.ple_dim, 0);
+        let scale = if has_tensor(&prefix, &header,
+                                  "per_layer_token_embd.scale") {
+            let w = resolve(&prefix, &header, &offs,
+                            "per_layer_token_embd.scale", 1, 1, 0);
+            arena[w.off]
+        } else {
+            1.0
+        };
+        (table, scale)
+    } else {
+        (dummy(), 1.0)
+    };
+    let mut layers: Vec<LayerW> = Vec::new();
+    let mut il = 0;
+    while il < cfg.layers {
+        layers.push(resolve_layer(&prefix, &header, &offs, &cfg, il));
+        il += 1;
+    }
+    let model = Model {
+        hc_head: resolve_hc(&prefix, &header, &offs, "output_hc_", &cfg,
+                            false),
+        cfg,
+        emb,
+        head,
+        ple_table,
+        ple_scale,
+        layers,
+    };
+    let cfg = &model.cfg;
+
+    if cfg.add_bos {
+        if let Some(bos) = cfg.bos {
+            if prompt[0] != bos as usize {
+                prompt.insert(0, bos as usize);
+            }
+        }
+    }
+    let cap = prompt.len() + gen_count;
+    if cap > cfg.context {
+        fail(format!("prompt+gen {} exceeds context_length {}",
+                     cap, cfg.context));
+    }
+    let mut pi = 0;
+    while pi < prompt.len() {
+        if prompt[pi] >= cfg.vocab {
+            fail(format!("token {} >= vocab {}", prompt[pi], cfg.vocab));
+        }
+        pi += 1;
+    }
+    let fe_str = cfg.fe.iter().map(|x| x.to_string())
+        .collect::<Vec<String>>().join(",");
+    let rec_str: String = cfg.recurrent.iter()
+        .map(|r| if *r { '1' } else { '0' }).collect();
+    println!(
+        "config H={} L={} HC={} LR={} NQ={} NKV={} D={} V={} E={} K={} \
+         FE={} SHEXP={} IDXH={} IDXD={} TOPK={} RATIO={} PLE={} REC={} \
+         tied={} bos={} eos={}",
+        cfg.h, cfg.layers, cfg.hc, cfg.lr, cfg.nq, cfg.nkv, cfg.d,
+        cfg.vocab, cfg.experts, cfg.used, fe_str, cfg.shexp, cfg.idx_h,
+        cfg.idx_d, cfg.topk, cfg.ratio, cfg.ple_layer, rec_str, cfg.tied,
+        fmt_opt(cfg.bos), fmt_opt(cfg.eos));
+
+    let hcd = cfg.hc * cfg.h;
+    let conv_dim = 2 * cfg.nk * cfg.sd + cfg.nv * cfg.sd;
+    let max_inter = cfg.fe.iter().cloned().max().unwrap_or(0)
+        .max(cfg.shexp).max(cfg.ffn);
+    let mut state = State {
+        pos: 0,
+        prev: Vec::new(),
+        ple_hist: vec![0.0f32; if cfg.ple_layer >= 0 && cfg.ple_conv_k > 1 {
+            (cfg.ple_conv_k - 1) * cfg.ple_ngram * hcd
+        } else {
+            0
+        }],
+        conv_win: vec![0.0f32;
+                       cfg.layers * (cfg.conv_k - 1) * conv_dim],
+        s_mat: vec![0.0f32; cfg.layers * cfg.nv * cfg.sd * cfg.sd],
+        kcache: vec![0.0f32; cfg.layers * cfg.nkv * cap * cfg.d],
+        vcache: vec![0.0f32; cfg.layers * cfg.nkv * cap * cfg.d],
+        idx_raw: vec![0.0f32; cfg.layers * cap * cfg.idx_d],
+        cap,
+    };
+    let mut ws = Ws {
+        xn: vec![0.0f32; hcd],
+        lo: vec![0.0f32; cfg.lr],
+        gate_hc: vec![0.0f32; hcd],
+        mixed: vec![0.0f32; cfg.h],
+        inject: vec![0.0f32; cfg.hc],
+        cur: vec![0.0f32; cfg.h],
+        qkv: vec![0.0f32; conv_dim],
+        z: vec![0.0f32; cfg.nv * cfg.sd],
+        beta: vec![0.0f32; cfg.nv],
+        alpha: vec![0.0f32; cfg.nv],
+        conv_out: vec![0.0f32; conv_dim],
+        delta: vec![0.0f32; cfg.sd],
+        oh: vec![0.0f32; cfg.sd],
+        lin_out: vec![0.0f32; cfg.nv * cfg.sd],
+        qfull: vec![0.0f32; 2 * cfg.nq * cfg.d],
+        kraw: vec![0.0f32; cfg.nkv * cfg.d],
+        vraw: vec![0.0f32; cfg.nkv * cfg.d],
+        attn: vec![0.0f32; cfg.nq * cfg.d],
+        idx_q: vec![0.0f32; cfg.idx_h * cfg.idx_d],
+        pooled: vec![0.0f32; cfg.idx_d],
+        scores: vec![0.0f32; cap],
+        cells: Vec::new(),
+        chosen: vec![false; cap.max(cfg.experts)],
+        router: vec![0.0f32; cfg.experts.max(1)],
+        gate: vec![0.0f32; max_inter],
+        up: vec![0.0f32; max_inter],
+        act: vec![0.0f32; max_inter],
+        exp_out: vec![0.0f32; cfg.h],
+        moe_out: vec![0.0f32; cfg.h],
+        ple_emb: vec![0.0f32; cfg.h],
+        ple_key_out: vec![0.0f32; hcd],
+        ple_value: vec![0.0f32; cfg.h],
+        ple_key_n: vec![0.0f32; hcd],
+        ple_query_n: vec![0.0f32; hcd],
+        ple_gated: vec![0.0f32; hcd],
+        ple_normed: vec![0.0f32; hcd],
+        ple_conv_out: vec![0.0f32; hcd],
+        logits: vec![0.0f32; cfg.vocab],
+    };
+
+    let mut generated: Vec<usize> = Vec::new();
+    let mut checksum: f64 = 0.0;
+
+    if prefill {
+        // Layer-major batch scheduling over the prompt: per layer,
+        // every prompt token through PLE/HC/attn/MoE before the next
+        // layer. State (delta-net, KV, indexer raw keys, PLE
+        // history) advances token-by-token inside each layer, so
+        // results must match token-major decode bitwise.
+        let n_prompt = prompt.len();
+        let mut res_batch = vec![0.0f32; n_prompt * hcd];
+        let mut mixed_batch = vec![0.0f32; n_prompt * cfg.h];
+        let mut inject_batch = vec![0.0f32; n_prompt * cfg.hc];
+        let mut t = 0;
+        while t < n_prompt {
+            let mut s = 0;
+            while s < cfg.hc {
+                let mut i = 0;
+                while i < cfg.h {
+                    res_batch[t * hcd + s * cfg.h + i] =
+                        arena[model.emb.off + prompt[t] * cfg.h + i];
+                    i += 1;
+                }
+                s += 1;
+            }
+            t += 1;
+        }
+        il = 0;
+        while il < cfg.layers {
+            let lw = &model.layers[il];
+            if cfg.ple_layer == il as i64 {
+                t = 0;
+                while t < n_prompt {
+                    ple_apply(cfg, arena, lw, model.ple_table,
+                              model.ple_scale, prompt[t], &mut state,
+                              &mut res_batch[t * hcd..(t + 1) * hcd],
+                              &mut ws);
+                    state.prev.push(prompt[t]);
+                    t += 1;
+                }
+            }
+            // attn sub-block, batched mix then per-token attn+combine
+            t = 0;
+            while t < n_prompt {
+                hc_mix(cfg, arena, lw.hc_attn,
+                       &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
+                let mut i = 0;
+                while i < cfg.h {
+                    mixed_batch[t * cfg.h + i] = ws.mixed[i];
+                    i += 1;
+                }
+                i = 0;
+                while i < cfg.hc {
+                    inject_batch[t * cfg.hc + i] = ws.inject[i];
+                    i += 1;
+                }
+                t += 1;
+            }
+            t = 0;
+            while t < n_prompt {
+                let mut i = 0;
+                while i < cfg.h {
+                    ws.mixed[i] = mixed_batch[t * cfg.h + i];
+                    i += 1;
+                }
+                if cfg.recurrent[il] {
+                    linear_layer(cfg, arena, lw, il, &mut state, &mut ws);
+                } else {
+                    full_layer(cfg, arena, lw, il, &mut state, t, &mut ws);
+                }
+                hc_combine(cfg, &mut res_batch[t * hcd..(t + 1) * hcd],
+                           &inject_batch[t * cfg.hc..(t + 1) * cfg.hc],
+                           &ws.cur);
+                t += 1;
+            }
+            // ffn sub-block, same scheduling
+            t = 0;
+            while t < n_prompt {
+                hc_mix(cfg, arena, lw.hc_ffn,
+                       &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
+                let mut i = 0;
+                while i < cfg.h {
+                    mixed_batch[t * cfg.h + i] = ws.mixed[i];
+                    i += 1;
+                }
+                i = 0;
+                while i < cfg.hc {
+                    inject_batch[t * cfg.hc + i] = ws.inject[i];
+                    i += 1;
+                }
+                t += 1;
+            }
+            t = 0;
+            while t < n_prompt {
+                let mut i = 0;
+                while i < cfg.h {
+                    ws.mixed[i] = mixed_batch[t * cfg.h + i];
+                    i += 1;
+                }
+                ffn_layer(cfg, arena, lw, il, &mut ws);
+                hc_combine(cfg, &mut res_batch[t * hcd..(t + 1) * hcd],
+                           &inject_batch[t * cfg.hc..(t + 1) * cfg.hc],
+                           &ws.cur);
+                t += 1;
+            }
+            il += 1;
+        }
+        if cfg.ple_layer < 0 {
+            // prev only feeds PLE; keep it complete anyway.
+            let mut t2 = 0;
+            while t2 < n_prompt {
+                state.prev.push(prompt[t2]);
+                t2 += 1;
+            }
+        }
+        state.pos = n_prompt;
+        // Head per prompt token; last argmax is gen 0.
+        let mut best = 0;
+        t = 0;
+        while t < n_prompt {
+            hc_mix(cfg, arena, model.hc_head,
+                   &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
+            matvec(arena, model.head, &ws.mixed, &mut ws.logits);
+            best = emit(t, prompt[t], &ws.logits, cfg.vocab, &mut checksum);
+            t += 1;
+        }
+        generated.push(best);
+        // Greedy continuation, token-major (same as decode mode).
+        let mut res = vec![0.0f32; hcd];
+        while generated.len() < gen_count
+            && cfg.eos != Some(*generated.last().unwrap() as u32) {
+            let tok = *generated.last().unwrap();
+            step_token(&model, arena, tok, &mut state, &mut res, &mut ws);
+            let b = emit(state.pos, tok, &ws.logits, cfg.vocab,
+                         &mut checksum);
+            state.prev.push(tok);
+            state.pos += 1;
+            generated.push(b);
+        }
+    } else {
+        // Prefill-as-decode + greedy (engine-synth loop shape).
+        let mut res = vec![0.0f32; hcd];
+        let mut pos = 0;
+        let mut tok = prompt[0];
+        while generated.len() < gen_count {
+            step_token(&model, arena, tok, &mut state, &mut res, &mut ws);
+            let best = emit(pos, tok, &ws.logits, cfg.vocab, &mut checksum);
+            state.prev.push(tok);
+            state.pos += 1;
+            pos += 1;
+            if pos >= prompt.len() {
+                generated.push(best);
+                if cfg.eos == Some(best as u32) {
+                    break;
+                }
+                tok = best;
+            } else {
+                tok = prompt[pos];
+            }
+        }
+    }
+
+    let mut i = 0;
+    while i < generated.len() {
+        println!("gen {} {}", i, generated[i]);
+        i += 1;
+    }
+    println!("checksum {:.10}", checksum);
+    println!("done gen={}", generated.len());
+}
