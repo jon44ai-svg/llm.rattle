@@ -3,6 +3,8 @@
 Verified Rattle LLM engine: Qwen-class inference with proved AVX2
 quantized kernels (`asm fn`), built overnight 2026-12-26/27.
 
+New here? Read [STATUS-ELI15.md](STATUS-ELI15.md) for a plain-English status.
+
 **The model works.** Shipped engine is `engine-v20-residue`
 (promoted 2026-12-28 21:51 IST, s687, Jon's decision after
 s648 speed PASS + s685 KL PASS): previous shipped

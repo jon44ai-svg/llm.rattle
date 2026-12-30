@@ -461,3 +461,21 @@ tg128 1.0027 / tg512 1.0017 pass, identity exact.
 Combined s720+s721 pre-registered rule NOT PASS.
 No flip; shipped engine-v20-residue. B-tile pp gain is
 host-generation dependent (9V45/9V74 yes, 7763 ~no).
+
+## 2026-12-30 README Speed refresh + ELI15 status (docs only)
+
+- README `Speed` now reports the shipped `engine-v20-residue`
+  vs ggml [GH Actions t1] Xeon 6975P-C suite (`bench-s648/`,
+  run 52355110766): paired prefill 0.7130 pp128 / 0.6275 pp512
+  / 0.5651 pp1024, decode 1.0785 tg128 (0.9795 after pp512,
+  0.8587 after pp1024), 1.3657 ctx512, 1.2138 longgen. Previous
+  engine-v17 [VM t1] table kept as History with the EPYC-9D64 ->
+  7D13 host-change caveat (s695) and the s717 host-CPU label rule.
+- Stack paragraph updated to s720/s721 NOT PASS (EPYC 9V45 pp
+  1.1902/1.1472 inconclusive A/A IQR>3%, tg128 0.9832 fail;
+  EPYC 7763 pp 1.0158/1.0194 fail, tg pass; combined rule NOT
+  PASS; host-generation dependent gain; no flip; call back to Jon).
+- Added `STATUS-ELI15.md`: plain-English status (no shorthand;
+  only basic terms like prefill/decode/CPU/GPU/threads), linked
+  from README top. No engine, bench, kanban row, gate or proof
+  changes.
