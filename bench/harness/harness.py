@@ -22,13 +22,24 @@ agent-tools scripts/bench_interleaved.py semantics:
   EPYC 9D64->7D13 under one label and pp parity failed).
 - Pre-registered hypotheses file (## Hypotheses) required before running.
 - Promotion thresholds produce a verdict only; promotion stays Jon's call.
+- Parity bands (s722): manifest `parity_bands` register a paired-ratio
+  centre±tolerance for a target pair + metric, host-scoped (a band
+  measured on one host never applies on another: not-applicable-host).
+  Verdicts parity-pass/parity-fail, gated by identity and A/A like
+  promotion verdicts. Fair6 A/B pp re-registered 1.079±0.03
+  [VM EPYC-9D64 t1] after s717/s721.
+- Pin verification (s722): full-binary sha256 is build-path-dependent
+  (embedded source path, s721), so pins record source sha + canonical
+  build path + .text section hash. Each arm is classified exact /
+  path-only / code-mismatch / source-mismatch / missing-binary /
+  unverifiable before running; code/source mismatch blocks verdicts.
 
 Adapters: generic (command + regex), rattle-engine, ggml. A target is an
 external command, never an import of engine internals. Command strings may
 use {pp} {tg} {depth} {threads} {shape} placeholders per shape.
 """
 from __future__ import annotations
-import argparse, hashlib, json, os, platform, re, shlex, statistics, subprocess, sys, time
+import argparse, hashlib, json, os, platform, re, shlex, statistics, struct, subprocess, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -113,6 +124,81 @@ def check_hypotheses(path):
         raise BenchError(f"{path} has no '## Hypotheses' heading")
     return path
 
+def _sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""): h.update(chunk)
+    return h.hexdigest()
+
+def elf_text_sha256(path):
+    """(sha256, size) of the ELF .text section, or None if not ELF /
+    no .text. .text is the code identity: unlike the full-binary hash
+    it does not change with the absolute source path embedded in
+    .rodata panic strings (s721). Stdlib ELF32/64, either endian."""
+    try: data = Path(path).read_bytes()
+    except OSError: return None
+    if len(data) < 64 or data[:4] != b"\x7fELF": return None
+    is64, little = data[4] == 2, data[5] != 2
+    en = "<" if little else ">"
+    try:
+        if is64:
+            shoff, = struct.unpack_from(en + "Q", data, 0x28)
+            shentsize, shnum, shstrndx = struct.unpack_from(en + "HHH", data, 0x3A)
+            def sh(i):
+                off = shoff + i * shentsize
+                name, = struct.unpack_from(en + "I", data, off)
+                addr_off, size = struct.unpack_from(en + "QQ", data, off + 0x18)
+                return name, addr_off, size
+        else:
+            shoff, = struct.unpack_from(en + "I", data, 0x20)
+            shentsize, shnum, shstrndx = struct.unpack_from(en + "HHH", data, 0x2E)
+            def sh(i):
+                off = shoff + i * shentsize
+                name, = struct.unpack_from(en + "I", data, off)
+                addr_off, size = struct.unpack_from(en + "II", data, off + 0x10)
+                return name, addr_off, size
+        if not shoff or not shnum or shstrndx >= shnum: return None
+        _, stroff, strsize = sh(shstrndx)
+        strs = data[stroff:stroff + strsize]
+        for i in range(shnum):
+            name_off, off, size = sh(i)
+            end = strs.find(b"\0", name_off)
+            if strs[name_off:end] == b".text":
+                return hashlib.sha256(data[off:off + size]).hexdigest(), size
+    except (struct.error, IndexError): return None
+    return None
+
+def verify_pins(target):
+    """Classify a target's binary/source against its pins (s722).
+    Classes: exact (full sha matches), path-only (full sha differs,
+    .text matches: embedded build path only), code-mismatch (.text
+    differs), source-mismatch (in-tree source differs from pin),
+    missing-binary, unverifiable (no binary/text pin to check)."""
+    pins = target.get("pins") or {}
+    binary = target.get("binary")
+    out = {"binary": binary, "class": "unverifiable"}
+    src_file, src_pin = pins.get("source_file"), pins.get("source_sha256")
+    if src_file and src_pin:
+        try:
+            out["source_sha256"] = _sha256_file(src_file)
+            out["source_ok"] = out["source_sha256"] == src_pin
+        except OSError:
+            out["source_ok"] = None  # source not in this checkout; recorded
+    if not binary: return out
+    if not Path(binary).is_file():
+        out["class"] = "missing-binary"; return out
+    out["bin_sha256"] = _sha256_file(binary)
+    text = elf_text_sha256(binary)
+    if text: out["text_sha256"], out["text_size"] = text
+    bin_pin = pins.get("bin_sha256_canonical") or pins.get("bin_sha256")
+    text_pin = pins.get("text_sha256")
+    if out.get("source_ok") is False: out["class"] = "source-mismatch"
+    elif text_pin and (not text or text[0] != text_pin): out["class"] = "code-mismatch"
+    elif bin_pin and out["bin_sha256"] == bin_pin: out["class"] = "exact"
+    elif text_pin and text and text[0] == text_pin: out["class"] = "path-only"
+    elif bin_pin: out["class"] = "code-mismatch"  # legacy full-sha pin only
+    return out
+
 def _compile(pat, what):
     try: c = re.compile(pat)
     except re.error as e: raise BenchError(f"bad {what} regex: {e}")
@@ -169,7 +255,9 @@ def normalize_manifest(raw):
         gen_re = ident.get("gen_sha_regex", ADAPTERS[adapter]["gen_sha_regex"])
         if gen_re and "gen_sha" not in _compile(gen_re, "gen_sha").groupindex:
             raise BenchError(f"target {name!r}: gen_sha_regex needs (?P<gen_sha>...)")
+        binary = sub(t["binary"]) if t.get("binary") else None
         targets.append({"name": name, "adapter": adapter, "command": cmd,
+                        "binary": binary,
                         "parse_regex": parse, "parse_regex_by_metric": by_metric,
                         "verify_command": verify, "gate": bool(t.get("gate", True)),
                         "pins": dict(t.get("pins") or {}),
@@ -182,6 +270,22 @@ def normalize_manifest(raw):
     promo.setdefault("min_median_ratio", None)
     promo.setdefault("aa_tolerance", 0.02)
     m["promotion"] = promo
+    bands = []
+    for b in m.get("parity_bands") or []:
+        num, den = b.get("numerator"), b.get("denominator")
+        if num not in seen or den not in seen or num == den:
+            raise BenchError(f"parity band pair must be two distinct targets: {b!r}")
+        if not b.get("metric") and not b.get("shape"):
+            raise BenchError(f"parity band needs metric or shape: {b!r}")
+        centre, tol = float(b.get("centre", 0)), float(b.get("tolerance", 0))
+        if centre <= 0 or tol <= 0:
+            raise BenchError(f"parity band centre/tolerance must be > 0: {b!r}")
+        bands.append({"numerator": num, "denominator": den,
+                      "metric": b.get("metric"), "shape": b.get("shape"),
+                      "centre": centre, "tolerance": tol,
+                      "host": sub(b["host"]) if b.get("host") else None,
+                      "provenance": b.get("provenance")})
+    m["parity_bands"] = bands
     return m
 
 def summarize(values):
@@ -287,6 +391,9 @@ def run_manifest(manifest, runner=None):
     if runner is None:
         vars = m.get("vars") or {}
         runner = lambda t, s, to: run_once(t, s, to, vars)
+    pin_verification = {t["name"]: verify_pins(t) for t in m["targets"]}
+    pins_ok = all(v["class"] not in ("code-mismatch", "source-mismatch")
+                  for v in pin_verification.values())
     base = next(t for t in m["targets"] if t["name"] == m["baseline"])
     # A/A control = baseline duplicated; interleaved with everything else
     variants = m["targets"] + [{**base, "name": base["name"] + "__aa"}]
@@ -321,7 +428,8 @@ def run_manifest(manifest, runner=None):
                 entry["paired_vs_baseline"] = paired_ratios(
                     [r["value"] for r in runs[m["baseline"]]], vals)
             per[v["name"]] = entry
-        identity_ok = all(not per[v["name"]]["identity_problems"] for v in m["targets"]) \
+        identity_ok = pins_ok \
+            and all(not per[v["name"]]["identity_problems"] for v in m["targets"]) \
             and all(not v["identity_problems"] for v in verify_out.values())
         if (m.get("identity") or {}).get("require_equal_gen_sha"):
             # only targets that declare a gen_sha identity (ggml has none)
@@ -343,8 +451,22 @@ def run_manifest(manifest, runner=None):
             elif need is not None and ratio < need: verdict = "below-gate"
             else: verdict = "pass"
             verdicts[v["name"]] = {"median_ratio": ratio, "min_median_ratio": need, "verdict": verdict}
+        parity = []
+        for b in m["parity_bands"]:
+            if b["shape"] and b["shape"] != shape["name"]: continue
+            if b["metric"] and b["metric"] != shape.get("metric"): continue
+            ratio = paired_ratios(
+                [r["value"] for r in runs[b["denominator"]]],
+                [r["value"] for r in runs[b["numerator"]]])["median_ratio"]
+            if not identity_ok: pv = "identity-fail"
+            elif b["host"] and slug_before != b["host"]: pv = "not-applicable-host"
+            elif not aa_ok: pv = "inconclusive-aa"
+            elif abs(ratio - b["centre"]) <= b["tolerance"]: pv = "parity-pass"
+            else: pv = "parity-fail"
+            parity.append({**b, "median_ratio": ratio, "verdict": pv})
         shapes_out[shape["name"]] = {"shape": shape, "order": order, "targets": per,
-            "identity_ok": identity_ok, "aa_median_ratio": aa, "aa_ok": aa_ok, "verdicts": verdicts}
+            "identity_ok": identity_ok, "aa_median_ratio": aa, "aa_ok": aa_ok,
+            "verdicts": verdicts, "parity": parity}
     cpu_after = host_cpu(); slug_after = host_slug(cpu_after)
     host_changed = slug_before != slug_after
     if host_changed:  # ratios across a host migration are not a verdict
@@ -352,11 +474,15 @@ def run_manifest(manifest, runner=None):
             for v in s["verdicts"].values():
                 if v["verdict"] != "identity-fail":
                     v["verdict"] = "inconclusive-host-change"
+            for p in s["parity"]:
+                if p["verdict"] not in ("identity-fail", "not-applicable-host"):
+                    p["verdict"] = "inconclusive-host-change"
     env = environment(m["machine"], cpu_before)
     env["host_after"] = slug_after; env["host_changed"] = host_changed
     return {"schema": RESULT_SCHEMA, "name": m.get("name"), "machine": env["label"],
             "machine_base": m["machine"], "host": slug_before,
             "baseline": m["baseline"], "manifest": m, "environment": env,
+            "pin_verification": pin_verification,
             "verify": verify_out, "shapes": shapes_out}
 
 def compare_results(a, b):
@@ -384,6 +510,13 @@ def format_summary(result):
             lines.append(f"  {name:<24} median={e['median']:.4g} " + (f"paired={r:.4f}x" if r else "(baseline)"))
         for name, v in s["verdicts"].items():
             lines.append(f"  verdict {name}: {v['verdict']} (ratio {v['median_ratio']:.4f}x, gate {v['min_median_ratio']})")
+        for p in s.get("parity") or []:
+            lines.append(f"  parity {p['numerator']}/{p['denominator']} {p['metric'] or p['shape']}: "
+                         f"{p['verdict']} (ratio {p['median_ratio']:.4f}x, band "
+                         f"{p['centre']:.4f}±{p['tolerance']:.4f} host={p['host']})")
+    for name, v in (result.get("pin_verification") or {}).items():
+        if v["class"] != "unverifiable":
+            lines.append(f"  pins {name}: {v['class']}")
     return "\n".join(lines)
 
 def format_markdown(result):
@@ -422,6 +555,20 @@ def main(argv=None):
             m = normalize_manifest(raw)
             print(f"manifest ok: {m.get('name')} {m['machine']} rounds={m['rounds']} "
                   f"shapes={[s['name'] for s in m['shapes']]} targets={[t['name'] for t in m['targets']]}")
+            for b in m["parity_bands"]:
+                print(f"parity band {b['numerator']}/{b['denominator']} "
+                      f"{b['metric'] or b['shape']}: {b['centre']:.4f}±{b['tolerance']:.4f} "
+                      f"host={b['host']}")
+            bad = []
+            for t in m["targets"]:
+                v = verify_pins(t)
+                if v["class"] != "unverifiable":
+                    print(f"pins {t['name']}: {v['class']}")
+                if v["class"] in ("code-mismatch", "source-mismatch"):
+                    bad.append(t["name"])
+            if bad:
+                print(f"error: pin mismatch (code/source) for {bad}", file=sys.stderr)
+                return 1
             return 0
         result = run_manifest(raw)
     except BenchError as e: print(f"error: {e}", file=sys.stderr); return 2
@@ -436,6 +583,8 @@ def main(argv=None):
     if a.exit_on == "identity":
         return 0 if all(s["identity_ok"] for s in result["shapes"].values()) else 1
     ok = all(v["verdict"] in ("pass", "info") for s in result["shapes"].values() for v in s["verdicts"].values())
+    ok = ok and all(p["verdict"] in ("parity-pass", "not-applicable-host")
+                    for s in result["shapes"].values() for p in s.get("parity") or [])
     return 0 if ok else 1
 
 if __name__ == "__main__":

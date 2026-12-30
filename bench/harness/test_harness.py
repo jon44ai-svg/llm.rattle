@@ -1,7 +1,27 @@
-import json, subprocess, sys, tempfile, unittest
+import hashlib, json, struct, subprocess, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import harness as H
+
+def make_elf(path, text=b"\x90" * 64, rodata=b"/canonical/path/engine.rt"):
+    """Minimal ELF64 LE with .text + .rodata + .shstrtab (s722 fixtures)."""
+    strs = b"\0.text\0.rodata\0.shstrtab\0"
+    ehdr_size, shentsize = 64, 64
+    text_off = ehdr_size
+    ro_off = text_off + len(text)
+    str_off = ro_off + len(rodata)
+    shoff = str_off + len(strs)
+    def sh(name, typ, off, size):
+        return struct.pack("<IIQQQQIIQQ", name, typ, 0, 0, off, size, 0, 0, 1, 0)
+    ehdr = bytearray(ehdr_size)
+    ehdr[:4] = b"\x7fELF"; ehdr[4] = 2; ehdr[5] = 1
+    struct.pack_into("<Q", ehdr, 0x28, shoff)
+    struct.pack_into("<HHH", ehdr, 0x3A, shentsize, 4, 3)
+    data = bytes(ehdr) + text + rodata + strs
+    data += sh(0, 0, 0, 0) + sh(1, 1, text_off, len(text)) \
+        + sh(7, 1, ro_off, len(rodata)) + sh(15, 3, str_off, len(strs))
+    Path(path).write_bytes(data)
+    return data
 
 def fake(value, gen="abc123", extra=""):
     code = f"print('tok/s: {value}'); print('gen_sha: {gen}'); print({extra!r})"
@@ -243,6 +263,127 @@ class T(unittest.TestCase):
         verd = subprocess.run([sys.executable, harness, mp, "--out", out],
                               capture_output=True, text=True)
         self.assertEqual(verd.returncode, 1)
+
+    # --- s722: parity bands + source/.text pins ---
+    def parity_manifest(self, cand_value=107.9, **over):
+        m = self.manifest(warmup=0, rounds=3)
+        m["shapes"] = [{"name": "pp128-pp", "pp": 128, "tg": 128,
+                        "threads": 1, "metric": "pp"}]
+        m["targets"][0]["command"] = fake(100)
+        m["targets"][1]["command"] = fake(cand_value)
+        m["targets"][1]["gate"] = False
+        m["parity_bands"] = [{"numerator": "cand", "denominator": "base",
+                              "metric": "pp", "centre": 1.079, "tolerance": 0.03,
+                              "host": "EPYC-9D64",
+                              "provenance": "s717 1.0786/1.0789, s722"}]
+        m.update(over); return m
+
+    def with_host(self, cpu, fn):
+        orig = H.host_cpu; H.host_cpu = lambda: cpu
+        try: return fn()
+        finally: H.host_cpu = orig
+
+    def test_s722_parity_pass_and_fail(self):
+        r = self.with_host("AMD EPYC 9D64 88-Core Processor",
+                           lambda: H.run_manifest(self.parity_manifest()))
+        p = r["shapes"]["pp128-pp"]["parity"][0]
+        self.assertEqual(p["verdict"], "parity-pass")
+        self.assertAlmostEqual(p["median_ratio"], 1.079, places=9)
+        self.assertEqual(r["machine"], "[VM EPYC-9D64 t1]")
+        # retired original centre value now fails the re-registered band
+        r = self.with_host("AMD EPYC 9D64 88-Core Processor",
+                           lambda: H.run_manifest(self.parity_manifest(99.52)))
+        self.assertEqual(r["shapes"]["pp128-pp"]["parity"][0]["verdict"],
+                         "parity-fail")
+
+    def test_s722_parity_host_scoped_and_aa_gated(self):
+        r = self.with_host("AMD EPYC 7D13 64-Core Processor",
+                           lambda: H.run_manifest(self.parity_manifest()))
+        self.assertEqual(r["shapes"]["pp128-pp"]["parity"][0]["verdict"],
+                         "not-applicable-host")
+        # A/A out of tolerance: parity is inconclusive, never a pass.
+        # Baseline alternates via a counter file so __aa differs.
+        counter = str(Path(self.tmp.name) / "n.txt"); Path(counter).write_text("0")
+        code = (f"p={counter!r}; n=int(open(p).read()); open(p,'w').write(str(n+1));"
+                "print('tok/s:', 100 if n % 2 == 0 else 110); print('gen_sha: abc123')")
+        m = self.parity_manifest()
+        m["targets"][0]["command"] = [sys.executable, "-c", code]
+        r = self.with_host("AMD EPYC 9D64 88-Core Processor",
+                           lambda: H.run_manifest(m))
+        s = r["shapes"]["pp128-pp"]
+        self.assertFalse(s["aa_ok"])
+        self.assertEqual(s["parity"][0]["verdict"], "inconclusive-aa")
+
+    def test_s722_parity_band_validation(self):
+        m = self.parity_manifest()
+        m["parity_bands"][0]["numerator"] = "nope"
+        with self.assertRaises(H.BenchError): H.normalize_manifest(m)
+        m = self.parity_manifest(); m["parity_bands"][0]["tolerance"] = 0
+        with self.assertRaises(H.BenchError): H.normalize_manifest(m)
+
+    def pin_target(self, binary, data, source_text="engine source\n"):
+        src = str(Path(self.tmp.name) / "engine.rt")
+        Path(src).write_text(source_text)
+        return {"name": "cand", "binary": binary, "pins": {
+            "source_file": src,
+            "source_sha256": hashlib.sha256(source_text.encode()).hexdigest(),
+            "source_build_path": "/canonical/path/engine.rt",
+            "bin_sha256_canonical": hashlib.sha256(data).hexdigest(),
+            "text_sha256": hashlib.sha256(b"\x90" * 64).hexdigest()}}
+
+    def test_s722_pin_classes(self):
+        canon = str(Path(self.tmp.name) / "canon")
+        data = make_elf(canon)
+        self.assertEqual(H.elf_text_sha256(canon),
+                         (hashlib.sha256(b"\x90" * 64).hexdigest(), 64))
+        self.assertEqual(H.verify_pins(self.pin_target(canon, data))["class"],
+                         "exact")
+        # same .text, different embedded path (s721): path-only
+        other = str(Path(self.tmp.name) / "other")
+        make_elf(other, rodata=b"/tmp/copy/engine.rt\0\0\0\0\0\0")
+        v = H.verify_pins(self.pin_target(other, data))
+        self.assertEqual(v["class"], "path-only"); self.assertTrue(v["source_ok"])
+        # different .text: code-mismatch
+        changed = str(Path(self.tmp.name) / "changed")
+        make_elf(changed, text=b"\xcc" * 64)
+        self.assertEqual(H.verify_pins(self.pin_target(changed, data))["class"],
+                         "code-mismatch")
+        # changed in-tree source: source-mismatch
+        t = self.pin_target(canon, data)
+        Path(t["pins"]["source_file"]).write_text("tampered\n")
+        self.assertEqual(H.verify_pins(t)["class"], "source-mismatch")
+        # missing / unverifiable
+        self.assertEqual(H.verify_pins(self.pin_target("/nope/bin", data))["class"],
+                         "missing-binary")
+        self.assertEqual(H.verify_pins({"name": "x", "pins": {}})["class"],
+                         "unverifiable")
+        self.assertIsNone(H.elf_text_sha256(self.hyp))
+
+    def test_s722_code_mismatch_blocks_verdict_path_only_does_not(self):
+        canon = str(Path(self.tmp.name) / "canon"); data = make_elf(canon)
+        for binary, expect in ((canon, "pass"),):
+            m = self.manifest(warmup=0, rounds=1)
+            m["targets"][1].update(self.pin_target(binary, data))
+            r = H.run_manifest(m)
+            self.assertEqual(r["pin_verification"]["cand"]["class"], "exact")
+            self.assertEqual(r["shapes"]["pp128"]["verdicts"]["cand"]["verdict"],
+                             expect)
+        other = str(Path(self.tmp.name) / "other")
+        make_elf(other, rodata=b"/tmp/copy/engine.rt\0\0\0\0\0\0")
+        m = self.manifest(warmup=0, rounds=1)
+        m["targets"][1].update(self.pin_target(other, data))
+        r = H.run_manifest(m)
+        self.assertEqual(r["pin_verification"]["cand"]["class"], "path-only")
+        self.assertEqual(r["shapes"]["pp128"]["verdicts"]["cand"]["verdict"], "pass")
+        changed = str(Path(self.tmp.name) / "changed")
+        make_elf(changed, text=b"\xcc" * 64)
+        m = self.manifest(warmup=0, rounds=1)
+        m["targets"][1].update(self.pin_target(changed, data))
+        r = H.run_manifest(m)
+        self.assertEqual(r["pin_verification"]["cand"]["class"], "code-mismatch")
+        self.assertFalse(r["shapes"]["pp128"]["identity_ok"])
+        self.assertEqual(r["shapes"]["pp128"]["verdicts"]["cand"]["verdict"],
+                         "identity-fail")
 
 if __name__ == "__main__":
     unittest.main()
