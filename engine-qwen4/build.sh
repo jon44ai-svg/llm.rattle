@@ -1,8 +1,8 @@
 #!/bin/bash
 # Unproved build (engine-synth pattern). Threads <= 2 (VM RAM tight).
 set -euo pipefail
-ROOT="$HOME/workspace/openrattle-01736db1/rattle"
-HERE="$HOME/workspace/llm-rattle-qwen4-trunk/engine-qwen4"
+ROOT="${OPENRATTLE_ROOT:-$HOME/workspace/openrattle-01736db1/rattle}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 build/rattle build --unproved -O3 --threads 2 \
   --crate-name engine_qwen4 --output "$HERE/engine_qwen4" \

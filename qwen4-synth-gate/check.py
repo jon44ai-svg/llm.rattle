@@ -189,24 +189,22 @@ def candidate_gate(ref, trunc, wrong):
         r = run_candidate([path, "2,10,20,30", "4"])
         check(f"candidate rejects {label}", r.returncode != 0,
               f"rc={r.returncode} {r.stderr.strip()[:160]}")
-    # Prefill==decode equivalence: only if candidate advertises it.
-    help_out = ""
-    try:
-        h = run_candidate(["--help"], timeout=30)
-        help_out = h.stdout + h.stderr
-    except Exception as e:  # noqa: BLE001
-        help_out = str(e)
-    if "prefill" in help_out.lower():
-        csv = ",".join(str(t) for t in ref["runs"][0]["prompt"])
-        r = run_candidate([fixture_path, csv,
-                           str(ref["runs"][0]["gen_count"]), "--prefill"])
-        _, _, gen, _ = parse_candidate(r.stdout)
-        check("candidate prefill==decode gen",
-              r.returncode == 0 and gen == ref["runs"][0]["generated"],
-              f"rc={r.returncode} gen={gen}")
+    # Prefill==decode equivalence (s728 integration): probe the
+    # candidate's --prefill mode directly; s726 advertises it in its
+    # README, not --help. Bitwise stdout equality vs decode mode.
+    csv = ",".join(str(t) for t in ref["runs"][0]["prompt"])
+    gc = str(ref["runs"][0]["gen_count"])
+    dec = run_candidate([fixture_path, csv, gc])
+    pre = run_candidate([fixture_path, csv, gc, "--prefill"])
+    if pre.returncode == 0:
+        _, _, gen, _ = parse_candidate(pre.stdout)
+        check("candidate prefill==decode bitwise",
+              pre.stdout == dec.stdout and
+              gen == ref["runs"][0]["generated"],
+              f"rc={pre.returncode} gen={gen}")
     else:
-        print("NOTE candidate prefill mode not advertised in --help; "
-              "prefill==decode equivalence not available")
+        print("NOTE candidate --prefill not supported "
+              f"(rc={pre.returncode}); equivalence not available")
 
 
 def llama_probe(ref):
