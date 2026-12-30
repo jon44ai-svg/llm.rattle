@@ -60,3 +60,20 @@ HP1 pp128 1.10-1.25: held AMD GH 1.2032, refuted
 vendor-blind Xeon 0.968-0.982, RunPod inconclusive x3.
 HP2 decode 0.99-1.01: held GH Xeon 1.0026/1.0030.
 HP3 identity exact: held every measured run.
+
+## Addendum 2026-12-30: clean AMD paired run (s720)
+
+Jon chose B (hold for clean AMD evidence), go-ahead
+2026-12-30 12:20 IST. Run 52730361234
+[GH Actions AMD AMD EPYC 9V45 96-Core Processor t1],
+rounds 9 interleaved stack/residue/A/A/ggml, dispatch
+1/6. Identity exact both arms (gen_sha
+`6f9867799d6f` pp128, `d58d6e2e9553` pp512, Paris).
+Speed gate NOT PASS: tg128 0.9832 < 0.99 (A/A IQR
+0.0153 clean), tg512 1.0059 pass (IQR 0.0281);
+pp128 1.1902 / pp512 1.1472 recorded but
+INCONCLUSIVE, A/A IQR 0.0301 / 0.0348 > 0.03
+pre-registered bound. No flip; shipped stays
+`engine-v20-residue`. Detail + hypotheses checked:
+`bench-stack-amd/README.md`. Next call Jon's: park,
+or authorize fresh pre-registered replication.

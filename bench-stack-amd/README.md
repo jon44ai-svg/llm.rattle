@@ -71,3 +71,49 @@ identity exact (H1) + A/A clean (H4) + pp >= 1.05 both
 shapes + decode >= 0.99 both shapes, on the AMD run.
 Anything else = FAIL or INCONCLUSIVE as labelled, and
 the promotion call stays Jon's either way.
+
+## Hypotheses checked
+
+Run 52730361234, dispatch 1/6 drew AMD immediately:
+[GH Actions AMD AMD EPYC 9V45 96-Core Processor t1],
+rounds 9, interleaved stack/residue/residue-A/A/ggml,
+same model/quant/ids/ctx t1. Workflow conclusion
+failure = harness verdict exit (tg128 below-gate);
+bench completed, artifact `s720-bench-52730361234-1`.
+https://github.com/jon44ai-svg/llm.rattle/actions/runs/52730361234
+
+| shape | stack/residue paired median | A/A median | A/A IQR | identity | gate |
+|---|---|---|---|---|---|
+| pp128-pp | 1.1902 | 1.0130 | 0.0301 | gen_sha `6f9867799d6f` both, Paris ok | INCONCLUSIVE (IQR > 0.03) |
+| pp128-tg (tg128) | 0.9832 | 1.0046 | 0.0153 | gen_sha `6f9867799d6f` both | FAIL decode < 0.99 |
+| pp512-pp | 1.1472 | 1.0034 | 0.0348 | gen_sha `d58d6e2e9553` both | INCONCLUSIVE (IQR > 0.03) |
+| pp512-tg (tg512) | 1.0059 | 0.9904 | 0.0281 | gen_sha `d58d6e2e9553` both | PASS decode >= 0.99 |
+
+ggml/residue info arm same run: pp128 0.9931,
+tg128 1.2965, pp512 1.1508, tg512 1.5332 (info only,
+no north-star claim from this run). A/A IQR computed
+in-workflow as inclusive-quantile Q3-Q1 of the 9
+residue-vs-residue paired ratios per shape, as
+committed before dispatch.
+
+| # | predicted | measured | verdict | what it changes |
+|---|---|---|---|---|
+| H1 identity | exact both arms | identity_ok all shapes, gen_sha equal both arms pp128+pp512, Paris verify ok | held | identity gate stands PASS |
+| H2 prefill | pp128 1.15-1.25, pp512 1.08-1.18, gate >=1.05 | 1.1902 / 1.1472 but A/A IQR 0.0301 / 0.0348 > 0.03 | inconclusive | pp ratios recorded, NOT claimed as gate evidence (H4 rule); direction consistent with 9V74 1.2032 |
+| H3 decode | tg128+tg512 0.99-1.02, gate >=0.99 | tg128 0.9832 (A/A clean IQR 0.0153), tg512 1.0059 (IQR 0.0281) | failed tg128, held tg512 | decode gate FAILS on this run; no flip |
+| H4 A/A clean | IQR <=0.03, median within 0.02 | medians 0.9904-1.0130 ok; IQR pp shapes 0.0301/0.0348 over | failed (pp shapes) | pp inconclusive per pre-registration; gate not redefined, no re-dispatch to chase a pass |
+| H5 stratum | AMD within 6 dispatches | AMD EPYC 9V45 on dispatch 1 | held | no Intel retries needed |
+
+## Verdict
+
+Packet §5 speed gate: **NOT PASS** on this clean AMD
+run — decode tg128 0.9832 < 0.99 on an A/A-clean shape,
+and both pp shapes inconclusive by the pre-registered
+A/A IQR <= 3% rule (3.01% / 3.48%) despite pp medians
+1.1902 / 1.1472. Identity exact. No promotion flip;
+shipped stays `engine-v20-residue`. The promotion call
+returns to Jon: park stack on this evidence, or
+authorize a fresh pre-registered replication (new row,
+e.g. more rounds / tg128-focused) — this row does not
+re-dispatch, since AMD was obtained and re-running
+until a pass would be gate-shopping.
