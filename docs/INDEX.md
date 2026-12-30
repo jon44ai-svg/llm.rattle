@@ -46,6 +46,7 @@ linking into `archive/` are historical evidence, not current gates.
 | [FINDINGS-2026-12-27.md](FINDINGS-2026-12-27.md) | Afternoon wins / nulls / blockers, wave by wave through wave 15 (s191+s215+s243) |
 | [CPU-LLMS-IDEAS.md](CPU-LLMS-IDEAS.md) | s453 CPU-llms (Lemonbuds, Apache-2.0) idea log: 18 methods ranked vs prefill/decode gaps, dead-end marks, attribution/NOTICE checklist; no code ported |
 | [DEAD-ENDS.md](DEAD-ENDS.md) | s431 dead-end registry: 20 closed levers with evidence dirs + reopen conditions; blocked/design/inconclusive items listed as not closed |
+| [qwen4-support-plan.md](qwen4-support-plan.md) | s723 Qwen4 wave-1 plan/pricing: tiers A synthetic correctness / B real Paris (VM download vs remote RAM) / C paired bench / D proved+north-star, minute estimates Quill vs Jon, kill gates; s443 scenario-A numbers superseded by real geometry |
 | [ADOPTION-2026-12-27.md](archive/ADOPTION-2026-12-27.md) | Archived adoption packet: decision executed (kvauto s428, decode2 s660, v20-vnni s416 shipped) |
 | [RELEASE-v19-candidate.md](archive/RELEASE-v19-candidate.md) | Archived v19 candidate release notes, superseded by shipped engine-v20-vnni |
 | [PROMOTION-DECISION.md](archive/PROMOTION-DECISION.md) / [PROMOTION-CHECKLIST.md](archive/PROMOTION-CHECKLIST.md) / [PROMOTION-EXECUTION.md](archive/PROMOTION-EXECUTION.md) | Archived promotion generations; promotions executed, shipped engine-v20-vnni, rollback decode2 |
