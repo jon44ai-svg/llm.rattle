@@ -131,3 +131,7 @@ shared source of truth all agents write.
     [VM EPYC-9D64 t1]); pins record source sha + canonical build
     path + `.text` hash, never a bare full-binary sha (path-dependent,
     s721) — harness classifies exact/path-only/code-mismatch.
+    `bench/harness/harness.py` is vendored bench-harness from
+    agent-tools (1.0.0, s731 Phase 4): byte-identical copy, stamp in
+    `bench/harness/VERSION`, procedure in `bench/harness/SYNC.md`;
+    fix upstream and re-vendor, never edit the vendored copy.

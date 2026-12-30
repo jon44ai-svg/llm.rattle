@@ -1,60 +1,80 @@
 #!/usr/bin/env python3
-"""llm.rattle bench harness (Phase 1, s690). Stdlib only.
+"""bench-harness 1.0.0 — interleaved A/B benchmark harness. Stdlib only.
 
 Manifest in (bench-manifest/1 JSON), result out (bench-result/1 JSON
 embedding the manifest + environment + raw per-round values, so a result
-file alone is enough to reproduce). Methodology, converged with
-agent-tools scripts/bench_interleaved.py semantics:
+file alone is enough to reproduce the run). Successor to
+bench_interleaved.py (kept as a thin compatibility shim; its CLI surface
+--config/--machine/--variant/... is accepted here too and translated to
+a manifest). Methodology:
 
-- Interleaved round-robin order (never all-A-then-all-B); warmup discarded.
+- Interleaved round-robin order (never all-A-then-all-B), rotated per
+  round; warmup discarded.
 - Paired per-round ratios vs baseline are the headline, not means.
-- A/A control: baseline duplicated as its own variant; if its paired median
-  deviates from 1.0 beyond tolerance the verdict is "inconclusive".
-- Identity gates (gen_sha / expected output) checked every run BEFORE any
-  speed verdict; identity failure => no promotion pass, ratios still kept.
+- A/A control: baseline duplicated as its own variant; if its paired
+  median deviates from 1.0 beyond tolerance the verdict is inconclusive.
+- Identity gates (identity hash / expected output) checked every run
+  BEFORE any speed verdict; identity failure => no pass, ratios kept.
 - Bracketed machine+thread label required; cross-machine ratios refused.
-- Host CPU slug stamped into the result label (s717): manifest declares
-  place+threads ("[VM t1]"), result label is "[VM EPYC-9D64 t1]".
-  Cross-host comparisons refused (inconclusive-host-change); legacy
-  results with no recorded host are unknown-host, never silently equal.
-  Manifest expect_host mismatch refuses to run; host changing mid-run
-  yields verdict "inconclusive-host-change" (s695: VM host migrated
-  EPYC 9D64->7D13 under one label and pp parity failed).
+- Host CPU slug stamped into the result label: the manifest declares
+  place+threads ("[VM t1]"), the result label is "[VM EPYC-9D64 t1]".
+  A place label alone hides host changes (a VM can migrate to a
+  different host CPU under one label and silently break parity), so
+  cross-host comparisons are refused, legacy results with no recorded
+  host are unknown-host (never silently equal), a manifest expect_host
+  mismatch refuses to run, and a host changing mid-run downgrades
+  verdicts to "inconclusive-host-change".
 - Pre-registered hypotheses file (## Hypotheses) required before running.
-- Promotion thresholds produce a verdict only; promotion stays Jon's call.
-- Parity bands (s722): manifest `parity_bands` register a paired-ratio
+- Promotion thresholds produce a verdict only; promotion is a human call.
+- Parity bands: manifest `parity_bands` register a paired-ratio
   centre±tolerance for a target pair + metric, host-scoped (a band
   measured on one host never applies on another: not-applicable-host).
-  Verdicts parity-pass/parity-fail, gated by identity and A/A like
-  promotion verdicts. Fair6 A/B pp re-registered 1.079±0.03
-  [VM EPYC-9D64 t1] after s717/s721.
-- Pin verification (s722): full-binary sha256 is build-path-dependent
-  (embedded source path, s721), so pins record source sha + canonical
-  build path + .text section hash. Each arm is classified exact /
-  path-only / code-mismatch / source-mismatch / missing-binary /
-  unverifiable before running; code/source mismatch blocks verdicts.
+  Verdicts parity-pass/parity-fail, gated by identity and A/A.
+- Pin verification: a full-binary sha256 can be build-path-dependent
+  (an embedded absolute source path changes it without changing code),
+  so pins may record source sha + canonical build path + .text section
+  hash. Each arm is classified exact / path-only / code-mismatch /
+  source-mismatch / missing-binary / unverifiable before running;
+  code/source mismatch blocks verdicts, path-only does not.
 
-Adapters: generic (command + regex), rattle-engine, ggml. A target is an
-external command, never an import of engine internals. Command strings may
-use {pp} {tg} {depth} {threads} {shape} placeholders per shape.
+Adapters are parse presets for external commands, never imports of the
+system under test: generic (command + regex), tokps (tok/s line +
+identity-hash line; "rattle-engine" is a kept alias), ggml / llama-bench
+(llama-bench table row). Command strings may use {pp} {tg} {depth}
+{threads} {shape} placeholders per shape, plus manifest vars.
+
+Usage:
+    python3 scripts/bench_harness.py path/to/manifest.json --out result.json
+    python3 scripts/bench_harness.py path/to/manifest.json --check
+    python3 scripts/bench_harness.py --config bench.json   # legacy form
+
+Exit 0 = every candidate verdict pass/info (and parity pass or
+not-applicable-host); 1 = run failure or non-pass verdict;
+2 = manifest/rule error. Full guide: docs/bench-harness.md.
 """
 from __future__ import annotations
 import argparse, hashlib, json, os, platform, re, shlex, statistics, struct, subprocess, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 
+VERSION = "1.0.0"
+__version__ = VERSION
 MANIFEST_SCHEMA = "bench-manifest/1"
 RESULT_SCHEMA = "bench-result/1"
 DEFAULT_REGEX = r"(?P<value>[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)"
 GEN_SHA_REGEX = r"gen_sha[:= ]+(?P<gen_sha>[0-9a-fA-F]+)"
+_TOKPS = {"parse_regex": r"(?:tok/s|t/s)[:= ]+(?P<value>[0-9]+(?:\.[0-9]+)?)",
+          "gen_sha_regex": GEN_SHA_REGEX}
+_GGML = {"parse_regex": r"\|\s*(?P<value>[0-9]+(?:\.[0-9]+)?)\s*±",
+         "gen_sha_regex": None}
 ADAPTERS = {
     "generic": {"parse_regex": DEFAULT_REGEX, "gen_sha_regex": None},
-    # rattle engine binaries print tok/s lines and a gen_sha identity line
-    "rattle-engine": {"parse_regex": r"(?:tok/s|t/s)[:= ]+(?P<value>[0-9]+(?:\.[0-9]+)?)",
-                      "gen_sha_regex": GEN_SHA_REGEX},
+    # engines that print a tok/s line and a gen_sha identity line
+    "tokps": _TOKPS,
+    "rattle-engine": _TOKPS,  # alias kept for existing manifests
     # llama-bench table: "| ... | pp128 | 123.45 ± 1.23 |"
-    "ggml": {"parse_regex": r"\|\s*(?P<value>[0-9]+(?:\.[0-9]+)?)\s*±",
-             "gen_sha_regex": None},
+    "ggml": _GGML,
+    "llama-bench": _GGML,
 }
 
 class BenchError(Exception): """Config/usage error (exit 2)."""
@@ -62,7 +82,7 @@ class RunError(Exception): """A target run failed (exit 1)."""
 
 def validate_machine(machine):
     if not machine or not re.fullmatch(r"\[.+\]", str(machine).strip()):
-        raise BenchError("bracketed machine+thread label required, e.g. '[VM t1]'; unlabelled numbers are not comparable")
+        raise BenchError("bracketed machine label (machine+threads) required, e.g. '[VM t1]'; unlabelled numbers are not comparable")
     return str(machine).strip()
 
 def host_cpu():
@@ -115,9 +135,11 @@ def _label_parts(result):
                 slug = t; base = [x for x in inner if x != t]; break
     return "[" + " ".join(base) + "]", slug
 
-def check_hypotheses(path):
+def check_hypotheses(path, no_hypotheses=False):
+    if no_hypotheses:
+        return None
     if not path:
-        raise BenchError("manifest must name a hypotheses file with a '## Hypotheses' heading (pre-register before running)")
+        raise BenchError("pre-register hypotheses: manifest must name a hypotheses file with a '## Hypotheses' heading, or explicitly opt out (allow_no_hypotheses / legacy --no-hypotheses)")
     try: text = Path(path).read_text(encoding="utf-8")
     except OSError as e: raise BenchError(f"hypotheses file unreadable: {e}")
     if "## Hypotheses" not in text:
@@ -133,8 +155,8 @@ def _sha256_file(path):
 def elf_text_sha256(path):
     """(sha256, size) of the ELF .text section, or None if not ELF /
     no .text. .text is the code identity: unlike the full-binary hash
-    it does not change with the absolute source path embedded in
-    .rodata panic strings (s721). Stdlib ELF32/64, either endian."""
+    it does not change with an absolute source path embedded in
+    .rodata (e.g. panic strings). Stdlib ELF32/64, either endian."""
     try: data = Path(path).read_bytes()
     except OSError: return None
     if len(data) < 64 or data[:4] != b"\x7fELF": return None
@@ -169,7 +191,7 @@ def elf_text_sha256(path):
     return None
 
 def verify_pins(target):
-    """Classify a target's binary/source against its pins (s722).
+    """Classify a target's binary/source against its pins.
     Classes: exact (full sha matches), path-only (full sha differs,
     .text matches: embedded build path only), code-mismatch (.text
     differs), source-mismatch (in-tree source differs from pin),
@@ -215,7 +237,13 @@ def normalize_manifest(raw):
         return v.format(**vars_) if isinstance(v, str) and "{" in v else v
     m["machine"] = validate_machine(sub(m.get("machine") or m.get("label_machine")))
     m["expect_host"] = sub(m["expect_host"]) if m.get("expect_host") else None
-    m["hypotheses"] = check_hypotheses(sub(m.get("hypotheses")))
+    m["allow_no_hypotheses"] = bool(m.get("allow_no_hypotheses"))
+    m["hypotheses"] = check_hypotheses(sub(m.get("hypotheses")),
+                                       m["allow_no_hypotheses"] and not m.get("hypotheses"))
+    # Explicit, recorded opt-outs (legacy CLI translation sets both False;
+    # strict manifests leave them at the defaults).
+    m["aa_control"] = bool(m.get("aa_control", True))
+    m["rotate_rounds"] = bool(m.get("rotate_rounds", True))
     m["rounds"] = int(m.get("rounds", 5)); m["warmup"] = int(m.get("warmup", 1))
     m["timeout_s"] = float(m.get("timeout_s", 600))
     if m["rounds"] < 1 or m["warmup"] < 0 or m["timeout_s"] <= 0:
@@ -396,7 +424,8 @@ def run_manifest(manifest, runner=None):
                   for v in pin_verification.values())
     base = next(t for t in m["targets"] if t["name"] == m["baseline"])
     # A/A control = baseline duplicated; interleaved with everything else
-    variants = m["targets"] + [{**base, "name": base["name"] + "__aa"}]
+    variants = m["targets"] + ([{**base, "name": base["name"] + "__aa"}]
+                               if m["aa_control"] else [])
     verify_out = {}
     for t in m["targets"]:
         if t.get("verify_command"):
@@ -414,7 +443,8 @@ def run_manifest(manifest, runner=None):
             for v in variants: runner(v, shape, m["timeout_s"])
         runs = {v["name"]: [] for v in variants}; order = []
         for rnd in range(m["rounds"]):
-            rotated = variants[rnd % len(variants):] + variants[:rnd % len(variants)]
+            k = rnd % len(variants) if m["rotate_rounds"] else 0
+            rotated = variants[k:] + variants[:k]
             for v in rotated:
                 runs[v["name"]].append(runner(v, shape, m["timeout_s"])); order.append(v["name"])
         per = {}
@@ -432,14 +462,15 @@ def run_manifest(manifest, runner=None):
             and all(not per[v["name"]]["identity_problems"] for v in m["targets"]) \
             and all(not v["identity_problems"] for v in verify_out.values())
         if (m.get("identity") or {}).get("require_equal_gen_sha"):
-            # only targets that declare a gen_sha identity (ggml has none)
+            # only targets that declare an identity hash (some arms have none)
             decl = [v for v in m["targets"] if v["identity"].get("require_gen_sha")
                     or v["identity"].get("expect_gen_sha")
                     or v["identity"].get("expect_gen_sha_shapes")]
             shas = {tuple(per[v["name"]]["gen_shas"]) for v in decl}
             identity_ok = identity_ok and len(shas) == 1 and all(shas)
-        aa = per[base["name"] + "__aa"]["paired_vs_baseline"]["median_ratio"]
-        aa_ok = abs(aa - 1.0) <= m["promotion"]["aa_tolerance"]
+        aa = (per[base["name"] + "__aa"]["paired_vs_baseline"]["median_ratio"]
+              if m["aa_control"] else None)
+        aa_ok = aa is None or abs(aa - 1.0) <= m["promotion"]["aa_tolerance"]
         verdicts = {}
         for v in m["targets"]:
             if v["name"] == m["baseline"]: continue
@@ -479,14 +510,15 @@ def run_manifest(manifest, runner=None):
                     p["verdict"] = "inconclusive-host-change"
     env = environment(m["machine"], cpu_before)
     env["host_after"] = slug_after; env["host_changed"] = host_changed
-    return {"schema": RESULT_SCHEMA, "name": m.get("name"), "machine": env["label"],
+    return {"schema": RESULT_SCHEMA, "harness_version": VERSION,
+            "name": m.get("name"), "machine": env["label"],
             "machine_base": m["machine"], "host": slug_before,
             "baseline": m["baseline"], "manifest": m, "environment": env,
             "pin_verification": pin_verification,
             "verify": verify_out, "shapes": shapes_out}
 
 def compare_results(a, b):
-    """Cross-machine and cross-host ratios are refused, always (s717).
+    """Cross-machine and cross-host ratios are refused, always.
     Legacy results with no recorded host are unknown-host: refused
     explicitly, never silently treated as the same host."""
     base_a, host_a = _label_parts(a); base_b, host_b = _label_parts(b)
@@ -504,7 +536,9 @@ def compare_results(a, b):
 def format_summary(result):
     lines = [f"{result['name']} {result['machine']} baseline={result['baseline']}"]
     for sname, s in result["shapes"].items():
-        lines.append(f"[{sname}] identity_ok={s['identity_ok']} A/A={s['aa_median_ratio']:.4f}x aa_ok={s['aa_ok']}")
+        aa = s["aa_median_ratio"]
+        lines.append(f"[{sname}] identity_ok={s['identity_ok']} "
+                     f"A/A={f'{aa:.4f}x' if aa is not None else 'off'} aa_ok={s['aa_ok']}")
         for name, e in s["targets"].items():
             r = e.get("paired_vs_baseline", {}).get("median_ratio")
             lines.append(f"  {name:<24} median={e['median']:.4g} " + (f"paired={r:.4f}x" if r else "(baseline)"))
@@ -529,8 +563,8 @@ def format_markdown(result):
             lines.append(f"| {sname} | {name} | {e['median']:.4g} | {f'{r:.4f}x' if r else '—'} | {v} |")
     return "\n".join(lines)
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description="llm.rattle bench harness: manifest in, bench-result/1 out.")
+def _manifest_main(argv=None):
+    ap = argparse.ArgumentParser(description="bench-harness: manifest in, bench-result/1 out (legacy bench_interleaved flags also accepted).")
     ap.add_argument("manifest"); ap.add_argument("--out"); ap.add_argument("--markdown", action="store_true")
     ap.add_argument("--var", action="append", default=[], metavar="K=V",
                     help="override a manifest var (repeatable); K=@json for a list")
@@ -586,6 +620,211 @@ def main(argv=None):
     ok = ok and all(p["verdict"] in ("parity-pass", "not-applicable-host")
                     for s in result["shapes"].values() for p in s.get("parity") or [])
     return 0 if ok else 1
+
+# --- Legacy bench_interleaved compatibility ---------------------------------
+# bench_interleaved.py was this harness's predecessor: same interleaving,
+# paired ratios, machine-label and hypotheses rules, but a flat config
+# (variants, no shapes/pins/identity/A-A). Its CLI and result shape are
+# preserved by translating to a manifest and running the core above --
+# one implementation, two front doors. The translation explicitly opts
+# out of A/A and round rotation so legacy order/result shape is unchanged;
+# the opt-outs are recorded in the embedded manifest.
+
+def parse_value(output, pattern):
+    """Last (?P<value>...) match in output, as float (legacy helper)."""
+    matches = list(re.finditer(pattern, output))
+    if not matches:
+        raise RunError(f"parse_regex found no match in output: {output[-200:]!r}")
+    try:
+        return float(matches[-1].group("value"))
+    except (IndexError, ValueError) as exc:
+        raise RunError(f"parse_regex needs a numeric (?P<value>...) group: {exc}") from exc
+
+def normalize_variants(raw):
+    """Validate legacy variant list -> [{name, command, parse_regex}]."""
+    if not isinstance(raw, list) or len(raw) < 2:
+        raise BenchError("need at least 2 variants to compare")
+    variants, seen = [], set()
+    for item in raw:
+        if not isinstance(item, dict):
+            raise BenchError(f"variant must be an object: {item!r}")
+        name = str(item.get("name") or "").strip()
+        command = item.get("command")
+        if isinstance(command, str):
+            command = shlex.split(command)
+        if not name or name in seen:
+            raise BenchError(f"variant names must be unique/non-empty: {name!r}")
+        if not isinstance(command, list) or not command or \
+                not all(isinstance(c, str) for c in command):
+            raise BenchError(f"variant {name!r}: command must be a non-empty list of strings")
+        pattern = str(item.get("parse_regex") or DEFAULT_REGEX)
+        if "value" not in _compile(pattern, "parse_regex").groupindex:
+            raise BenchError(f"variant {name!r}: parse_regex needs a (?P<value>...) named group")
+        seen.add(name)
+        variants.append({"name": name, "command": command, "parse_regex": pattern})
+    return variants
+
+def parse_variant_flag(spec, default_regex):
+    name, sep, command = spec.partition("=")
+    if not sep or not name.strip() or not command.strip():
+        raise BenchError(f"--variant must be NAME=COMMAND, got {spec!r}")
+    return {"name": name.strip(), "command": shlex.split(command),
+            "parse_regex": default_regex}
+
+def _legacy_manifest(machine, variants, rounds, warmup, timeout, hypotheses):
+    return {"schema": MANIFEST_SCHEMA, "name": "legacy-bench-interleaved",
+            "machine": machine, "hypotheses": hypotheses,
+            "allow_no_hypotheses": hypotheses is None,
+            "rounds": rounds, "warmup": warmup, "timeout_s": timeout,
+            "aa_control": False, "rotate_rounds": False,
+            "shapes": [{"name": "default"}],
+            "baseline": variants[0]["name"],
+            "targets": [{"name": v["name"], "adapter": "generic",
+                         "command": v["command"], "parse_regex": v["parse_regex"]}
+                        for v in variants],
+            "promotion": {"min_median_ratio": None, "aa_tolerance": 0.02}}
+
+def run_bench(variants, rounds, warmup, timeout, runner=None):
+    """Legacy interleaved run -> {values, order}. Core engine, legacy shape.
+    runner(variant, timeout) -> float; default executes the command."""
+    if runner is None:
+        def runner(variant, timeout):
+            return parse_value(_exec(variant["command"], timeout, variant["name"]),
+                               variant["parse_regex"])
+    manifest = _legacy_manifest("[legacy t1]", variants, rounds, warmup, timeout, None)
+    def core_runner(target, shape, timeout_s):
+        variant = next(v for v in variants if v["name"] == target["name"])
+        return {"value": runner(variant, timeout_s), "gen_sha": None,
+                "identity_problems": [], "wall_s": None, "loadavg1": None}
+    result = run_manifest(manifest, runner=core_runner)
+    shape = result["shapes"]["default"]
+    return {"values": {v["name"]: shape["targets"][v["name"]]["values"]
+                       for v in variants},
+            "order": shape["order"]}
+
+def build_result(machine, variants, rounds, warmup, bench, hypotheses):
+    """Legacy result dict from a run_bench outcome."""
+    baseline = variants[0]["name"]
+    per_variant = {}
+    for variant in variants:
+        entry = summarize(bench["values"][variant["name"]])
+        if variant["name"] != baseline:
+            entry["paired_vs_baseline"] = paired_ratios(
+                bench["values"][baseline], bench["values"][variant["name"]])
+        per_variant[variant["name"]] = entry
+    return {"machine": machine, "baseline": baseline, "rounds": rounds,
+            "warmup": warmup, "hypotheses": hypotheses,
+            "order": bench["order"], "variants": per_variant}
+
+def format_table(result):
+    lines = [f"machine {result['machine']}  rounds {result['rounds']}  "
+             f"warmup {result['warmup']}  baseline {result['baseline']}",
+             f"{'variant':<20} {'median':>12} {'min':>12} {'max':>12}  "
+             "paired median ratio vs baseline"]
+    for name, entry in result["variants"].items():
+        ratio = entry.get("paired_vs_baseline", {}).get("median_ratio")
+        ratio_text = f"{ratio:.4f}x" if ratio is not None else "(baseline)"
+        lines.append(f"{name:<20} {entry['median']:>12.4g} "
+                     f"{entry['min']:>12.4g} {entry['max']:>12.4g}  {ratio_text}")
+    return "\n".join(lines)
+
+def legacy_main(argv=None, deprecated=False):
+    """bench_interleaved CLI surface, translated onto the manifest core."""
+    if deprecated:
+        print("note: bench_interleaved.py is deprecated; use "
+              "scripts/bench_harness.py (same flags accepted, plus "
+              "manifests/pins/identity/A-A). See docs/bench-harness.md.",
+              file=sys.stderr)
+    parser = argparse.ArgumentParser(
+        description="Interleaved A/B benchmark (legacy bench_interleaved "
+                    "surface; runs on the bench-harness core).")
+    parser.add_argument("--config", help="JSON config file (variants form)")
+    parser.add_argument("--machine", help="bracketed machine label, e.g. '[VM t1]'")
+    parser.add_argument("--rounds", type=int)
+    parser.add_argument("--warmup", type=int)
+    parser.add_argument("--timeout", type=float,
+                        help="per-run timeout seconds (default 60)")
+    parser.add_argument("--variant", action="append", default=[],
+                        metavar="NAME=COMMAND", help="inline variant; repeat per variant")
+    parser.add_argument("--parse-regex", default=DEFAULT_REGEX,
+                        help="regex with (?P<value>...) for inline variants")
+    parser.add_argument("--hypotheses", help="file containing a '## Hypotheses' heading")
+    parser.add_argument("--no-hypotheses", action="store_true",
+                        help="explicitly run without pre-registered hypotheses")
+    parser.add_argument("--json-only", action="store_true")
+    parser.add_argument("--table-only", action="store_true")
+    parser.add_argument("--version", action="store_true")
+    args = parser.parse_args(argv)
+    if args.version:
+        print(f"bench-harness {VERSION}")
+        return 0
+    try:
+        config = {}
+        if args.config:
+            try:
+                config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise BenchError(f"config unreadable: {exc}") from exc
+            if not isinstance(config, dict):
+                raise BenchError("config must be a JSON object")
+        machine = validate_machine(args.machine or config.get("machine")
+                                   or config.get("label_machine"))
+        hypotheses = check_hypotheses(args.hypotheses or config.get("hypotheses"),
+                                      args.no_hypotheses)
+        rounds = args.rounds if args.rounds is not None else int(config.get("rounds", 5))
+        warmup = args.warmup if args.warmup is not None else int(config.get("warmup", 1))
+        timeout = args.timeout if args.timeout is not None else float(config.get("timeout", 60))
+        if rounds < 1 or warmup < 0 or timeout <= 0:
+            raise BenchError("rounds >= 1, warmup >= 0, timeout > 0")
+        raw = [parse_variant_flag(v, args.parse_regex) for v in args.variant] \
+            or config.get("variants") or []
+        variants = normalize_variants(raw)
+    except BenchError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    try:
+        manifest = _legacy_manifest(machine, variants, rounds, warmup,
+                                    timeout, hypotheses)
+        full = run_manifest(manifest)
+    except BenchError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except (RunError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    shape = full["shapes"]["default"]
+    bench = {"values": {v["name"]: shape["targets"][v["name"]]["values"]
+                        for v in variants},
+             "order": shape["order"]}
+    result = build_result(machine, variants, rounds, warmup, bench, hypotheses)
+    # Additive truth fields; legacy keys above are unchanged. `machine`
+    # stays the declared label for compatibility -- quote the stamped one.
+    result["machine_host_stamped"] = full["machine"]
+    result["host"] = full["host"]
+    result["harness_version"] = VERSION
+    result["schema"] = RESULT_SCHEMA
+    if not args.json_only:
+        print(format_table({**result, "machine": full["machine"]}))
+    if not args.table_only:
+        if not args.json_only:
+            print()
+        print(json.dumps(result, indent=2))
+    return 0
+
+_LEGACY_FLAGS = {"--config", "--machine", "--variant", "--parse-regex",
+                 "--hypotheses", "--no-hypotheses", "--warmup", "--timeout",
+                 "--json-only", "--table-only"}
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--version" in argv and not any(not a.startswith("-") for a in argv):
+        print(f"bench-harness {VERSION}")
+        return 0
+    if any(a.split("=")[0] in _LEGACY_FLAGS for a in argv) or \
+            (not any(not a.startswith("-") for a in argv)
+             and not any(a in ("-h", "--help") for a in argv)):
+        return legacy_main(argv)
+    return _manifest_main(argv)
 
 if __name__ == "__main__":
     raise SystemExit(main())

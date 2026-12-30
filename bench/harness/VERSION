@@ -1,0 +1,5 @@
+bench-harness 1.0.0
+source: jon44ai-svg/agent-tools scripts/bench_harness.py @ 28542b67f6cda5a3118d61fcc89aa7583fa44f266720f1e99bdf932821b0eb8d (PR #7)
+vendored-as: bench/harness/harness.py (byte-identical, do not edit in place)
+sha256: 4d1aebd97844b7af407ff8a8e83149abc727fadce64b5e3d6821f4ec6e4facb7
+synced: 2026-12-31 (s731, Phase 4)
