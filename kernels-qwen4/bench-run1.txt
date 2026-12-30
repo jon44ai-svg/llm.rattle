@@ -1,0 +1,15 @@
+kernels-qwen4 bench [VM Xeon-8321HC t1] cpu_path=avx2
+loadavg before: 3.05 2.85 1.70 5/487 11980
+q8_matvec_f32  2048x2048  0.367 GMAC/s [VM Xeon-8321HC t1]
+q8_matvec_q8   2048x2048  1.956 GMAC/s [VM Xeon-8321HC t1]
+bf16_matvec    2048x2048  3.679 GMAC/s [VM Xeon-8321HC t1]
+q8_matmat_q8   2048x2048 T=32  4.653 GMAC/s [VM Xeon-8321HC t1]
+sink 57.958016
+q8_matvec_f32  512x2048  0.541 GMAC/s [VM Xeon-8321HC t1]
+q8_matvec_q8   512x2048  1.980 GMAC/s [VM Xeon-8321HC t1]
+bf16_matvec    512x2048  3.544 GMAC/s [VM Xeon-8321HC t1]
+q8_matmat_q8   512x2048 T=32  3.350 GMAC/s [VM Xeon-8321HC t1]
+sink -2509.611701
+iq4_gather 4096x128 from 65536 rows  0.648 Gelem/s (0.36 GB/s packed) [VM Xeon-8321HC t1]
+sink 2.678711
+loadavg after: 2.96 2.84 1.71 3/478 12087
