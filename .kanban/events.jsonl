@@ -1426,3 +1426,4 @@
 {"ts": "2026-12-29T17:11:29.107135+00:00", "actor": "quill", "event": "done", "id": "s695", "detail": "quiet retry run [VM t1]: identity+A/A+tg parity held, pp parity failed pre-registered bands; host CPU EPYC 7D13 vs 9D64; no tuning"}
 {"ts": "2026-12-30T10:21:14Z", "actor": "quill", "event": "claim", "id": "s717", "detail": "host-CPU label enforcement + fair6 re-baseline; Jon approved 2026-12-30 12:20 IST"}
 {"ts": "2026-12-30T10:38:10Z", "actor": "quill", "event": "done", "id": "s717", "detail": "host-label enforcement + fair6 re-baseline recorded with H3/H4 caveats"}
+{"ts": "2026-12-30T12:22:11+02:00", "actor": "quill", "event": "claim", "id": "s720", "detail": "clean AMD paired bench stack vs residue; hypotheses+workflow before dispatch; no flip"}
