@@ -77,3 +77,11 @@ pre-registered bound. No flip; shipped stays
 `engine-v20-residue`. Detail + hypotheses checked:
 `bench-stack-amd/README.md`. Next call Jon's: park,
 or authorize fresh pre-registered replication.
+
+## Addendum 2026-12-30: replication (s721)
+Run 52823347692 [GH Actions AMD EPYC 7763 t1] rounds15:
+pp128 1.0158, pp512 1.0194 (FAIL >=1.05, A/A clean),
+tg128 1.0027, tg512 1.0017 (pass), identity exact.
+Combined rule (replication gates + pooled tg128/pp128)
+NOT PASS. Stack not promote-ready; host-generation
+dispatch would need pricing before any new case.

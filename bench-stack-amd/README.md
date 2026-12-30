@@ -153,3 +153,41 @@ shape, so one lucky replication must not override it;
 (c) implies replication tg128 >= ~0.997 given s720
 0.9832. Any failure/inconclusive = NOT PASS, no further
 re-dispatch in this row, no post-hoc rule switching.
+
+### Replication hypotheses checked (s721)
+
+Run 52823347692, dispatch 1/6 AMD immediately:
+[GH Actions AMD AMD EPYC 7763 64-Core Processor t1],
+rounds 15, interleaved stack/residue/A-A/ggml.
+https://github.com/jon44ai-svg/llm.rattle/actions/runs/52823347692
+(One earlier dispatch 52822920607 was cancelled before
+benching: claim PR had a merge conflict, so it was
+cancelled, merged clean as PR #419, then re-dispatched;
+no numbers from the cancelled run.)
+
+| shape | stack/residue | A/A median | A/A IQR | identity | gate |
+|---|---|---|---|---|---|
+| pp128-pp | 1.0158 | 0.9991 | 0.0080 | gen_sha `6f9867799d6f` both | FAIL pp < 1.05 |
+| pp128-tg (tg128) | 1.0027 | 1.0008 | 0.0130 | `6f9867799d6f` both | PASS decode >= 0.99 |
+| pp512-pp | 1.0194 | 1.0030 | 0.0157 | `d58d6e2e9553` both | FAIL pp < 1.05 |
+| pp512-tg (tg512) | 1.0017 | 0.9996 | 0.0205 | `d58d6e2e9553` both | PASS decode >= 0.99 |
+
+ggml/residue info: pp128 1.7564, tg128 1.2537,
+pp512 1.8057, tg512 1.4147 [GH Actions AMD EPYC 7763 t1].
+
+R1 identity held. R2 prefill FAILED on this host:
+1.0158/1.0194 vs predicted 1.15-1.25/1.08-1.18 — the
+B-tile pp gain is host-generation dependent (EPYC 7763
+Zen3 here vs 9V45/9V74 in s720/prior). R3 decode held:
+tg128 1.0027, tg512 1.0017. R4 A/A clean all shapes.
+R5 AMD dispatch 1.
+
+Combined verdict per pre-registered rule: **NOT PASS**.
+Replication pp gates fail (1.0158/1.0194 < 1.05) despite
+A/A clean; pooled tg128 (0.9832+1.0027)/2=0.9929 and
+pooled pp128 (1.1902+1.0158)/2=1.1030 pass their pooled
+bounds, but rule (b) fails, so no promote-ready verdict.
+No promotion flip; shipped stays `engine-v20-residue`.
+Stack pp gain is real on 9V45/9V74-class hosts and
+~absent on 7763; any future promotion case must price
+host-generation dispatch, not AMD-vs-Intel alone.
