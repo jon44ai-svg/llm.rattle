@@ -22,7 +22,7 @@ on:
   schedule:
     # Weekly: keeps the compiler/Bazel caches inside their 7-day
     # no-access eviction window and re-checks the pinned compiler
-    # artifact before it expires (2027-03-24).
+    # artifact before it expires (2027-03-29).
     - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
@@ -44,15 +44,15 @@ concurrency:
 
 env:
   # Open Rattle compiler pin. Provenance: openrattleorg/rattle
-  # bootstrap.yml run 51664004893 uploaded artifact
-  # rattle-01736db1beb1a38876fbae7bb98eecb1c5528c08 (47,030,547 B zip,
-  # expires 2027-03-24); the binary inside is the one verified on the
-  # VM (~/workspace/tools/openrattle-ci-01736db1, two downloads
+  # bootstrap.yml run 52413661487 uploaded artifact
+  # rattle-f7dca19eebf4b7552fce66cf3fc13e86b7353dfb (47,372,122 B zip,
+  # expires 2027-03-29); the binary inside is the one verified on the
+  # VM (~/workspace/tools/openrattle-ci-f7dca19, two downloads
   # byte-identical). Bump all three values together, and only to a
   # compiler whose sha256 has been verified the same way.
-  OPENRATTLE_COMMIT: 01736db1beb1a38876fbae7bb98eecb1c5528c08
-  COMPILER_RUN_ID: "51664004893"
-  COMPILER_SHA256: 42eebc1404734ae66549a4876db684bc986e8d9477edba310efeea11983106bf
+  OPENRATTLE_COMMIT: f7dca19eebf4b7552fce66cf3fc13e86b7353dfb
+  COMPILER_RUN_ID: "52413661487"
+  COMPILER_SHA256: 680a05129b9535e0a71407317dc286086079c952e94710550fd55dba609840d5
 
 jobs:
   python:

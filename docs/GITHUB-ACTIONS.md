@@ -193,3 +193,19 @@ lands under ~15 min warm, consider gating crate changes on it.**
 5. Record measured times in this file (label [GH Actions]) and
    update the verdict table. "Done" = a green run on the published
    workflow, not this file existing.
+
+### Compiler pin upgrade 2026-12-30 (s718)
+
+Jon approved upgrading the pin to Open Rattle `f7dca19eebf4b7552fce66cf3fc13e86b7353dfb`
+(bootstrap run `52413661487`, from-source twice-build same-bytes + program tests green).
+Both artifacts downloaded on VM: zips 47,372,122 B, sha256
+`0c3edb1f5ad166ee91f61259c4a0402b739f9278fe1e67f439f23f16e677f089` /
+`7d104655f0dc3edba5ea9ddd7abfb0c512e1851ce5638ea47286af1c6f6b36d5` (match workflow digests),
+binaries byte-identical (`cmp` clean), 113,667,728 B, sha256
+`680a05129b9535e0a71407317dc286086079c952e94710550fd55dba609840d5`, static-pie x86-64.
+Local gates: unproved hello PASS; engine-v20-residue build + check.py ALL PASS
+(gen_sha `6f9867799d6f` all VNNI modes, f16 `4a9dee8c4031`, Paris all modes).
+`ci.yml` + `bench.yml` bumped together; historical bench-sNNN workflows keep the
+old pin (evidence). Colab notebook still downloads the 2026-12-27 release zip
+(old compiler) until a new release asset is cut — its OPENRATTLE_COMMIT must
+match that zip, so it is intentionally not bumped here.
