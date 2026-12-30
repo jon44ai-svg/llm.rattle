@@ -1430,3 +1430,5 @@
 {"ts": "2026-12-30T21:21:14.096487+02:00", "actor": "quill", "event": "claim", "id": "s721", "detail": "replication 15 rounds tg128-focused; combination rule pre-registered; no flip"}
 {"ts": "2026-12-30T10:23:56Z", "actor": "quill", "event": "claim", "id": "s718", "detail": "Jon approved f7dca19 pin upgrade 2026-12-30; local gates pass, CI dispatch next"}
 {"ts": "2026-12-30T21:19:58+02:00", "actor": "quill", "event": "done", "id": "s718", "detail": "f7dca19 pin gates+proved CI pass; rebased onto ab3c0e6 clean; merge PR #415 on green"}
+{"ts": "2026-12-30T22:11:56.795356+02:00", "actor": "quill", "event": "done", "id": "s720", "detail": "DONE s720 run 52730361234 [GH Actions AMD EPYC 9V45 t1] gate NOT PASS tg128 0.9832 pp inconclusive; PRs #414/#417."}
+{"ts": "2026-12-30T22:11:56.795356+02:00", "actor": "quill", "event": "done", "id": "s721", "detail": "DONE s721 run 52823347692 [GH Actions AMD EPYC 7763 t1] rounds15: pp128 1.0158/pp512 1.0194 FAIL pp gate A/A clean, tg128 1.0027/tg512 1.0017 pass, identity exa"}

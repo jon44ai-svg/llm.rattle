@@ -453,3 +453,11 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   `bench-stack-amd/README.md`, packet addendum.
   Promotion call back to Jon (park vs fresh
   pre-registered replication).
+
+## 2026-12-30 s721 AMD replication (Quill)
+Run 52823347692 [GH Actions AMD EPYC 7763 t1] rounds15:
+pp128 1.0158 / pp512 1.0194 FAIL pp gate (A/A clean),
+tg128 1.0027 / tg512 1.0017 pass, identity exact.
+Combined s720+s721 pre-registered rule NOT PASS.
+No flip; shipped engine-v20-residue. B-tile pp gain is
+host-generation dependent (9V45/9V74 yes, 7763 ~no).
