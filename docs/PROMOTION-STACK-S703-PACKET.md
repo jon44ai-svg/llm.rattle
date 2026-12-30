@@ -85,3 +85,27 @@ tg128 1.0027, tg512 1.0017 (pass), identity exact.
 Combined rule (replication gates + pooled tg128/pp128)
 NOT PASS. Stack not promote-ready; host-generation
 dispatch would need pricing before any new case.
+
+## Addendum 2026-12-31: host-generation dispatch (s731/s732)
+
+Jon opened host-generation dispatch work 00:26 IST.
+Candidate `engine-v20-stack-gen`: B-tile cap ON only
+AMD Zen4/Zen5 (CPUID family/model, kernel Zen table),
+OFF Zen3/Zen2/Zen/Intel/unknown. Identity/KL exact
+forced on/off/auto; detection 24/24 + on-runner
+probes (9V45 fam1ah/0x02 on, 7763 fam19h/0x01 off).
+Per-host gates pre-registered `bench-host-gen/README.md`.
+
+- Zen5 [GH Actions AMD EPYC 9V45 Zen5 t1] run
+  52855754336 rounds15: pp128 1.1784 PASS clean,
+  tg512 0.9925 PASS clean, pp512 1.1248 + tg128
+  1.0038 A/A-inconclusive. Verdict INCONCLUSIVE.
+- Zen3 [GH Actions AMD EPYC 7763 Zen3 t1] run
+  52856067850 rounds15: pp 1.0022/1.0038, tg128
+  0.9960 no-regression PASS clean, tg512
+  A/A-inconclusive.
+- Zen4 not drawn. Pooled numbers not used.
+
+Promotion case NOT met as pre-registered: needs Zen5
+clean-A/A replication + Zen4 draw, or Jon waiver.
+Park; shipped stays `engine-v20-residue`, no flip.
