@@ -1,0 +1,80 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "s420-longctx-kvf16",
+  "machine": "[GH Actions t1]",
+  "hypotheses": "s420-longctx-kvf16/README.md",
+  "rounds": 2,
+  "warmup": 0,
+  "timeout_s": 900,
+  "notes": "s420 long-ctx KV-f16 decode bench at ctx4096: shipped engine-v20-residue --kv f32 (baseline) vs --kv f16 (candidate), Qwen3-0.6B Q4_K_M, ids = 32x pp128 pattern (4096 tokens), gen 32, metric tg only (prefill shape omitted for job-time reason, stated in README), taskset cpu0 t1, A/A auto control. Measurement row: candidate gate off (verdict info); A/A tolerance 0.02. Engine binary built by build-actions.sh on PATH as engine_residue; model via --var model=.",
+  "shapes": [
+    {
+      "name": "ctx4096-tg",
+      "pp": 4096,
+      "tg": 32,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "s420-longctx-kvf16/ids_ctx4096.txt"
+    }
+  ],
+  "baseline": "f32",
+  "targets": [
+    {
+      "name": "f32",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset", "-c", "0", "engine_residue", "{model}",
+        "--ids", "{ids}", "--gen", "{tg}", "--kv", "f32"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "engine_residue", "{model}", "--prompt",
+        "What is the capital of France?", "--gen", "32", "--kv", "f32"
+      ],
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "source_file": "engine-v20-residue/engine.rt",
+        "source_sha256": "b7cc1820c7cfedd3d1b2a214e6cbfbff2e0762cdd184ffbfa8111c859e8efef2",
+        "compiler": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true
+      }
+    },
+    {
+      "name": "f16",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset", "-c", "0", "engine_residue", "{model}",
+        "--ids", "{ids}", "--gen", "{tg}", "--kv", "f16"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "engine_residue", "{model}", "--prompt",
+        "What is the capital of France?", "--gen", "32", "--kv", "f16"
+      ],
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "source_file": "engine-v20-residue/engine.rt",
+        "source_sha256": "b7cc1820c7cfedd3d1b2a214e6cbfbff2e0762cdd184ffbfa8111c859e8efef2",
+        "compiler": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true
+      }
+    }
+  ]
+}
