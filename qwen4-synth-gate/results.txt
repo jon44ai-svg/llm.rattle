@@ -1,0 +1,17 @@
+PASS quantizer Q8_0 roundtrip: max_err=2.802e-03 bound=5.688e-03
+PASS quantizer BF16 roundtrip: max_err=6.980e-03 bound=1.230e-02
+PASS quantizer IQ4_NL roundtrip: max_err=7.283e-02 bound=7.481e-02
+PASS quantizer Q4_K roundtrip: max_err=5.237e-02 bound=1.689e-01
+PASS quantizer F32 roundtrip: max_err=9.038e-08 bound=3.830e-07
+PASS validator accepts fixture: 843840 bytes tensors=110 quant_types=('BF16', 'Q8_0') ple_rows=434
+PASS fixture bytes dequantize to reference weights exact
+PASS reference deterministic
+PASS reference.json matches regeneration: sha256=c232d25d211d3bc0
+PASS reference prompt [2, 10, 20, 30] sane: gen=[61, 63, 17, 5, 69, 39, 16, 85, 1, 108, 42, 21, 105, 84, 76, 46] min_top2_gap=0.00374
+PASS reference prompt [2, 7, 99, 5, 64, 1] sane: gen=[110, 43, 95, 126, 12, 60, 49, 26, 53, 12, 13, 111, 19, 38, 66, 78] min_top2_gap=0.00739
+PASS validator rejects truncated fixture: gguf format: tensor 'blk.1.ffn_down_exps.weight' [410048,444864) beyond file size 421920
+PASS validator rejects wrong-arch fixture: general.architecture is 'qwen35xx', expected "qwen4exp" (qwen35/qwen35moe/qwen3 are separate loaders)
+NOTE candidate missing at /home/hatch/workspace/llm-rattle-qwen4-gate/engine-qwen4/engine_qwen4 (lane s726); fixture+reference+validator only, candidate correctness NOT claimed
+NOTE llama.cpp version: 1.2.0-dev (build 13368, commit 7b923e60a); qwen4exp strings in libllama.so: 145
+NOTE llama greedy comparison recorded in README (set QWEN4_GATE_LLAMA=1 to rerun via llama-server)
+check ok: synthetic qwen4exp gate (candidate status noted above; no speed claim)
