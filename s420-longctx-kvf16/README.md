@@ -95,4 +95,63 @@ compiler f7dca19eebf4b7552fce66cf3fc13e86b7353dfb; base main
 
 ## Hypotheses checked
 
-(filled after the run; never edit the Before section above)
+Run 52857150213 — dispatched `bench-s648` at ref `hermes/s420-run`
+(throwaway manifest override), completed 2026-12-30 23:18 UTC.
+Host stamped: `[GH Actions EPYC-7763 t1]`; raw CPU `AMD EPYC 7763
+64-Core Processor`, no host change mid-run. 2 rounds, interleaved
+f32/f16/f32__aa, `taskset cpu0` t1, model sha256 verified, engine
+source sha256 `b7cc1820...efef2` source_ok (pin class
+unverifiable/no binary pin). Artifact copied to
+`evidence-52857150213/` (bench-result, summary, per-run raw logs
+with engine stdout incl. `rss stage=end` and `timing` lines).
+
+| arm | median decode tok/s | rounds (decode tok/s) | prefill tok/s (raw logs) | peak hwm KiB |
+|---|---:|---|---|---:|
+| f32 | 9.88 | 10.15, 9.61 | 23.23, 21.53 | 1,387,992-1,387,996 |
+| f16 | 7.775 | 7.64, 7.91 | 16.03, 15.97 | 929,188-929,236 |
+| f32__aa | 9.895 | 10.17, 9.62 | 22.34, 20.96 | 1,387,992-1,387,996 |
+
+Paired f16/f32 decode median **0.7879x** (per-round 0.7527, 0.8231);
+A/A f32-vs-f32 median 1.0015x (per-round 1.00197, 1.00104; in band). Prefill derived from raw logs (not a
+harness metric this run): f16/f32 0.690 and 0.742 (median ~0.716).
+gen_sha `d58d6e2e9553` on every ctx4096 run of both arms (EOS
+continuation of the repeated pattern, matches s503 H5's cross-kv
+equality); short-prompt Paris verify clean both arms (verify gen_sha
+`1b5d1aac0789`).
+
+- H0 identity: **held.** Paris verify clean both arms; gen_sha
+  present and equal across f32/f16 at ctx4096 (`d58d6e2e9553`).
+- H1 admission: **held.** All 6 ctx4096 runs completed rc=0, no OOM
+  (f32 peak 1.39 GB vs ~16 GiB runner); prefill ~176-195 s/run f32,
+  ~256 s/run f16, decode 17 steps measured.
+- H2 paired decode f16/f32: **FAILED.** Predicted 0.90-1.25 with
+  positive direction (>=1.00); measured median **0.7879** [0.7527,
+  0.8231] — shipped f16 is ~21% slower than f32 in decode at ctx4096
+  on this host. Finding: with the shipped shift-trick `kv16_load`,
+  f16 is **memory-only** (RSS -448 MiB) at ctx4096 on [GH Actions
+  EPYC-7763 t1]; it does not speed decode. Direction agrees with
+  s296/s332 short-ctx f16 penalty (0.954-0.960x) and s503's ctx2048
+  noisy reading; contradicts s231's single contended ctx4096 pair
+  (dec 1.149) — do not carry s231's direction forward. Implication
+  for s716: its ctx4096 f16 decode >=1.05 gate is not met by the
+  shipped widening (0.788x f32 here); reaching 1.05x f32 would need
+  ~1.33x over shipped f16 from the cvtph/guardless form (s506
+  fullcvt 1.81-1.94x attn f16 micro is attn-component only, not
+  engine-level). Record, no gate change.
+- H3 noise control: **held.** A/A f32-vs-f32 median 1.0015x inside
+  0.98-1.02.
+- H4 RSS: **measured from raw logs** (amendment: the harness result
+  keeps only tok/s + gen_sha, but the per-run raw stdout is in the
+  artifact, so peak hwm is recoverable): f32 1,387,992-1,387,996
+  KiB; f16 929,188-929,236 KiB; delta **-458,756 / -458,804 KiB**
+  (~-448 MiB), matching the s503 formula/ctx4096 prediction (~-459
+  MB; s231 -458,740 KiB). So the memory half of the f16 story is
+  confirmed at ctx4096; the speed half is not (H2).
+
+Verdict: measurement row done, no promotion, no default change.
+[GH Actions EPYC-7763 t1]: f16 halves ctx4096 KV RSS (-448 MiB) but
+is slower than f32 on both decode (0.7879x paired) and prefill
+(~0.716x raw) with shipped widening; auto's T=4096 f16 resolution
+is a RAM policy, not a speed win on this host. Numbers are
+[GH Actions EPYC-7763 t1] only, not compared to [VM t1]. This is
+the stratum s716's gate cites; it must be re-read in that light.
