@@ -90,9 +90,18 @@ jobs:
         run: |
           python3 -I loader-qwen35/check.py
           python3 -I loader-qwen4/check.py
+          python3 -I loader-qwen4-split/check.py
           python3 -I later-qwen-fences-s680-s681/check_fences.py
           python3 -I phone-pack-s707/test_pack.py
           python3 bench/harness/harness.py phone-pack-s707/bench-manifest.json --check
+      # s724/s727 Qwen4 wave1: kernel exactness (cc probe, synthetic)
+      # + synthetic qwen4exp fixture/gate (candidate absent in this
+      # job -> pass-with-note; candidate-present gate is a local/
+      # integration run, engine-qwen4/check.py needs the compiler).
+      - name: Qwen4 wave1 kernels + synthetic gate (s724/s727)
+        run: |
+          python3 kernels-qwen4/check.py
+          python3 -I qwen4-synth-gate/check.py
       - name: tokenizer toy BPE tests
         run: python3 -m unittest discover -s tokenizer -p 'test_*.py' -v
       # s220: fast subsets of fuzz-tokenizer (s207, synthetic vocab)

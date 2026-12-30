@@ -479,3 +479,32 @@ host-generation dependent (9V45/9V74 yes, 7763 ~no).
   only basic terms like prefill/decode/CPU/GPU/threads), linked
   from README top. No engine, bench, kanban row, gate or proof
   changes.
+
+## 2026-12-31 00:52 IST Qwen4 wave 1 synthetic support (s723-s728, Quill)
+
+- Jon 00:34 IST authorized implementation after pricing; 00:39 IST
+  chose B1 resume VM shard download for real-35B Paris (separate
+  foreground task, manifest c51f43fd87d9eb68 shards 2+3, sha256-gated;
+  no real load before that signal).
+- Merged on green: #424 claims s723-s730, #427 plan/pricing
+  docs/qwen4-support-plan.md, #426 split-GGUF mmap resolver
+  loader-qwen4-split/ (15/15, real 882 inventory), #431 kernels
+  kernels-qwen4/ Q8_0/BF16/IQ4_NL exact 25/25 (bench absolutes
+  contention-noted [VM Xeon-8321HC t1], quiet re-bench s734),
+  #432 engine-qwen4/ Rattle trunk synthetic (HC/delta-net/QSA/PLE/
+  MoE, gen exact, max|dlogit| 6.9e-6, prefill==decode bitwise),
+  #433 qwen4-synth-gate/ fixture+reference. Integration s728:
+  cross-lane candidate on gate fixture exact both prompts
+  max|dlogit| 9.6e-6, prefill==decode bitwise; CI python job runs
+  loader/kernels/gate checks; build.sh path fix.
+- Finding: llama.cpp b13368 runs the synthetic fixture but greedy
+  diverges from s115 reference once QSA top-k binds (dense variant
+  agrees 15/16) — QSA selection semantics unresolved, row s733.
+  Synthetic pass is NOT real-model support; no Qwen4 speed claim.
+- Shipped engine-v20-residue untouched (empty diff vs dd075e6,
+  notebooks untouched); identity gen_sha 6f9867799d6f unchanged by
+  construction + CI unproved builds green on every PR.
+- Estimate vs actual: tier A priced 900-2,300 Quill agent-min;
+  actual ~120 agent-min wall ~35 min (00:35-01:10 IST) — s115/s681/
+  engine-synth assets reused, lanes parallel. Tier B/C/D estimates
+  unchanged until real-file divergence hunt prices them.

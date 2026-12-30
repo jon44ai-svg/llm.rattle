@@ -254,3 +254,15 @@ non-expert path being faster than our candidate's by more than
 the byte math suggests (lands in C). No estimate here includes
 promotion: shipping a Qwen4 engine is Jon's separate call after
 tier C evidence, exactly as residue was.
+
+## Wave 1 actuals (2026-12-31, s728)
+
+Tier A landed in ~35 min wall / ~120 Quill agent-min vs 900–2,300
+priced: s115 reference, s681 inventory, engine-synth template and
+kernels-q8 reuse removed most of the priced risk. Gates: kernels
+25/25 exact, loader 15/15, trunk gen exact max|dlogit| 6.9e-6,
+cross-lane gate exact max|dlogit| 9.6e-6, prefill==decode bitwise.
+Open finding carried to tier B: QSA selection vs llama.cpp b13368
+diverges when top-k binds (s733) — resolve before trusting real-file
+logits diff. B1 download resumed by Jon 00:39 IST; tier B starts on
+sha256 signal, s442/s684/s729 sequencing via parent.
