@@ -1,5 +1,5 @@
 #!/bin/bash
-# s416 bench-actions candidate slot: build engine-v20-vnni
+# s416 bench-actions candidate slot: build engine-v20-residue
 # (foreign decode+prefill TUs) to $CANDIDATE_OUT.
 # Env from bench.yml: CANDIDATE_OUT, CANDIDATE_DIR, RATTLE_ROOT.
 set -euo pipefail
@@ -8,5 +8,5 @@ OUT_DIR="$(mktemp -d)"
 OPENRATTLE_ROOT="${RATTLE_ROOT:?}" OUT="$OUT_DIR" \
   python3 "$HERE/build.py"
 mkdir -p "$(dirname "${CANDIDATE_OUT:?}")"
-cp "$OUT_DIR/engine_v20vnni" "$CANDIDATE_OUT"
+cp "$OUT_DIR/engine_residue" "$CANDIDATE_OUT"
 chmod +x "$CANDIDATE_OUT"

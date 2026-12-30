@@ -1,213 +1,113 @@
-# engine-v20-vnni (SHIPPED, s416 decode+prefill)
+# s708-head-dispatch — decode head Q6 dispatch candidate (s708, 2026-12-31)
 
-**Shipped engine** (promoted 2026-12-28 10:44 IST, s416, Jon).
-Previous shipped `engine-v19-kvauto-decode2` = rollback pointer.
-**Foreign TU UNPROVED** (oracle/ASan-tested, not machine-proved).
-Evidence [GH Actions t1] runs 52243628725 + 52248069045: paired
-vs kvauto pp 2.2151x / decode 0.9854x, identity PASS.
-Base: `engine-v19-kvauto-decode2` + foreign-C VNNI decode
-TU (`vnni_decode.c/.h`, 209 lines, copied from
-`perf-vnni-decode/`, UNPROVED — Jo approved foreign-C
-2026-12-28). `--vnni auto|off|prefill|decode|all`, default auto
-(measured decode dispatch, below); falls back per-tensor
-to portable when CPU/shape unsupported, off never
-builds/calls the TU paths. Prefill wiring below.
-Build: `build.sh` (rattle bodies/object/imports + cc image
-+ `rattle link --image`).
+Candidate only, flag-free (replaces `--vnni auto` decode dispatch
+logic), NO promotion. Shipped `engine-v20-residue` untouched; this
+dir is a candidate copy. Foreign TU UNPROVED, unchanged (s416).
+
+Trigger: s581 Actions rerun passed its gate —
+[GH Actions INTEL-R t1, Xeon Platinum 8573C] run 52856284274,
+5 rounds: shipped residue `--vnni auto` vs `--vnni off` paired
+decode 1.1028x [1.0927..1.1148] (>=1.03 gate), prefill 3.0298x,
+A/A 1.0021/0.9988, gen_sha `6f9867799d6f` every run; micro
+c_matvec med 0.714 [0.705..0.719] (s581-q6-actions/README.md).
+s708's gate says: s581 >=1.03 -> build/bench the engine head-Q6
+dispatch candidate against engine decode >= 1.02 paired exact,
+else close per kill line. Head pool = 19.32% of decode (s699);
+head = wout Q6 151936x1024; shipped auto already routes head to
+the TU argmax when its 2-tensor sum-of-times coin picks TU (which
+it did on the s581 Actions runner) and to `argmax_r32_q6` when
+it picks portable.
+
+Available engine form of "head Q6 dispatch" in-repo: the s676
+per-shape-class dispatch candidate (`engine-v20-dispatchshape/`,
+P2-03), which benches 6 shape classes including the head class
+(wout Q6 151936x1024) with AB/BA reps, min-per-path statistic,
+L3 eviction before every timed rep, and TU-only-if->=2%-win
+hysteresis, routing each class independently. s676 [VM t1
+contended] measured paired decode 1.0009 / prefill 0.9921 vs
+shipped, identity PASS, NO promotion. There is no separate
+portable "head-tile" form implemented in the repo; s581's micro
+(c 0.714, TU faster than rowlane) and engine (TU 1.10x) say the
+portable head tile is not the winning path, so this row tests the
+one engine form that exists: per-shape-class dispatch incl head.
+
+Candidate build here: 3-way merge base `engine-v20-vnni`,
+ours `engine-v20-residue` (shipped), theirs
+`engine-v20-dispatchshape` (s676) — clean merge, 0 conflicts,
+8895 lines. Diff vs shipped residue is exactly the 8 dispatch
+hunks (274 +- lines: vnni_bench_decode + load-time class
+benching/routing; arithmetic, kernels, prefill routing, TU .c
+files from residue unchanged). Candidate `engine.rt` sha256
+`5acfd3023f9183eae32804df83e141b9fbb7a343e9b885aaac76af50c503a99f`.
 
 ## Hypotheses
 
-- H1 identity [VM t1]: `--vnni off` and `--vnni auto`
-  pp128/gen128 gen_sha both `6f9867799d6f`; Paris correct
-  both; f16 auto `4a9dee8c4031`.
-- H2 decode [VM t1]: paired auto/off decode median
-  1.20–1.35x (design c_step_est 0.74 minus ABI/scratch
-  copy; contended absolutes unquotable, paired only).
-- H3 prefill [VM t1]: paired pp median 0.97–1.03x
-  (prefill path untouched; only load-time repack added).
-- H4 load: auto load_s higher than off (extra decode+
-  repack of every decode tensor, ~1.417x layout bytes
-  coexisting with repack store); no gate, record only.
+Written before first dispatch (rule 12).
+
+- H1 identity [GH Actions t1]: gen_sha `6f9867799d6f` every
+  `--vnni auto` run on both pp128 shapes for both arms, Paris
+  verify clean. Why: dispatch only picks between two bit-identical
+  decode paths (s676 H1 check.py ALL PASS); arithmetic untouched.
+- H2 paired decode [GH Actions t1]: candidate/shipped paired
+  median decode (pp128-tg, gen128) >= 1.02 = s708's gate is
+  unlikely to pass; pre-registered prediction **0.99-1.02**
+  (call it parity, verdict below-gate unless >=1.02). Why: on the
+  clean s581 runner shipped auto's coin picked TU (auto decode
+  1.1028x vs off), and TU's win there is large; per-class min
+  timing with >=2% hysteresis on a clean host should pick TU for
+  every class including head (s676 L3-eviction head ratio ~1.08
+  TU-favour), which routes identically to shipped auto -> ~1.00.
+  Any deviation >2% must come from a class where the candidate
+  routes portable although shipped auto routed TU (hysteresis: a
+  class TU-win <2% goes portable) — that only loses unless the
+  clean runner's per-class truth differs from the coin's
+  aggregate truth.
+- H3 prefill [GH Actions t1]: candidate/shipped paired median
+  pp128-pp 0.99-1.01. Why: prefill routing is unchanged by s676
+  (only decode dispatch changes); prefill 3.0298x auto/off on this
+  host confirms TU prefill is on in both arms.
+- H4 noise control [GH Actions t1]: A/A (residue duplicated)
+  median within 0.98-1.02; outside -> inconclusive-aa.
+
+## Decision / kill line
+
+Board gate: engine decode >= 1.02 paired exact. So:
+- H1 exact AND A/A clean AND H2 paired decode >= 1.02 ->
+  s708 done as candidate (demonstrated engine decode win); NO
+  promotion, shipped pointer stays `engine-v20-residue`, Jon's call.
+- Otherwise (the predicted case: ~1.00 < 1.02) -> s708 closes per
+  its kill line: "s581 >=1.03 then engine decode >=1.02 paired
+  exact, else close"; keep shipped dispatch, no engine change.
+Either way no default change, no promotion, no download, no
+RunPod spend.
+
+## Method
+
+Runner dispatch reuses `.github/workflows/bench-s648.yml` at
+throwaway ref `hermes/s708-run` (never merged): on that ref the
+`engine-v20-vnni/` directory is replaced by this candidate dir (so
+the workflow's `engine_v20` build is the candidate) and
+`bench-s648/manifest.json` is replaced by the committed
+`s708-head-dispatch/manifest.json`; on main the same manifest is
+the record (targets baseline `residue` = engine_residue, candidate
+`cand` = engine_v20 built from this candidate). Workflow itself
+unchanged (hermes PAT cannot push `.github/workflows/` without
+workflow scope). Harness runs `--rounds 9 --exit-on identity
+--var model=...`:
+
+- shapes pp128-pp (metric pp, gate 1.0) and pp128-tg (metric tg,
+  gate 1.02 = s708 gate), ids `engine-v20-residue/ids_pp128.txt`.
+- both arms `--vnni auto`, taskset cpu0 t1; A/A auto control.
+- model sha256 `ac2d9771...524a`; compiler f7dca19; numbers
+  [GH Actions t1] + host stamped (s717), never compared to [VM t1].
+
+Pins: candidate source `s708-head-dispatch/engine.rt` sha256
+`5acfd3023f9183eae32804df83e141b9fbb7a343e9b885aaac76af50c503a99f`;
+baseline shipped source sha256
+`b7cc1820c7cfedd3d1b2a214e6cbfbff2e0762cdd184ffbfa8111c859e8efef2`.
+(Merge provenance: base vnni `engine-v20-vnni/engine.rt`, ours
+residue, theirs dispatchshape, `git merge-file` clean.)
 
 ## Hypotheses checked
 
-- H1 held: check.py ALL PASS [VM t1] — off/auto
-  gen_sha `6f9867799d6f`, f16 auto `4a9dee8c4031`,
-  Paris both, auto tensors=197 bytes=648,509,440.
-  Two exactness fixes vs prototype: TU compiled
-  `-ffp-contract=off -march=x86-64-v2` (prototype flags;
-  FMA contraction broke ids) and Q6 epilogue association
-  `(ad*d)*S` to match repack kernel (prototype had
-  `ad*(d*S)`).
-- H2 held (contended): paired auto/off decode median
-  **1.214x** [VM t1], range 1.149–1.851, 7 AB/BA rounds
-  pp128/gen128, loadavg ~1.1–2.0 (sibling lane);
-  absolutes unquotable (off med 25.28, auto 29.72
-  tok/s), paired median is the claim. Quiet rerun owed.
-- H3 inconclusive: pp paired median 1.051x range
-  0.929–1.610 — steal noise; prefill path untouched by
-  construction.
-- H4 held: load_s median auto 4.67 vs off 1.95
-  (contended); RSS end ~1.11 GB auto vs ~0.47 GB off
-  (TU layout coexists with repack store).
-- Build 1,000,624 B; 3 simplify notes via object
-  pipeline (attn f16/simd, quantize_block_scalar) vs 1
-  via `rattle build` — pipeline difference, note only.
-
-## Prefill wiring (s416, this lane)
-
-Route T>=4 multi-token matmat in `matmat_any` to
-`vnni_prefill_matmat` on the SAME handle/layout as decode
-(one repack copy; struct unified, pad scratch added).
-ActsT transposed to qs[T][cols]/ad[T][blocks] scratch.
-`--vnni off` never calls either TU. TU compiled
-`-ffp-contract=off`; Q6 epilogue association `(ad*d)*S`
-matched to engine (prefill TU had `ad*(d*S)`).
-
-## Hypotheses (prefill wiring, before runs)
-
-- H5 identity [VM t1]: off/auto gen_sha `6f9867799d6f`,
-  f16 auto `4a9dee8c4031`, Paris both, check.py ALL PASS.
-  Why: integer S/M exact, epilogue order pinned.
-- H6 prefill [VM t1 contended]: paired auto/off pp median
-  1.30–2.20x. Why: matmat ~80% of pp (s410), TU 2.2x its
-  own B=1 lane form at T=128, minus ActsT transpose copy.
-- H7 decode [VM t1 contended]: paired auto/off dec median
-  1.15–1.35x (decode TU unchanged from decode lane 1.214x).
-- H8 load/RSS: auto load/RSS ~decode-lane values (shared
-  handle, no second 648MB copy); record only.
-
-## Hypotheses checked (prefill wiring)
-
-- H5 held: check.py ALL PASS [VM t1] — off/auto gen_sha
-  `6f9867799d6f`, f16 auto `4a9dee8c4031`, Paris both,
-  tensors=197 bytes=648,509,440 (unchanged: shared handle).
-  Build 1,042,576 B, same 3 simplify notes.
-- H6 failed high: paired auto/off pp median **2.267x**
-  [VM t1 contended], range 2.080–2.366, 7 AB/BA rounds
-  pp128/gen128, loadavg ~2.0; absolutes unquotable
-  (off med 33.21, auto 75.32 tok/s). Portable matmat was
-  slower vs TU than the 80%-share model assumed.
-- H7 held: paired dec median **1.223x** [VM t1 contended],
-  range 1.115–1.703 (off med 17.78, auto 21.74 tok/s).
-- H8 held: RSS auto ~1.11GB / off ~0.47GB as decode lane;
-  load_s medians auto 6.51 vs off 2.03 contended.
-- `build-actions.sh` added (bench slot convention,
-  CANDIDATE_OUT/CANDIDATE_DIR/RATTLE_ROOT), verified
-  locally producing identical-size binary. Quiet/Actions
-  bench owed before promotion claim.
-
-## Memory/load lane (s416) hypotheses
-
-- H5 breakdown [VM]: RSS auto-off ~ TU bytes 648.5MB;
-  portable repack store retained for prefill matmat +
-  embed, TU for decode — neither droppable without
-  prefill-on-TU layout (sibling lane). Peak RSS stays
-  ~1.11GB in this lane; claim is breakdown, not drop.
-- H6 load [VM]: vnni_build_one scalar decode is serial
-  while repack uses load_threads; parallel row ranges
-  cut vnni build time >=2x at load_threads=4, gen_sha
-  unchanged 6f9867799d6f, check.py PASS.
-
-## Memory/load checked [VM, contended]
-
-- H5 held: portable repack 457,668,608 B (prefill
-  matmat + embed) + TU 648,509,440 B (decode) =
-  1.106GB; RSS end auto ~1.11-1.15GB vs off ~0.47GB,
-  HWM 1.162GB. No arena (repack mode streams, orig
-  dropped per tensor). Neither store droppable in this
-  lane: prefill routing reads portable, decode reads
-  TU, embed reads portable wout. Real RSS cut =
-  prefill-on-TU layout then drop portable (-458MB,
-  RSS ~0.65GB) — sibling prefill lane, not done here.
-  TU w is unpacked u8 rows*cols; nibble-packing it
-  would need in-kernel unpack, unpriced.
-- H6 failed on this VM: parallel row decode by
-  load_threads implemented (disjoint ranges, vnni_s
-  banner added) but vnni_s lt1 2.30/2.54 vs lt4
-  2.09/2.81 contended — 1.5-CPU quota + serial TU
-  create (validation scan + 4B-lane transpose memcpy
-  in C) dominate. Kept: exact, helps unquota'd hosts;
-  next load lever is parallel/SIMD TU create.
-- Gates: check.py ALL PASS, gen_sha 6f9867799d6f
-  off/auto, f16 4a9dee8c4031, Paris both.
-
-## RSS lane (s416) hypotheses (before runs)
-
-- H9 identity [VM t1]: dropping portable repack for
-  VNNI-served tensors keeps off/auto gen_sha
-  `6f9867799d6f`, f16 auto `4a9dee8c4031`, Paris both,
-  check.py ALL PASS. Embed row served from TU layout
-  with portable expression/order.
-- H10 RSS [VM t1]: auto RSS ~0.65GB (TU 648.5MB +
-  KV/acts/tokenizer), down from ~1.11GB; off ~0.47GB
-  unchanged. Portable bytes retained only for tensors
-  where VNNI build fell back (expect 0 here).
-- H11 speed [VM t1 contended]: paired auto/off pp/dec
-  no regression vs wiring lane (pp ~2.27x, dec ~1.22x
-  medians); load_s auto drops (no portable repack of
-  VNNI tensors).
-
-## RSS lane checked [VM t1]
-
-- H9 held: check.py ALL PASS — off/auto gen_sha
-  `6f9867799d6f`, f16 auto `4a9dee8c4031`, Paris both.
-  Embed (tied wout; untied emb also TU-built) served by
-  new `vnni_embed_row`; portable repack only for
-  VNNI-fallback tensors (auto here: q4=q6=fallback=0,
-  repacked_bytes=0, resident=648,509,440).
-- H10 held: RSS end auto 662,628 KB (~0.66GB, HWM
-  715,492 KB from create scratch) vs off 469,816 KB;
-  was ~1.11GB auto. Remaining portable bytes: 0.
-- H11 held/no regression: paired auto/off pp median
-  **3.079x** range 2.600–3.505, dec **1.214x** range
-  1.178–1.611, 7 AB/BA pp128/gen128 [VM t1 contended,
-  loadavg 1.08→0.82]; absolutes unquotable. Load
-  median auto 2.20s vs off 1.82s contended (TU create
-  dominates; portable repack saved but not visible).
-- Build 1,047,792 B, same 3 simplify notes.
-
-## Decode-transfer dispatch (s416, hypotheses before runs)
-
-Actions run 52243628725 [GH Actions t1]: vnni pp/ggml
-0.858, dec/ggml 0.651, vnni/decode2 dec ~0.84 — decode TU
-loses there while VM paired dec auto/off was 1.214x.
-Measured dispatch: `--vnni auto|off|prefill|decode|all`;
-auto micro-benchmarks decode TU vs portable at load
-(bounded interleaved reps on wout + layer0 gate), picks
-faster decode, prefill VNNI always on in auto.
-
-- H12 identity [VM t1]: gen_sha `6f9867799d6f` in all
-  five modes, Paris all, check.py ALL PASS. Why: both
-  decode paths exact, routing only selects path.
-- H13 dispatch [VM t1]: auto picks decode=vnni on this
-  VM (paired dec 1.214x prior) and prints bench ns +
-  choice; bounded added load <1s.
-- H14 RSS [VM]: auto+TU-wins drops portable store after
-  bench, RSS ~0.66GB as all; portable-wins (expected
-  [GH Actions]) keeps both stores ~1.11GB — price of
-  hybrid decode+prefill. prefill/decode modes likewise
-  keep both; all ~0.66GB, off ~0.47GB.
-- H15 speed [VM t1 contended]: auto paired vs off pp/dec
-  no regression vs all (pp ~3.08x, dec ~1.21x medians
-  prior lane); prefill mode dec ~off, decode mode pp ~off.
-
-## Decode-transfer checked [VM t1 contended]
-
-- H12 held: check.py ALL PASS — gen_sha `6f9867799d6f`
-  all five modes, Paris all, f16 auto `4a9dee8c4031`.
-- H13 held: auto chose decode=vnni; vnni_bench wout TU
-  18.0ms vs portable 44.4ms (3 reps), gate 2.31 vs
-  4.07ms (24 reps), bench_s=0.085 bounded.
-- H14 held: RSS end auto 662,468KB (HWM 867,604KB peak
-  with representative portable copies), all 662,500KB,
-  prefill 1,107,912KB, decode 1,111,960KB, off
-  469,924KB. Auto portable-win keeps both ~1.11GB.
-- H15 held: paired auto/off pp median **2.207x** range
-  2.027-2.556, dec **1.218x** range 0.913-1.732, 7 AB/BA
-  pp128/gen128, loadavg 2.16->1.72; absolutes
-  unquotable. Load median auto 2.63 vs off 1.49s
-  (representative repack + TU build, contended).
-- Build 1,048,352 B, same 3 simplify notes. Actions
-  rerun owed: auto should pick portable decode there
-  (dec ~0.84x decode2 prior), keeping pp VNNI.
+(filled after the run; never edit the Before section above)

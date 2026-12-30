@@ -1,6 +1,12 @@
-s416 identity gates (check.py, all --vnni modes off/auto/prefill/decode/all):
-pp128/gen128 gen_sha 6f9867799d6f every mode, Paris correct every mode,
-f16 auto gen_sha 4a9dee8c4031. Foreign-C VNNI TUs UNPROVED.
-Actions evidence runs 52243628725 + 52248069045 [GH Actions t1]:
-paired vs kvauto pp 2.2151x / decode 0.9854x, identity PASS.
-Shipped 2026-12-28 10:44 IST (Jon, s416); rollback engine-v19-kvauto-decode2.
+s678 combined residue candidate (s675 prefilldiet + s674 decodeglue
+on shipped engine-v20-vnni; claimed s676, renumbered, tu-micros
+collision). Candidate only, NO promotion. Foreign-C VNNI UNPROVED.
+check.py ALL PASS gen_sha 6f9867799d6f all --vnni modes, f16 auto
+4a9dee8c4031, Paris every mode; test_bsums bitwise 28/28.
+Paired [VM t1 contended, absolutes unquotable] candidate-auto vs
+shipped-v20-auto pp128/gen128 AB/BA x9 x2: pp median 1.2072 /
+1.1127 (pooled 1.1662, 16/18>1.02), decode median 1.1898 /
+0.9737 (pooled 1.1563, 11/18>1) - direction pp held, decode
+magnitude inconclusive. Gates still owed before any promotion:
+quiet/Actions fair suite s648, KL parity vs shipped v20, notebook
+sync (Colab worker owns notebooks/), Jon decision. results.txt.

@@ -111,14 +111,23 @@ VnniPfMat *vnni_prefill_create(int type, int rows, int cols,
 
 #define TGT __attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
 
+/* s675: bsums via ABI when given (exact Q8K sums), else the
+ * recomputed stack array. Indexing bsums directly also drops
+ * the 64KB bsum stack traffic at B=16. */
+#define BS(BB, BLK, JJ)                                                \
+  (bsums ? bsums[((size_t)(tb + (BB)) * m->blocks + (BLK)) * 16 +      \
+                 (JJ)]                                                 \
+         : bsum[BB][BLK][JJ])
+
 /* One token block of B at column tb; out stride = T. */
 #define LANE(B)                                                        \
   TGT static void lane##B(VnniPfMat *m, const int8_t *qs,              \
-                          const float *ad, int T, int tb,              \
-                          float *out) {                                \
+                          const float *ad, const int16_t *bsums,       \
+                          int T, int tb, float *out) {                 \
     const int J = m->type == 4 ? 8 : 16;                               \
     const int C = m->type == 4 ? 8 : 4;                                \
     int bsum[B][64][16]; /* blocks<=64 checked by caller */            \
+    if (!bsums)                                                        \
     for (int b = 0; b < B; b++)                                        \
       for (int blk = 0; blk < m->blocks; blk++)                        \
         for (int j = 0; j < 16; j++) {                                 \
@@ -159,7 +168,7 @@ VnniPfMat *vnni_prefill_create(int type, int rows, int cols,
             __m512i minv = _mm512_cvtepu8_epi32(_mm_loadu_si128(       \
                 (const __m128i *)(m->mn + (gb * 8 + j) * 16)));        \
             for (int b = 0; b < B; b++) {                              \
-              int bs = bsum[b][blk][2 * j] + bsum[b][blk][2 * j + 1];  \
+              int bs = BS(b, blk, 2 * j) + BS(b, blk, 2 * j + 1);  \
               S[b] = _mm512_add_epi32(                                 \
                   S[b], _mm512_mullo_epi32(scale, acc[b]));            \
               M[b] = _mm512_add_epi32(                                 \
@@ -176,7 +185,7 @@ VnniPfMat *vnni_prefill_create(int type, int rows, int cols,
                       scale,                                           \
                       _mm512_sub_epi32(                                \
                           acc[b],                                      \
-                          _mm512_set1_epi32(32 * bsum[b][blk][j]))));  \
+                          _mm512_set1_epi32(32 * BS(b, blk, j)))));  \
           }                                                            \
         }                                                              \
         __m512 dvec = _mm512_loadu_ps(m->d + gb * 16);                 \
@@ -215,14 +224,16 @@ static int pad_rung(int r) { /* s395: pad only {3,5,6,7} */
   return 0;
 }
 
-int vnni_prefill_matmat(VnniPfMat *m, const int8_t *qs,
-                        const float *ad, int T, float *out) {
+int vnni_prefill_matmat_bs(VnniPfMat *m, const int8_t *qs,
+                           const float *ad,
+                           const int16_t *bsums, int T,
+                           float *out) {
   if (!m || !qs || !ad || !out || T < 1 || m->blocks > 64)
     return -1;
   for (size_t i = 0; i < (size_t)T * m->blocks; i++)
     if (!isfinite(ad[i])) return -1;
   int tb = 0;
-  while (T - tb >= 16) { lane16(m, qs, ad, T, tb, out); tb += 16; }
+  while (T - tb >= 16) { lane16(m, qs, ad, bsums, T, tb, out); tb += 16; }
   int rem = T - tb, rung = pad_rung(rem);
   if (rung) { /* dummy zero rows in scratch, copy real cols */
     memset(m->pad_qs, 0, (size_t)rung * m->cols);
@@ -231,18 +242,33 @@ int vnni_prefill_matmat(VnniPfMat *m, const int8_t *qs,
            (size_t)rem * m->cols);
     memcpy(m->pad_ad, ad + (size_t)tb * m->blocks,
            (size_t)rem * m->blocks * 4);
-    if (rung == 4) lane4(m, m->pad_qs, m->pad_ad, rung, 0, m->pad_out);
-    else lane8(m, m->pad_qs, m->pad_ad, rung, 0, m->pad_out);
+    int16_t pad_bs[8 * 64 * 16];
+    const int16_t *pbs = NULL;
+    if (bsums) {
+      memset(pad_bs, 0, sizeof pad_bs);
+      memcpy(pad_bs, bsums + (size_t)tb * m->blocks * 16,
+             (size_t)rem * m->blocks * 16 * 2);
+      pbs = pad_bs;
+    }
+    if (rung == 4)
+      lane4(m, m->pad_qs, m->pad_ad, pbs, rung, 0, m->pad_out);
+    else
+      lane8(m, m->pad_qs, m->pad_ad, pbs, rung, 0, m->pad_out);
     for (int r = 0; r < m->rows; r++)
       memcpy(out + (size_t)r * T + tb, m->pad_out + (size_t)r * rung,
              (size_t)rem * 4);
     return 0;
   }
-  if (rem >= 8) { lane8(m, qs, ad, T, tb, out); tb += 8; rem -= 8; }
-  if (rem >= 4) { lane4(m, qs, ad, T, tb, out); tb += 4; rem -= 4; }
-  if (rem >= 2) { lane2(m, qs, ad, T, tb, out); tb += 2; rem -= 2; }
-  if (rem >= 1) lane1(m, qs, ad, T, tb, out);
+  if (rem >= 8) { lane8(m, qs, ad, bsums, T, tb, out); tb += 8; rem -= 8; }
+  if (rem >= 4) { lane4(m, qs, ad, bsums, T, tb, out); tb += 4; rem -= 4; }
+  if (rem >= 2) { lane2(m, qs, ad, bsums, T, tb, out); tb += 2; rem -= 2; }
+  if (rem >= 1) lane1(m, qs, ad, bsums, T, tb, out);
   return 0;
+}
+
+int vnni_prefill_matmat(VnniPfMat *m, const int8_t *qs,
+                        const float *ad, int T, float *out) {
+  return vnni_prefill_matmat_bs(m, qs, ad, NULL, T, out);
 }
 
 size_t vnni_prefill_bytes(const VnniPfMat *m) {

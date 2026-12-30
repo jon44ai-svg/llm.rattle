@@ -29,6 +29,27 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
 int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
                 float *out);
 
+/* s674 decode glue: Q8K-direct matvec. acts[blocks] is the
+ * engine's #[repr(C)] Q8K array (d@0, qs[256]@4, bsums[16]@260,
+ * stride 292): no per-call alloc/copy, no ab broadcast prep
+ * (register broadcast per dpbusd), bsums taken from Q8K.
+ * Same integers/operands/epilogue as vnni_matvec, bitwise.
+ * Returns 0 ok, -1 bad argument. UNPROVED foreign C. */
+typedef struct VnniQ8k {
+  float d;
+  int8_t qs[256];
+  int16_t bsums[16];
+} VnniQ8k;
+int vnni_matvec_q8k(VnniMat *m, const VnniQ8k *acts, float *out);
+
+/* s674 fused greedy argmax over the head matvec: tracks
+ * max(logits[i] + bias[i]) in-register, strict > first-max
+ * tie-break, -1e6 init (exactly argmax_masked_simd semantics;
+ * rows%16==0 already required at create). Returns best id,
+ * or -1 bad argument. No logits store. UNPROVED foreign C. */
+int vnni_argmax_q8k(VnniMat *m, const VnniQ8k *acts,
+                    const float *bias);
+
 /* s416 RSS: dequantize embedding row tok into out[cols],
  * portable embed expression/order exactly (Q6 d*sc*(u-32);
  * Q4 d*sc*u - dmin*mn). Returns 0 ok, -1 bad argument. */

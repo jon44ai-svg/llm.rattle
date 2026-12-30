@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""s416 build: rattle bodies/object per crate, imports,
+"""s678 candidate build (copy of s416): rattle bodies/object per crate, imports,
 cc image with foreign decode+prefill TUs (-ffp-contract=off),
 rattle link --image.
-OUT default /tmp/vnni-decode; library objects cached there
+OUT default /tmp/residue-combined; library objects cached there
 (rebuilt only if missing; engine always rebuilt)."""
 import os
 import subprocess
@@ -13,7 +13,7 @@ ROOT = os.environ.get(
     "OPENRATTLE_ROOT",
     os.path.expanduser("~/workspace/openrattle-01736db1/rattle"))
 BIN = os.path.join(ROOT, "build/rattle")
-OUT = os.environ.get("OUT", "/tmp/vnni-decode")
+OUT = os.environ.get("OUT", "/tmp/residue-combined")
 OBJ = os.path.join(OUT, "obj")
 os.makedirs(OBJ, exist_ok=True)
 LIB = "core,os,access,heap,global,alloc,std,mapped"
@@ -29,7 +29,7 @@ CRATES = [
     ("std", f"{ROOT}/library/std/src/lib.rt",
      ["core", "access", "alloc", "global", "heap", "os"]),
     ("mapped", f"{ROOT}/library/mapped/src/lib.rt", ["core"]),
-    ("engine_v20vnni", os.path.join(HERE, "engine.rt"),
+    ("engine_residue", os.path.join(HERE, "engine.rt"),
      ["core", "std", "mapped"]),
 ]
 
@@ -41,7 +41,7 @@ def run(*args):
 
 below = []
 for name, root, deps in CRATES:
-    is_engine = name == "engine_v20vnni"
+    is_engine = name == "engine_residue"
     opts = []
     for d in deps:
         opts += ["--interface", f"{OBJ}/{d}.interface",
@@ -62,7 +62,7 @@ for name, root, deps in CRATES:
     below.append(f"{OBJ}/{name}.bodies")
 
 objs = [f"{OBJ}/{n}.object" for n, _, _ in CRATES]
-run(BIN, "imports", "--crate-name", "engine_v20vnni",
+run(BIN, "imports", "--crate-name", "engine_residue",
     "--output", f"{OBJ}/imports.o", *objs)
 for tu in ["vnni_decode", "vnni_prefill"]:
     run("cc", "-O3", "-march=x86-64-v2",
@@ -72,8 +72,8 @@ for tu in ["vnni_decode", "vnni_prefill"]:
 run("cc", f"{OBJ}/imports.o", f"{OBJ}/vnni_decode.o",
     f"{OBJ}/vnni_prefill.o", "-o", f"{OBJ}/image")
 run(BIN, "link", "--unproved", "--crate-name",
-    "engine_v20vnni", "--output",
-    os.path.join(OUT, "engine_v20vnni"),
+    "engine_residue", "--output",
+    os.path.join(OUT, "engine_residue"),
     "--image", f"{OBJ}/image", *objs)
-print("built", os.path.join(OUT, "engine_v20vnni"),
-      os.path.getsize(os.path.join(OUT, "engine_v20vnni")))
+print("built", os.path.join(OUT, "engine_residue"),
+      os.path.getsize(os.path.join(OUT, "engine_residue")))

@@ -157,6 +157,12 @@ unsafe extern "C" {
                        dmin: *const f32) -> *mut u8;
     fn vnni_matvec(m: *mut u8, qs: *const i8,
                    ad: *const f32, out: *mut f32) -> i32;
+    // s674 decode glue: Q8K-direct route (no alloc/copy/ab-prep)
+    // + fused greedy argmax. Q8K is #[repr(C)] below.
+    fn vnni_matvec_q8k(m: *mut u8, acts: *const Q8K,
+                       out: *mut f32) -> i32;
+    fn vnni_argmax_q8k(m: *mut u8, acts: *const Q8K,
+                       bias: *const f32) -> i32;
     fn vnni_embed_row(m: *const u8, tok: i32,
                       out: *mut f32) -> i32;
     fn vnni_mat_bytes(m: *const u8) -> usize;
@@ -164,6 +170,11 @@ unsafe extern "C" {
     fn vnni_prefill_matmat(m: *mut u8, qs: *const i8,
                            ad: *const f32, t: i32,
                            out: *mut f32) -> i32;
+    // s675 bsums ABI: bsums[t][block][16] exact Q8K sums.
+    fn vnni_prefill_matmat_bs(m: *mut u8, qs: *const i8,
+                              ad: *const f32,
+                              bsums: *const i16, t: i32,
+                              out: *mut f32) -> i32;
 }
 
 const GGML_F32: u32 = 0;
@@ -1123,6 +1134,9 @@ fn matvec_scalar(data: &[u8], w: Weight, x: &[f32], y: &mut [f32]) {
 // is Q8_K-quantized once per matvec input, so results differ from the
 // scalar-dequant engine by ~0.35% rel RMS per matvec (perf-intdot).
 
+// s674: repr(C) so the foreign TU can read acts in place
+// (d@0, qs@4, bsums@260, stride 292; static-asserted in C).
+#[repr(C)]
 struct Q8K {
     d: f32,
     qs: [i8; 256],
@@ -1562,24 +1576,14 @@ fn matvec_q_rep(store: &RepStore, fb: &[Vec<u8>], w: Weight,
                 x: &[f32], acts: &[Q8K], y: &mut [f32]) {
     assert!(x.len() >= w.cols && y.len() >= w.rows);
     if w.vnni != 0 && w.vnni_dec != 0 {
-        // s416: contiguous qs/ad scratch for the foreign TU.
-        let blocks = w.cols / 256;
-        assert!(acts.len() >= blocks);
-        let mut qs = vec![0i8; w.cols];
-        let mut ad = vec![0.0f32; blocks];
-        let mut b = 0;
-        while b < blocks {
-            ad[b] = acts[b].d;
-            let mut k = 0;
-            while k < 256 {
-                qs[b * 256 + k] = acts[b].qs[k];
-                k += 1;
-            }
-            b += 1;
-        }
+        // s674: Q8K-direct TU route. No per-call vec alloc/copy
+        // (was ~394 allocs + ~576KB zero+copy per token); TU
+        // reads qs/d/bsums in place, register-broadcasts acts
+        // (no ab prep). Same integers/operands/epilogue.
+        assert!(acts.len() >= w.cols / 256);
         let rc = unsafe {
-            vnni_matvec(w.vnni as *mut u8, qs.as_ptr(),
-                        ad.as_ptr(), y.as_mut_ptr())
+            vnni_matvec_q8k(w.vnni as *mut u8, acts.as_ptr(),
+                            y.as_mut_ptr())
         };
         assert!(rc == 0);
     } else if w.rep_kind == 1 {
@@ -2040,6 +2044,72 @@ fn quantize_repack(x: &[f32], n: usize, t_count: usize, cols: usize,
     stats.ns += t0.elapsed().as_nanos();
     stats.calls += n;
     stats.blocks += n * blocks;
+}
+
+/// s675 token-major acts for the VNNI prefill TU:
+/// qs[t*cols..], ad[t*blocks..], bsums[(t*blocks+b)*16..].
+/// Quantized once, shared by Q/K/V and gate/up; cols/t_count
+/// record what the buffers currently hold (0 = invalid, the
+/// ActsT layout is authoritative instead). Buffers allocated
+/// once at widest cols, reused every chunk/layer.
+struct ActsTM {
+    qs: Vec<i8>,
+    ad: Vec<f32>,
+    bsums: Vec<i16>,
+    cols: usize,
+    t_count: usize,
+}
+
+/// s675: same quantize_block outputs as quantize_repack,
+/// written token-major (contiguous) instead of the ActsT
+/// column-major scatter; tail lanes t>=n zeroed exactly as
+/// quantize_repack zeroes them. Bit-identical acts.
+fn quantize_token_major(x: &[f32], n: usize, t_count: usize,
+                        cols: usize, tm: &mut ActsTM,
+                        stats: &mut QuantStats) {
+    assert!(cols % 256 == 0);
+    let blocks = cols / 256;
+    let t0 = Instant::now();
+    let mut tmp = q8k_zero();
+    let mut t = 0;
+    while t < t_count {
+        let mut b = 0;
+        while b < blocks {
+            if t < n {
+                quantize_block(&x[t * cols + b * 256..t * cols + (b + 1) * 256],
+                               &mut tmp);
+            } else {
+                tmp = q8k_zero();
+            }
+            tm.ad[t * blocks + b] = tmp.d;
+            let mut j = 0;
+            while j < 16 {
+                tm.bsums[(t * blocks + b) * 16 + j] = tmp.bsums[j];
+                j += 1;
+            }
+            let dst = t * cols + b * 256;
+            let mut i = 0;
+            while i < 256 {
+                Simd::<i8, 32>::from_slice(&tmp.qs[i..i + 32])
+                    .copy_to_slice(&mut tm.qs[dst + i..dst + i + 32]);
+                i += 32;
+            }
+            b += 1;
+        }
+        t += 1;
+    }
+    tm.cols = cols;
+    tm.t_count = t_count;
+    stats.ns += t0.elapsed().as_nanos();
+    stats.calls += n;
+    stats.blocks += n * blocks;
+}
+
+/// s675: would matmat_any route w to the VNNI prefill TU?
+fn vnni_pre_ok(w: Weight, t_count: usize) -> bool {
+    w.vnni != 0 && w.vnni_pre != 0
+        && t_count >= unsafe { vnni_prefill_min_t() } as usize
+        && w.cols / 256 <= 64
 }
 
 /// One 8x8 tile: out[(r0+i)*t_count + t0 .. +8] for i in 0..8
@@ -6083,10 +6153,30 @@ fn matmat_rep_q6_n8(rep: &RepQ6, at: &ActsT, t_count: usize,
 /// (n4-Q4/tlane-shape-Q6), with the
 /// retained original copy only for fallback shapes.
 fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
-              fb: &[Vec<u8>], w: Weight, at: &ActsT, t_count: usize,
+              fb: &[Vec<u8>], w: Weight, at: &ActsT,
+              tm: &ActsTM, t_count: usize,
               out: &mut [f32]) {
     assert!(w.cols % 256 == 0 && t_count % 32 == 0);
     assert!(out.len() >= w.rows * t_count);
+    if vnni_pre_ok(w, t_count) && tm.cols == w.cols
+        && tm.t_count == t_count {
+        // s675 diet: acts already token-major + bsums via
+        // ABI; no untranspose, no alloc, no bsum recompute.
+        // Preconditions (blocks<=64 in vnni_pre_ok, finite ad
+        // from quantize_block) make rc==0 certain; ActsT may
+        // be stale here, so fail loudly instead of falling
+        // back onto it.
+        let rc = unsafe {
+            vnni_prefill_matmat_bs(w.vnni as *mut u8,
+                                   tm.qs.as_ptr(),
+                                   tm.ad.as_ptr(),
+                                   tm.bsums.as_ptr(),
+                                   t_count as i32,
+                                   out.as_mut_ptr())
+        };
+        assert!(rc == 0);
+        return;
+    }
     if w.vnni != 0 && w.vnni_pre != 0
         && t_count >= unsafe { vnni_prefill_min_t() } as usize {
         // s416 prefill: ActsT (block-major) -> qs[T][cols],
@@ -7272,13 +7362,16 @@ fn parse_f32(text: &str) -> Option<f32> {
     }
 }
 
-/// s416 auto dispatch micro-bench: decode TU vs portable on
-/// one representative tensor, interleaved AB/BA reps, same
-/// quantized acts. Returns (tu_ns, portable_ns, sink).
-/// Bounded by caller reps; exactness is gated elsewhere
-/// (both paths gen_sha-identical), this only picks speed.
+/// s676 (P2-03) auto dispatch micro-bench: decode TU vs
+/// portable on one representative tensor, interleaved AB/BA
+/// reps, same quantized acts. Returns (tu_min_ns,
+/// portable_min_ns, sink): MIN per path, because steal /
+/// preemption only adds time -- the shipped sum-of-times
+/// flipped to portable 7/10 under load (s673) from a single
+/// stolen TU rep. Exactness gated elsewhere (both paths
+/// gen_sha-identical), this only picks speed.
 fn vnni_bench_decode(store: &RepStore, fb: &[Vec<u8>], w: Weight,
-                     reps: usize) -> (u128, u128, f64) {
+                     reps: usize, evict: bool) -> (u128, u128, f64) {
     let mut x = vec![0.0f32; w.cols];
     let mut i = 0;
     while i < w.cols {
@@ -7298,31 +7391,77 @@ fn vnni_bench_decode(store: &RepStore, fb: &[Vec<u8>], w: Weight,
     w_tu.vnni_dec = 1;
     let mut w_po = w;
     w_po.vnni_dec = 0;
-    // warmup both (page-in TU + portable layouts)
+    // warmup both x2 (page-in TU + portable layouts)
     matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
     matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
-    let mut tu_ns: u128 = 0;
-    let mut po_ns: u128 = 0;
+    matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
+    matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
+    let mut tu_ns: u128 = u128::MAX;
+    let mut po_ns: u128 = u128::MAX;
     let mut sink: f64 = 0.0;
+    // s676 v3: cache eviction for ALL classes (v2 head
+    // only; direct A/B then showed portable decode ~1.25x
+    // TU in-engine while cache-warm small-class ratios
+    // said TU 1.2-1.7x -- cache-warm reps do not transfer
+    // to streaming decode). Portable head
+    // repack (~5.2MB) is L3-resident across reps while TU
+    // head (~130MB) streams, biasing the coin portable
+    // under contention (v1 head ratio med 0.956, flip 9/10
+    // head-only). In-engine 28 layers stream between head
+    // uses, so evict L3 (32MiB write-stream) before every
+    // timed rep, both paths: streaming vs streaming.
+    let mut ev = vec![0u8; if evict { 33554432 } else { 0 }];
     let mut r = 0;
     while r < reps {
         if r % 2 == 0 {
+            if evict {
+                let mut ei = 0;
+                while ei < ev.len() {
+                    ev[ei] = (ei >> 6) as u8;
+                    ei += 64;
+                }
+                sink += ev[ev.len() - 64] as f64;
+            }
             let t = Instant::now();
             matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
-            tu_ns += t.elapsed().as_nanos();
+            tu_ns = tu_ns.min(t.elapsed().as_nanos());
             sink += y[r % w.rows] as f64;
+            if evict {
+                let mut ei = 0;
+                while ei < ev.len() {
+                    ev[ei] = (ei >> 6) as u8;
+                    ei += 64;
+                }
+                sink += ev[ev.len() - 64] as f64;
+            }
             let t = Instant::now();
             matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
-            po_ns += t.elapsed().as_nanos();
+            po_ns = po_ns.min(t.elapsed().as_nanos());
             sink += y[r % w.rows] as f64;
         } else {
+            if evict {
+                let mut ei = 0;
+                while ei < ev.len() {
+                    ev[ei] = (ei >> 6) as u8;
+                    ei += 64;
+                }
+                sink += ev[ev.len() - 64] as f64;
+            }
             let t = Instant::now();
             matvec_q_rep(store, fb, w_po, &x, &acts, &mut y);
-            po_ns += t.elapsed().as_nanos();
+            po_ns = po_ns.min(t.elapsed().as_nanos());
             sink += y[r % w.rows] as f64;
+            if evict {
+                let mut ei = 0;
+                while ei < ev.len() {
+                    ev[ei] = (ei >> 6) as u8;
+                    ei += 64;
+                }
+                sink += ev[ev.len() - 64] as f64;
+            }
             let t = Instant::now();
             matvec_q_rep(store, fb, w_tu, &x, &acts, &mut y);
-            tu_ns += t.elapsed().as_nanos();
+            tu_ns = tu_ns.min(t.elapsed().as_nanos());
             sink += y[r % w.rows] as f64;
         }
         r += 1;
@@ -7769,38 +7908,137 @@ fn main() {
             li += 1;
         }
     }
-    // s416 measured dispatch: auto benches decode TU vs
-    // portable on wout (Q6, largest) + layer0 gate (Q4),
-    // bounded interleaved reps; prefill VNNI on in auto.
-    // Representative portable copies are dropped if TU
-    // wins (RSS ~all); portable win keeps both stores.
+    // s676 (P2-03) per-shape-class measured dispatch: auto
+    // benches decode TU vs portable per class (head, gate/up,
+    // down, q, k/v, o; layer0 representatives), min-of-reps
+    // interleaved AB/BA, TU only if it wins by >=2%
+    // (hysteresis). Replaces the shipped 2-tensor sum coin
+    // that flipped portable 7/10 under load (s673).
+    // cls_tu: 0 head, 1 gate/up, 2 down, 3 q, 4 k/v, 5 o.
     let mut use_dec = vnni_mode == 3 || vnni_mode == 4;
     let mut use_pre = vnni_mode == 1 || vnni_mode == 2
         || vnni_mode == 4;
+    let mut cls_tu = [0u32; 6];
+    if use_dec {
+        let mut ci = 0;
+        while ci < 6 {
+            cls_tu[ci] = 1;
+            ci += 1;
+        }
+    }
     let mut wout_done = false;
     let mut gate_done = false;
-    if vnni_mode == 1 && vnni_tensors > 0 && wout.vnni != 0
-        && layers[0].wgate.vnni != 0 {
+    let mut down_done = false;
+    let mut q_done = false;
+    let mut k_done = false;
+    let mut o_done = false;
+    let mut dec_choice = if use_dec { "vnni" } else { "portable" };
+    if vnni_mode == 1 && vnni_tensors > 0 {
+        // Portable copies of the 6 representatives.
         repack_stream(&path, data_start, &mut wout,
                       &mut store, &mut fb, &mut rst, load_threads);
         wout_done = true;
         repack_stream(&path, data_start, &mut layers[0].wgate,
                       &mut store, &mut fb, &mut rst, load_threads);
         gate_done = true;
+        repack_stream(&path, data_start, &mut layers[0].wdown,
+                      &mut store, &mut fb, &mut rst, load_threads);
+        down_done = true;
+        repack_stream(&path, data_start, &mut layers[0].wq,
+                      &mut store, &mut fb, &mut rst, load_threads);
+        q_done = true;
+        repack_stream(&path, data_start, &mut layers[0].wk,
+                      &mut store, &mut fb, &mut rst, load_threads);
+        k_done = true;
+        repack_stream(&path, data_start, &mut layers[0].wo,
+                      &mut store, &mut fb, &mut rst, load_threads);
+        o_done = true;
         let t_bench = Instant::now();
-        let (tu1, po1, sink1) =
-            vnni_bench_decode(&store, &fb, wout, 3);
-        let (tu2, po2, sink2) =
-            vnni_bench_decode(&store, &fb, layers[0].wgate, 24);
-        use_dec = tu1 + tu2 < po1 + po2;
-        println!("vnni_bench wout_tu_ns={} wout_port_ns={} \
-                  gate_tu_ns={} gate_port_ns={} bench_s={:.3} \
+        let mut sink = 0.0f64;
+        let mut n_tu = 0usize;
+        // (class, rep weight, reps) unrolled: reps scale
+        // inversely with class size, bench_s <= ~0.25 quiet.
+        let (tu, po, sk) =
+            vnni_bench_decode(&store, &fb, wout, 9, true);
+        sink += sk;
+        cls_tu[0] = if wout.vnni != 0 && tu * 100 <= po * 98
+            { 1 } else { 0 };
+        n_tu += cls_tu[0] as usize;
+        println!("dispatch_class head rows={} cols={} type={} \
+                  tu_min_ns={} po_min_ns={} ratio={:.4} choice={}",
+                 wout.rows, wout.cols, wout.type_id, tu, po,
+                 po as f64 / tu as f64,
+                 if cls_tu[0] != 0 { "vnni" } else { "portable" });
+        let (tu, po, sk) =
+            vnni_bench_decode(&store, &fb, layers[0].wgate, 9, true);
+        sink += sk;
+        cls_tu[1] = if layers[0].wgate.vnni != 0
+            && tu * 100 <= po * 98 { 1 } else { 0 };
+        n_tu += cls_tu[1] as usize;
+        println!("dispatch_class gate rows={} cols={} type={} \
+                  tu_min_ns={} po_min_ns={} ratio={:.4} choice={}",
+                 layers[0].wgate.rows, layers[0].wgate.cols,
+                 layers[0].wgate.type_id, tu, po,
+                 po as f64 / tu as f64,
+                 if cls_tu[1] != 0 { "vnni" } else { "portable" });
+        let (tu, po, sk) =
+            vnni_bench_decode(&store, &fb, layers[0].wdown, 9, true);
+        sink += sk;
+        cls_tu[2] = if layers[0].wdown.vnni != 0
+            && tu * 100 <= po * 98 { 1 } else { 0 };
+        n_tu += cls_tu[2] as usize;
+        println!("dispatch_class down rows={} cols={} type={} \
+                  tu_min_ns={} po_min_ns={} ratio={:.4} choice={}",
+                 layers[0].wdown.rows, layers[0].wdown.cols,
+                 layers[0].wdown.type_id, tu, po,
+                 po as f64 / tu as f64,
+                 if cls_tu[2] != 0 { "vnni" } else { "portable" });
+        let (tu, po, sk) =
+            vnni_bench_decode(&store, &fb, layers[0].wq, 9, true);
+        sink += sk;
+        cls_tu[3] = if layers[0].wq.vnni != 0
+            && tu * 100 <= po * 98 { 1 } else { 0 };
+        n_tu += cls_tu[3] as usize;
+        println!("dispatch_class q rows={} cols={} type={} \
+                  tu_min_ns={} po_min_ns={} ratio={:.4} choice={}",
+                 layers[0].wq.rows, layers[0].wq.cols,
+                 layers[0].wq.type_id, tu, po,
+                 po as f64 / tu as f64,
+                 if cls_tu[3] != 0 { "vnni" } else { "portable" });
+        let (tu, po, sk) =
+            vnni_bench_decode(&store, &fb, layers[0].wk, 9, true);
+        sink += sk;
+        cls_tu[4] = if layers[0].wk.vnni != 0
+            && tu * 100 <= po * 98 { 1 } else { 0 };
+        n_tu += cls_tu[4] as usize;
+        println!("dispatch_class kv rows={} cols={} type={} \
+                  tu_min_ns={} po_min_ns={} ratio={:.4} choice={}",
+                 layers[0].wk.rows, layers[0].wk.cols,
+                 layers[0].wk.type_id, tu, po,
+                 po as f64 / tu as f64,
+                 if cls_tu[4] != 0 { "vnni" } else { "portable" });
+        let (tu, po, sk) =
+            vnni_bench_decode(&store, &fb, layers[0].wo, 9, true);
+        sink += sk;
+        cls_tu[5] = if layers[0].wo.vnni != 0
+            && tu * 100 <= po * 98 { 1 } else { 0 };
+        n_tu += cls_tu[5] as usize;
+        println!("dispatch_class o rows={} cols={} type={} \
+                  tu_min_ns={} po_min_ns={} ratio={:.4} choice={}",
+                 layers[0].wo.rows, layers[0].wo.cols,
+                 layers[0].wo.type_id, tu, po,
+                 po as f64 / tu as f64,
+                 if cls_tu[5] != 0 { "vnni" } else { "portable" });
+        use_dec = n_tu > 0;
+        dec_choice = if n_tu == 6 { "vnni" }
+            else if n_tu == 0 { "portable" } else { "mixed" };
+        println!("vnni_bench classes_tu={}/6 bench_s={:.3} \
                   sink={:.4} decode_choice={}",
-                 tu1, po1, tu2, po2,
+                 n_tu,
                  t_bench.elapsed().as_nanos() as f64 / 1.0e9,
-                 sink1 + sink2,
-                 if use_dec { "vnni" } else { "portable" });
-        if use_dec {
+                 sink, dec_choice);
+        if n_tu == 6 {
+            // All TU: drop representative portable store.
             store = RepStore { q4: Vec::new(), q6: Vec::new() };
             fb = Vec::new();
             rst = RepStats {
@@ -7809,7 +8047,14 @@ fn main() {
             };
             wout.rep_kind = 0;
             layers[0].wgate.rep_kind = 0;
+            layers[0].wdown.rep_kind = 0;
+            layers[0].wq.rep_kind = 0;
+            layers[0].wk.rep_kind = 0;
+            layers[0].wo.rep_kind = 0;
         }
+        // Mixed/portable: representative copies stay (needed
+        // for portable classes; TU classes waste 1 layer0
+        // copy each, head rep ~5MB).
     }
     if vnni_tensors == 0 {
         use_dec = false;
@@ -7821,7 +8066,7 @@ fn main() {
              else if vnni_mode == 1 { "auto" }
              else if vnni_mode == 2 { "prefill" }
              else if vnni_mode == 3 { "decode" } else { "all" },
-             if use_dec { "vnni" } else { "portable" },
+             dec_choice,
              if use_pre { "vnni" } else { "portable" },
              vnni_tensors, vnni_bytes,
              unsafe { vnni_decode_supported() },
@@ -7829,8 +8074,17 @@ fn main() {
     // Portable repack: all tensors when portable serves
     // decode or prefill (off/prefill/decode/auto-portable);
     // fallback only (vnni == 0) when TU serves both.
+    // s676: portable repack per class in auto (cls_tu==0);
+    // other modes keep the shipped global rule. np_* = class
+    // needs portable decode store.
     let need_portable_all = vnni_mode == 0 || vnni_mode == 2
-        || vnni_mode == 3 || (vnni_mode == 1 && !use_dec);
+        || vnni_mode == 3;
+    let np_head = need_portable_all || cls_tu[0] == 0;
+    let np_gate = need_portable_all || cls_tu[1] == 0;
+    let np_down = need_portable_all || cls_tu[2] == 0;
+    let np_q = need_portable_all || cls_tu[3] == 0;
+    let np_kv = need_portable_all || cls_tu[4] == 0;
+    let np_o = need_portable_all || cls_tu[5] == 0;
     if orig_drop && !vnni_auto {
         let arena: &[u8] = &arena_vec.as_ref().unwrap()[..];
         repack_one(arena_slice(arena, wout), &mut wout,
@@ -7859,43 +8113,47 @@ fn main() {
             li += 1;
         }
     } else {
-        if !wout_done && (need_portable_all || wout.vnni == 0) {
+        if !wout_done && (np_head || wout.vnni == 0) {
             repack_stream(&path, data_start, &mut wout,
                           &mut store, &mut fb, &mut rst, load_threads);
         }
-        if !cfg.tied && (need_portable_all || emb.vnni == 0) {
+        if !cfg.tied && (np_head || emb.vnni == 0) {
             repack_stream(&path, data_start, &mut emb,
                           &mut store, &mut fb, &mut rst, load_threads);
         }
         li = 0;
         while li < cfg.layers {
             let lw = &mut layers[li];
-            if need_portable_all || lw.wq.vnni == 0 {
+            if !(li == 0 && q_done)
+                && (np_q || lw.wq.vnni == 0) {
                 repack_stream(&path, data_start, &mut lw.wq,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if need_portable_all || lw.wk.vnni == 0 {
+            if !(li == 0 && k_done)
+                && (np_kv || lw.wk.vnni == 0) {
                 repack_stream(&path, data_start, &mut lw.wk,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if need_portable_all || lw.wv.vnni == 0 {
+            if np_kv || lw.wv.vnni == 0 {
                 repack_stream(&path, data_start, &mut lw.wv,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if need_portable_all || lw.wo.vnni == 0 {
+            if !(li == 0 && o_done)
+                && (np_o || lw.wo.vnni == 0) {
                 repack_stream(&path, data_start, &mut lw.wo,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
             if !(li == 0 && gate_done)
-                && (need_portable_all || lw.wgate.vnni == 0) {
+                && (np_gate || lw.wgate.vnni == 0) {
                 repack_stream(&path, data_start, &mut lw.wgate,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if need_portable_all || lw.wup.vnni == 0 {
+            if np_gate || lw.wup.vnni == 0 {
                 repack_stream(&path, data_start, &mut lw.wup,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
-            if need_portable_all || lw.wdown.vnni == 0 {
+            if !(li == 0 && down_done)
+                && (np_down || lw.wdown.vnni == 0) {
                 repack_stream(&path, data_start, &mut lw.wdown,
                               &mut store, &mut fb, &mut rst, load_threads);
             }
@@ -7903,29 +8161,29 @@ fn main() {
         }
     }
     // Apply measured/mode routing to every weight.
-    wout.vnni_dec = if use_dec && wout.vnni != 0 { 1 } else { 0 };
+    wout.vnni_dec = if cls_tu[0] != 0 && wout.vnni != 0 { 1 } else { 0 };
     wout.vnni_pre = if use_pre && wout.vnni != 0 { 1 } else { 0 };
-    emb.vnni_dec = if use_dec && emb.vnni != 0 { 1 } else { 0 };
+    emb.vnni_dec = if cls_tu[0] != 0 && emb.vnni != 0 { 1 } else { 0 };
     emb.vnni_pre = if use_pre && emb.vnni != 0 { 1 } else { 0 };
     li = 0;
     while li < cfg.layers {
         let lw = &mut layers[li];
-        lw.wq.vnni_dec = if use_dec && lw.wq.vnni != 0 { 1 } else { 0 };
+        lw.wq.vnni_dec = if cls_tu[3] != 0 && lw.wq.vnni != 0 { 1 } else { 0 };
         lw.wq.vnni_pre = if use_pre && lw.wq.vnni != 0 { 1 } else { 0 };
-        lw.wk.vnni_dec = if use_dec && lw.wk.vnni != 0 { 1 } else { 0 };
+        lw.wk.vnni_dec = if cls_tu[4] != 0 && lw.wk.vnni != 0 { 1 } else { 0 };
         lw.wk.vnni_pre = if use_pre && lw.wk.vnni != 0 { 1 } else { 0 };
-        lw.wv.vnni_dec = if use_dec && lw.wv.vnni != 0 { 1 } else { 0 };
+        lw.wv.vnni_dec = if cls_tu[4] != 0 && lw.wv.vnni != 0 { 1 } else { 0 };
         lw.wv.vnni_pre = if use_pre && lw.wv.vnni != 0 { 1 } else { 0 };
-        lw.wo.vnni_dec = if use_dec && lw.wo.vnni != 0 { 1 } else { 0 };
+        lw.wo.vnni_dec = if cls_tu[5] != 0 && lw.wo.vnni != 0 { 1 } else { 0 };
         lw.wo.vnni_pre = if use_pre && lw.wo.vnni != 0 { 1 } else { 0 };
         lw.wgate.vnni_dec =
-            if use_dec && lw.wgate.vnni != 0 { 1 } else { 0 };
+            if cls_tu[1] != 0 && lw.wgate.vnni != 0 { 1 } else { 0 };
         lw.wgate.vnni_pre =
             if use_pre && lw.wgate.vnni != 0 { 1 } else { 0 };
-        lw.wup.vnni_dec = if use_dec && lw.wup.vnni != 0 { 1 } else { 0 };
+        lw.wup.vnni_dec = if cls_tu[1] != 0 && lw.wup.vnni != 0 { 1 } else { 0 };
         lw.wup.vnni_pre = if use_pre && lw.wup.vnni != 0 { 1 } else { 0 };
         lw.wdown.vnni_dec =
-            if use_dec && lw.wdown.vnni != 0 { 1 } else { 0 };
+            if cls_tu[2] != 0 && lw.wdown.vnni != 0 { 1 } else { 0 };
         lw.wdown.vnni_pre =
             if use_pre && lw.wdown.vnni != 0 { 1 } else { 0 };
         li += 1;
@@ -8077,6 +8335,14 @@ fn main() {
             bsums: vec![0i16; (max_cols / 256 + 1) * 16 * chunk_t],
             d: vec![0.0f32; (max_cols / 256 + 1) * chunk_t],
         };
+        // s675 token-major act scratch, once per chunk run.
+        let mut tm = ActsTM {
+            qs: vec![0i8; max_cols * chunk_t],
+            ad: vec![0.0f32; (max_cols / 256 + 1) * chunk_t],
+            bsums: vec![0i16; (max_cols / 256 + 1) * 16 * chunk_t],
+            cols: 0,
+            t_count: 0,
+        };
         let mut xc = vec![0.0f32; chunk_t * h];
         let mut hn_c = vec![0.0f32; chunk_t * h];
         let mut q_c = vec![0.0f32; chunk_t * nq * d];
@@ -8113,12 +8379,22 @@ fn main() {
                                  &mut hn_c[t * h..(t + 1) * h], h, cfg.eps);
                     t += 1;
                 }
-                quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
-                matmat_any(arena_opt, &store, &fb, lw.wq, &at, t_count, &mut out_c);
+                // s675: Q/K/V share one token-major quantize
+                // when all three take the TU; else ActsT.
+                if vnni_pre_ok(lw.wq, t_count)
+                    && vnni_pre_ok(lw.wk, t_count)
+                    && vnni_pre_ok(lw.wv, t_count) {
+                    quantize_token_major(&hn_c, n, t_count, h,
+                                         &mut tm, &mut qstats);
+                } else {
+                    tm.cols = 0;
+                    quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
+                }
+                matmat_any(arena_opt, &store, &fb, lw.wq, &at, &tm, t_count, &mut out_c);
                 transpose_rt(&out_c, &mut q_c, nq * d, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wk, &at, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wk, &at, &tm, t_count, &mut out_c);
                 transpose_rt(&out_c, &mut k_c, nkv * d, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wv, &at, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wv, &at, &tm, t_count, &mut out_c);
                 transpose_rt(&out_c, &mut v_c, nkv * d, t_count, n);
                 t = 0;
                 while t < n {
@@ -8210,8 +8486,14 @@ fn main() {
                     t += 1;
                 }
                 }
-                quantize_repack(&attn_c, n, t_count, nq * d, &mut at, &mut qstats);
-                matmat_any(arena_opt, &store, &fb, lw.wo, &at, t_count, &mut out_c);
+                if vnni_pre_ok(lw.wo, t_count) {
+                    quantize_token_major(&attn_c, n, t_count, nq * d,
+                                         &mut tm, &mut qstats);
+                } else {
+                    tm.cols = 0;
+                    quantize_repack(&attn_c, n, t_count, nq * d, &mut at, &mut qstats);
+                }
+                matmat_any(arena_opt, &store, &fb, lw.wo, &at, &tm, t_count, &mut out_c);
                 let mut i = 0; // reused by SiLU/down/last-chunk below
                 resid_add_rt(&out_c, &mut xc, h, t_count, n);
                 t = 0;
@@ -8220,10 +8502,18 @@ fn main() {
                                  &mut hn_c[t * h..(t + 1) * h], h, cfg.eps);
                     t += 1;
                 }
-                quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
-                matmat_any(arena_opt, &store, &fb, lw.wgate, &at, t_count, &mut out_c);
+                // s675+s601: gate/up share one quantize.
+                if vnni_pre_ok(lw.wgate, t_count)
+                    && vnni_pre_ok(lw.wup, t_count) {
+                    quantize_token_major(&hn_c, n, t_count, h,
+                                         &mut tm, &mut qstats);
+                } else {
+                    tm.cols = 0;
+                    quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
+                }
+                matmat_any(arena_opt, &store, &fb, lw.wgate, &at, &tm, t_count, &mut out_c);
                 transpose_rt(&out_c, &mut gate_c, ffn, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wup, &at, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wup, &at, &tm, t_count, &mut out_c);
                 transpose_rt(&out_c, &mut act_c, ffn, t_count, n);
                 t = 0;
                 while t < n {
@@ -8236,8 +8526,14 @@ fn main() {
                     }
                     t += 1;
                 }
-                quantize_repack(&act_c, n, t_count, ffn, &mut at, &mut qstats);
-                matmat_any(arena_opt, &store, &fb, lw.wdown, &at, t_count, &mut out_c);
+                if vnni_pre_ok(lw.wdown, t_count) {
+                    quantize_token_major(&act_c, n, t_count, ffn,
+                                         &mut tm, &mut qstats);
+                } else {
+                    tm.cols = 0;
+                    quantize_repack(&act_c, n, t_count, ffn, &mut at, &mut qstats);
+                }
+                matmat_any(arena_opt, &store, &fb, lw.wdown, &at, &tm, t_count, &mut out_c);
                 resid_add_rt(&out_c, &mut xc, h, t_count, n);
                 li += 1;
             }
@@ -8443,10 +8739,25 @@ fn main() {
         if need_logits {
             rmsnorm_quant_fused(&x, &output_norm, &mut hn, h, cfg.eps,
                                 &mut acts, &mut qstats);
-            let fused = temp <= 0.0 && !debug && !score && wout.rep_kind == 2 && wout.vnni_dec == 0;
+            // s674: fused greedy argmax also under VNNI decode
+            // (TU tracks max in-register; exact argmax_masked_simd
+            // semantics, no logits write/read). Temp/score/debug
+            // still take full logits below.
+            let fused = temp <= 0.0 && !debug && !score
+                && (wout.rep_kind == 2 || wout.vnni_dec != 0);
             if fused {
-                best = argmax_r32_q6(&store.q6[wout.rep_idx],
-                                     &acts, &mask_bias);
+                if wout.vnni_dec != 0 {
+                    let bid = unsafe {
+                        vnni_argmax_q8k(wout.vnni as *mut u8,
+                                        acts.as_ptr(),
+                                        mask_bias.as_ptr())
+                    };
+                    assert!(bid >= 0);
+                    best = bid as usize;
+                } else {
+                    best = argmax_r32_q6(&store.q6[wout.rep_idx],
+                                         &acts, &mask_bias);
+                }
             } else {
                 matvec_q_rep(&store, &fb, wout, &hn, &acts, &mut logits);
             if score && pos + 1 < prompt.len() {

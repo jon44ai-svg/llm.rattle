@@ -1,7 +1,7 @@
 #!/bin/bash
-# engine-v20-vnni candidate build (s416 foreign-C decode).
+# engine-v20-residue candidate build (s678 = s675 prefilldiet + s674 decodeglue).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 python3 "$HERE/build.py" 2>&1 | tee "$HERE/build.log"
 grep -n "simplify" "$HERE/build.log" || echo "no simplify notes"
-ls -l "${OUT:-/tmp/vnni-decode}/engine_v20vnni"
+ls -l "${OUT:-/tmp/residue-combined}/engine_residue"

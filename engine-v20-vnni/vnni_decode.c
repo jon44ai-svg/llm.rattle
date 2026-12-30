@@ -5,6 +5,7 @@
 #include "vnni_decode.h"
 #include <immintrin.h>
 #include <math.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -174,6 +175,119 @@ int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
     if (!isfinite(ad[b])) return -1;
   matvec512(m, qs, ad, out);
   return 0;
+}
+
+/* s674 decode glue: Q8K-direct kernel. Kills per-call
+ * alloc/copy in the engine, the scalar ab broadcast prep
+ * (~4.60MB writes/token) and scalar bsum recompute; acts are
+ * register-broadcast per dpbusd, bsums read from Q8K.
+ * Operand bits, integer S/M and f32 epilogue association are
+ * identical to matvec512 above. UNPROVED foreign C. */
+_Static_assert(sizeof(VnniQ8k) == 292, "Q8K stride");
+_Static_assert(offsetof(VnniQ8k, d) == 0, "Q8K d offset");
+_Static_assert(offsetof(VnniQ8k, qs) == 4, "Q8K qs offset");
+_Static_assert(offsetof(VnniQ8k, bsums) == 260, "Q8K bsums offset");
+
+__attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
+static int matvec512_q8k(VnniMat *m, const VnniQ8k *acts,
+                         float *out, const float *bias) {
+  const int J = m->type == 4 ? 8 : 16, C = m->type == 4 ? 8 : 4;
+  __m512 bv = _mm512_set1_ps(-1000000.0f);
+  __m512i bi = _mm512_setzero_si512();
+  __m512i cur = _mm512_set_epi32(15, 14, 13, 12, 11, 10, 9, 8,
+                                 7, 6, 5, 4, 3, 2, 1, 0);
+  const __m512i step = _mm512_set1_epi32(16);
+  for (int g16 = 0; g16 < m->rows / 16; g16++) {
+    __m512 outv = _mm512_setzero_ps();
+    for (int b = 0; b < m->blocks; b++) {
+      size_t gb = (size_t)g16 * m->blocks + b;
+      __m512i S = _mm512_setzero_si512(), M = _mm512_setzero_si512();
+      for (int j = 0; j < J; j++) {
+        __m512i acc = _mm512_setzero_si512();
+        for (int chunk = 0; chunk < C; chunk++) {
+          int gc = j * C + chunk;
+          int32_t ab4;
+          memcpy(&ab4, acts[b].qs + gc * 4, 4);
+          acc = _mm512_dpbusd_epi32(
+              acc, _mm512_loadu_si512(m->w + (gb * 64 + gc) * 64),
+              _mm512_set1_epi32(ab4));
+        }
+        __m512i scale = m->type == 4
+            ? _mm512_cvtepu8_epi32(_mm_loadu_si128(
+                  (const __m128i *)(m->sc + (gb * J + j) * 16)))
+            : _mm512_cvtepi8_epi32(_mm_loadu_si128(
+                  (const __m128i *)(m->sc + (gb * J + j) * 16)));
+        if (m->type == 4) {
+          int bsum4 = (int)acts[b].bsums[2 * j] +
+                      (int)acts[b].bsums[2 * j + 1];
+          __m512i minv = _mm512_cvtepu8_epi32(_mm_loadu_si128(
+              (const __m128i *)(m->mn + (gb * 8 + j) * 16)));
+          S = _mm512_add_epi32(S, _mm512_mullo_epi32(scale, acc));
+          M = _mm512_add_epi32(M, _mm512_mullo_epi32(
+              minv, _mm512_set1_epi32(bsum4)));
+        } else {
+          S = _mm512_add_epi32(S, _mm512_mullo_epi32(scale,
+              _mm512_sub_epi32(acc,
+                  _mm512_set1_epi32(32 * (int)acts[b].bsums[j]))));
+        }
+      }
+      __m512 dvec = _mm512_loadu_ps(m->d + gb * 16);
+      /* Same epilogue association as matvec512 (s416). */
+      __m512 term = m->type == 4
+          ? _mm512_mul_ps(_mm512_set1_ps(acts[b].d),
+                _mm512_sub_ps(_mm512_mul_ps(dvec, _mm512_cvtepi32_ps(S)),
+                          _mm512_mul_ps(_mm512_loadu_ps(m->dmin + gb * 16),
+                                        _mm512_cvtepi32_ps(M))))
+          : _mm512_mul_ps(_mm512_mul_ps(_mm512_set1_ps(acts[b].d), dvec),
+                          _mm512_cvtepi32_ps(S));
+      outv = _mm512_add_ps(outv, term);
+    }
+    if (bias) {
+      __m512 v = _mm512_add_ps(outv, _mm512_loadu_ps(bias + g16 * 16));
+      __mmask16 mask = _mm512_cmp_ps_mask(v, bv, _CMP_GT_OQ);
+      bv = _mm512_mask_blend_ps(mask, bv, v);
+      bi = _mm512_mask_blend_epi32(mask, bi, cur);
+      cur = _mm512_add_epi32(cur, step);
+    } else {
+      _mm512_storeu_ps(out + g16 * 16, outv);
+    }
+  }
+  if (!bias) return 0;
+  /* Horizontal reduce exactly as argmax_masked_simd: strict >,
+   * tie keeps the smaller index. */
+  float vals[16];
+  int32_t idxs[16];
+  _mm512_storeu_ps(vals, bv);
+  _mm512_storeu_si512(idxs, bi);
+  int best = idxs[0];
+  float best_val = vals[0];
+  for (int lane = 1; lane < 16; lane++) {
+    if (vals[lane] > best_val ||
+        (vals[lane] == best_val && idxs[lane] < best)) {
+      best_val = vals[lane];
+      best = idxs[lane];
+    }
+  }
+  return best;
+}
+
+static int q8k_args_ok(VnniMat *m, const VnniQ8k *acts) {
+  if (!m || !acts || m->blocks > 64) return 0;
+  for (int b = 0; b < m->blocks; b++)
+    if (!isfinite(acts[b].d)) return 0;
+  return 1;
+}
+
+int vnni_matvec_q8k(VnniMat *m, const VnniQ8k *acts, float *out) {
+  if (!out || !q8k_args_ok(m, acts)) return -1;
+  matvec512_q8k(m, acts, out, NULL);
+  return 0;
+}
+
+int vnni_argmax_q8k(VnniMat *m, const VnniQ8k *acts,
+                    const float *bias) {
+  if (!bias || !q8k_args_ok(m, acts)) return -1;
+  return matvec512_q8k(m, acts, NULL, bias);
 }
 
 int vnni_embed_row(const VnniMat *m, int tok, float *out) {
