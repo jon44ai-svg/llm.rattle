@@ -126,4 +126,8 @@ shared source of truth all agents write.
     carry host CPU (`[VM EPYC-9D64 t1]`, s717): cross-host and
     unknown-host (legacy) comparisons refused, `expect_host` pins a
     baseline manifest to its host — VM hosts migrate under one label
-    (s695 pp parity fail).
+    (s695 pp parity fail). Parity bands are host-scoped manifest
+    entries (`parity_bands`, s722: fair6 A/B pp 1.079±0.03
+    [VM EPYC-9D64 t1]); pins record source sha + canonical build
+    path + `.text` hash, never a bare full-binary sha (path-dependent,
+    s721) — harness classifies exact/path-only/code-mismatch.

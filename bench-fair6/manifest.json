@@ -1,12 +1,12 @@
 {
   "schema": "bench-manifest/1",
-  "name": "bench-fair6-rebaseline-s717",
+  "name": "bench-fair6-rebaseline-s722",
   "machine": "[VM t1]",
-  "hypotheses": "bench/harness/fair6-rebaseline.md",
-  "rounds": 5,
+  "hypotheses": "bench/harness/fair6-ab-band.md",
+  "rounds": 9,
   "warmup": 0,
   "timeout_s": 600,
-  "notes": "s717 re-baseline on EPYC-9D64 (host at claim 2026-12-30; expect_host refuses other hosts). Supersedes original fair6 for future parity on this host; originals + s695 (EPYC-7D13) remain evidence for their hosts, not comparable cross-host. Same targets/shapes/rounds/pins as Phase 2 manifest. Phase 2 re-expression of bench-fair6/run.py (s455). Original: 5r Latin interleaved, no warmup, no A/A; harness adds ggml A/A control + rotated order, splits pp/tg into metric shapes (separate invocations). Baseline C_ggml so A/C, B/C paired ratios match original headline; A/B derived from raw values. No promotion gate originally (hypothesis bands in README). Binaries built from engine-v19-kvauto / archive/engine-v19 build.sh to /tmp/bench6* as original.",
+  "notes": "s722 (Jon 2026-12-31): A/B pp parity band re-registered 1.079+-0.03 [VM EPYC-9D64 t1] (s717 sessions 1.0786/1.0789; s721 gap real, original 0.9952 retired). A/B tg band kept 0.9958+-0.03 (s717 1.0200/1.0145 held but A/A tg failed both sessions; re-centre waits for A/A-clean tg). Bands host-scoped EPYC-9D64 only; expect_host refuses other hosts. Rounds 5->9 for A/A tg variance (more rounds, not wider band). Pins: source sha + canonical build path + .text hash per rattle arm (full-binary sha is build-path-dependent, s721); harness classifies exact/path-only/code-mismatch. s717 re-baseline on EPYC-9D64 supersedes original fair6 for parity on this host; originals + s695 (EPYC-7D13) remain evidence for their hosts. Baseline C_ggml so A/C, B/C paired ratios match original headline; A/B parity evaluated from raw paired values. Binaries built from engine-v19-kvauto / archive/engine-v19 build.sh to /tmp/bench6* as original.",
   "shapes": [
     {
       "name": "pp128-pp",
@@ -65,13 +65,18 @@
       "pins": {
         "main": "7882706",
         "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
-        "bin_sha256": "c2a52b298823cedd7457d6f7702b0798eb7a5257dabec23803e7742f42200a0e"
+        "source_file": "engine-v19-kvauto/engine.rt",
+        "source_sha256": "544fb7dfb174c3fe8b807cda1460bd64d64b338062841067551d1434ad6813e4",
+        "source_build_path": "/home/hatch/workspace/llm.rattle/engine-v19-kvauto/engine.rt",
+        "bin_sha256_canonical": "c2a52b298823cedd7457d6f7702b0798eb7a5257dabec23803e7742f42200a0e",
+        "text_sha256": "50c58d2c024569d043dc752447177bfebcb668e612e94305fc9c57ff8c0926cf"
       },
       "identity": {
         "expect_gen_sha": "6f9867799d6f",
         "gen_sha_from_gen_lines": true,
         "output_contains": "Paris"
-      }
+      },
+      "binary": "/tmp/bench6/engine_v19kvauto"
     },
     {
       "name": "B_v19",
@@ -109,13 +114,18 @@
       "pins": {
         "main": "7882706",
         "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
-        "bin_sha256": "394f46fc5447909408871bece92f5f17886a692cddedb340c9b242fe95d456cf"
+        "source_file": "archive/engine-v19/engine.rt",
+        "source_sha256": "d0aedac0a27fe44ad0668b0afb28100296bdb6d358ace6df49b87adf78e2ade5",
+        "source_build_path": "/home/hatch/workspace/llm.rattle/engine-v19/engine.rt",
+        "bin_sha256_canonical": "394f46fc5447909408871bece92f5f17886a692cddedb340c9b242fe95d456cf",
+        "text_sha256": "a4252d422ee6ffbb42d90ec25859b7834a9e125b5afc9ea01791274f07ea1d95"
       },
       "identity": {
         "expect_gen_sha": "6f9867799d6f",
         "gen_sha_from_gen_lines": true,
         "output_contains": "Paris"
-      }
+      },
+      "binary": "/tmp/bench6b/engine_v19"
     },
     {
       "name": "C_ggml",
@@ -153,5 +163,25 @@
     "min_median_ratio": null,
     "aa_tolerance": 0.02
   },
-  "expect_host": "EPYC-9D64"
+  "expect_host": "EPYC-9D64",
+  "parity_bands": [
+    {
+      "numerator": "A_kvauto",
+      "denominator": "B_v19",
+      "metric": "pp",
+      "centre": 1.079,
+      "tolerance": 0.03,
+      "host": "EPYC-9D64",
+      "provenance": "s717 1.0786/1.0789 [VM EPYC-9D64 t1]; s721 gap real; Jon re-register 2026-12-31 (s722)"
+    },
+    {
+      "numerator": "A_kvauto",
+      "denominator": "B_v19",
+      "metric": "tg",
+      "centre": 0.9958,
+      "tolerance": 0.03,
+      "host": "EPYC-9D64",
+      "provenance": "original fair6 centre kept s722: s717 1.0200/1.0145 held, A/A tg failed both sessions"
+    }
+  ]
 }

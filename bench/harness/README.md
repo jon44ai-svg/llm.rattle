@@ -54,6 +54,22 @@ pod_bench). See `phase3-ci-rewire.md`.
 - `promotion`: `{min_median_ratio, aa_tolerance}` — verdict only, never
   auto-promotion (Jon's call). Per-shape `min_median_ratio` overrides;
   target `gate: false` yields verdict `info` (reference arms).
+- `parity_bands` (s722): `[{numerator, denominator, metric|shape,
+  centre, tolerance, host, provenance}]` — registered paired-ratio
+  band for a target pair, host-scoped: on another host the verdict is
+  `not-applicable-host`, never applied cross-host. Gated by identity
+  and A/A (`identity-fail` / `inconclusive-aa` beat parity-pass).
+  Fair6 A/B pp 1.079±0.03, tg 0.9958±0.03, both EPYC-9D64 only
+  (`fair6-ab-band.md`).
+- Pins (s722): full-binary sha256 is build-path-dependent (embedded
+  source path, s721), so rattle arms pin `source_file` +
+  `source_sha256` + `source_build_path` (canonical) +
+  `bin_sha256_canonical` + `text_sha256` (.text = code identity),
+  with target `binary` naming the built file. Harness classifies
+  each arm before running: `exact | path-only | code-mismatch |
+  source-mismatch | missing-binary | unverifiable`; code/source
+  mismatch blocks verdicts, path-only does not. `--check` prints
+  bands + pin classes and fails on code/source mismatch.
 - Phase 2 (s691) extensions, forced by s648/fair6 migration: shape
   `metric` + target `parse_regex_by_metric` (pp/tg metric shapes),
   shape `ids_file` + `{ids}` placeholder, manifest `vars` placeholders
@@ -73,7 +89,9 @@ A/A control ratio, identity verdicts, and per-candidate verdict:
 inconclusive-host-change`. Top-level `machine` is the host-stamped
 label, `machine_base` the manifest label, `host` the slug — additive
 fields, `bench-result/1` stays backward readable (no schema bump).
-Identity is checked before any speed verdict. `compare_results`
+Per-shape `parity` verdicts and top-level `pin_verification` are
+additive fields. Identity is checked before any speed verdict.
+`compare_results`
 refuses cross-machine pairs, cross-host pairs
 (`inconclusive-host-change`), and legacy results with no recorded
 host (`unknown-host`, never silently equal); host is recovered from
