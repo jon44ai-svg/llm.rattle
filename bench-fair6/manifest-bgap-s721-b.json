@@ -1,0 +1,170 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "bench-fair6-bgap-s721-b",
+  "machine": "[VM t1]",
+  "hypotheses": "bench/harness/fair6-b-pp-gap.md",
+  "rounds": 9,
+  "warmup": 0,
+  "timeout_s": 600,
+  "notes": "s721 session 2: baseline swapped to B_v19 after session 1 pp A/A 0.9704 (inconclusive per H4); same arms/rounds. Hypotheses bench/harness/fair6-b-pp-gap.md.",
+  "shapes": [
+    {
+      "name": "pp128-pp",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v19-kvauto/ids_pp128.txt"
+    },
+    {
+      "name": "pp128-tg",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v19-kvauto/ids_pp128.txt"
+    }
+  ],
+  "baseline": "B_v19",
+  "targets": [
+    {
+      "name": "A_canon",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "3",
+        "/tmp/bgap-s721-37f7/A_canon",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "128",
+        "--prefill",
+        "orig-drop",
+        "--chunk",
+        "64"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "/tmp/bgap-s721-37f7/A_canon",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--prefill",
+        "orig-drop"
+      ],
+      "pins": {
+        "main": "7882706",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "bin_sha256": "c2a52b298823cedd7457d6f7702b0798eb7a5257dabec23803e7742f42200a0e"
+      },
+      "identity": {
+        "expect_gen_sha": "6f9867799d6f",
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris"
+      }
+    },
+    {
+      "name": "B_v19",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "3",
+        "/tmp/bgap-s721-37f7/B_worktree",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "128",
+        "--prefill",
+        "orig-drop",
+        "--chunk",
+        "64"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "/tmp/bgap-s721-37f7/B_worktree",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--prefill",
+        "orig-drop"
+      ],
+      "pins": {
+        "main": "7882706",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "bin_sha256": "cc8c3dde7c63b99e6b30fefa93b0bcc803b69821a8089545d9d77d978d767adb"
+      },
+      "identity": {
+        "expect_gen_sha": "6f9867799d6f",
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris"
+      }
+    },
+    {
+      "name": "A_pathctl",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "3",
+        "/tmp/bgap-s721-37f7/A_worktree",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "128",
+        "--prefill",
+        "orig-drop",
+        "--chunk",
+        "64"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "/tmp/bgap-s721-37f7/A_worktree",
+        "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--prefill",
+        "orig-drop"
+      ],
+      "pins": {
+        "main": "7882706",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "bin_sha256": "dc27e1253cabd24f9835e86eaaa82a51284d1f6d670416b61aeb05d9f877fcaf"
+      },
+      "identity": {
+        "expect_gen_sha": "6f9867799d6f",
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris"
+      }
+    }
+  ],
+  "promotion": {
+    "min_median_ratio": null,
+    "aa_tolerance": 0.02
+  },
+  "expect_host": "Xeon-8321HC"
+}
