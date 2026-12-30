@@ -117,3 +117,39 @@ authorize a fresh pre-registered replication (new row,
 e.g. more rounds / tg128-focused) — this row does not
 re-dispatch, since AMD was obtained and re-running
 until a pass would be gate-shopping.
+
+## Replication (s721) — pre-registered 2026-12-30
+
+Jon authorized 2026-12-30 21:20 IST: "Authorize fresh
+pre-registered replication (more rounds, tg128-focused)".
+No promotion flip in this row; verdict returns to Jon.
+
+Design: same workflow/manifest/model/ids/ctx/t1 as s720,
+rounds **15** (was 9), interleaved stack/residue/A-A/ggml,
+AMD EPYC runner retry Intel <=6 dispatches, host CPU in
+label [GH Actions AMD <model> t1], identity gen_sha/Paris.
+
+### Hypotheses (s721, before dispatch)
+
+- R1 identity: exact both arms all shapes, as H1.
+- R2 prefill: pp128 1.15-1.25, pp512 1.08-1.18 paired
+  median [GH Actions AMD <model> t1]; gate pp>=1.05.
+- R3 decode (focus): tg128 0.98-1.01, tg512 0.99-1.02;
+  gate decode>=0.99. s720 tg128 0.9832 may be a real
+  ~1.7% AMD decode cost or run noise; 15 rounds narrows it.
+- R4 A/A: IQR<=0.03 and |median-1|<=0.02 every shape,
+  else that shape inconclusive, no ratio claimed.
+- R5 stratum: AMD within 6 dispatches.
+
+### Combination rule (fixed before dispatch)
+
+Combined verdict PASS (promote-ready, flip still Jon's)
+iff ALL of: (a) replication identity exact + A/A clean
+every shape; (b) replication pp128+pp512>=1.05 and
+tg128+tg512>=0.99; (c) pooled equal-weight mean of the
+two run medians (s720 + s721) tg128>=0.99 and
+pp128>=1.05. Rationale: s720 tg128 failed on an A/A-clean
+shape, so one lucky replication must not override it;
+(c) implies replication tg128 >= ~0.997 given s720
+0.9832. Any failure/inconclusive = NOT PASS, no further
+re-dispatch in this row, no post-hoc rule switching.
