@@ -440,3 +440,16 @@ s416 rerun 52248069045 [GH Actions t1 Intel Xeon]: vnni-auto pp/dec 170.54/23.68
   no downloads, no flip overnight. Detail:
   `docs/overnight-2026-12-29-plan.md`
   Reprioritization #5.
+
+## 2026-12-30 s720 clean AMD paired bench (Quill)
+
+- Jon B + go-ahead 12:20 IST. Run 52730361234
+  [GH Actions AMD AMD EPYC 9V45 96-Core Processor t1]
+  rounds 9, dispatch 1/6, identity exact both arms.
+  Speed gate NOT PASS: tg128 0.9832 <0.99 (A/A IQR
+  0.0153), tg512 1.0059; pp128 1.1902 / pp512 1.1472
+  inconclusive A/A IQR 0.0301/0.0348 >0.03. No flip,
+  shipped `engine-v20-residue`. Detail
+  `bench-stack-amd/README.md`, packet addendum.
+  Promotion call back to Jon (park vs fresh
+  pre-registered replication).
