@@ -125,3 +125,72 @@ shapes pp128/pp512 gen128 (tg128/tg512), rounds 15.
 Label [GH Actions AMD <model> <gen> t1]. Compiler pin
 f7dca19 (ci.yml current). No VM HF downloads, no
 RunPod spend.
+
+## Hypotheses checked
+
+2026-12-31. Dispatches: zen45 1/6 (Zen5 drawn),
+zen3 2/6 (dispatch 1 Intel Xeon 6975P-C class miss
+52855782577, dispatch 2 Zen3). Rounds 15, interleaved
+candidate/residue/A-A/ggml, identity exact both runs
+(gen_sha `6f9867799d6f` pp128, `d58d6e2e9553` pp512,
+both arms). Probe on-runner: 9V45 fam1ah model 0x02
+Zen5 btile on; 7763 fam19h model 0x01 Zen3 btile off.
+
+Zen5 [GH Actions AMD EPYC 9V45 Zen5 t1] run
+52855754336: https://github.com/jon44ai-svg/llm.rattle/actions/runs/52855754336
+
+| shape | stack-gen/residue | A/A median | A/A IQR | per-class gate |
+|---|---|---|---|---|
+| pp128-pp | 1.1784 | 0.9904 | 0.0263 | PASS pp>=1.05 clean |
+| pp128-tg (tg128) | 1.0038 | 0.9949 | 0.0385 | INCONCLUSIVE A/A IQR>0.03 |
+| pp512-pp | 1.1248 | 0.9534 | 0.0529 | INCONCLUSIVE A/A dirty |
+| pp512-tg (tg512) | 0.9925 | 0.9892 | 0.0197 | PASS decode>=0.99 clean |
+
+ggml/residue info: pp128 0.9787, tg128 1.3197,
+pp512 1.1585, tg512 1.5711 (pp128 ggml ratio <1 is
+A/A-noise territory on this run, info arm only).
+
+Zen3 [GH Actions AMD EPYC 7763 Zen3 t1] run
+52856067850: https://github.com/jon44ai-svg/llm.rattle/actions/runs/52856067850
+
+| shape | stack-gen/residue | A/A median | A/A IQR | per-class gate |
+|---|---|---|---|---|
+| pp128-pp | 1.0022 | 1.0025 | 0.0128 | PASS no-regression >=0.99 |
+| pp128-tg (tg128) | 0.9960 | 0.9910 | 0.0168 | PASS no-regression |
+| pp512-pp | 1.0038 | 0.9990 | 0.0122 | PASS no-regression |
+| pp512-tg (tg512) | 1.0269 | 1.0183 | 0.0513 | INCONCLUSIVE A/A IQR>0.03 |
+
+ggml/residue info: pp128 1.7292, tg128 1.2228,
+pp512 1.7851, tg512 1.3670.
+
+| # | predicted | measured | verdict |
+|---|---|---|---|
+| H1 detection | 24/24 incl 3450U/7763/9D64-class/9V45-class/Xeon/unknown | 24/24 local + on-runner probes Zen5-on/Zen3-off | held |
+| H2 identity/KL | exact both forced paths | gen_sha/f16/Paris exact on/off/auto [VM Xeon-8321HC t1]; KL 0.0 flips 0 f32+f16 on+off; identity exact both GH runs | held |
+| H3 Zen4/5 | pp128 1.15-1.25 pp512 1.08-1.18 tg 0.98-1.02 A/A clean | Zen5 pp128 1.1784 clean PASS, tg512 0.9925 clean PASS; pp512/tg128 ratios in range but A/A dirty | direction held, gate INCONCLUSIVE |
+| H4 Zen3 | pp 1.00-1.03 tg 0.99-1.02 A/A clean | pp 1.0022/1.0038 tg128 0.9960 clean; tg512 A/A dirty | held, tg512 inconclusive |
+| H5 stratum | both classes <=6 dispatches | zen45 1/6 Zen5, zen3 2/6 Zen3 | held |
+
+Per-host-generation verdict (pre-registered gates,
+pooled never substitutes):
+- Zen5 (enabled): INCONCLUSIVE — pp128 + tg512 PASS
+  clean, pp512 + tg128 A/A-inconclusive, no ratio
+  claimed for those shapes. Not a FAIL: every clean
+  shape passes and dirty-shape ratios sit in the
+  predicted range, but the gate as written is unmet.
+- Zen4 (enabled): NOT DRAWN — zen45 drew Zen5 on
+  dispatch 1; Zen4 pricing remains unmeasured.
+- Zen3 (dispatch-off): no-regression PASS on all
+  A/A-clean shapes, tg512 inconclusive; cap-off
+  confirmed by probe, identity exact.
+- Intel/unknown: off by construction + H2 identity.
+
+Recommendation to Jon: PARK promotion. Dispatch
+design is proved correct (probe + identity + Zen3
+no-regression + Zen5 pp128 clean 1.1784), but the
+promotion case as pre-registered needs (a) a Zen5
+replication with clean A/A on pp512/tg128 and (b) a
+Zen4 draw, or Jon explicitly waiving either. No
+re-dispatch was run to chase clean A/A — that
+replication decision is Jon's, as s720->s721 was.
+Shipped stays `engine-v20-residue`; no flip.

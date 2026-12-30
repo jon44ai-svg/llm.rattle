@@ -509,6 +509,18 @@ host-generation dependent (9V45/9V74 yes, 7763 ~no).
   engine-synth assets reused, lanes parallel. Tier B/C/D estimates
   unchanged until real-file divergence hunt prices them.
 
+## 2026-12-31 s731/s732 host-generation dispatch (Quill)
+Candidate engine-v20-stack-gen (B-tile cap Zen4/Zen5
+only, Zen3/Intel/unknown lane16) merged PR #425/#429;
+identity/KL exact both forced paths, tests 24/24.
+Zen5 [GH Actions AMD EPYC 9V45 Zen5 t1] run
+52855754336: pp128 1.1784 + tg512 0.9925 PASS clean,
+pp512/tg128 A/A-inconclusive => INCONCLUSIVE.
+Zen3 [GH Actions AMD EPYC 7763 Zen3 t1] run
+52856067850: no-regression PASS clean shapes.
+Zen4 not drawn. Park promotion; Zen5 replication +
+Zen4 draw or waiver = Jon call. No flip, shipped
+engine-v20-residue. Detail bench-host-gen/README.md.
 ## 2026-12-30 23:33 UTC (2026-12-31 01:33 IST) hermes rat10 batch (s581 s708 s420 s567 s617 s598 s610 s619 s597 s611)
 
 Hermes claimed 10 open rows (PR #430) and closed all 10; shipped
