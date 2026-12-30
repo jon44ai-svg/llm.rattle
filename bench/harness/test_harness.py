@@ -385,5 +385,17 @@ class T(unittest.TestCase):
         self.assertEqual(r["shapes"]["pp128"]["verdicts"]["cand"]["verdict"],
                          "identity-fail")
 
+    def test_vendored_version_stamp(self):
+        # s731 Phase 4: harness.py is a byte-identical vendored copy of
+        # agent-tools bench-harness; VERSION stamp must match the file.
+        here = Path(__file__).parent
+        stamp = (here / "VERSION").read_text()
+        self.assertIn(f"bench-harness {H.VERSION}", stamp)
+        digest = hashlib.sha256((here / "harness.py").read_bytes()).hexdigest()
+        self.assertIn(f"sha256: {digest}", stamp)
+        r = H.run_manifest(self.manifest(warmup=0, rounds=1))
+        self.assertEqual(r["harness_version"], H.VERSION)
+
+
 if __name__ == "__main__":
     unittest.main()

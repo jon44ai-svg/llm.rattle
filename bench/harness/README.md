@@ -1,10 +1,14 @@
-# bench/harness — llm.rattle benchmark harness (s690, Phase 1)
+# bench/harness — llm.rattle benchmark harness (s690, Phase 1; vendored 1.0.0 s731)
 
 One runner for every bench experiment, replacing bespoke per-experiment
 `run.py` copies (46 at inventory time, see `docs/BENCH-INVENTORY.md`).
-Stdlib-only Python. Semantics converged with agent-tools
-`scripts/bench_interleaved.py`; this package adds manifests, pins, identity
-gates, A/A control, and promotion verdicts.
+Stdlib-only Python. Since Phase 4 (s731) `harness.py` is a byte-identical
+vendored copy of **bench-harness 1.0.0** from `jon44ai-svg/agent-tools`
+(`scripts/bench_harness.py`, PR #7) — generic core upstream, rattle
+manifests/evidence here. Sync point + update procedure: `VERSION` +
+`SYNC.md` in this directory; do not edit `harness.py` in place.
+`bench_interleaved.py` upstream is now a deprecated shim over the same
+core; the `rattle-engine` adapter name remains as an alias for `tokps`.
 
 ## Hypotheses
 
