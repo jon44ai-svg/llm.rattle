@@ -1444,3 +1444,4 @@
 {"ts": "2026-12-31T00:37:00+02:00", "actor": "quill", "event": "progress", "id": "s728", "detail": "Qwen4 wave1 (Jon 2026-12-31 00:34 IST): Qwen4 wave1 integration: CI wiring, STATUS pointer, board close, shipped identity regression"}
 {"ts": "2026-12-31T00:37:00+02:00", "actor": "quill", "event": "blocked", "id": "s729", "detail": "Qwen4 wave1 (Jon 2026-12-31 00:34 IST): Qwen4 real 35B Paris: Jon decision resume VM download vs remote RAM"}
 {"ts": "2026-12-31T00:37:00+02:00", "actor": "quill", "event": "progress", "id": "s730", "detail": "Qwen4 wave1 (Jon 2026-12-31 00:34 IST): Qwen4 paired bench vs ggml + optimization (after real Paris)"}
+{"ts": "2026-12-31T00:40:00+02:00", "actor": "quill", "event": "claim", "id": "s731", "detail": "Phase 4 claim (Jon 2026-12-31 00:35 IST): agent-tools side merged PR #7 main 28542b67; vendoring bench-harness 1.0.0 into bench/harness/ with VERSION/SYNC stamp on quill/bench-harness-p4"}
