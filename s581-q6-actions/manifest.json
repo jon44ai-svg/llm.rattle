@@ -1,0 +1,139 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "s581-q6-actions",
+  "machine": "[GH Actions t1]",
+  "hypotheses": "s581-q6-actions/README.md",
+  "rounds": 5,
+  "warmup": 0,
+  "timeout_s": 900,
+  "notes": "s581 Q6 roofline stage2 closure on Actions: shipped engine-v20-residue --vnni off (baseline) vs --vnni auto (candidate) paired, Qwen3-0.6B Q4_K_M, pp128-pp metric pp and pp128-tg metric tg (gen128), taskset cpu0 t1, identity gen_sha 6f9867799d6f + Paris, A/A auto control. Engine binary built by build-actions.sh on PATH as engine_residue; model via --var model=. Same-binary micro (perf-vnni-decode) runs before harness in the workflow; exactness gates H1. Micro arm: target micro_c (generic adapter, gate false) runs perf-vnni-decode build + bench 9 rounds once per shape/round via bash -c; regex c_matvec med=<value>; H1 exactness lines recorded in raw job log.",
+  "shapes": [
+    {
+      "name": "pp128-pp",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v20-residue/ids_pp128.txt",
+      "min_median_ratio": 1.03
+    },
+    {
+      "name": "pp128-tg",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v20-residue/ids_pp128.txt",
+      "min_median_ratio": 1.03
+    }
+  ],
+  "baseline": "off",
+  "targets": [
+    {
+      "name": "off",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "engine_residue",
+        "{model}",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "{tg}",
+        "--vnni",
+        "off"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "engine_residue",
+        "{model}",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--vnni",
+        "off"
+      ],
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "source_file": "engine-v20-residue/engine.rt",
+        "source_sha256": "b7cc1820c7cfedd3d1b2a214e6cbfbff2e0762cdd184ffbfa8111c859e8efef2",
+        "compiler": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true,
+        "expect_gen_sha": "6f9867799d6f"
+      }
+    },
+    {
+      "name": "auto",
+      "adapter": "rattle-engine",
+      "gate": true,
+      "command": [
+        "taskset",
+        "-c",
+        "0",
+        "engine_residue",
+        "{model}",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "{tg}",
+        "--vnni",
+        "auto"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "engine_residue",
+        "{model}",
+        "--prompt",
+        "What is the capital of France?",
+        "--gen",
+        "32",
+        "--vnni",
+        "auto"
+      ],
+      "pins": {
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+        "source_file": "engine-v20-residue/engine.rt",
+        "source_sha256": "b7cc1820c7cfedd3d1b2a214e6cbfbff2e0762cdd184ffbfa8111c859e8efef2",
+        "compiler": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true,
+        "expect_gen_sha": "6f9867799d6f"
+      }
+    },
+    {
+      "name": "micro_c",
+      "adapter": "generic",
+      "gate": false,
+      "command": [
+        "bash",
+        "-c",
+        "bash perf-vnni-decode/build.sh >/dev/null 2>&1 && taskset -c 0 ./perf-vnni-decode/bench 9"
+      ],
+      "parse_regex": "c_matvec med=(?P<value>[0-9]+\\.[0-9]+)",
+      "pins": {
+        "source_file": "perf-vnni-decode/bench.c",
+        "compiler": "gcc -O3 -march=x86-64-v2"
+      },
+      "identity": {}
+    }
+  ]
+}
