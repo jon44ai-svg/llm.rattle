@@ -1,0 +1,6 @@
+s420-longctx-kvf16 [GH Actions EPYC-7763 t1] baseline=f32
+[ctx4096-tg] identity_ok=True A/A=1.0015x aa_ok=True
+  f32                      median=9.88 (baseline)
+  f16                      median=7.775 paired=0.7879x
+  f32__aa                  median=9.895 paired=1.0015x
+  verdict f16: info (ratio 0.7879x, gate None)
