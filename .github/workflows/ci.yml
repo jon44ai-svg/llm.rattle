@@ -137,6 +137,10 @@ jobs:
       # Runpod API (no network, no spend; runpod-bench.yml is manual).
       - name: runpod-bench controller/report tests (mock API)
         run: python3 -I bench-runpod/test_runpod_bench.py
+      # s742: Qwen4 final-pod MMLU-Pro subset/metrics + adaptive-n/
+      # bench-summary pure functions (synthetic, no dataset/pod).
+      - name: Qwen4 final-pod MMLU tooling tests (s742, synthetic)
+        run: python3 -I qwen4-final-s742/test_mmlu.py
       # s306: proof-repack (s173) fast subset + engine source needles.
       - name: proof-repack harness (tested, not proved)
         run: python3 proof-repack/harness.py

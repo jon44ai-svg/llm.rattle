@@ -37,7 +37,8 @@
 // tensor data, no forward). Plan + shelf stats go to stderr; the
 // stdout step/vals/gen protocol is unchanged from wave 1.
 
-use std::fs::File;
+use std::fs::{File, OpenOptions};
+use std::io::Write;
 use std::os::unix::fs::FileExt;
 use core::simd::StdFloat;
 use std::simd::prelude::*;
@@ -1650,6 +1651,11 @@ struct Shelf {
     miss_bytes: u64,
     cur_bytes: usize,
     peak_bytes: usize,
+    // C4 (s742): last shelf_find hit entry idx (usize::MAX =
+    // none). Validated by shelf_contains before use and cleared
+    // on eviction, so a stale idx can never alias wrong bytes;
+    // decode pins/unpins/matvecs repeat the same expert slices.
+    last_hit: usize,
 }
 
 struct Store {
@@ -1710,6 +1716,10 @@ fn shelf_contains(store: &Store, i: usize, w: Weight) -> bool {
 /// duplicates overlap, but any containing entry holds identical
 /// packed bytes for w's range, so compute/stats are unchanged.
 fn shelf_find(store: &Store, w: Weight) -> Option<usize> {
+    let lh = store.shelf.last_hit;
+    if lh < store.shelf.entries.len() && shelf_contains(store, lh, w) {
+        return Some(lh);
+    }
     let (be, _) = type_block(store.tensors[w.tensor].type_id).unwrap();
     let cand_base = (w.elem_off as u64 / be * be) as usize;
     let idx = &store.shelf.index;
@@ -1783,6 +1793,7 @@ fn shelf_pin(store: &mut Store, w: Weight) {
     store.shelf.tick += 1;
     let tick = store.shelf.tick;
     if let Some(i) = shelf_find(store, w) {
+        store.shelf.last_hit = i;
         store.shelf.hits += 1;
         store.shelf.hit_bytes +=
             packed_bytes(store.tensors[w.tensor].type_id, n_elems)
@@ -1812,6 +1823,7 @@ fn shelf_pin(store: &mut Store, w: Weight) {
         }
         match victim {
             Some(v) => {
+                store.shelf.last_hit = usize::MAX;
                 let gone = store.shelf.entries.remove(v);
                 shelf_index_remove(store, v);
                 store.shelf.cur_bytes -= gone.bytes.len();
@@ -1828,6 +1840,7 @@ fn shelf_pin(store: &mut Store, w: Weight) {
         store.shelf.peak_bytes = store.shelf.cur_bytes;
     }
     let entry_idx = store.shelf.entries.len();
+    store.shelf.last_hit = entry_idx;
     store.shelf.entries.push(ShelfEntry {
         tensor: w.tensor,
         base_elem,
@@ -1841,7 +1854,10 @@ fn shelf_pin(store: &mut Store, w: Weight) {
 
 fn shelf_unpin(store: &mut Store, w: Weight) {
     match shelf_find(store, w) {
-        Some(i) => store.shelf.entries[i].pins -= 1,
+        Some(i) => {
+            store.shelf.last_hit = i;
+            store.shelf.entries[i].pins -= 1;
+        }
         None => fail(
             "shelf-unpin: slice not on shelf (internal bug)"
                 .to_string()),
@@ -2971,6 +2987,7 @@ fn matvec_batch(store: &mut Store, w: Weight, xs: &[f32],
         CLASS_SHELF => {
             match shelf_find(store, w) {
                 Some(i) => {
+                    store.shelf.last_hit = i;
                     let base = store.shelf.entries[i].base_elem;
                     matvec_packed_par(
                         &store.shelf.entries[i].bytes, type_id,
@@ -3219,6 +3236,67 @@ fn hc_mix(cfg: &Config, store: &mut Store, w: HcW, res: &[f32], ws: &mut Ws) {
     }
 }
 
+/// C4 (s742): hc_mix over a prompt batch: down/up/inject as
+/// matmat over xn_batch instead of 3 matvecs per token (weight
+/// bytes read once per sub-block). Per-token arithmetic order
+/// identical to hc_mix, so prefill stays bitwise == decode.
+fn hc_mix_batch(cfg: &Config, store: &mut Store, w: HcW,
+                res_batch: &[f32], ntok: usize,
+                mixed_batch: &mut [f32], inject_batch: &mut [f32]) {
+    let (hc, h) = (cfg.hc, cfg.h);
+    let hcd = hc * h;
+    let mut xn_b = vec![0.0f32; ntok * hcd];
+    let mut t = 0;
+    while t < ntok {
+        let mut s2 = 0;
+        while s2 < hc {
+            let base = t * hcd + s2 * h;
+            let mut i = 0;
+            while i < h {
+                xn_b[base + i] = res_batch[base + i];
+                i += 1;
+            }
+            rmsnorm_inplace(store, &mut xn_b[base..base + h],
+                            w.norm, s2 * h, h, cfg.eps);
+            s2 += 1;
+        }
+        t += 1;
+    }
+    let mut lo_b = vec![0.0f32; ntok * cfg.lr];
+    matvec_batch(store, w.down, &xn_b, ntok, &mut lo_b);
+    let mut i = 0;
+    while i < ntok * cfg.lr {
+        lo_b[i] = silu(lo_b[i] / (hc as f32));
+        i += 1;
+    }
+    let mut gate_b = vec![0.0f32; ntok * hcd];
+    matvec_batch(store, w.up, &lo_b, ntok, &mut gate_b);
+    t = 0;
+    while t < ntok {
+        i = 0;
+        while i < h {
+            let mut acc = 0.0f32;
+            let mut s2 = 0;
+            while s2 < hc {
+                acc += sigmoid(gate_b[t * hcd + s2 * h + i])
+                    * xn_b[t * hcd + s2 * h + i];
+                s2 += 1;
+            }
+            mixed_batch[t * h + i] = acc / (hc as f32);
+            i += 1;
+        }
+        t += 1;
+    }
+    if w.inject.rows > 0 {
+        matvec_batch(store, w.inject, &xn_b, ntok, inject_batch);
+        i = 0;
+        while i < ntok * hc {
+            inject_batch[i] /= hc as f32;
+            i += 1;
+        }
+    }
+}
+
 /// HC combine: res[s] += 2*sigmoid(inject[s]) * cur, per stream.
 fn hc_combine(cfg: &Config, res: &mut [f32], inject: &[f32], cur: &[f32]) {
     let mut s = 0;
@@ -3373,13 +3451,27 @@ fn ple_apply(cfg: &Config, store: &mut Store, lw: &LayerW, ple_table: Weight,
 
 /// Gated delta-net linear layer: ws.mixed -> ws.cur.
 fn linear_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
-                state: &mut State, ws: &mut Ws) {
+                state: &mut State, ws: &mut Ws,
+                proj: Option<(&[f32], &[f32], &[f32], &[f32])>) {
     let (nk, nv, sd) = (cfg.nk, cfg.nv, cfg.sd);
     let conv_dim = 2 * nk * sd + nv * sd;
-    matvec(store, lw.qkv, &ws.mixed, &mut ws.qkv);
-    matvec(store, lw.z, &ws.mixed, &mut ws.z);
-    matvec(store, lw.beta, &ws.mixed, &mut ws.beta);
-    matvec(store, lw.alpha, &ws.mixed, &mut ws.alpha);
+    // C4 (s742): prefill passes batched projections (qkv,z,beta,
+    // alpha rows for this token); decode computes them here.
+    // Same matvec arithmetic either way, bitwise.
+    match proj {
+        Some((qkv, z, beta, alpha)) => {
+            ws.qkv.copy_from_slice(qkv);
+            ws.z.copy_from_slice(z);
+            ws.beta.copy_from_slice(beta);
+            ws.alpha.copy_from_slice(alpha);
+        }
+        None => {
+            matvec(store, lw.qkv, &ws.mixed, &mut ws.qkv);
+            matvec(store, lw.z, &ws.mixed, &mut ws.z);
+            matvec(store, lw.beta, &ws.mixed, &mut ws.beta);
+            matvec(store, lw.alpha, &ws.mixed, &mut ws.alpha);
+        }
+    }
     // Depthwise causal conv over [window..., qkv] + SiLU.
     let win_base = il * (cfg.conv_k - 1) * conv_dim;
     let mut ch = 0;
@@ -3454,27 +3546,32 @@ fn linear_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
             ws.delta[j] = beta * (ws.conv_out[vbase + j] - decay * mem);
             j += 1;
         }
+        // C4 (s742) glue fusion: S update and oh = S_new^T q in
+        // one pass over S. oh[j] accumulates over i in the same
+        // order as the unfused loop, so bitwise identical; saves
+        // one full S read per head per token.
+        j = 0;
+        while j < sd {
+            ws.oh[j] = 0.0;
+            j += 1;
+        }
         let mut i = 0;
         while i < sd {
+            let ki = ws.conv_out[kbase + i];
+            let qi = ws.conv_out[qbase + i];
             j = 0;
             while j < sd {
-                state.s_mat[sbase + i * sd + j] =
-                    state.s_mat[sbase + i * sd + j] * decay
-                        + ws.conv_out[kbase + i] * ws.delta[j];
+                let nv = state.s_mat[sbase + i * sd + j] * decay
+                    + ki * ws.delta[j];
+                state.s_mat[sbase + i * sd + j] = nv;
+                ws.oh[j] += nv * qi;
                 j += 1;
             }
             i += 1;
         }
         j = 0;
         while j < sd {
-            let mut acc = 0.0f32;
-            i = 0;
-            while i < sd {
-                acc += state.s_mat[sbase + i * sd + j]
-                    * ws.conv_out[qbase + i];
-                i += 1;
-            }
-            ws.oh[j] = acc * scale;
+            ws.oh[j] *= scale;
             j += 1;
         }
         rmsnorm_inplace(store, &mut ws.oh, lw.ssm_norm, 0, sd, cfg.eps);
@@ -3492,7 +3589,8 @@ fn linear_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
 /// QSA selection: kept cells for query at pos (ascending) into
 /// ws.cells. Raw indexer key for pos must already be cached.
 fn qsa_selection(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
-                 state: &State, pos: usize, ws: &mut Ws) {
+                 state: &State, pos: usize, ws: &mut Ws,
+                 idx_q_pre: Option<&[f32]>) {
     ws.cells.clear();
     let n_ctx = pos + 1;
     if cfg.ratio == 0 {
@@ -3513,7 +3611,10 @@ fn qsa_selection(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
         }
         return;
     }
-    matvec(store, lw.idx_q, &ws.mixed, &mut ws.idx_q);
+    match idx_q_pre {
+        Some(pre) => ws.idx_q.copy_from_slice(pre),
+        None => matvec(store, lw.idx_q, &ws.mixed, &mut ws.idx_q),
+    }
     let mut head = 0;
     while head < cfg.idx_h {
         rmsnorm_inplace(store,
@@ -3585,18 +3686,39 @@ fn qsa_selection(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
 
 /// Full attention + QSA: ws.mixed -> ws.cur at position pos.
 fn full_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
-              state: &mut State, pos: usize, ws: &mut Ws) {
+              state: &mut State, pos: usize, ws: &mut Ws,
+              proj: Option<(&[f32], &[f32], &[f32], &[f32],
+                            &[f32])>) {
     let (nq, nkv, d) = (cfg.nq, cfg.nkv, cfg.d);
     // Raw indexer key enters the cache before selection, so a block
     // completing at this token is visible to it.
+    // C4 (s742): proj = batched (idx_k, wq, wk, wv, idx_q) rows
+    // for this token in prefill; None in decode. Bitwise either way.
     let idx_base = il * state.cap * cfg.idx_d;
-    matvec(store, lw.idx_k, &ws.mixed,
-           &mut state.idx_raw[idx_base + pos * cfg.idx_d
-                              ..idx_base + (pos + 1) * cfg.idx_d]);
-    qsa_selection(cfg, store, lw, il, state, pos, ws);
-    matvec(store, lw.wq, &ws.mixed, &mut ws.qfull);
-    matvec(store, lw.wk, &ws.mixed, &mut ws.kraw);
-    matvec(store, lw.wv, &ws.mixed, &mut ws.vraw);
+    let idx_q_pre = match proj {
+        Some((idx_k, wq, wk, wv, idx_q)) => {
+            state.idx_raw[idx_base + pos * cfg.idx_d
+                          ..idx_base + (pos + 1) * cfg.idx_d]
+                .copy_from_slice(idx_k);
+            ws.qfull.copy_from_slice(wq);
+            ws.kraw.copy_from_slice(wk);
+            ws.vraw.copy_from_slice(wv);
+            Some(idx_q)
+        }
+        None => {
+            matvec(store, lw.idx_k, &ws.mixed,
+                   &mut state.idx_raw[idx_base + pos * cfg.idx_d
+                                      ..idx_base
+                                          + (pos + 1) * cfg.idx_d]);
+            None
+        }
+    };
+    qsa_selection(cfg, store, lw, il, state, pos, ws, idx_q_pre);
+    if proj.is_none() {
+        matvec(store, lw.wq, &ws.mixed, &mut ws.qfull);
+        matvec(store, lw.wk, &ws.mixed, &mut ws.kraw);
+        matvec(store, lw.wv, &ws.mixed, &mut ws.vraw);
+    }
     let mut head = 0;
     while head < nq {
         rmsnorm_inplace(store, &mut ws.qfull[head * 2 * d..head * 2 * d + d],
@@ -3760,17 +3882,20 @@ fn ffn_batch(cfg: &Config, store: &mut Store, lw: &LayerW,
     let mut sel_all = vec![0usize; ntok * used];
     let mut w_all = vec![0.0f32; ntok * used];
     let mut sel: Vec<usize> = Vec::new();
+    // C4 (s742): router as one matmat over the prompt (was one
+    // matvec per token); per-token selection arithmetic unchanged.
+    let mut router_b = vec![0.0f32; ntok * cfg.experts];
+    matvec_batch(store, lw.router, mixed_batch, ntok, &mut router_b);
     let mut t = 0;
     while t < ntok {
-        matvec(store, lw.router, &mixed_batch[t * h..(t + 1) * h],
-               &mut ws.router);
-        let (mx, denom) = select_experts(cfg, &ws.router,
+        let rrow = &router_b[t * cfg.experts..(t + 1) * cfg.experts];
+        let (mx, denom) = select_experts(cfg, rrow,
                                          &mut ws.chosen, &mut sel);
         let mut n = 0;
         while n < used {
             sel_all[t * used + n] = sel[n];
             w_all[t * used + n] =
-                (ws.router[sel[n]] - mx).exp() / denom;
+                (rrow[sel[n]] - mx).exp() / denom;
             n += 1;
         }
         t += 1;
@@ -3956,7 +4081,7 @@ struct Model {
 /// One token through the trunk: res (hc_dim) in/out, ws.logits out.
 /// Caller manages state.pos/prev (append after the step).
 fn step_token(model: &Model, store: &mut Store, token: usize, state: &mut State,
-              res: &mut [f32], ws: &mut Ws) {
+              res: &mut [f32], ws: &mut Ws, want_logits: bool) {
     let cfg = &model.cfg;
     gather_row(store, model.emb, token, &mut ws.emb_row);
     let mut s = 0;
@@ -3977,9 +4102,10 @@ fn step_token(model: &Model, store: &mut Store, token: usize, state: &mut State,
         }
         hc_mix(cfg, store, lw.hc_attn, res, ws);
         if cfg.recurrent[il] {
-            linear_layer(cfg, store, lw, il, state, ws);
+            linear_layer(cfg, store, lw, il, state, ws, None);
         } else {
-            full_layer(cfg, store, lw, il, state, state.pos, ws);
+            full_layer(cfg, store, lw, il, state, state.pos, ws,
+                       None);
         }
         hc_combine(cfg, res, &ws.inject, &ws.cur);
         hc_mix(cfg, store, lw.hc_ffn, res, ws);
@@ -3987,7 +4113,264 @@ fn step_token(model: &Model, store: &mut Store, token: usize, state: &mut State,
         hc_combine(cfg, res, &ws.inject, &ws.cur);
         il += 1;
     }
-    hc_mix(cfg, store, model.hc_head, res, ws);
+    // C4 (s742): head only when logits are wanted (score/bench
+    // prompt tokens skip hc_head + the ~520 MB head read).
+    if want_logits {
+        hc_mix(cfg, store, model.hc_head, res, ws);
+        matvec(store, model.head, &ws.mixed, &mut ws.logits);
+    }
+}
+
+/// Fresh zeroed recurrent/KV state for cap positions.
+fn make_state(cfg: &Config, cap: usize) -> State {
+    let hcd = cfg.hc * cfg.h;
+    let conv_dim = 2 * cfg.nk * cfg.sd + cfg.nv * cfg.sd;
+    State {
+        pos: 0,
+        prev: Vec::new(),
+        ple_hist: vec![0.0f32; if cfg.ple_layer >= 0
+            && cfg.ple_conv_k > 1 {
+            (cfg.ple_conv_k - 1) * cfg.ple_ngram * hcd
+        } else {
+            0
+        }],
+        conv_win: vec![0.0f32;
+                       cfg.layers * (cfg.conv_k - 1) * conv_dim],
+        s_mat: vec![0.0f32; cfg.layers * cfg.nv * cfg.sd * cfg.sd],
+        kcache: vec![0.0f32; cfg.layers * cfg.nkv * cap * cfg.d],
+        vcache: vec![0.0f32; cfg.layers * cfg.nkv * cap * cfg.d],
+        idx_raw: vec![0.0f32; cfg.layers * cap * cfg.idx_d],
+        cap,
+    }
+}
+
+fn zero_f32s(v: &mut [f32]) {
+    let mut i = 0;
+    while i < v.len() {
+        v[i] = 0.0;
+        i += 1;
+    }
+}
+
+/// C4 (s742): per-question state reset for --score-batch (shelf
+/// and resident weights persist; every state vector zeroed).
+fn state_reset(state: &mut State) {
+    state.pos = 0;
+    state.prev.clear();
+    zero_f32s(&mut state.ple_hist);
+    zero_f32s(&mut state.conv_win);
+    zero_f32s(&mut state.s_mat);
+    zero_f32s(&mut state.kcache);
+    zero_f32s(&mut state.vcache);
+    zero_f32s(&mut state.idx_raw);
+}
+
+fn make_ws(cfg: &Config, cap: usize) -> Ws {
+    let hcd = cfg.hc * cfg.h;
+    let conv_dim = 2 * cfg.nk * cfg.sd + cfg.nv * cfg.sd;
+    let max_inter = cfg.fe.iter().cloned().max().unwrap_or(0)
+        .max(cfg.shexp).max(cfg.ffn);
+    Ws {
+        xn: vec![0.0f32; hcd],
+        lo: vec![0.0f32; cfg.lr],
+        gate_hc: vec![0.0f32; hcd],
+        mixed: vec![0.0f32; cfg.h],
+        inject: vec![0.0f32; cfg.hc],
+        cur: vec![0.0f32; cfg.h],
+        qkv: vec![0.0f32; conv_dim],
+        z: vec![0.0f32; cfg.nv * cfg.sd],
+        beta: vec![0.0f32; cfg.nv],
+        alpha: vec![0.0f32; cfg.nv],
+        conv_out: vec![0.0f32; conv_dim],
+        delta: vec![0.0f32; cfg.sd],
+        oh: vec![0.0f32; cfg.sd],
+        lin_out: vec![0.0f32; cfg.nv * cfg.sd],
+        qfull: vec![0.0f32; 2 * cfg.nq * cfg.d],
+        kraw: vec![0.0f32; cfg.nkv * cfg.d],
+        vraw: vec![0.0f32; cfg.nkv * cfg.d],
+        attn: vec![0.0f32; cfg.nq * cfg.d],
+        idx_q: vec![0.0f32; cfg.idx_h * cfg.idx_d],
+        pooled: vec![0.0f32; cfg.idx_d],
+        scores: vec![0.0f32; cap],
+        cells: Vec::new(),
+        chosen: vec![false; cap.max(cfg.experts)],
+        router: vec![0.0f32; cfg.experts.max(1)],
+        gate: vec![0.0f32; max_inter],
+        up: vec![0.0f32; max_inter],
+        act: vec![0.0f32; max_inter],
+        exp_out: vec![0.0f32; cfg.h],
+        moe_out: vec![0.0f32; cfg.h],
+        ple_emb: vec![0.0f32; cfg.h],
+        ple_key_out: vec![0.0f32; hcd],
+        ple_value: vec![0.0f32; cfg.h],
+        ple_key_n: vec![0.0f32; hcd],
+        ple_query_n: vec![0.0f32; hcd],
+        ple_gated: vec![0.0f32; hcd],
+        ple_normed: vec![0.0f32; hcd],
+        ple_conv_out: vec![0.0f32; hcd],
+        logits: vec![0.0f32; cfg.vocab],
+        emb_row: vec![0.0f32; cfg.h],
+    }
+}
+
+/// Layer-major prompt prefill (C3 grouped FFN + C4 batched HC /
+/// attn projections): returns res_batch [ntok][hc_dim], advances
+/// state to pos=ntok with prev=prompt. Per-token math order is
+/// identical to token-major decode, so results match bitwise.
+/// Head is NOT computed here; callers run it where needed.
+fn prefill_prompt(model: &Model, store: &mut Store,
+                  prompt: &[usize], state: &mut State, ws: &mut Ws,
+                  heartbeat: bool) -> Vec<f32> {
+    let cfg = &model.cfg;
+    let hcd = cfg.hc * cfg.h;
+    let n_prompt = prompt.len();
+    let mut res_batch = vec![0.0f32; n_prompt * hcd];
+    let mut mixed_batch = vec![0.0f32; n_prompt * cfg.h];
+    let mut inject_batch = vec![0.0f32; n_prompt * cfg.hc];
+    let mut t = 0;
+    while t < n_prompt {
+        gather_row(store, model.emb, prompt[t], &mut ws.emb_row);
+        let mut s2 = 0;
+        while s2 < cfg.hc {
+            let mut i = 0;
+            while i < cfg.h {
+                res_batch[t * hcd + s2 * cfg.h + i] = ws.emb_row[i];
+                i += 1;
+            }
+            s2 += 1;
+        }
+        t += 1;
+    }
+    let mut il = 0;
+    while il < cfg.layers {
+        let lw = &model.layers[il];
+        if cfg.ple_layer == il as i64 {
+            t = 0;
+            while t < n_prompt {
+                ple_apply(cfg, store, lw, model.ple_table,
+                          model.ple_scale, prompt[t], state,
+                          &mut res_batch[t * hcd..(t + 1) * hcd], ws);
+                state.prev.push(prompt[t]);
+                t += 1;
+            }
+        }
+        hc_mix_batch(cfg, store, lw.hc_attn, &res_batch, n_prompt,
+                     &mut mixed_batch, &mut inject_batch);
+        // C4 (s742): attn projections as matmat over mixed_batch.
+        if cfg.recurrent[il] {
+            let mut qkv_b = vec![0.0f32; n_prompt * lw.qkv.rows];
+            let mut z_b = vec![0.0f32; n_prompt * lw.z.rows];
+            let mut beta_b = vec![0.0f32; n_prompt * lw.beta.rows];
+            let mut alpha_b = vec![0.0f32; n_prompt * lw.alpha.rows];
+            matvec_batch(store, lw.qkv, &mixed_batch, n_prompt,
+                         &mut qkv_b);
+            matvec_batch(store, lw.z, &mixed_batch, n_prompt,
+                         &mut z_b);
+            matvec_batch(store, lw.beta, &mixed_batch, n_prompt,
+                         &mut beta_b);
+            matvec_batch(store, lw.alpha, &mixed_batch, n_prompt,
+                         &mut alpha_b);
+            t = 0;
+            while t < n_prompt {
+                let mut i = 0;
+                while i < cfg.h {
+                    ws.mixed[i] = mixed_batch[t * cfg.h + i];
+                    i += 1;
+                }
+                linear_layer(
+                    cfg, store, lw, il, state, ws,
+                    Some((&qkv_b[t * lw.qkv.rows
+                                 ..(t + 1) * lw.qkv.rows],
+                          &z_b[t * lw.z.rows..(t + 1) * lw.z.rows],
+                          &beta_b[t * lw.beta.rows
+                                  ..(t + 1) * lw.beta.rows],
+                          &alpha_b[t * lw.alpha.rows
+                                   ..(t + 1) * lw.alpha.rows])));
+                hc_combine(cfg,
+                           &mut res_batch[t * hcd..(t + 1) * hcd],
+                           &inject_batch[t * cfg.hc
+                                         ..(t + 1) * cfg.hc],
+                           &ws.cur);
+                t += 1;
+            }
+        } else {
+            let mut idxk_b = vec![0.0f32; n_prompt * lw.idx_k.rows];
+            let mut wq_b = vec![0.0f32; n_prompt * lw.wq.rows];
+            let mut wk_b = vec![0.0f32; n_prompt * lw.wk.rows];
+            let mut wv_b = vec![0.0f32; n_prompt * lw.wv.rows];
+            let mut idxq_b = vec![0.0f32; n_prompt * lw.idx_q.rows];
+            matvec_batch(store, lw.idx_k, &mixed_batch, n_prompt,
+                         &mut idxk_b);
+            matvec_batch(store, lw.wq, &mixed_batch, n_prompt,
+                         &mut wq_b);
+            matvec_batch(store, lw.wk, &mixed_batch, n_prompt,
+                         &mut wk_b);
+            matvec_batch(store, lw.wv, &mixed_batch, n_prompt,
+                         &mut wv_b);
+            if cfg.ratio > 0 {
+                matvec_batch(store, lw.idx_q, &mixed_batch,
+                             n_prompt, &mut idxq_b);
+            }
+            t = 0;
+            while t < n_prompt {
+                let mut i = 0;
+                while i < cfg.h {
+                    ws.mixed[i] = mixed_batch[t * cfg.h + i];
+                    i += 1;
+                }
+                full_layer(
+                    cfg, store, lw, il, state, t, ws,
+                    Some((&idxk_b[t * lw.idx_k.rows
+                                  ..(t + 1) * lw.idx_k.rows],
+                          &wq_b[t * lw.wq.rows
+                                ..(t + 1) * lw.wq.rows],
+                          &wk_b[t * lw.wk.rows
+                                ..(t + 1) * lw.wk.rows],
+                          &wv_b[t * lw.wv.rows
+                                ..(t + 1) * lw.wv.rows],
+                          &idxq_b[t * lw.idx_q.rows
+                                  ..(t + 1) * lw.idx_q.rows])));
+                hc_combine(cfg,
+                           &mut res_batch[t * hcd..(t + 1) * hcd],
+                           &inject_batch[t * cfg.hc
+                                         ..(t + 1) * cfg.hc],
+                           &ws.cur);
+                t += 1;
+            }
+        }
+        hc_mix_batch(cfg, store, lw.hc_ffn, &res_batch, n_prompt,
+                     &mut mixed_batch, &mut inject_batch);
+        let mut cur_batch = vec![0.0f32; n_prompt * cfg.h];
+        ffn_batch(cfg, store, lw, il, &mixed_batch, n_prompt,
+                  &mut cur_batch, ws);
+        t = 0;
+        while t < n_prompt {
+            hc_combine(cfg, &mut res_batch[t * hcd..(t + 1) * hcd],
+                       &inject_batch[t * cfg.hc..(t + 1) * cfg.hc],
+                       &cur_batch[t * cfg.h..(t + 1) * cfg.h]);
+            t += 1;
+        }
+        if heartbeat {
+            eprintln!("heartbeat prefill layer={}/{} {}",
+                      il + 1, cfg.layers, shelf_stats_line(store));
+        }
+        il += 1;
+    }
+    if cfg.ple_layer < 0 {
+        let mut t2 = 0;
+        while t2 < n_prompt {
+            state.prev.push(prompt[t2]);
+            t2 += 1;
+        }
+    }
+    state.pos = n_prompt;
+    res_batch
+}
+
+/// Head logits for one residual row into ws.logits.
+fn head_logits(model: &Model, store: &mut Store, res: &[f32],
+               ws: &mut Ws) {
+    hc_mix(&model.cfg, store, model.hc_head, res, ws);
     matvec(store, model.head, &ws.mixed, &mut ws.logits);
 }
 
@@ -4519,6 +4902,7 @@ fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
             miss_bytes: 0,
             cur_bytes: 0,
             peak_bytes: 0,
+            last_hit: usize::MAX,
         },
         heartbeat,
         threads,
@@ -4721,6 +5105,351 @@ fn read_checkpoint(path: &str, fp: u64) -> CkptData {
     }
 }
 
+// ---------- C4 (s742) final-pod tooling: score-batch + bench ----------
+
+const LETTER_IDS: [usize; 10] =
+    [357, 417, 351, 414, 458, 426, 469, 462, 353, 604];
+
+fn json_str_field(line: &str, key: &str) -> Option<String> {
+    let pat = format!("\"{}\"", key);
+    let at = line.find(&pat)? + pat.len();
+    let rest = &line[at..];
+    let colon = rest.find(':')?;
+    let rest = rest[colon + 1..].trim_start();
+    if !rest.starts_with('"') {
+        return None;
+    }
+    let end = rest[1..].find('"')?;
+    Some(rest[1..1 + end].to_string())
+}
+
+fn json_ids_field(line: &str, key: &str) -> Option<Vec<usize>> {
+    let pat = format!("\"{}\"", key);
+    let at = line.find(&pat)? + pat.len();
+    let rest = &line[at..];
+    let open = rest.find('[')?;
+    let close = rest.find(']')?;
+    if close < open {
+        return None;
+    }
+    let mut ids: Vec<usize> = Vec::new();
+    for part in rest[open + 1..close].split(',') {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        ids.push(parse_usize(part)?);
+    }
+    Some(ids)
+}
+
+fn shelf_json(store: &Store) -> String {
+    let sh = &store.shelf;
+    format!(
+        "{{\"cap_bytes\":{},\"cur_bytes\":{},\"peak_bytes\":{},\
+         \"entries\":{},\"hits\":{},\"misses\":{},\
+         \"evictions\":{},\"hit_bytes\":{},\"miss_bytes\":{}}}",
+        sh.cap_bytes, sh.cur_bytes, sh.peak_bytes, sh.entries.len(),
+        sh.hits, sh.misses, sh.evictions, sh.hit_bytes,
+        sh.miss_bytes)
+}
+
+fn argmax_first(logits: &[f32]) -> usize {
+    let mut best = 0;
+    let mut i = 1;
+    while i < logits.len() {
+        if logits[i] > logits[best] {
+            best = i;
+        }
+        i += 1;
+    }
+    best
+}
+
+/// --score-batch: load once (caller), per-question state reset,
+/// shelf persists, head only at final prompt position. Appends
+/// one JSON line per question + fsync; --resume skips done qids.
+fn run_score_batch(model: &Model, store: &mut Store,
+                   prompts_path: &str, out_path: &str,
+                   resume: bool, heartbeat: bool, load_wall_s: f64) {
+    let cfg = &model.cfg;
+    let text = match std::fs::read_to_string(prompts_path) {
+        Ok(t) => t,
+        Err(e) => fail(format!("score-batch read {}: {}",
+                               prompts_path, e)),
+    };
+    struct Q {
+        qid: String,
+        ids: Vec<usize>,
+        letter_ids: Vec<usize>,
+    }
+    let mut qs: Vec<Q> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let qid = match json_str_field(line, "qid") {
+            Some(q) => q,
+            None => fail(format!(
+                "score-batch: line lacks qid: {}",
+                &line[..line.len().min(120)])),
+        };
+        if qid.is_empty()
+            || !qid.bytes().all(|b| b.is_ascii_alphanumeric()
+                || b == b'.' || b == b'_' || b == b'-') {
+            fail(format!("score-batch: bad qid {:?}", qid));
+        }
+        let ids = match json_ids_field(line, "ids") {
+            Some(v) if !v.is_empty() => v,
+            _ => fail(format!(
+                "score-batch: qid {} lacks nonempty ids", qid)),
+        };
+        let letter_ids = match json_ids_field(line, "letter_ids") {
+            Some(v) => v,
+            None => LETTER_IDS.to_vec(),
+        };
+        if letter_ids.len() != 10 {
+            fail(format!(
+                "score-batch: qid {} letter_ids len {} != 10",
+                qid, letter_ids.len()));
+        }
+        qs.push(Q { qid, ids, letter_ids });
+    }
+    if qs.is_empty() {
+        fail("score-batch: no questions".to_string());
+    }
+    let mut cap = 0usize;
+    for q in &qs {
+        cap = cap.max(q.ids.len());
+        if q.ids.len() > cfg.context {
+            fail(format!(
+                "score-batch: qid {} n_prompt {} > context {}",
+                q.qid, q.ids.len(), cfg.context));
+        }
+        for tok in q.ids.iter().chain(q.letter_ids.iter()) {
+            if *tok >= cfg.vocab {
+                fail(format!(
+                    "score-batch: qid {} token {} >= vocab {}",
+                    q.qid, tok, cfg.vocab));
+            }
+        }
+    }
+    let mut done: Vec<String> = Vec::new();
+    if resume {
+        if let Ok(prev) = std::fs::read_to_string(out_path) {
+            for line in prev.lines() {
+                if let Some(qid) = json_str_field(line, "qid") {
+                    done.push(qid);
+                }
+            }
+        }
+    }
+    let mut out = match OpenOptions::new().write(true).create(true)
+        .append(resume).truncate(!resume).open(out_path) {
+        Ok(f) => f,
+        Err(e) => fail(format!("score-batch open {}: {}",
+                               out_path, e)),
+    };
+    println!("{{\"mode\":\"score-batch-start\",\"n_questions\":{},\
+              \"already_done\":{},\"threads\":{},\
+              \"load_wall_s\":{:.3},\"shelf\":{}}}",
+             qs.len(), done.len(), store.threads, load_wall_s,
+             shelf_json(store));
+    let _ = std::io::stdout().flush();
+    let hcd = cfg.hc * cfg.h;
+    let mut state = make_state(cfg, cap);
+    let mut ws = make_ws(cfg, cap);
+    let mut scored = 0usize;
+    let mut skipped = 0usize;
+    for q in &qs {
+        if done.contains(&q.qid) {
+            skipped += 1;
+            continue;
+        }
+        let t0 = Instant::now();
+        state_reset(&mut state);
+        let res_batch = prefill_prompt(model, store, &q.ids,
+                                       &mut state, &mut ws, false);
+        let n = q.ids.len();
+        head_logits(model, store,
+                    &res_batch[(n - 1) * hcd..n * hcd], &mut ws);
+        let logits = &ws.logits;
+        let argmax_id = argmax_first(logits);
+        let top1 = logits[argmax_id];
+        let mut lse_acc: f64 = 0.0;
+        let mut i = 0;
+        while i < cfg.vocab {
+            lse_acc += ((logits[i] - top1) as f64).exp();
+            i += 1;
+        }
+        let logsumexp = top1 as f64 + lse_acc.ln();
+        let mut chosen = vec![false; cfg.vocab];
+        let mut top20 = String::new();
+        let mut rank = 0;
+        while rank < 20.min(cfg.vocab) {
+            let mut best = usize::MAX;
+            i = 0;
+            while i < cfg.vocab {
+                if !chosen[i] && (best == usize::MAX
+                    || logits[i] > logits[best]) {
+                    best = i;
+                }
+                i += 1;
+            }
+            chosen[best] = true;
+            if rank > 0 {
+                top20.push(',');
+            }
+            top20.push_str(&format!("[{},{:.10}]", best,
+                                    logits[best]));
+            rank += 1;
+        }
+        let mut letters = String::new();
+        let mut li = 0;
+        while li < 10 {
+            if li > 0 {
+                letters.push(',');
+            }
+            letters.push_str(&format!("{:.10}",
+                                      logits[q.letter_ids[li]]));
+            li += 1;
+        }
+        let wall = t0.elapsed().as_nanos() as f64 / 1e9;
+        let line = format!(
+            "{{\"qid\":\"{}\",\"n_prompt\":{},\
+             \"letter_ids\":[{}],\"letter_logits\":[{}],\
+             \"argmax_id\":{},\"top1_logit\":{:.10},\
+             \"logsumexp\":{:.10},\"top20\":[{}],\
+             \"wall_s\":{:.3},\"shelf\":{}}}\n",
+            q.qid, n,
+            q.letter_ids.iter().map(|x| x.to_string())
+                .collect::<Vec<String>>().join(","),
+            letters, argmax_id, top1, logsumexp, top20, wall,
+            shelf_json(store));
+        if let Err(e) = out.write_all(line.as_bytes())
+            .and_then(|_| out.flush())
+            .and_then(|_| out.sync_all()) {
+            fail(format!("score-batch write {}: {}", out_path, e));
+        }
+        scored += 1;
+        if heartbeat {
+            eprintln!("heartbeat score qid={} {}/{} wall={:.2}s {}",
+                      q.qid, scored + skipped, qs.len(), wall,
+                      shelf_stats_line(store));
+        }
+    }
+    println!("{{\"mode\":\"score-batch-done\",\"scored\":{},\
+              \"skipped\":{},\"shelf\":{}}}",
+             scored, skipped, shelf_json(store));
+}
+
+/// --bench: pp128/tg32 (+tg128 anchor round 1) rounds in one
+/// process, load excluded. Threads switch per unit (pool sized
+/// at max). --bench-stdin waits for a line before each unit so
+/// the pod script can interleave ggml rounds truly.
+fn run_bench(model: &Model, store: &mut Store, prompt: &[usize],
+             rounds: usize, threads_list: &[usize],
+             stdin_mode: bool, load_wall_s: f64) {
+    let cfg = &model.cfg;
+    let mut pp: Vec<usize> = Vec::new();
+    while pp.len() < 128 {
+        pp.push(prompt[pp.len() % prompt.len()]);
+    }
+    for tok in &pp {
+        if *tok >= cfg.vocab {
+            fail(format!("bench token {} >= vocab {}", tok,
+                         cfg.vocab));
+        }
+    }
+    let hcd = cfg.hc * cfg.h;
+    let mut state = make_state(cfg, 256);
+    let mut ws = make_ws(cfg, 256);
+    println!("{{\"mode\":\"bench-start\",\"rounds\":{},\
+              \"threads\":[{}],\"load_wall_s\":{:.3},\
+              \"pp_tokens\":128,\"prompt_cycled\":{}}}",
+             rounds,
+             threads_list.iter().map(|x| x.to_string())
+                 .collect::<Vec<String>>().join(","),
+             load_wall_s, prompt.len() < 128);
+    let _ = std::io::stdout().flush();
+    let mut round = 1usize;
+    while round <= rounds {
+        for t in threads_list {
+            if stdin_mode {
+                println!("{{\"mode\":\"bench-ready\",\"round\":{},\
+                          \"threads\":{}}}", round, t);
+                let _ = std::io::stdout().flush();
+                let mut line = String::new();
+                match std::io::stdin().read_line(&mut line) {
+                    Ok(0) => fail(
+                        "bench-stdin: EOF before round".to_string()),
+                    Ok(_) => {}
+                    Err(e) => fail(format!("bench-stdin: {}", e)),
+                }
+            }
+            store.threads = *t;
+            state_reset(&mut state);
+            let t0 = Instant::now();
+            let res_batch = prefill_prompt(model, store, &pp,
+                                           &mut state, &mut ws,
+                                           false);
+            head_logits(model, store,
+                        &res_batch[127 * hcd..128 * hcd], &mut ws);
+            let pp_wall = t0.elapsed().as_nanos() as f64 / 1e9;
+            let tg_max = if round == 1 { 128 } else { 32 };
+            let mut tok = argmax_first(&ws.logits);
+            let mut gen_head: Vec<usize> = Vec::new();
+            let tg0 = Instant::now();
+            let mut tg32_wall = 0.0f64;
+            let mut res = vec![0.0f32; hcd];
+            let mut gi = 0usize;
+            while gi < tg_max {
+                step_token(model, store, tok, &mut state, &mut res,
+                           &mut ws, true);
+                let best = argmax_first(&ws.logits);
+                if gen_head.len() < 8 {
+                    gen_head.push(best);
+                }
+                state.prev.push(tok);
+                state.pos += 1;
+                tok = best;
+                gi += 1;
+                if gi == 32 {
+                    tg32_wall =
+                        tg0.elapsed().as_nanos() as f64 / 1e9;
+                }
+            }
+            let tg_wall = tg0.elapsed().as_nanos() as f64 / 1e9;
+            let tg128 = if tg_max == 128 {
+                format!("{:.3}", tg_wall)
+            } else {
+                "null".to_string()
+            };
+            let tg128_ts = if tg_max == 128 {
+                format!("{:.3}", 128.0 / tg_wall)
+            } else {
+                "null".to_string()
+            };
+            println!(
+                "{{\"mode\":\"bench-round\",\"round\":{},\
+                 \"threads\":{},\"pp128_wall_s\":{:.3},\
+                 \"pp128_tok_s\":{:.3},\"tg32_wall_s\":{:.3},\
+                 \"tg32_tok_s\":{:.3},\"tg128_wall_s\":{},\
+                 \"tg128_tok_s\":{},\"gen_ids_head\":[{}],\
+                 \"shelf\":{}}}",
+                round, t, pp_wall, 128.0 / pp_wall, tg32_wall,
+                32.0 / tg32_wall, tg128, tg128_ts,
+                gen_head.iter().map(|x| x.to_string())
+                    .collect::<Vec<String>>().join(","),
+                shelf_json(store));
+            let _ = std::io::stdout().flush();
+        }
+        round += 1;
+    }
+    println!("{{\"mode\":\"bench-done\"}}");
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 2 {
@@ -4728,7 +5457,10 @@ fn main() {
                    [gen_count] [--prefill] [--plan] [--shelf-bytes N] \
                    [--threads N] [--simd on|off] [--exact] [--heartbeat] [--checkpoint FILE] \
                    [--resume FILE] \
-                   [--stop-after-emits K]");
+                   [--stop-after-emits K] \
+                   [--score-batch PROMPTS.jsonl --out SCORES.jsonl \
+                    [--resume]] [--bench [--bench-rounds N] \
+                    [--bench-threads 8,1] [--bench-stdin]]");
         std::process::exit(2);
     }
     if args[1] == "--bench-matvec" {
@@ -4747,6 +5479,13 @@ fn main() {
     let mut checkpoint_path: Option<String> = None;
     let mut resume_path: Option<String> = None;
     let mut stop_after: Option<usize> = None;
+    let mut score_batch: Option<String> = None;
+    let mut out_path: Option<String> = None;
+    let mut resume_score = false;
+    let mut bench = false;
+    let mut bench_rounds: usize = 5;
+    let mut bench_threads: Vec<usize> = Vec::new();
+    let mut bench_stdin = false;
     let mut positional = 0usize;
     let mut ai = 2usize;
     while ai < args.len() {
@@ -4759,9 +5498,21 @@ fn main() {
             plan_only = true;
         } else if arg == "--heartbeat" {
             heartbeat = true;
+        } else if arg == "--bench" {
+            bench = true;
+        } else if arg == "--bench-stdin" {
+            bench_stdin = true;
+        } else if arg == "--resume"
+            && (ai + 1 >= args.len()
+                || args[ai + 1].starts_with("--")) {
+            // C4 (s742): bare --resume = score-batch resume;
+            // --resume FILE stays checkpoint resume (below).
+            resume_score = true;
         } else if arg == "--shelf-bytes" || arg == "--checkpoint"
             || arg == "--resume" || arg == "--stop-after-emits"
-            || arg == "--threads" || arg == "--simd" {
+            || arg == "--threads" || arg == "--simd"
+            || arg == "--score-batch" || arg == "--out"
+            || arg == "--bench-rounds" || arg == "--bench-threads" {
             ai += 1;
             if ai >= args.len() {
                 fail(format!("{} needs a value", arg));
@@ -4789,6 +5540,25 @@ fn main() {
                 checkpoint_path = Some(value);
             } else if arg == "--resume" {
                 resume_path = Some(value);
+            } else if arg == "--score-batch" {
+                score_batch = Some(value);
+            } else if arg == "--out" {
+                out_path = Some(value);
+            } else if arg == "--bench-rounds" {
+                bench_rounds = match parse_usize(&value) {
+                    Some(n) if n >= 1 && n <= 100 => n,
+                    _ => fail(format!(
+                        "bad --bench-rounds {}", value)),
+                };
+            } else if arg == "--bench-threads" {
+                for part in value.split(',') {
+                    match parse_usize(part) {
+                        Some(n) if n >= 1 && n <= 256 =>
+                            bench_threads.push(n),
+                        _ => fail(format!(
+                            "bad --bench-threads {}", value)),
+                    }
+                }
             } else {
                 stop_after = match parse_usize(&value) {
                     Some(n) if n > 0 => Some(n),
@@ -4834,6 +5604,33 @@ fn main() {
         fail("checkpoint/resume/stop-after-emits need the decode \
               path (not --prefill)".to_string());
     }
+    if score_batch.is_some() && bench {
+        fail("--score-batch and --bench are exclusive".to_string());
+    }
+    if score_batch.is_some() && out_path.is_none() {
+        fail("--score-batch needs --out SCORES.jsonl".to_string());
+    }
+    if (score_batch.is_some() || bench)
+        && (prefill || plan_only || checkpoint_path.is_some()
+            || resume_path.is_some() || stop_after.is_some()) {
+        fail("--score-batch/--bench exclude --prefill/--plan/\
+              --checkpoint/--resume FILE/--stop-after-emits"
+             .to_string());
+    }
+    if resume_score && score_batch.is_none() {
+        fail("bare --resume needs --score-batch".to_string());
+    }
+    if bench && bench_threads.is_empty() {
+        bench_threads = vec![threads];
+    }
+    // Pool is sized at first parallel matvec; bench switches
+    // store.threads per unit, so load with the max.
+    let load_threads = if bench {
+        *bench_threads.iter().max().unwrap()
+    } else {
+        threads
+    };
+    let load_t0 = Instant::now();
 
     // Residency load: resolve shard set, validate merged directory,
     // classify, print plan (stderr; stdout + exit for --plan),
@@ -4895,7 +5692,7 @@ fn main() {
     let hc_head = resolve_hc(&merged, &header, "output_hc_", &cfg,
                              false);
     let mut store = build_store(files, &header, classes, shelf_cap,
-                                heartbeat, threads, simd);
+                                heartbeat, load_threads, simd);
     let ple_scale = match ple_scale_w {
         Some(w) => w_elem(&store, w, 0),
         None => 1.0,
@@ -4910,6 +5707,20 @@ fn main() {
         layers,
     };
     let cfg = &model.cfg;
+    let load_wall_s = load_t0.elapsed().as_nanos() as f64 / 1e9;
+    if let Some(prompts_path) = &score_batch {
+        run_score_batch(&model, &mut store, prompts_path,
+                        out_path.as_ref().unwrap(), resume_score,
+                        heartbeat, load_wall_s);
+        eprintln!("{}", shelf_stats_line(&store));
+        return;
+    }
+    if bench {
+        run_bench(&model, &mut store, &prompt, bench_rounds,
+                  &bench_threads, bench_stdin, load_wall_s);
+        eprintln!("{}", shelf_stats_line(&store));
+        return;
+    }
 
     if cfg.add_bos {
         if let Some(bos) = cfg.bos {
@@ -4944,66 +5755,8 @@ fn main() {
         fmt_opt(cfg.bos), fmt_opt(cfg.eos));
 
     let hcd = cfg.hc * cfg.h;
-    let conv_dim = 2 * cfg.nk * cfg.sd + cfg.nv * cfg.sd;
-    let max_inter = cfg.fe.iter().cloned().max().unwrap_or(0)
-        .max(cfg.shexp).max(cfg.ffn);
-    let mut state = State {
-        pos: 0,
-        prev: Vec::new(),
-        ple_hist: vec![0.0f32; if cfg.ple_layer >= 0 && cfg.ple_conv_k > 1 {
-            (cfg.ple_conv_k - 1) * cfg.ple_ngram * hcd
-        } else {
-            0
-        }],
-        conv_win: vec![0.0f32;
-                       cfg.layers * (cfg.conv_k - 1) * conv_dim],
-        s_mat: vec![0.0f32; cfg.layers * cfg.nv * cfg.sd * cfg.sd],
-        kcache: vec![0.0f32; cfg.layers * cfg.nkv * cap * cfg.d],
-        vcache: vec![0.0f32; cfg.layers * cfg.nkv * cap * cfg.d],
-        idx_raw: vec![0.0f32; cfg.layers * cap * cfg.idx_d],
-        cap,
-    };
-    let mut ws = Ws {
-        xn: vec![0.0f32; hcd],
-        lo: vec![0.0f32; cfg.lr],
-        gate_hc: vec![0.0f32; hcd],
-        mixed: vec![0.0f32; cfg.h],
-        inject: vec![0.0f32; cfg.hc],
-        cur: vec![0.0f32; cfg.h],
-        qkv: vec![0.0f32; conv_dim],
-        z: vec![0.0f32; cfg.nv * cfg.sd],
-        beta: vec![0.0f32; cfg.nv],
-        alpha: vec![0.0f32; cfg.nv],
-        conv_out: vec![0.0f32; conv_dim],
-        delta: vec![0.0f32; cfg.sd],
-        oh: vec![0.0f32; cfg.sd],
-        lin_out: vec![0.0f32; cfg.nv * cfg.sd],
-        qfull: vec![0.0f32; 2 * cfg.nq * cfg.d],
-        kraw: vec![0.0f32; cfg.nkv * cfg.d],
-        vraw: vec![0.0f32; cfg.nkv * cfg.d],
-        attn: vec![0.0f32; cfg.nq * cfg.d],
-        idx_q: vec![0.0f32; cfg.idx_h * cfg.idx_d],
-        pooled: vec![0.0f32; cfg.idx_d],
-        scores: vec![0.0f32; cap],
-        cells: Vec::new(),
-        chosen: vec![false; cap.max(cfg.experts)],
-        router: vec![0.0f32; cfg.experts.max(1)],
-        gate: vec![0.0f32; max_inter],
-        up: vec![0.0f32; max_inter],
-        act: vec![0.0f32; max_inter],
-        exp_out: vec![0.0f32; cfg.h],
-        moe_out: vec![0.0f32; cfg.h],
-        ple_emb: vec![0.0f32; cfg.h],
-        ple_key_out: vec![0.0f32; hcd],
-        ple_value: vec![0.0f32; cfg.h],
-        ple_key_n: vec![0.0f32; hcd],
-        ple_query_n: vec![0.0f32; hcd],
-        ple_gated: vec![0.0f32; hcd],
-        ple_normed: vec![0.0f32; hcd],
-        ple_conv_out: vec![0.0f32; hcd],
-        logits: vec![0.0f32; cfg.vocab],
-        emb_row: vec![0.0f32; cfg.h],
-    };
+    let mut state = make_state(cfg, cap);
+    let mut ws = make_ws(cfg, cap);
 
     let mut generated: Vec<usize> = Vec::new();
     let mut checksum: f64 = 0.0;
@@ -5024,121 +5777,15 @@ fn main() {
     }
 
     if prefill {
-        // Layer-major batch scheduling over the prompt: per layer,
-        // every prompt token through PLE/HC/attn/MoE before the next
-        // layer. State (delta-net, KV, indexer raw keys, PLE
-        // history) advances token-by-token inside each layer, so
-        // results must match token-major decode bitwise.
+        // Layer-major batch scheduling (prefill_prompt: C3 grouped
+        // FFN + C4 batched HC/attn projections); per-token math
+        // order identical to decode, bitwise.
         let n_prompt = prompt.len();
-        let mut res_batch = vec![0.0f32; n_prompt * hcd];
-        let mut mixed_batch = vec![0.0f32; n_prompt * cfg.h];
-        let mut inject_batch = vec![0.0f32; n_prompt * cfg.hc];
-        let mut t = 0;
-        while t < n_prompt {
-            gather_row(&store, model.emb, prompt[t], &mut ws.emb_row);
-            let mut s = 0;
-            while s < cfg.hc {
-                let mut i = 0;
-                while i < cfg.h {
-                    res_batch[t * hcd + s * cfg.h + i] = ws.emb_row[i];
-                    i += 1;
-                }
-                s += 1;
-            }
-            t += 1;
-        }
-        il = 0;
-        while il < cfg.layers {
-            let lw = &model.layers[il];
-            if cfg.ple_layer == il as i64 {
-                t = 0;
-                while t < n_prompt {
-                    ple_apply(cfg, &mut store, lw, model.ple_table,
-                              model.ple_scale, prompt[t], &mut state,
-                              &mut res_batch[t * hcd..(t + 1) * hcd],
-                              &mut ws);
-                    state.prev.push(prompt[t]);
-                    t += 1;
-                }
-            }
-            // attn sub-block, batched mix then per-token attn+combine
-            t = 0;
-            while t < n_prompt {
-                hc_mix(cfg, &mut store, lw.hc_attn,
-                       &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
-                let mut i = 0;
-                while i < cfg.h {
-                    mixed_batch[t * cfg.h + i] = ws.mixed[i];
-                    i += 1;
-                }
-                i = 0;
-                while i < cfg.hc {
-                    inject_batch[t * cfg.hc + i] = ws.inject[i];
-                    i += 1;
-                }
-                t += 1;
-            }
-            t = 0;
-            while t < n_prompt {
-                let mut i = 0;
-                while i < cfg.h {
-                    ws.mixed[i] = mixed_batch[t * cfg.h + i];
-                    i += 1;
-                }
-                if cfg.recurrent[il] {
-                    linear_layer(cfg, &mut store, lw, il, &mut state, &mut ws);
-                } else {
-                    full_layer(cfg, &mut store, lw, il, &mut state, t, &mut ws);
-                }
-                hc_combine(cfg, &mut res_batch[t * hcd..(t + 1) * hcd],
-                           &inject_batch[t * cfg.hc..(t + 1) * cfg.hc],
-                           &ws.cur);
-                t += 1;
-            }
-            // ffn sub-block, same scheduling
-            t = 0;
-            while t < n_prompt {
-                hc_mix(cfg, &mut store, lw.hc_ffn,
-                       &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
-                let mut i = 0;
-                while i < cfg.h {
-                    mixed_batch[t * cfg.h + i] = ws.mixed[i];
-                    i += 1;
-                }
-                i = 0;
-                while i < cfg.hc {
-                    inject_batch[t * cfg.hc + i] = ws.inject[i];
-                    i += 1;
-                }
-                t += 1;
-            }
-            // C3 (s741): grouped-expert batched FFN (bitwise
-            // per-token ffn_layer; see ffn_batch).
-            let mut cur_batch = vec![0.0f32; n_prompt * cfg.h];
-            ffn_batch(cfg, &mut store, lw, il, &mixed_batch,
-                      n_prompt, &mut cur_batch, &mut ws);
-            t = 0;
-            while t < n_prompt {
-                hc_combine(cfg, &mut res_batch[t * hcd..(t + 1) * hcd],
-                           &inject_batch[t * cfg.hc..(t + 1) * cfg.hc],
-                           &cur_batch[t * cfg.h..(t + 1) * cfg.h]);
-                t += 1;
-            }
-            if heartbeat {
-                eprintln!("heartbeat prefill layer={}/{} {}",
-                          il + 1, cfg.layers, shelf_stats_line(&store));
-            }
-            il += 1;
-        }
-        if cfg.ple_layer < 0 {
-            // prev only feeds PLE; keep it complete anyway.
-            let mut t2 = 0;
-            while t2 < n_prompt {
-                state.prev.push(prompt[t2]);
-                t2 += 1;
-            }
-        }
-        state.pos = n_prompt;
+        let res_batch = prefill_prompt(&model, &mut store, &prompt,
+                                       &mut state, &mut ws,
+                                       heartbeat);
+        let mut mixed_batch =
+            vec![0.0f32; 64.min(n_prompt) * cfg.h];
         // C3 (s741): head as matmat over prompt tokens (chunked
         // 64 to bound logits_batch; real head is ~520 MB Q8_0 --
         // per-token matvec re-reads it per prompt token). Emit
@@ -5147,7 +5794,7 @@ fn main() {
         let mut t0 = 0;
         while t0 < n_prompt {
             let chunk = (n_prompt - t0).min(64);
-            t = 0;
+            let mut t = 0;
             while t < chunk {
                 hc_mix(cfg, &mut store, model.hc_head,
                        &res_batch[(t0 + t) * hcd..(t0 + t + 1) * hcd],
@@ -5178,7 +5825,8 @@ fn main() {
         while generated.len() < gen_count
             && cfg.eos != Some(*generated.last().unwrap() as u32) {
             let tok = *generated.last().unwrap();
-            step_token(&model, &mut store, tok, &mut state, &mut res, &mut ws);
+            step_token(&model, &mut store, tok, &mut state, &mut res,
+                       &mut ws, true);
             let b = emit(state.pos, tok, &ws.logits, cfg.vocab,
                          &mut checksum);
             state.prev.push(tok);
@@ -5215,7 +5863,7 @@ fn main() {
         }
         while !done {
             step_token(&model, &mut store, tok, &mut state, &mut res,
-                       &mut ws);
+                       &mut ws, true);
             let best = emit(pos, tok, &ws.logits, cfg.vocab,
                             &mut checksum);
             emits += 1;

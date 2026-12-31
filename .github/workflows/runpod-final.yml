@@ -1,0 +1,211 @@
+# [Runpod] Qwen4 FINAL (s742): C4 candidate vs ggml paired bench
+# + MMLU-Pro letter scoring on a 64 GB CPU pod.
+#
+# SPENDS JON'S RUNPOD MONEY. Manual only, ONE pod. Jon cap:
+# $1.00 total, refuse hourly >$0.70, cpu3g-16 EU-RO-1, wrap-up
+# $0.80/75 min. Validation refuses cap math that could breach:
+# hourly * max_minutes/60 <= $0.80 (wrap-up) and hourly *
+# (max_minutes+10 self-destruct slack)/60 <= $0.95 (< $1.00 cap,
+# disk ~$0.01). Guards reuse bench-runpod/runpod_ctl.py: pod
+# main = sleep self-destruct + terminateOnExit + stopAt, create
+# refuses hourly above max_hourly_usd (and deletes), bench job
+# always deletes + confirms 404 (terminate-don't-stop), separate
+# cleanup job deletes by exact name. Hypotheses pre-registered
+# docs/qwen4-tier-c-waves.md (H-C4 + final pod) before dispatch.
+name: runpod-final
+
+on:
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: "cpu3g-16 = 16 vCPU/64 GB (~$0.648/hr), only flavor under the $1 cap"
+        type: choice
+        options: [cpu3g-16]
+        default: cpu3g-16
+      max_minutes:
+        description: "Hard cap pod lifetime minutes (<=68; +10 slack = 78 min, $0.70*78/60=$0.91 < $1.00)"
+        type: string
+        default: "68"
+      max_hourly_usd:
+        description: "Refuse pod above this hourly (Jon cap $0.70; 68min at $0.70 = $0.79 wrap-up)"
+        type: string
+        default: "0.70"
+      data_center:
+        description: "Runpod data center id; empty = scheduler picks"
+        type: string
+        default: EU-RO-1
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runpod-final
+  cancel-in-progress: false
+
+env:
+  POD_NAME: rattle-final-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  final:
+    name: Qwen4 final bench+MMLU on a Runpod pod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    outputs:
+      pod_id: ${{ steps.create.outputs.pod_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate cap math and secret (no spend)
+        env:
+          IN_FLAVOR: ${{ inputs.flavor }}
+          IN_MAX_MIN: ${{ inputs.max_minutes }}
+          IN_MAX_HR: ${{ inputs.max_hourly_usd }}
+          IN_DC: ${{ inputs.data_center }}
+          HAS_KEY: ${{ secrets.RUNPOD_API_KEY != '' }}
+        run: |
+          set -euo pipefail
+          [ "$HAS_KEY" = "true" ] || { echo "::error::secret RUNPOD_API_KEY is not set"; exit 1; }
+          [[ "$IN_MAX_MIN" =~ ^[0-9]+$ ]] && [ "$IN_MAX_MIN" -ge 30 ] && [ "$IN_MAX_MIN" -le 68 ] || { echo "::error::max_minutes must be 30..68 ($1 cap)"; exit 1; }
+          [[ "$IN_MAX_HR" =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "::error::max_hourly_usd must be a number"; exit 1; }
+          [[ -z "$IN_DC" || "$IN_DC" =~ ^[A-Z0-9-]+$ ]] || { echo "::error::data_center must look like EU-RO-1"; exit 1; }
+          python3 -c 'import sys; m=float(sys.argv[1]); h=float(sys.argv[2]); assert h <= 0.70, f"hourly {h} > 0.70 cap"; assert h*m/60 <= 0.80, f"wrap-up math {h}*{m}/60 > 0.80"; assert h*(m+10)/60 <= 0.95, f"cap math {h}*({m}+10)/60 > 0.95"' "$IN_MAX_MIN" "$IN_MAX_HR"
+          case "$IN_FLAVOR" in
+            cpu3g-16) echo "CPU=cpu3g" >> "$GITHUB_ENV"; echo "VCPU=16" >> "$GITHUB_ENV" ;;
+            *) echo "::error::unknown flavor"; exit 1 ;;
+          esac
+          {
+            echo "## runpod-final: $IN_FLAVOR, cap $IN_MAX_MIN min, refuse above \$$IN_MAX_HR/hr"
+            echo "- Jon hard cap: \$1.00 total, wrap-up \$0.80/75 min, one pod (s742)"
+            echo "- hypotheses: docs/qwen4-tier-c-waves.md H-C4 + final pod in ${GITHUB_SHA}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create pod (starts billing)
+        id: create
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          IN_MAX_MIN: ${{ inputs.max_minutes }}
+          IN_MAX_HR: ${{ inputs.max_hourly_usd }}
+          IN_DC: ${{ inputs.data_center }}
+        run: |
+          set -euo pipefail
+          echo "CREATED_AT=$(date +%s)" >> "$GITHUB_ENV"
+          python3 -I bench-runpod/runpod_ctl.py create --name "$POD_NAME" \
+            --cpu "$CPU" --vcpu "$VCPU" --disk 80 --data-center "$IN_DC" \
+            --self-destruct-s $(( IN_MAX_MIN * 60 + 600 )) --max-hourly "$IN_MAX_HR" \
+            --id-file "$RUNNER_TEMP/pod_id" --meta-file "$RUNNER_TEMP/pod.json"
+
+      - name: Wait for the pod
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 -I bench-runpod/runpod_ctl.py wait --id-file "$RUNNER_TEMP/pod_id" --timeout-s 600
+
+      - name: Start final sequence on the pod
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          IN_FLAVOR: ${{ inputs.flavor }}
+          IN_MAX_MIN: ${{ inputs.max_minutes }}
+        run: |
+          # Pod-side deadline leaves 10 min of cap for fetch+delete.
+          python3 -I bench-runpod/runpod_ctl.py start --id-file "$RUNNER_TEMP/pod_id" \
+            --repo "https://github.com/${GITHUB_REPOSITORY}.git" --sha "$GITHUB_SHA" \
+            --script qwen4-final-s742/pod_final.py -- \
+            --label "runpod-${IN_FLAVOR}" --deadline-min $(( IN_MAX_MIN - 10 ))
+
+      - name: Follow final sequence (stops at cap)
+        id: poll
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+          IN_MAX_MIN: ${{ inputs.max_minutes }}
+        run: |
+          LEFT=$(( IN_MAX_MIN * 60 - ( $(date +%s) - CREATED_AT ) - 360 ))
+          [ "$LEFT" -gt 60 ] || LEFT=60
+          python3 -I bench-runpod/runpod_ctl.py poll --id-file "$RUNNER_TEMP/pod_id" \
+            --deadline-s "$LEFT" --interval-s 20
+
+      - name: Download results from the pod
+        if: always() && steps.create.outputs.pod_id != ''
+        continue-on-error: true
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          python3 -I bench-runpod/runpod_ctl.py fetch --id-file "$RUNNER_TEMP/pod_id" \
+            --dest "$RUNNER_TEMP/out.tgz"
+          tar xzf "$RUNNER_TEMP/out.tgz" -C "$RUNNER_TEMP/results"
+
+      - name: Delete the pod (always) and confirm it is gone
+        if: always()
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          python3 -I bench-runpod/runpod_ctl.py delete --id-file "$RUNNER_TEMP/pod_id" --name "$POD_NAME"
+          END=$(date +%s)
+          if [ -n "${CREATED_AT:-}" ]; then
+            COST=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["cost_per_hr"])' "$RUNNER_TEMP/pod.json" 2>/dev/null || echo 0)
+            python3 -I -c 'import sys; s=int(sys.argv[2])-int(sys.argv[1]); c=float(sys.argv[3]); print(f"- pod lifetime ~{s/60:.1f} min at ${c}/hr = ~${c*s/3600:.3f} (estimate, excl. disk)")' \
+              "$CREATED_AT" "$END" "$COST" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Summarize results
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/results/out"
+          cp "$RUNNER_TEMP/pod.json" "$RUNNER_TEMP/results/out/pod.json" 2>/dev/null || true
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          p = os.path.join(os.environ["RUNNER_TEMP"], "results/out/results.json")
+          try:
+              r = json.load(open(p))
+          except Exception as e:
+              print(f"- no results.json fetched: {e}"); raise SystemExit
+          print(f"- label {r.get('label')} elapsed {r.get('elapsed_s')}s")
+          for name, s in (r.get("steps") or {}).items():
+              print(f"- {name}: {'ok' if s.get('ok') else 'FAILED'} {s.get('wall_s')}s"
+                    + ("" if s.get("ok") else f" {str(s.get('error'))[:200]}"))
+          cp = (r["steps"].get("paris_sanity") or {}).get("value") or {}
+          cm = (r["steps"].get("candidate_mmlu") or {}).get("value") or {}
+          mt = (r["steps"].get("mmlu_metrics") or {}).get("value") or {}
+          pb = (r["steps"].get("paired_bench") or {}).get("value") or {}
+          if cp: print(f"- Paris exact={cp.get('paris_exact')} gen_ids={cp.get('gen_ids')} wall={cp.get('wall_s')}s")
+          if cm: print(f"- candidate MMLU adaptive_n={cm.get('adaptive_n')} scored={cm.get('n_scored')} per_q={cm.get('per_q_median_s')}s")
+          if mt: print(f"- MMLU paired n={mt.get('n_paired')} cand={mt.get('cand_accuracy')} ggml={mt.get('ggml_accuracy')} diff={mt.get('paired_diff_cand_minus_ggml')} McNemar p={mt.get('mcnemar_exact_p')}")
+          for t, ssum in (pb.get("summary") or {}).items():
+              print(f"- bench t{t}: pp ratio={ssum.get('pp_ratio_cand_ggml')} tg32 ratio={ssum.get('tg32_ratio_cand_ggml')} rounds={ssum.get('rounds')}")
+          EOF
+
+      - name: Upload results artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runpod-final-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/results/out
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Judge the run
+        env:
+          BENCH_EXIT: ${{ steps.poll.outputs.bench_exit }}
+        run: |
+          case "${BENCH_EXIT:-missing}" in
+            0) echo "Final sequence completed" ;;
+            124) echo "::error::hit cap before final sequence finished (partial evidence in artifact)"; exit 1 ;;
+            *) echo "::error::Final sequence failed or never finished (exit ${BENCH_EXIT:-missing})"; exit 1 ;;
+          esac
+
+  cleanup:
+    name: cleanup (always deletes this run's pod)
+    needs: final
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: bench-runpod
+      - name: Delete any pod named for this run
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: python3 -I bench-runpod/runpod_ctl.py delete --name "$POD_NAME"

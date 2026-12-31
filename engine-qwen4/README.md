@@ -152,6 +152,18 @@ implemented (token ids in/out; pre=qwen4/qwen35 fence only).
   (expert SIMD dispatch), prefill==decode + pool tN bitwise,
   interleaved C3-vs-C2 wall. Hypotheses/actuals in
   `docs/qwen4-tier-c-waves.md`.
+- `bench_c4.py` — C4 (s742) gate: attn-projection + HC-mix
+  prefill batching, router matmat, delta-net S-update/oh glue
+  fusion, shelf last-hit cache, head only at final position in
+  score/bench prompt paths; `--score-batch prompts.jsonl --out
+  scores.jsonl [--resume]` (load once, per-question state reset,
+  shelf persists, append+fsync, letter logits/top20/logsumexp)
+  and `--bench [--bench-rounds N] [--bench-threads 8,1]
+  [--bench-stdin]` (pp128/tg32 + tg128 anchor round 1, one
+  process, load excluded, stdin-triggered units for ggml
+  interleaving). Bitwise vs C3; final-pod tooling in
+  `qwen4-final-s742/` + workflow `runpod-final.yml` ($1 cap).
+  Hypotheses/actuals in `docs/qwen4-tier-c-waves.md`.
 - `bench_threads.py` — C1 (s739) threading gate: `--threads N`
   row-parallel matvec (bitwise t1==t2==t4, big-geometry synthetic
   + standard fixture), head resident, parallel resident load,
