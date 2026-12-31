@@ -133,15 +133,18 @@ are the verified invariant.
   files, path+mode+size+blob-sha (sha256-format blob id) equal,
   0 missing/extra/diff, not truncated; content sha256 spot-check
   equal on 7 files incl. the 3 largest.
-- Removal: 258 move dirs / 3,885 files removed here; 19 keep dirs
-  + README + INDEX (444 archive files) remain. Notebook candidate
+- Removal: 257 move dirs / 3,878 files removed here; 20 keep dirs
+  + README + INDEX (451 archive files) remain. Keep-set amendment
+  during PR CI: archive/qwen4-synth-s115 (7 files) is read live by
+  qwen4-synth-gate/check.py + engine-qwen4 (added after the
+  measurement pin), so it stays; INDEX row updated move->keep. Notebook candidate
   specs + micro-bench steps resolve moved dirs via lazy
   llm.rattle-results clone (`archive_path`, candidates still off
   by default); 3 docs/INDEX.md links to moved dirs are now
   results-repo URLs; `tools/check_notebook.py` accepts a spec dir
   absent here only if it is a `move` row in archive/INDEX.md.
 - Slimming measured (main d5972e3 before -> removal tree):
-  tracked files 5,421 -> 1,536; tracked bytes 69,629,613 ->
+  tracked files 5,421 (d5972e3) -> 1,546 (incl. PR #447 additions); tracked bytes 69,629,613 ->
   20,283,268; `grep -r -l gen_sha` 928 files / 3.23 s -> 357
   files / 0.97 s (same worktree, warm cache both).
 - Hypotheses checked: destination exact (pass), keep-set

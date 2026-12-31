@@ -283,7 +283,7 @@ keep-set reasons, and completion record.
 | archive/qa-thinkfix | move | 31 | 476601 | llm.rattle-results:archive/qa-thinkfix |
 | archive/quality-kl | keep | 18 | 1124064 | llm.rattle-results:archive/quality-kl |
 | archive/quality-kl-root-s630 | move | 8 | 50630 | llm.rattle-results:archive/quality-kl-root-s630 |
-| archive/qwen4-synth-s115 | move | 7 | 51974 | llm.rattle-results:archive/qwen4-synth-s115 |
+| archive/qwen4-synth-s115 | keep | 7 | 51974 | llm.rattle-results:archive/qwen4-synth-s115 |
 | archive/release-packaging-s559 | move | 1 | 8031 | llm.rattle-results:archive/release-packaging-s559 |
 | archive/runtime-keepalive-s97 | move | 3 | 17289 | llm.rattle-results:archive/runtime-keepalive-s97 |
 | archive/runtime-stop-s100 | move | 3 | 27476 | llm.rattle-results:archive/runtime-stop-s100 |
