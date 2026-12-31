@@ -58,6 +58,13 @@ OPENRATTLE_COMMIT = "01736db1beb1a38876fbae7bb98eecb1c5528c08"
 PLAN_WANT = {"resident": (759, 2166493696), "shelf": (120, 18119393280),
              "gather": (2, 12060602368), "stream": (1, 540344320)}
 PROMPT = "What is the capital of France?"
+# Session-1 ggml /apply-template+/tokenize output (run 52967949640),
+# so candidate Paris runs before ggml in session 2; ggml re-run
+# must reproduce these ids exactly or KL is not comparable.
+PROMPT_IDS = [248045, 8678, 198, 24342, 286, 4879, 369, 716, 310,
+              974, 13, 248046, 198, 248045, 846, 198, 3710, 369,
+              279, 6511, 314, 9338, 30, 248046, 198, 248045,
+              74455, 198, 248068, 248069]
 
 T0 = time.time()
 DEADLINE = None
@@ -321,10 +328,20 @@ def ggml_paris(lldir, s1, gen):
             srv.kill()
 
 
+def pin_prefix(ncores):
+    # Topology-aware: pin only to cores inside this process cpuset
+    # (session-1 bench died on taskset -c 0 outside the pod cpuset).
+    cores = sorted(os.sched_getaffinity(0))[:ncores]
+    if cores and os.path.exists("/usr/bin/taskset"):
+        return ["taskset", "-c", ",".join(str(c) for c in cores)], cores
+    return [], cores
+
+
 def candidate_paris(cand, s1, prompt_ids, gen, shelf_bytes):
     csv = ",".join(str(i) for i in prompt_ids)
-    cmd = [cand, s1, csv, str(gen), "--prefill", "--heartbeat",
-           "--shelf-bytes", str(shelf_bytes)]
+    pin, cores = pin_prefix(1)
+    cmd = pin + [cand, s1, csv, str(gen), "--prefill", "--heartbeat",
+                 "--shelf-bytes", str(shelf_bytes)]
     log(f"candidate: {' '.join(cmd[:4])} gen={gen} shelf={shelf_bytes}")
     errf = open(os.path.join(OUT, "candidate-paris.stderr.log"), "w")
     t0 = time.time()
@@ -350,7 +367,8 @@ def candidate_paris(cand, s1, prompt_ids, gen, shelf_bytes):
             cur_pos, cur = int(parts[1]), []
             steps.append({"pos": int(parts[1]), "tok": int(parts[2]),
                           "argmax": int(parts[3]),
-                          "top1": float(parts[4]), "top2": float(parts[5])})
+                          "top1": float(parts[4]), "top2": float(parts[5]),
+                          "t_s": round(time.time() - t0, 2)})
             if len(steps) % 8 == 0:
                 log(f"candidate step pos={cur_pos} argmax={parts[3]} "
                     f"elapsed={time.time()-t0:.0f}s")
@@ -372,7 +390,8 @@ def candidate_paris(cand, s1, prompt_ids, gen, shelf_bytes):
         json.dump({str(k): v for k, v in kept.items()}, f)
     if rc != 0:
         raise RuntimeError(f"candidate rc={rc}: {err[-800:]}")
-    return {"wall_s": round(wall, 1), "config": config, "steps": steps,
+    return {"wall_s": round(wall, 1), "pinned_cores": cores,
+            "config": config, "steps": steps,
             "gen_ids": gen_ids, "checksum": checksum,
             "child_maxrss_kb": rss_kb,
             "shelf_final": shelf[-1] if shelf else None,
@@ -425,19 +444,35 @@ def logits_kl(prompt_len, ggml_gen, cand_gen):
 def bench(lldir, s1):
     if left(240) < 120:
         raise RuntimeError(f"only {left(240):.0f}s left, bench skipped")
-    r = run([os.path.join(lldir, "llama-bench"),
-             "-m", s1, "-p", "128", "-n", "128", "-r", "1", "-t", "1,8",
-             "-ngl", "0", "--no-warmup", "--repack", "0", "-lm", "mmap",
-             "-lzm", "on", "-o", "json"], left(180))
-    open(os.path.join(OUT, "ggml-bench.log"), "w").write(r.stderr)
-    if r.returncode != 0:
-        raise RuntimeError(f"llama-bench rc={r.returncode}: {r.stderr[-600:]}")
-    rows = json.loads(r.stdout)
-    return [{"n_prompt": x.get("n_prompt"), "n_gen": x.get("n_gen"),
-             "n_threads": x.get("n_threads"),
-             "avg_ts": x.get("avg_ts"), "stddev_ts": x.get("stddev_ts"),
-             "model_type": x.get("model_type"),
-             "cpu_info": x.get("cpu_info")} for x in rows]
+    out = []
+    for threads in (1, 8):
+        if left(180) < 90:
+            out.append({"n_threads": threads, "skipped": "deadline"})
+            continue
+        pin, cores = pin_prefix(threads)
+        r = run(pin + [os.path.join(lldir, "llama-bench"),
+                       "-m", s1, "-p", "128", "-n", "128", "-r", "1",
+                       "-t", str(threads), "-ngl", "0", "--no-warmup",
+                       "--repack", "0", "-lm", "mmap", "-lzm", "on",
+                       "-o", "json"], left(180))
+        with open(os.path.join(OUT, "ggml-bench.log"), "a") as f:
+            f.write(f"--- t{threads} pin={cores}\n{r.stderr}")
+        if r.returncode != 0:
+            out.append({"n_threads": threads, "pinned_cores": cores,
+                        "error": r.stderr[-400:]})
+            continue
+        for x in json.loads(r.stdout):
+            out.append({"n_prompt": x.get("n_prompt"),
+                        "n_gen": x.get("n_gen"),
+                        "n_threads": x.get("n_threads"),
+                        "pinned_cores": cores,
+                        "avg_ts": x.get("avg_ts"),
+                        "stddev_ts": x.get("stddev_ts"),
+                        "model_type": x.get("model_type"),
+                        "cpu_info": x.get("cpu_info")})
+    if not any("avg_ts" in o for o in out):
+        raise RuntimeError(f"llama-bench all failed: {out}")
+    return out
 
 
 def main():
@@ -463,15 +498,21 @@ def main():
     cand = step("build_candidate", build_candidate, fatal=True)
     lldir = step("llama_fetch", llama_dir, fatal=True)
     step("candidate_plan", lambda: candidate_plan(cand, s1))
-    gg = step("ggml_paris", lambda: ggml_paris(lldir, s1, gen))
-    if not gg:
-        raise SystemExit("ggml Paris failed; see results.json")
+    # Session 2 priority: candidate verdict first (prompt ids from
+    # session 1), ggml re-run after for same-session logits/KL.
     cp = step("candidate_paris", lambda: candidate_paris(
-        cand, s1, gg["prompt_ids"], gen, shelf))
+        cand, s1, PROMPT_IDS, gen, shelf))
     if cp:
         step("candidate_detok", lambda: detok(lldir, s1, cp["gen_ids"]))
+    gg = step("ggml_paris", lambda: ggml_paris(lldir, s1, gen))
+    if gg and gg["prompt_ids"] != PROMPT_IDS:
+        R["prompt_ids_mismatch"] = gg["prompt_ids"]
+        log("WARNING ggml prompt_ids differ from session-1 ids; "
+            "KL not comparable")
+        gg = None
+    if cp and gg:
         step("logits_kl", lambda: logits_kl(
-            len(gg["prompt_ids"]), gg["gen_ids"], cp["gen_ids"]))
+            len(PROMPT_IDS), gg["gen_ids"], cp["gen_ids"]))
     if os.environ.get("PARIS_SKIP_BENCH") != "1":
         step("ggml_bench", lambda: bench(lldir, s1))
     step("machine_end", machine)
