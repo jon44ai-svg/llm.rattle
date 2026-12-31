@@ -1,0 +1,10 @@
+preconditions 2026-12-31T06:28:14+00:00 host= AMD EPYC 9D64 88-Core Processor affinity=pid 8682's current affinity list: 0-3
+MemTotal:        8189768 kB
+MemAvailable:     313532 kB
+SwapFree:         942416 kB
+Balloon:         6443824 kB
+0.31 0.20 0.15 1/453 8690
+-rw-rw---- 1 root root    10948032 Dec 28 18:16 /home/hatch/workspace/models/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+-rw-rw---- 1 root root 27989660224 Dec 30 23:11 /home/hatch/workspace/models/Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+-rw-rw---- 1 root root  4897230240 Dec 31 00:41 /home/hatch/workspace/models/Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+/dev/mapper/rv  150G   71G   80G  47% /home/hatch
