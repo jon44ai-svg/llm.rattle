@@ -1,0 +1,23 @@
+[pod_paris +    0.0s] machine: ok in 0.0s
+[pod_paris +    0.8s] downloaded Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+[pod_paris +  236.6s] downloaded Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+[pod_paris +  236.6s] downloaded Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+[pod_paris +  236.6s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+[pod_paris +  257.2s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+[pod_paris +  260.8s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+[pod_paris +  260.8s] download_sha: ok in 260.8s
+[pod_paris +  276.7s] build_candidate: ok in 15.9s
+[pod_paris +  277.9s] llama_fetch: ok in 1.2s
+[pod_paris +  277.9s] candidate_plan: ok in 0.0s
+[pod_paris +  277.9s] candidate: taskset -c 2 /root/llm.rattle/engine-qwen4/engine_qwen4 gen=16 shelf=21474836480
+[pod_paris +  384.4s] candidate step pos=7 argmax=198 elapsed=106s
+[pod_paris +  389.8s] candidate step pos=15 argmax=45 elapsed=112s
+[pod_paris +  395.2s] candidate step pos=23 argmax=248044 elapsed=117s
+[pod_paris +  407.8s] candidate step pos=31 argmax=314 elapsed=130s
+[pod_paris +  431.0s] candidate_paris: ok in 153.1s
+[pod_paris +  431.0s] candidate_detok: ok in 0.0s
+[pod_paris +  482.1s] ggml_paris: ok in 51.1s
+[pod_paris +  494.4s] logits_kl: ok in 12.3s
+[pod_paris +  573.8s] ggml_bench: ok in 79.4s
+[pod_paris +  573.8s] machine_end: ok in 0.0s
+[pod_paris +  573.8s] done ok=True elapsed=574s

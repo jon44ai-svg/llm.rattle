@@ -1,0 +1,53 @@
+{
+  "pod_id": "wfskgn5tgh6caq",
+  "name": "rattle-paris-53046958599-1",
+  "cost_per_hr": 0.64,
+  "created_at": "2026-12-31T22:15:25.903254+00:00",
+  "request": {
+    "name": "rattle-paris-53046958599-1",
+    "image": "runpod/base:3.1.1-ubuntu2404",
+    "cloud": "SECURE",
+    "cpu": {
+      "id": "cpu3g",
+      "vcpuCount": 16
+    },
+    "disk": 80,
+    "entrypoint": [
+      "/bin/sh",
+      "-c"
+    ],
+    "cmd": [
+      "sleep 7200"
+    ],
+    "restarts": {
+      "policy": "NEVER",
+      "terminateOnExit": true
+    },
+    "stopAt": "2027-01-01T00:20:25Z",
+    "env": {
+      "RATTLE_BENCH_RUN": "rattle-paris-53046958599-1"
+    },
+    "dataCenterIds": [
+      "EU-RO-1"
+    ]
+  },
+  "response": {
+    "status": "RUNNING",
+    "dataCenterId": "EU-RO-1",
+    "cloud": "SECURE",
+    "cpu": {
+      "id": "cpu3g",
+      "memory": 64,
+      "vcpuCount": 16
+    },
+    "cost": 0.64,
+    "stopAt": "2027-01-01T00:20:25Z",
+    "restarts": {
+      "count": 0,
+      "lastExitCode": null,
+      "max": null,
+      "policy": "NEVER",
+      "terminateOnExit": true
+    }
+  }
+}

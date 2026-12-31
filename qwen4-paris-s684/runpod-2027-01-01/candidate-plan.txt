@@ -1,0 +1,6 @@
+plan shards=3 tensors=882 shelf_cap_bytes=536870912
+plan resident tensors=759 bytes=2166493696
+plan shelf tensors=120 bytes=18119393280
+plan gather tensors=2 bytes=12060602368
+plan stream tensors=1 bytes=540344320
+plan total_tensor_bytes=32886833664
