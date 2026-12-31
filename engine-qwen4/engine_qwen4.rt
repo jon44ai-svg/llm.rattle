@@ -39,7 +39,10 @@
 
 use std::fs::File;
 use std::os::unix::fs::FileExt;
+use core::simd::StdFloat;
+use std::simd::prelude::*;
 use std::thread;
+use std::time::Instant;
 
 const DEFAULT_SHELF_BYTES: usize = 512 * 1024 * 1024;
 const HEADER_PREFIX_CAP: usize = 512 * 1024 * 1024;
@@ -1656,6 +1659,7 @@ struct Store {
     shelf: Shelf,
     heartbeat: bool,
     threads: usize, // C1 (s739): 1 = scalar default-identical
+    simd: bool,    // C2 (s740): false = --exact scalar path
 }
 
 /// Packed byte length covering n_elems of type_id (block-rounded).
@@ -1971,6 +1975,571 @@ fn matvec_packed(data: &[u8], type_id: u32, elem_off: usize,
 }
 
 
+
+/// ---------- C2 (s740) SIMD kernels ----------
+// Rattle-native std::simd only; foreign-C kernels-qwen4/kq4.c NOT
+// linked. Numerics: Q4_K uses Q8_K activation quantization
+// (256-block, ggml quantize_row_q8_K form, residue matvec_q
+// precedent transferred incl. bsums min term and the i16-half
+// reduce bound); Q8_0 uses per-32 Q8 activation quantization
+// (ggml q8_0xq8_0 form, d=amax/127); BF16 widen + F32 FMA dot;
+// F32 FMA dot. Accumulation: integer dots exact per block, f32
+// block contributions summed in block order (Q4_K/Q8_0); F32/BF16
+// 4x8-lane FMA accumulators reduced at row end. None of this is
+// bitwise vs scalar --exact; bounds pre-registered in
+// docs/qwen4-tier-c-waves.md (H-C2.2). Dispatch threshold
+// rows*cols >= 65536 amortizes quantization; below it (and on
+// misalignment / IQ4_NL) the scalar exact kernel runs.
+
+struct Q8K {
+    d: f32,
+    qs: [i8; 256],
+    bsums: [i16; 16],
+}
+
+fn q8k_zero() -> Q8K {
+    Q8K { d: 0.0, qs: [0i8; 256], bsums: [0i16; 16] }
+}
+
+struct Q8A {
+    d: f32,
+    qs: [i8; 32],
+}
+
+fn q8a_zero() -> Q8A {
+    Q8A { d: 0.0, qs: [0i8; 32] }
+}
+
+fn guard_finite(x: f32, what: &str) {
+    if x * 0.0 != 0.0 {
+        fail(format!("guard: {} not finite", what));
+    }
+}
+
+/// Q8_K quantize one 256-block (residue quantize_block, s183:
+/// bit-identical to ggml quantize_row_q8_K_ref for finite x).
+fn quantize_block_q8k(x: &[f32], out: &mut Q8K) {
+    assert!(x.len() == 256);
+    let mut gj = 0;
+    while gj < 256 {
+        guard_finite(x[gj], "quantize_block_q8k activation");
+        gj += 1;
+    }
+    let mut a0 = Simd::<f32, 8>::splat(0.0);
+    let mut a1 = Simd::<f32, 8>::splat(0.0);
+    let mut a2 = Simd::<f32, 8>::splat(0.0);
+    let mut a3 = Simd::<f32, 8>::splat(0.0);
+    let mut j = 0;
+    while j < 256 {
+        a0 = a0.simd_max(Simd::<f32, 8>::from_slice(&x[j..j + 8]).abs());
+        a1 = a1.simd_max(Simd::<f32, 8>::from_slice(&x[j + 8..j + 16]).abs());
+        a2 = a2.simd_max(Simd::<f32, 8>::from_slice(&x[j + 16..j + 24]).abs());
+        a3 = a3.simd_max(Simd::<f32, 8>::from_slice(&x[j + 24..j + 32]).abs());
+        j += 32;
+    }
+    let av = a0.simd_max(a1).simd_max(a2.simd_max(a3)).to_array();
+    let mut amax: f32 = 0.0;
+    let mut k = 0;
+    while k < 8 {
+        if av[k] > amax {
+            amax = av[k];
+        }
+        k += 1;
+    }
+    if amax == 0.0 {
+        out.d = 0.0;
+        out.qs = [0i8; 256];
+        out.bsums = [0i16; 16];
+        return;
+    }
+    if amax < 3.7615819e-37 {
+        fail(format!("guard: quantize_block_q8k amax tiny nonzero"));
+    }
+    let avx = Simd::<f32, 8>::splat(amax);
+    let mut max: f32 = 0.0;
+    let mut j = 0;
+    while j < 256 {
+        let bits = Simd::<f32, 8>::from_slice(&x[j..j + 8])
+            .abs()
+            .simd_eq(avx)
+            .to_bitmask();
+        if bits != 0 {
+            max = x[j + bits.trailing_zeros() as usize];
+            break;
+        }
+        j += 8;
+    }
+    let iscale = -127.0f32 / max;
+    let iv = Simd::<f32, 8>::splat(iscale);
+    let magic = Simd::<f32, 8>::splat(12582912.0f32);
+    let sub = Simd::<i32, 8>::splat(12582912);
+    let cap = Simd::<i32, 8>::splat(127);
+    let mut j = 0;
+    while j < 256 {
+        let mut c = 0;
+        while c < 4 {
+            let at = j + c * 8;
+            let a = (Simd::<f32, 8>::from_slice(&x[at..at + 8]) * iv + magic)
+                .to_array();
+            let v = Simd::<i32, 8>::from_array([
+                a[0] as i32, a[1] as i32, a[2] as i32, a[3] as i32,
+                a[4] as i32, a[5] as i32, a[6] as i32, a[7] as i32,
+            ]) - sub;
+            v.simd_min(cap)
+                .cast::<i16>()
+                .cast::<i8>()
+                .copy_to_slice(&mut out.qs[at..at + 8]);
+            c += 1;
+        }
+        j += 32;
+    }
+    let mut b = 0;
+    while b < 16 {
+        out.bsums[b] =
+            Simd::<i8, 16>::from_slice(&out.qs[b * 16..b * 16 + 16])
+                .cast::<i16>()
+                .reduce_sum();
+        b += 1;
+    }
+    out.d = 1.0f32 / iscale;
+}
+
+/// Per-32 Q8 activation quantize for Q8_0 weights (ggml
+/// quantize_row_q8_0 form: d = amax/127, q = round(x/d) clamped
+/// to [-127,127] by construction).
+fn quantize_block_q8a(x: &[f32], out: &mut Q8A) {
+    assert!(x.len() == 32);
+    let mut gj = 0;
+    while gj < 32 {
+        guard_finite(x[gj], "quantize_block_q8a activation");
+        gj += 1;
+    }
+    let a0 = Simd::<f32, 8>::from_slice(&x[0..8]).abs()
+        .simd_max(Simd::<f32, 8>::from_slice(&x[8..16]).abs());
+    let a1 = Simd::<f32, 8>::from_slice(&x[16..24]).abs()
+        .simd_max(Simd::<f32, 8>::from_slice(&x[24..32]).abs());
+    let av = a0.simd_max(a1).to_array();
+    let mut amax: f32 = 0.0;
+    let mut k = 0;
+    while k < 8 {
+        if av[k] > amax {
+            amax = av[k];
+        }
+        k += 1;
+    }
+    if amax == 0.0 {
+        out.d = 0.0;
+        out.qs = [0i8; 32];
+        return;
+    }
+    if amax < 3.7615819e-37 {
+        fail(format!("guard: quantize_block_q8a amax tiny nonzero"));
+    }
+    out.d = amax / 127.0f32;
+    let iv = Simd::<f32, 8>::splat(127.0f32 / amax);
+    let magic = Simd::<f32, 8>::splat(12582912.0f32);
+    let sub = Simd::<i32, 8>::splat(12582912);
+    let cap = Simd::<i32, 8>::splat(127);
+    let floor = Simd::<i32, 8>::splat(-127);
+    let mut c = 0;
+    while c < 4 {
+        let at = c * 8;
+        let a = (Simd::<f32, 8>::from_slice(&x[at..at + 8]) * iv + magic)
+            .to_array();
+        let v = Simd::<i32, 8>::from_array([
+            a[0] as i32, a[1] as i32, a[2] as i32, a[3] as i32,
+            a[4] as i32, a[5] as i32, a[6] as i32, a[7] as i32,
+        ]) - sub;
+        v.simd_min(cap)
+            .simd_max(floor)
+            .cast::<i16>()
+            .cast::<i8>()
+            .copy_to_slice(&mut out.qs[at..at + 8]);
+        c += 1;
+    }
+}
+
+/// Q4_K block integer dot vs Q8_K acts (residue q4k_block_sm_simd:
+/// two 16-lane i16 reduces per 32-subblock, |half sum| <= 30480
+/// exact in i16; M from bsums).
+fn q4k_block_sm_simd(blk: &[u8], act: &Q8K) -> (i32, i32) {
+    let mut s: i32 = 0;
+    let mut m: i32 = 0;
+    let mut group = 0;
+    while group < 4 {
+        let bytes_a = Simd::<u8, 16>::from_slice(&blk[16 + 32 * group..16 + 32 * group + 16]);
+        let bytes_b = Simd::<u8, 16>::from_slice(&blk[32 + 32 * group..32 + 32 * group + 16]);
+        let low_a = (bytes_a & Simd::splat(0x0f)).cast::<i16>();
+        let low_b = (bytes_b & Simd::splat(0x0f)).cast::<i16>();
+        let high_a = (bytes_a >> Simd::splat(4)).cast::<i16>();
+        let high_b = (bytes_b >> Simd::splat(4)).cast::<i16>();
+        let mut half = 0;
+        while half < 2 {
+            let j = 2 * group + half;
+            let (scale, mn) = scale_min(&blk[4..16], j);
+            let q4_a = if half == 0 { low_a } else { high_a };
+            let q4_b = if half == 0 { low_b } else { high_b };
+            let q8_a = Simd::<i8, 16>::from_slice(&act.qs[32 * j..32 * j + 16]).cast::<i16>();
+            let q8_b = Simd::<i8, 16>::from_slice(&act.qs[32 * j + 16..32 * j + 32]).cast::<i16>();
+            s += scale * ((q4_a * q8_a).reduce_sum() as i32
+                + (q4_b * q8_b).reduce_sum() as i32);
+            m += mn * (act.bsums[2 * j] as i32 + act.bsums[2 * j + 1] as i32);
+            half += 1;
+        }
+        group += 1;
+    }
+    (s, m)
+}
+
+fn matvec_q4k_simd(data: &[u8], elem_off: usize, rows: usize,
+                   cols: usize, acts: &[Q8K], y: &mut [f32]) {
+    let blocks = cols / 256;
+    let first_blk = elem_off / 256;
+    let mut r = 0;
+    while r < rows {
+        let mut acc: f32 = 0.0;
+        let mut b = 0;
+        while b < blocks {
+            let blk_at = (first_blk + r * blocks + b) * 144;
+            let blk = &data[blk_at..blk_at + 144];
+            let (s, m) = q4k_block_sm_simd(blk, &acts[b]);
+            let d = f16_to_f32(u16_at(blk, 0));
+            let dmin = f16_to_f32(u16_at(blk, 2));
+            acc += acts[b].d * (d * s as f32 - dmin * m as f32);
+            b += 1;
+        }
+        y[r] = acc;
+        r += 1;
+    }
+}
+
+fn matvec_q8_simd(data: &[u8], elem_off: usize, rows: usize,
+                  cols: usize, acts: &[Q8A], y: &mut [f32]) {
+    let blocks = cols / 32;
+    let first_blk = elem_off / 32;
+    let mut r = 0;
+    while r < rows {
+        let mut acc: f32 = 0.0;
+        let mut b = 0;
+        while b < blocks {
+            let blk_at = (first_blk + r * blocks + b) * 34;
+            let d = f16_to_f32(u16_at(data, blk_at));
+            let w_a = Simd::<u8, 16>::from_slice(
+                &data[blk_at + 2..blk_at + 18])
+                .cast_signed().cast::<i16>();
+            let w_b = Simd::<u8, 16>::from_slice(
+                &data[blk_at + 18..blk_at + 34])
+                .cast_signed().cast::<i16>();
+            let a_a = Simd::<i8, 16>::from_slice(
+                &acts[b].qs[0..16]).cast::<i16>();
+            let a_b = Simd::<i8, 16>::from_slice(
+                &acts[b].qs[16..32]).cast::<i16>();
+            // Products up to 127*127/lane: widen to i32 before
+            // reducing (i16 reduce would wrap).
+            let dot = ((w_a * a_a).cast::<i32>()
+                + (w_b * a_b).cast::<i32>()).reduce_sum();
+            acc += (d * acts[b].d) * dot as f32;
+            b += 1;
+        }
+        y[r] = acc;
+        r += 1;
+    }
+}
+
+/// BF16 widen + F32 FMA dot. Packed bytes viewed as &[u16]
+/// (alignment checked; misaligned base falls back to scalar).
+/// Widen: u16 cast u32 <<16, per-lane from_bits (no public
+/// vector bits-reinterpret in Rattle simd).
+fn matvec_bf16_simd(data: &[u8], elem_off: usize, rows: usize,
+                    cols: usize, x: &[f32], y: &mut [f32]) {
+    if (data.as_ptr() as usize) % 2 != 0 {
+        matvec_packed(data, 30, elem_off, rows, cols, x, y);
+        return;
+    }
+    let w16 = unsafe {
+        core::slice::from_raw_parts(
+            data.as_ptr() as *const u16, data.len() / 2)
+    };
+    let mut r = 0;
+    while r < rows {
+        let base = elem_off + r * cols;
+        let mut a0 = Simd::<f32, 8>::splat(0.0);
+        let mut a1 = Simd::<f32, 8>::splat(0.0);
+        let mut a2 = Simd::<f32, 8>::splat(0.0);
+        let mut a3 = Simd::<f32, 8>::splat(0.0);
+        let mut c = 0;
+        while c + 32 <= cols {
+            let mut k = 0;
+            while k < 4 {
+                let at = base + c + 8 * k;
+                let bits = (Simd::<u16, 8>::from_slice(&w16[at..at + 8])
+                    .cast::<u32>() << Simd::splat(16)).to_array();
+                let w = Simd::<f32, 8>::from_array([
+                    f32::from_bits(bits[0]), f32::from_bits(bits[1]),
+                    f32::from_bits(bits[2]), f32::from_bits(bits[3]),
+                    f32::from_bits(bits[4]), f32::from_bits(bits[5]),
+                    f32::from_bits(bits[6]), f32::from_bits(bits[7]),
+                ]);
+                let xv = Simd::<f32, 8>::from_slice(
+                    &x[c + 8 * k..c + 8 * k + 8]);
+                if k == 0 {
+                    a0 = w.mul_add(xv, a0);
+                } else if k == 1 {
+                    a1 = w.mul_add(xv, a1);
+                } else if k == 2 {
+                    a2 = w.mul_add(xv, a2);
+                } else {
+                    a3 = w.mul_add(xv, a3);
+                }
+                k += 1;
+            }
+            c += 32;
+        }
+        let mut acc = (a0 + a1 + a2 + a3).reduce_sum();
+        while c < cols {
+            acc += packed_elem(data, 30, base + c) * x[c];
+            c += 1;
+        }
+        y[r] = acc;
+        r += 1;
+    }
+}
+
+fn matvec_f32_simd(data: &[u8], elem_off: usize, rows: usize,
+                   cols: usize, x: &[f32], y: &mut [f32]) {
+    if (data.as_ptr() as usize) % 4 != 0 {
+        matvec_packed(data, 0, elem_off, rows, cols, x, y);
+        return;
+    }
+    let wf = unsafe {
+        core::slice::from_raw_parts(
+            data.as_ptr() as *const f32, data.len() / 4)
+    };
+    let mut r = 0;
+    while r < rows {
+        let base = elem_off + r * cols;
+        let mut a0 = Simd::<f32, 8>::splat(0.0);
+        let mut a1 = Simd::<f32, 8>::splat(0.0);
+        let mut a2 = Simd::<f32, 8>::splat(0.0);
+        let mut a3 = Simd::<f32, 8>::splat(0.0);
+        let mut c = 0;
+        while c + 32 <= cols {
+            a0 = Simd::<f32, 8>::from_slice(&wf[base + c..base + c + 8])
+                .mul_add(Simd::<f32, 8>::from_slice(&x[c..c + 8]), a0);
+            a1 = Simd::<f32, 8>::from_slice(
+                    &wf[base + c + 8..base + c + 16])
+                .mul_add(Simd::<f32, 8>::from_slice(
+                    &x[c + 8..c + 16]), a1);
+            a2 = Simd::<f32, 8>::from_slice(
+                    &wf[base + c + 16..base + c + 24])
+                .mul_add(Simd::<f32, 8>::from_slice(
+                    &x[c + 16..c + 24]), a2);
+            a3 = Simd::<f32, 8>::from_slice(
+                    &wf[base + c + 24..base + c + 32])
+                .mul_add(Simd::<f32, 8>::from_slice(
+                    &x[c + 24..c + 32]), a3);
+            c += 32;
+        }
+        let mut acc = (a0 + a1 + a2 + a3).reduce_sum();
+        while c < cols {
+            acc += wf[base + c] * x[c];
+            c += 1;
+        }
+        y[r] = acc;
+        r += 1;
+    }
+}
+
+/// SIMD dispatch predicate (shape half; alignment checked at the
+/// call site offset in matvec_packed_par).
+fn simd_shape(type_id: u32, rows: usize, cols: usize) -> bool {
+    if rows * cols < 65536 {
+        return false;
+    }
+    match type_id {
+        12 => cols % 256 == 0,
+        8 => cols % 32 == 0,
+        30 => cols >= 32,
+        0 => cols >= 32,
+        _ => false,
+    }
+}
+
+fn simd_aligned(type_id: u32, elem_off: usize) -> bool {
+    match type_id {
+        12 => elem_off % 256 == 0,
+        8 => elem_off % 32 == 0,
+        _ => true,
+    }
+}
+
+fn matvec_packed_simd(data: &[u8], type_id: u32, elem_off: usize,
+                      rows: usize, cols: usize, x: &[f32],
+                      acts_k: &[Q8K], acts_a: &[Q8A],
+                      y: &mut [f32]) {
+    match type_id {
+        12 => matvec_q4k_simd(data, elem_off, rows, cols, acts_k, y),
+        8 => matvec_q8_simd(data, elem_off, rows, cols, acts_a, y),
+        30 => matvec_bf16_simd(data, elem_off, rows, cols, x, y),
+        _ => matvec_f32_simd(data, elem_off, rows, cols, x, y),
+    }
+}
+
+/// C2 (s740) kernel bench: synthetic real-shape packed buffers,
+/// scalar matvec_packed vs SIMD (quantization included),
+/// interleaved rounds, median GMAC/s. No model file needed:
+/// `engine_qwen4 --bench-matvec`. Deterministic LCG bytes with
+/// sane f16 scales patched in.
+fn bench_matvec() {
+    let shapes: [(u32, &str, usize, usize, usize); 4] = [
+        (12, "q4_k", 512, 2048, 60),
+        (8, "q8_0", 8192, 2048, 8),
+        (30, "bf16", 2048, 2048, 20),
+        (0, "f32", 2048, 2048, 20),
+    ];
+    let mut si = 0;
+    while si < shapes.len() {
+        let (type_id, name, rows, cols, reps) = shapes[si];
+        let nbytes = packed_bytes(type_id, rows * cols);
+        let mut data = vec![0u8; nbytes];
+        let mut state: u64 = 0x9e3779b97f4a7c15 ^ (type_id as u64);
+        let mut i = 0;
+        while i < nbytes {
+            state = state.wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            data[i] = (state >> 33) as u8;
+            i += 1;
+        }
+        // Patch scales to finite sane f16 (and F32/BF16 weights
+        // to small magnitudes) so dots stay in f32 range.
+        if type_id == 12 {
+            let mut blk = 0;
+            while blk < rows * cols / 256 {
+                data[blk * 144] = 0x00;
+                data[blk * 144 + 1] = 0x1c; // d = 0.0009765625*2
+                data[blk * 144 + 2] = 0x00;
+                data[blk * 144 + 3] = 0x18; // dmin smaller
+                blk += 1;
+            }
+        } else if type_id == 8 {
+            let mut blk = 0;
+            while blk < rows * cols / 32 {
+                data[blk * 34] = 0x00;
+                data[blk * 34 + 1] = 0x2c; // d ~ 0.09375
+                blk += 1;
+            }
+        } else if type_id == 30 {
+            let mut e = 0;
+            while e < rows * cols {
+                data[2 * e + 1] = 0x3c; // ~1.0 magnitude bf16
+                e += 1;
+            }
+        } else {
+            let mut e = 0;
+            while e < rows * cols {
+                let v = ((data[4 * e] as f32) / 255.0) - 0.5;
+                let bits = v.to_bits();
+                data[4 * e] = bits as u8;
+                data[4 * e + 1] = (bits >> 8) as u8;
+                data[4 * e + 2] = (bits >> 16) as u8;
+                data[4 * e + 3] = (bits >> 24) as u8;
+                e += 1;
+            }
+        }
+        let mut x = vec![0.0f32; cols];
+        i = 0;
+        while i < cols {
+            state = state.wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            x[i] = (((state >> 40) as f32) / 16777216.0) - 0.5;
+            i += 1;
+        }
+        let mut y_s = vec![0.0f32; rows];
+        let mut y_v = vec![0.0f32; rows];
+        let mut acts_k: Vec<Q8K> = Vec::new();
+        let mut acts_a: Vec<Q8A> = Vec::new();
+        let mut b = 0;
+        while b < cols / 256 {
+            acts_k.push(q8k_zero());
+            b += 1;
+        }
+        b = 0;
+        while b < cols / 32 {
+            acts_a.push(q8a_zero());
+            b += 1;
+        }
+        let mut scalar_rates: Vec<f64> = Vec::new();
+        let mut simd_rates: Vec<f64> = Vec::new();
+        let mut sink = 0.0f32;
+        let mut round = 0;
+        while round < 5 {
+            let t0 = Instant::now();
+            let mut rep = 0;
+            while rep < reps {
+                matvec_packed(&data, type_id, 0, rows, cols, &x,
+                              &mut y_s);
+                sink += y_s[rep % rows];
+                rep += 1;
+            }
+            let secs = t0.elapsed().as_nanos() as f64 / 1e9;
+            scalar_rates.push(
+                (rows * cols * reps) as f64 / secs / 1e9);
+            let t0 = Instant::now();
+            rep = 0;
+            while rep < reps {
+                if type_id == 12 {
+                    let mut bb = 0;
+                    while bb < cols / 256 {
+                        quantize_block_q8k(
+                            &x[bb * 256..bb * 256 + 256],
+                            &mut acts_k[bb]);
+                        bb += 1;
+                    }
+                } else if type_id == 8 {
+                    let mut bb = 0;
+                    while bb < cols / 32 {
+                        quantize_block_q8a(
+                            &x[bb * 32..bb * 32 + 32],
+                            &mut acts_a[bb]);
+                        bb += 1;
+                    }
+                }
+                matvec_packed_simd(&data, type_id, 0, rows, cols,
+                                   &x, &acts_k, &acts_a, &mut y_v);
+                sink += y_v[rep % rows];
+                rep += 1;
+            }
+            let secs = t0.elapsed().as_nanos() as f64 / 1e9;
+            simd_rates.push(
+                (rows * cols * reps) as f64 / secs / 1e9);
+            round += 1;
+        }
+        scalar_rates.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        simd_rates.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let mut max_diff = 0.0f32;
+        let mut max_ref = 0.0f32;
+        i = 0;
+        while i < rows {
+            let d = (y_s[i] - y_v[i]).abs();
+            if d > max_diff {
+                max_diff = d;
+            }
+            if y_s[i].abs() > max_ref {
+                max_ref = y_s[i].abs();
+            }
+            i += 1;
+        }
+        println!(
+            "bench-matvec {} {}x{} scalar_gmac_s={:.3} \
+             simd_gmac_s={:.3} gain={:.2}x max_abs_diff={:.6} \
+             max_abs_ref={:.3} sink={:.3}",
+            name, rows, cols, scalar_rates[2], simd_rates[2],
+            simd_rates[2] / scalar_rates[2], max_diff, max_ref,
+            sink);
+        si += 1;
+    }
+}
+
 /// C1 (s739): [start, end) of chunk i splitting groups over
 /// threads (residue group_range precedent).
 fn group_range(groups: usize, threads: usize, i: usize)
@@ -1991,10 +2560,30 @@ fn group_range(groups: usize, threads: usize, i: usize)
 /// are shared reads, shelf/resident bytes are never mutated here.
 fn matvec_packed_par(data: &[u8], type_id: u32, elem_off: usize,
                      rows: usize, cols: usize, x: &[f32],
+                     acts_k: &[Q8K], acts_a: &[Q8A], use_simd: bool,
                      y: &mut [f32], threads: usize) {
+    // C2 (s740): SIMD kernel when shape+alignment allow; acts
+    // quantized once by caller, shared across row chunks, so
+    // tN == t1 bitwise within a mode. Scalar otherwise.
+    // Size threshold applied once by caller on full rows; here
+    // only cols/alignment rechecked (chunk rows must not flip
+    // kernel choice vs t1 -- bitwise tN==t1).
+    let use_simd = use_simd && simd_aligned(type_id, elem_off)
+        && match type_id {
+            12 => cols % 256 == 0,
+            8 => cols % 32 == 0,
+            30 => cols >= 32,
+            0 => cols >= 32,
+            _ => false,
+        };
     let t = threads.min(rows).max(1);
     if t == 1 || rows * cols < 65536 {
-        matvec_packed(data, type_id, elem_off, rows, cols, x, y);
+        if use_simd {
+            matvec_packed_simd(data, type_id, elem_off, rows,
+                               cols, x, acts_k, acts_a, y);
+        } else {
+            matvec_packed(data, type_id, elem_off, rows, cols, x, y);
+        }
         return;
     }
     let y_base = y.as_mut_ptr() as usize;
@@ -2008,9 +2597,15 @@ fn matvec_packed_par(data: &[u8], type_id: u32, elem_off: usize,
                     core::slice::from_raw_parts_mut(
                         (y_base + r0 * 4) as *mut f32, r1 - r0)
                 };
-                matvec_packed(data, type_id,
-                              elem_off + r0 * cols, r1 - r0, cols,
-                              x, y_chunk);
+                if use_simd {
+                    matvec_packed_simd(
+                        data, type_id, elem_off + r0 * cols,
+                        r1 - r0, cols, x, acts_k, acts_a, y_chunk);
+                } else {
+                    matvec_packed(data, type_id,
+                                  elem_off + r0 * cols, r1 - r0,
+                                  cols, x, y_chunk);
+                }
             }));
             i += 1;
         }
@@ -2019,8 +2614,14 @@ fn matvec_packed_par(data: &[u8], type_id: u32, elem_off: usize,
             core::slice::from_raw_parts_mut(
                 (y_base + r0 * 4) as *mut f32, r1 - r0)
         };
-        matvec_packed(data, type_id, elem_off + r0 * cols,
-                      r1 - r0, cols, x, y_chunk);
+        if use_simd {
+            matvec_packed_simd(data, type_id, elem_off + r0 * cols,
+                               r1 - r0, cols, x, acts_k, acts_a,
+                               y_chunk);
+        } else {
+            matvec_packed(data, type_id, elem_off + r0 * cols,
+                          r1 - r0, cols, x, y_chunk);
+        }
         for h in handles {
             h.join().unwrap();
         }
@@ -2034,10 +2635,35 @@ fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
         return;
     }
     let type_id = store.tensors[w.tensor].type_id;
+    // C2 (s740): quantize activations once per matvec when the
+    // SIMD shape predicate holds (alignment rechecked at the
+    // residency offset in matvec_packed_par).
+    let use_simd = store.simd
+        && simd_shape(type_id, w.rows, w.cols);
+    let mut acts_k: Vec<Q8K> = Vec::new();
+    let mut acts_a: Vec<Q8A> = Vec::new();
+    if use_simd && type_id == 12 {
+        let mut b = 0;
+        while b < w.cols / 256 {
+            acts_k.push(q8k_zero());
+            quantize_block_q8k(&x[b * 256..b * 256 + 256],
+                               &mut acts_k[b]);
+            b += 1;
+        }
+    } else if use_simd && type_id == 8 {
+        let mut b = 0;
+        while b < w.cols / 32 {
+            acts_a.push(q8a_zero());
+            quantize_block_q8a(&x[b * 32..b * 32 + 32],
+                               &mut acts_a[b]);
+            b += 1;
+        }
+    }
     match store.classes[w.tensor] {
         CLASS_RESIDENT => {
             matvec_packed_par(&store.resident[w.tensor], type_id,
-                              w.elem_off, w.rows, w.cols, x, y,
+                              w.elem_off, w.rows, w.cols, x,
+                              &acts_k, &acts_a, use_simd, y,
                               store.threads);
         }
         CLASS_SHELF => {
@@ -2046,7 +2672,8 @@ fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
                     let base = store.shelf.entries[i].base_elem;
                     matvec_packed_par(
                         &store.shelf.entries[i].bytes, type_id,
-                        w.elem_off - base, w.rows, w.cols, x, y,
+                        w.elem_off - base, w.rows, w.cols, x,
+                        &acts_k, &acts_a, use_simd, y,
                         store.threads);
                 }
                 None => fail(format!(
@@ -2068,7 +2695,8 @@ fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
                     n * w.cols);
                 matvec_packed_par(&bytes, type_id,
                                   w.elem_off + r0 * w.cols - base_elem,
-                                  n, w.cols, x, &mut y[r0..r0 + n],
+                                  n, w.cols, x, &acts_k, &acts_a,
+                                  use_simd, &mut y[r0..r0 + n],
                                   store.threads);
                 r0 += n;
             }
@@ -3260,7 +3888,7 @@ fn plan_lines(names: &[String], header: &Header, shard_count: usize,
 /// progress if asked); shelf starts empty.
 fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
                shelf_cap: usize, heartbeat: bool,
-               threads: usize) -> Store {
+               threads: usize, simd: bool) -> Store {
     let mut tensors: Vec<Tensor> = Vec::new();
     let mut i = 0;
     while i < header.tensors.len() {
@@ -3402,6 +4030,7 @@ fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
         },
         heartbeat,
         threads,
+        simd,
     }
 }
 
@@ -3602,10 +4231,14 @@ fn main() {
     if args.len() < 2 {
         eprintln!("usage: engine_qwen4 <first_shard.gguf> [prompt_csv] \
                    [gen_count] [--prefill] [--plan] [--shelf-bytes N] \
-                   [--threads N] [--heartbeat] [--checkpoint FILE] \
+                   [--threads N] [--simd on|off] [--exact] [--heartbeat] [--checkpoint FILE] \
                    [--resume FILE] \
                    [--stop-after-emits K]");
         std::process::exit(2);
+    }
+    if args[1] == "--bench-matvec" {
+        bench_matvec();
+        return;
     }
     let path = args[1].clone();
     let mut prompt: Vec<usize> = vec![2, 10, 20, 30];
@@ -3615,6 +4248,7 @@ fn main() {
     let mut heartbeat = false;
     let mut shelf_cap = DEFAULT_SHELF_BYTES;
     let mut threads: usize = 1;
+    let mut simd = true;
     let mut checkpoint_path: Option<String> = None;
     let mut resume_path: Option<String> = None;
     let mut stop_after: Option<usize> = None;
@@ -3622,7 +4256,9 @@ fn main() {
     let mut ai = 2usize;
     while ai < args.len() {
         let arg = &args[ai];
-        if arg == "--prefill" {
+        if arg == "--exact" {
+            simd = false;
+        } else if arg == "--prefill" {
             prefill = true;
         } else if arg == "--plan" {
             plan_only = true;
@@ -3630,13 +4266,21 @@ fn main() {
             heartbeat = true;
         } else if arg == "--shelf-bytes" || arg == "--checkpoint"
             || arg == "--resume" || arg == "--stop-after-emits"
-            || arg == "--threads" {
+            || arg == "--threads" || arg == "--simd" {
             ai += 1;
             if ai >= args.len() {
                 fail(format!("{} needs a value", arg));
             }
             let value = args[ai].clone();
-            if arg == "--threads" {
+            if arg == "--simd" {
+                if value == "on" {
+                    simd = true;
+                } else if value == "off" {
+                    simd = false;
+                } else {
+                    fail(format!("bad --simd {} (on|off)", value));
+                }
+            } else if arg == "--threads" {
                 threads = match parse_usize(&value) {
                     Some(n) if n >= 1 && n <= 256 => n,
                     _ => fail(format!("bad --threads {}", value)),
@@ -3756,7 +4400,7 @@ fn main() {
     let hc_head = resolve_hc(&merged, &header, "output_hc_", &cfg,
                              false);
     let mut store = build_store(files, &header, classes, shelf_cap,
-                                heartbeat, threads);
+                                heartbeat, threads, simd);
     let ple_scale = match ple_scale_w {
         Some(w) => w_elem(&store, w, 0),
         None => 1.0,

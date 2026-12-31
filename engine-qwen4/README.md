@@ -138,6 +138,14 @@ implemented (token ids in/out; pre=qwen4/qwen35 fence only).
 - `check.py` — wave-1 self-test gate (below). `results.txt` — raw
   output. `check_residency.py` — wave-2 residency gate (H8/H10–H13);
   `results-residency.txt` — raw output.
+- `bench_simd.py` — C2 (s740) SIMD gate: `--bench-matvec`
+  real-shape kernel bench (Q4_K/Q8_0/BF16/F32 scalar vs SIMD
+  GMAC/s, quantization included), big-fixture simd-vs-`--exact`
+  ids/argmax/max|dlogit|/KL per position, bitwise tN. SIMD
+  dispatch: Q4_K+Q8_K acts, Q8_0+per-32 Q8 acts, BF16 widen,
+  F32 FMA, only rows*cols>=65536 and aligned; `--simd on|off`
+  / `--exact` (default on). Hypotheses/actuals in
+  `docs/qwen4-tier-c-waves.md`.
 - `bench_threads.py` — C1 (s739) threading gate: `--threads N`
   row-parallel matvec (bitwise t1==t2==t4, big-geometry synthetic
   + standard fixture), head resident, parallel resident load,
