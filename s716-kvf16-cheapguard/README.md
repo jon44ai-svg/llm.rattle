@@ -1,0 +1,64 @@
+# s716 — KV f16 widen: cheap exact guard (cvtph/guardless scoped)
+
+Row s716 (scopes s617): s506 fullcvt 1.81-1.94x / guardless
+1.34-1.39x attn f16 ctx>=2048 [VM t1], exact on finite, NaN
+payload differs; needs F16C intrinsic exposure OR guardless with
+s277 inf/NaN semantics decided+proved. s420 stratum: shipped f16
+decode 0.7879x f32 at ctx4096 [GH Actions EPYC-7763 t1], so
+1.05x-vs-f32 needs ~1.33x over shipped f16 engine-level.
+
+## Idea (no semantics call needed)
+
+Shipped `kv16_load` (engine-v20-residue): finite shift-trick
+(~6 zmm ops) + s277 guard (~7 ops: special_bits and/shift/or/or,
+is_special and/cmp, select). Guardless drops the guard but maps
+inf/NaN to finite ~65536..98304 — that is Jon's semantics call,
+not taken here. F16C `vcvtph2ps` is not exposed by the pinned
+Rattle compiler (no intrinsic in tree; upstream ask, priced
+below, not filed tonight).
+
+Cheap exact guard: special lanes' finite-trick bits are
+`sign | 31<<23 | payload<<13`; true inf/NaN bits are exactly
+that + `224<<23` (exp 31->255, payload/sign untouched, no carry
+past exp field). So guard = is_special mask (and+cmp) ANDed with
+0x70000000, added to finite bits: 4 ops instead of 7, bitwise
+identical output for all 65,536 f16 patterns (incl. NaN payload,
+s277 semantics preserved exactly). Saves 3 of ~13 widen ops;
+guardless would save 7, cvtph ~12.
+
+## Hypotheses
+
+Written before any bench/build run (rule 12). Host: [VM EPYC
+9D25 t1], shared/contended night VM (other workers; MemAvailable
+~0.5 GiB at start) — paired interleaved medians only, A/A shown.
+
+- H0 exactness: cheap-guard output bits == shipped bits for all
+  65,536 f16 patterns (exhaustive, script in this dir); guardless
+  differs on exactly the 2,048 exp=31 patterns. Engine identity:
+  Paris verify + gen_sha unchanged vs shipped on f16 and f32
+  short prompts; KL bitwise 0 by construction (same bits).
+- H1 micro attn-component [VM EPYC 9D25 t1]: streaming widen+dot
+  over f16 KV, cheap-guard/shipped 1.08-1.25x; guardless/shipped
+  1.25-1.45x (s506: 1.34-1.39); vcvtph2ps/shipped 1.6-2.0x
+  (s506 fullcvt 1.81-1.94). Why: 3/7/12 of ~13 widen ops removed,
+  remainder is load+dot bandwidth.
+- H2 engine ctx4096 paired decode [VM EPYC 9D25 t1], if memory
+  admits (f16 arm RSS ~0.93 GiB s420; may not fit tonight):
+  candidate/shipped f16 1.03-1.12x; gate >=1.05 vs shipped f16.
+  Vs f32, 1.05 is NOT expected from cheap guard alone (needs
+  ~1.33x over shipped f16 per s420; only cvtph-class attn gain
+  plausibly reaches it). f32 stratum regression 1.000 by
+  construction (kv16_load untouched on f32 path; paired check if
+  memory admits, else stated unmeasured).
+- H3 blocker pricing: F16C exposure is the remaining lever;
+  guardless adds ~4 more ops saved over cheap guard at the cost
+  of inf/NaN->finite semantics (Jon call). Neither taken tonight.
+
+## Decision / kill line
+
+Land cheap guard in shipped engine source on this branch only if
+H0 exhaustive + identity hold and H1 >=1.05 micro; PR, no merge,
+no promotion (Jon's call), notebook unchanged unless bench method
+changes (rule 11: engine source change on a candidate branch is
+not a shipped-engine change; notebook sync owed at promotion).
+If H1 <1.05, revert engine hunk, ship checkpoint+pricing only.
