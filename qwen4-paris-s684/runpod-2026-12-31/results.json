@@ -1,0 +1,254 @@
+{
+ "steps": {
+  "machine": {
+   "ok": true,
+   "wall_s": 0.0,
+   "value": {
+    "cpu_model": "AMD EPYC 9655P 96-Core Processor",
+    "avx512f": true,
+    "avx_vnni": true,
+    "avx512_vnni": true,
+    "simd_flags": [
+     "avx",
+     "avx2",
+     "avx512_bf16",
+     "avx512_bitalg",
+     "avx512_vbmi2",
+     "avx512_vnni",
+     "avx512_vp2intersect",
+     "avx512_vpopcntdq",
+     "avx512bw",
+     "avx512cd",
+     "avx512dq",
+     "avx512f",
+     "avx512ifma",
+     "avx512vbmi",
+     "avx512vl",
+     "avx_vnni",
+     "fma"
+    ],
+    "cpuset": [
+     16,
+     37,
+     46,
+     60,
+     71,
+     74,
+     77,
+     91,
+     112,
+     133,
+     142,
+     156,
+     167,
+     170,
+     173,
+     187
+    ],
+    "mem_total_kb": 791704592,
+    "mem_available_kb": 719513432,
+    "loadavg": "83.33 87.33 88.09 89/12069 74",
+    "kernel": "6.8.0-155-generic",
+    "disk_free_gb": 85.9
+   }
+  },
+  "download_sha": {
+   "ok": true,
+   "wall_s": 233.8,
+   "value": "/root/w/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf"
+  },
+  "build_candidate": {
+   "ok": true,
+   "wall_s": 14.3,
+   "value": "/root/llm.rattle/engine-qwen4/engine_qwen4"
+  },
+  "llama_fetch": {
+   "ok": true,
+   "wall_s": 1.1,
+   "value": "/root/w/llama-b13368"
+  },
+  "candidate_plan": {
+   "ok": false,
+   "wall_s": 0.0,
+   "error": "RuntimeError: --plan rc=1: error: split-mismatch: /root/w/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf split.count missing/zero/wrong type\n"
+  },
+  "ggml_paris": {
+   "ok": true,
+   "wall_s": 37.4,
+   "value": {
+    "load_s": 2.0,
+    "gen_wall_s": 17.3,
+    "rendered_prompt": "<|im_start|>system\nReasoning effort is set to off.<|im_end|>\n<|im_start|>user\nWhat is the capital of France?<|im_end|>\n<|im_start|>assistant\n<think></think>",
+    "prompt_ids": [
+     248045,
+     8678,
+     198,
+     24342,
+     286,
+     4879,
+     369,
+     716,
+     310,
+     974,
+     13,
+     248046,
+     198,
+     248045,
+     846,
+     198,
+     3710,
+     369,
+     279,
+     6511,
+     314,
+     9338,
+     30,
+     248046,
+     198,
+     248045,
+     74455,
+     198,
+     248068,
+     248069
+    ],
+    "gen_ids": [
+     760,
+     6511,
+     314,
+     9338,
+     369,
+     2972,
+     57590,
+     159034,
+     1049,
+     369,
+     1048,
+     279,
+     3046,
+     579,
+     7526,
+     3177
+    ],
+    "gen_text": "The capital of France is **Paris**. It is also the country's largest city",
+    "detokenized": "The capital of France is **Paris**. It is also the country's largest city",
+    "paris": true,
+    "n_prob_positions": 16,
+    "top_per_pos": [
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320,
+     248320
+    ],
+    "timings": {
+     "cache_n": 0,
+     "prompt_n": 30,
+     "prompt_ms": 752.711,
+     "prompt_per_token_ms": 25.090366666666668,
+     "prompt_per_second": 39.85593408359915,
+     "predicted_n": 16,
+     "predicted_ms": 1591.137,
+     "predicted_per_token_ms": 106.0758,
+     "predicted_per_second": 9.427220911838516
+    }
+   }
+  },
+  "candidate_paris": {
+   "ok": false,
+   "wall_s": 0.0,
+   "error": "RuntimeError: candidate rc=1: error: split-mismatch: /root/w/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf split.count missing/zero/wrong type\n"
+  },
+  "ggml_bench": {
+   "ok": false,
+   "wall_s": 0.0,
+   "error": "RuntimeError: llama-bench rc=1: taskset: failed to set pid 460's affinity: Invalid argument\n"
+  },
+  "machine_end": {
+   "ok": true,
+   "wall_s": 0.0,
+   "value": {
+    "cpu_model": "AMD EPYC 9655P 96-Core Processor",
+    "avx512f": true,
+    "avx_vnni": true,
+    "avx512_vnni": true,
+    "simd_flags": [
+     "avx",
+     "avx2",
+     "avx512_bf16",
+     "avx512_bitalg",
+     "avx512_vbmi2",
+     "avx512_vnni",
+     "avx512_vp2intersect",
+     "avx512_vpopcntdq",
+     "avx512bw",
+     "avx512cd",
+     "avx512dq",
+     "avx512f",
+     "avx512ifma",
+     "avx512vbmi",
+     "avx512vl",
+     "avx_vnni",
+     "fma"
+    ],
+    "cpuset": [
+     16,
+     37,
+     46,
+     60,
+     71,
+     74,
+     77,
+     91,
+     112,
+     133,
+     142,
+     156,
+     167,
+     170,
+     173,
+     187
+    ],
+    "mem_total_kb": 791704592,
+    "mem_available_kb": 720376100,
+    "loadavg": "94.50 91.00 89.54 98/16609 460",
+    "kernel": "6.8.0-155-generic",
+    "disk_free_gb": 51.1
+   }
+  }
+ },
+ "label": "runpod-cpu3g-16",
+ "gen": 16,
+ "deadline_min": 100.0,
+ "elapsed_s": 286.7,
+ "shards": {
+  "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf": {
+   "size": 10948032,
+   "sha256": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c",
+   "size_ok": true,
+   "sha_ok": true
+  },
+  "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf": {
+   "size": 27989660224,
+   "sha256": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634",
+   "size_ok": true,
+   "sha_ok": true
+  },
+  "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf": {
+   "size": 4897230240,
+   "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7",
+   "size_ok": true,
+   "sha_ok": true
+  }
+ }
+}

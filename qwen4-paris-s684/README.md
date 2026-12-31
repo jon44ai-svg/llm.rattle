@@ -140,3 +140,38 @@ Order: ggml Paris -> candidate Paris -> logits/KL -> pp/tg bench.
 
 Pass: R1+R2+R4 Paris verdicts recorded exact + R5 numbers;
 partial inside cap = report + exact resume condition.
+
+## RunPod session — hypotheses checked
+
+Run 52967949640, 2026-12-31 14:52-14:57 IST, cpu3g-16 EU-RO-1,
+$0.64/hr actual, pod lifetime ~5.1 min, spend ~$0.06 estimated
+(rate x lifetime + disk; billing API not read), deletion verified
+(delete step + cleanup job success). Host [runpod-cpu3g-16 AMD
+EPYC 9655P 96-Core t8 ggml / t1 candidate], AVX-512+VNNI present,
+MemTotal ~737 GiB host-visible. Evidence:
+`runpod-2026-12-31/` (results.json, pod.json, bench.log).
+
+| # | Predicted | Measured | Verdict |
+|---|---|---|---|
+| R1 download+sha | 2-15 min exact | 233.8s total (download 215s ~153 MB/s, sha all exact) | held |
+| R2 ggml Paris | Paris in 16 tok, 1-10 min | PASS exact: "The capital of France is **Paris**. It is also the country's largest city" gen_ids [760,6511,314,9338,369,2972,57590,159034,1049,369,1048,279,3046,579,7526,3177], prompt 30 tok pp 39.86 tok/s, decode 9.43 tok/s [runpod-cpu3g-16 EPYC 9655P t8], full 248320 logprobs x16 | held |
+| R3 candidate --plan | exact vs sparse | FAILED split-mismatch (see below); after fix, local real-file --plan exact: resident 759/2,166,493,696 shelf 120/18,119,393,280 gather 2/12,060,602,368 stream 1/540,344,320 | failed on pod, held after fix (local) |
+| R4 candidate Paris | Paris gen16 | not run: same split-mismatch at load | inconclusive (blocked by bug, now fixed) |
+| R5 logits/KL | argmax exact, ~0.2 tol | not run (no candidate logits); ggml full logprobs captured on pod only, not fetched (size) | inconclusive |
+| R6 bench pp128/tg128 | t1/t8 r1 | FAILED taskset -c 0 (cpu0 not in pod cpuset); server timings above are the only rates | failed (script bug, fixed: no taskset) |
+| R7 cap | <=$1.50/120min, deletion 404 | ~$0.06, 5.1 min, deleted+cleanup success | held |
+
+Root cause R3/R4: real split metadata types are u16
+(split.no/count) + i32 (split.tensors.count); candidate
+`get_u32` accepted only u32 (type 4), synthetic fixtures wrote
+u32 and masked it. Fix: `get_u32` accepts all GGUF integer
+widths, rejects negative/>u32; synthetic split fixtures now
+emit real u16/i32 types. Verified: check.py H1-H6 PASS,
+check_residency ALL PASS, real-file --plan exact locally.
+
+Resume condition: Jon approval for a second pod (one-session
+cap instruction: no retry pod without Jon). Expected rerun
+~$0.65-1.30 / 30-75 min at $0.64/hr; download+ggml Paris
+already proven, candidate Paris+KL is the remaining unknown.
+s684 ggml Paris done (bench pp128/tg128 still owed); s729
+blocked on Jon second-pod decision.
