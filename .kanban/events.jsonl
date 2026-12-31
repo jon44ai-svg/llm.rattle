@@ -1515,3 +1515,5 @@
 {"ts": "2027-01-01T01:45:00+02:00", "actor": "quill", "event": "done", "id": "s739", "detail": "C1 implemented+merged pending PR; bitwise/gates PASS; local t4 scaling environment-capped (~1.5 CPU quota), deferred to final pod."}
 {"ts": "2027-01-01T01:00:00+02:00", "actor": "quill", "event": "claimed", "id": "s740", "detail": "C2 claimed by quill; hypotheses pre-registered in docs/qwen4-tier-c-waves.md before implementation; no pod/spend in C2."}
 {"ts": "2027-01-01T01:35:00+02:00", "actor": "quill", "event": "done", "id": "s740", "detail": "C2 implemented; kernel gains 7.2-58.9x, numerics/gates PASS; PR merge pending CI."}
+{"ts": "2027-01-01T01:06:20+02:00", "actor": "quill", "event": "claim", "id": "s741", "detail": "C3 claim: pool+grouped prefill matmat+scratch reuse; hypotheses H-C3.1..5 committed first; no pod/spend"}
+{"ts": "2027-01-01T01:11:57+02:00", "actor": "quill", "event": "done", "id": "s741", "detail": "C3 pool+grouped prefill+scratch; gates in docs/qwen4-tier-c-waves.md H-C3 checked; no pod"}

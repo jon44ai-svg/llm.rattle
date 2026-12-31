@@ -41,6 +41,7 @@ use std::fs::File;
 use std::os::unix::fs::FileExt;
 use core::simd::StdFloat;
 use std::simd::prelude::*;
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::Instant;
 
@@ -1660,6 +1661,12 @@ struct Store {
     heartbeat: bool,
     threads: usize, // C1 (s739): 1 = scalar default-identical
     simd: bool,    // C2 (s740): false = --exact scalar path
+    // C3 (s741): persistent worker pool (spawned lazily on first
+    // parallel matvec) + reusable activation-quant scratch, so
+    // neither thread spawn nor Vec allocation recurs per matvec.
+    pool: Option<Pool>,
+    acts_k: Vec<Q8K>,
+    acts_a: Vec<Q8A>,
 }
 
 /// Packed byte length covering n_elems of type_id (block-rounded).
@@ -2551,23 +2558,308 @@ fn group_range(groups: usize, threads: usize, i: usize)
     (start, start + len)
 }
 
-/// C1 (s739) row-parallel matvec_packed: rows split into disjoint
-/// chunks, each computed by the unchanged serial kernel, so every
-/// row's accumulation order (hence output) is bitwise identical
-/// for any thread count. Small matvecs stay serial (spawn cost);
-/// threads<=1 is exactly the old path. Output chunks are disjoint
-/// raw-pointer slices (residue thread::scope precedent); data/x
-/// are shared reads, shelf/resident bytes are never mutated here.
+/// C3 (s741) persistent thread pool replacing C1's
+/// spawn-per-matvec (~1,000 spawns/token at real geometry; SIMD
+/// shrinks matvec time so spawn share grows). Workers are spawned
+/// once (threads-1), then each parallel matvec/matmat publishes a
+/// raw-pointer row-chunk job under a Mutex, bumps a generation
+/// counter, notify_all; main runs chunk 0 and waits on a second
+/// Condvar for remaining==0. Predicate-checked waits under the
+/// lock: no missed wakeup; a worker idle for a small-t job just
+/// observes the next generation. Row chunks are disjoint and each
+/// row's accumulation order is the serial kernel's, so output is
+/// bitwise identical for any thread count (H-C3.1). Workers block
+/// on the condvar at exit; process exit reaps them.
+struct PoolJob {
+    data: usize,
+    data_len: usize,
+    type_id: u32,
+    elem_off: usize,
+    rows: usize,
+    cols: usize,
+    x: usize,        // ntok * cols f32
+    acts_k: usize,   // ntok * (cols/256) Q8K, Q4_K SIMD only
+    acts_k_len: usize,
+    acts_a: usize,   // ntok * (cols/32) Q8A, Q8_0 SIMD only
+    acts_a_len: usize,
+    y: usize,        // ntok * rows f32, token-major
+    use_simd: bool,
+    ntok: usize,
+    t: usize,
+}
+
+fn pool_job_zero() -> PoolJob {
+    PoolJob {
+        data: 0, data_len: 0, type_id: 0, elem_off: 0, rows: 0,
+        cols: 0, x: 0, acts_k: 0, acts_k_len: 0, acts_a: 0,
+        acts_a_len: 0, y: 0, use_simd: false, ntok: 1, t: 1,
+    }
+}
+
+fn pool_job_copy(j: &PoolJob) -> PoolJob {
+    PoolJob {
+        data: j.data, data_len: j.data_len, type_id: j.type_id,
+        elem_off: j.elem_off, rows: j.rows, cols: j.cols, x: j.x,
+        acts_k: j.acts_k, acts_k_len: j.acts_k_len,
+        acts_a: j.acts_a, acts_a_len: j.acts_a_len, y: j.y,
+        use_simd: j.use_simd, ntok: j.ntok, t: j.t,
+    }
+}
+
+struct PoolState {
+    job: PoolJob,
+    generation: u64,
+    remaining: usize,
+}
+
+struct Pool {
+    state: Arc<Mutex<PoolState>>,
+    cv_work: Arc<Condvar>,
+    cv_done: Arc<Condvar>,
+    workers: usize,
+}
+
+/// C3 (s741) grouped matmat kernels: weight row/block unpacked
+/// once, dotted against every token's Q8 acts (prefill chunk
+/// touches ~all experts; per-token matvec re-reads the expert per
+/// token). Per (token,row) the block contributions accumulate in
+/// block order exactly as matvec_q4k_simd/matvec_q8_simd, so
+/// results are bitwise the per-token matvec's (H-C3.2).
+fn matmat_q4k_simd(data: &[u8], elem_off: usize, r0: usize,
+                   r1: usize, rows: usize, cols: usize,
+                   acts: &[Q8K], ntok: usize, y: &mut [f32]) {
+    // Token tiles of 4 with local accumulators: y RMW per
+    // (block, token) otherwise dominates at synthetic scale.
+    let blocks = cols / 256;
+    let first_blk = elem_off / 256;
+    let mut r = r0;
+    while r < r1 {
+        let mut t0 = 0;
+        while t0 < ntok {
+            let tile = (ntok - t0).min(4);
+            let mut acc = [0.0f32; 4];
+            let mut b = 0;
+            while b < blocks {
+                let blk_at = (first_blk + r * blocks + b) * 144;
+                let blk = &data[blk_at..blk_at + 144];
+                let d = f16_to_f32(u16_at(blk, 0));
+                let dmin = f16_to_f32(u16_at(blk, 2));
+                let mut k = 0;
+                while k < tile {
+                    let act = &acts[(t0 + k) * blocks + b];
+                    let (sm, mn) = q4k_block_sm_simd(blk, act);
+                    acc[k] +=
+                        act.d * (d * sm as f32 - dmin * mn as f32);
+                    k += 1;
+                }
+                b += 1;
+            }
+            let mut k = 0;
+            while k < tile {
+                y[(t0 + k) * rows + r] = acc[k];
+                k += 1;
+            }
+            t0 += tile;
+        }
+        r += 1;
+    }
+}
+
+fn matmat_q8_simd(data: &[u8], elem_off: usize, r0: usize,
+                  r1: usize, rows: usize, cols: usize,
+                  acts: &[Q8A], ntok: usize, y: &mut [f32]) {
+    let blocks = cols / 32;
+    let first_blk = elem_off / 32;
+    let mut r = r0;
+    while r < r1 {
+        let mut t0 = 0;
+        while t0 < ntok {
+            let tile = (ntok - t0).min(4);
+            let mut acc = [0.0f32; 4];
+            let mut b = 0;
+            while b < blocks {
+                let blk_at = (first_blk + r * blocks + b) * 34;
+                let d = f16_to_f32(u16_at(data, blk_at));
+                let w_a = Simd::<u8, 16>::from_slice(
+                    &data[blk_at + 2..blk_at + 18])
+                    .cast_signed().cast::<i16>();
+                let w_b = Simd::<u8, 16>::from_slice(
+                    &data[blk_at + 18..blk_at + 34])
+                    .cast_signed().cast::<i16>();
+                let mut k = 0;
+                while k < tile {
+                    let act = &acts[(t0 + k) * blocks + b];
+                    let a_a = Simd::<i8, 16>::from_slice(
+                        &act.qs[0..16]).cast::<i16>();
+                    let a_b = Simd::<i8, 16>::from_slice(
+                        &act.qs[16..32]).cast::<i16>();
+                    let dot = ((w_a * a_a).cast::<i32>()
+                        + (w_b * a_b).cast::<i32>()).reduce_sum();
+                    acc[k] += (d * act.d) * dot as f32;
+                    k += 1;
+                }
+                b += 1;
+            }
+            let mut k = 0;
+            while k < tile {
+                y[(t0 + k) * rows + r] = acc[k];
+                k += 1;
+            }
+            t0 += tile;
+        }
+        r += 1;
+    }
+}
+
+/// Run rows [r0, r1) of a pool job (all tokens). Slices are
+/// reconstructed from the job's raw pointers; caller guarantees
+/// they outlive the job (main waits for remaining==0) and that
+/// row chunks across workers are disjoint in y.
+fn run_job_chunk(job: &PoolJob, r0: usize, r1: usize) {
+    if r0 >= r1 {
+        return;
+    }
+    let data = unsafe {
+        core::slice::from_raw_parts(job.data as *const u8,
+                                    job.data_len)
+    };
+    let x = unsafe {
+        core::slice::from_raw_parts(job.x as *const f32,
+                                    job.ntok * job.cols)
+    };
+    let acts_k = unsafe {
+        core::slice::from_raw_parts(job.acts_k as *const Q8K,
+                                    job.acts_k_len)
+    };
+    let acts_a = unsafe {
+        core::slice::from_raw_parts(job.acts_a as *const Q8A,
+                                    job.acts_a_len)
+    };
+    let y = unsafe {
+        core::slice::from_raw_parts_mut(job.y as *mut f32,
+                                        job.ntok * job.rows)
+    };
+    if job.ntok > 1 && job.use_simd && job.type_id == 12 {
+        matmat_q4k_simd(data, job.elem_off, r0, r1, job.rows,
+                        job.cols, acts_k, job.ntok, y);
+        return;
+    }
+    if job.ntok > 1 && job.use_simd && job.type_id == 8 {
+        matmat_q8_simd(data, job.elem_off, r0, r1, job.rows,
+                       job.cols, acts_a, job.ntok, y);
+        return;
+    }
+    let mut t = 0;
+    while t < job.ntok {
+        let y_chunk = &mut y[t * job.rows + r0..t * job.rows + r1];
+        if job.use_simd {
+            let ak = if job.type_id == 12 {
+                &acts_k[t * (job.cols / 256)
+                        ..(t + 1) * (job.cols / 256)]
+            } else {
+                &acts_k[0..0]
+            };
+            let aa = if job.type_id == 8 {
+                &acts_a[t * (job.cols / 32)
+                        ..(t + 1) * (job.cols / 32)]
+            } else {
+                &acts_a[0..0]
+            };
+            matvec_packed_simd(
+                data, job.type_id, job.elem_off + r0 * job.cols,
+                r1 - r0, job.cols,
+                &x[t * job.cols..(t + 1) * job.cols], ak, aa,
+                y_chunk);
+        } else {
+            matvec_packed(data, job.type_id,
+                          job.elem_off + r0 * job.cols, r1 - r0,
+                          job.cols,
+                          &x[t * job.cols..(t + 1) * job.cols],
+                          y_chunk);
+        }
+        t += 1;
+    }
+}
+
+fn pool_worker(state: Arc<Mutex<PoolState>>,
+               cv_work: Arc<Condvar>, cv_done: Arc<Condvar>,
+               idx: usize) {
+    let mut seen: u64 = 0;
+    loop {
+        let job;
+        {
+            let mut g = state.lock().unwrap();
+            while g.generation == seen {
+                g = cv_work.wait(g).unwrap();
+            }
+            seen = g.generation;
+            job = pool_job_copy(&g.job);
+        }
+        if idx < job.t {
+            let (r0, r1) = group_range(job.rows, job.t, idx);
+            run_job_chunk(&job, r0, r1);
+            let mut g = state.lock().unwrap();
+            g.remaining -= 1;
+            if g.remaining == 0 {
+                cv_done.notify_all();
+            }
+        }
+    }
+}
+
+fn pool_new(workers: usize) -> Pool {
+    let state = Arc::new(Mutex::new(PoolState {
+        job: pool_job_zero(),
+        generation: 0,
+        remaining: 0,
+    }));
+    let cv_work = Arc::new(Condvar::new());
+    let cv_done = Arc::new(Condvar::new());
+    let mut i = 1;
+    while i <= workers {
+        let st = state.clone();
+        let cw = cv_work.clone();
+        let cd = cv_done.clone();
+        thread::spawn(move || pool_worker(st, cw, cd, i));
+        i += 1;
+    }
+    Pool { state, cv_work, cv_done, workers }
+}
+
+fn pool_run(pool: &Pool, job: PoolJob) {
+    {
+        let mut g = pool.state.lock().unwrap();
+        g.job = pool_job_copy(&job);
+        g.generation += 1;
+        g.remaining = job.t - 1;
+        pool.cv_work.notify_all();
+    }
+    let (r0, r1) = group_range(job.rows, job.t, 0);
+    run_job_chunk(&job, r0, r1);
+    let mut g = pool.state.lock().unwrap();
+    while g.remaining > 0 {
+        g = pool.cv_done.wait(g).unwrap();
+    }
+}
+
+fn ensure_pool(store: &mut Store) {
+    if store.threads > 1 && store.pool.is_none() {
+        store.pool = Some(pool_new(store.threads - 1));
+    }
+}
+
+/// Row-parallel packed matvec (ntok=1) / matmat (ntok>1, xs and y
+/// token-major). SIMD kernel when shape+alignment allow; acts
+/// quantized once by caller, shared across row chunks, so tN == t1
+/// bitwise within a mode. Size threshold applied once by caller on
+/// full rows; here only cols/alignment rechecked (chunk rows must
+/// not flip kernel choice vs t1). Small jobs stay serial; C3 pool
+/// sync is far cheaper than C1 spawn, threshold 32K MACs.
 fn matvec_packed_par(data: &[u8], type_id: u32, elem_off: usize,
                      rows: usize, cols: usize, x: &[f32],
                      acts_k: &[Q8K], acts_a: &[Q8A], use_simd: bool,
-                     y: &mut [f32], threads: usize) {
-    // C2 (s740): SIMD kernel when shape+alignment allow; acts
-    // quantized once by caller, shared across row chunks, so
-    // tN == t1 bitwise within a mode. Scalar otherwise.
-    // Size threshold applied once by caller on full rows; here
-    // only cols/alignment rechecked (chunk rows must not flip
-    // kernel choice vs t1 -- bitwise tN==t1).
+                     ntok: usize, y: &mut [f32],
+                     pool: Option<&Pool>, threads: usize) {
     let use_simd = use_simd && simd_aligned(type_id, elem_off)
         && match type_id {
             12 => cols % 256 == 0,
@@ -2577,94 +2869,104 @@ fn matvec_packed_par(data: &[u8], type_id: u32, elem_off: usize,
             _ => false,
         };
     let t = threads.min(rows).max(1);
-    if t == 1 || rows * cols < 65536 {
-        if use_simd {
-            matvec_packed_simd(data, type_id, elem_off, rows,
-                               cols, x, acts_k, acts_a, y);
-        } else {
-            matvec_packed(data, type_id, elem_off, rows, cols, x, y);
-        }
+    let job = PoolJob {
+        data: data.as_ptr() as usize,
+        data_len: data.len(),
+        type_id,
+        elem_off,
+        rows,
+        cols,
+        x: x.as_ptr() as usize,
+        acts_k: acts_k.as_ptr() as usize,
+        acts_k_len: acts_k.len(),
+        acts_a: acts_a.as_ptr() as usize,
+        acts_a_len: acts_a.len(),
+        y: y.as_mut_ptr() as usize,
+        use_simd,
+        ntok,
+        t,
+    };
+    if t == 1 || rows * cols * ntok < 32768 || pool.is_none() {
+        run_job_chunk(&job, 0, rows);
         return;
     }
-    let y_base = y.as_mut_ptr() as usize;
-    thread::scope(|scope| {
-        let mut handles = Vec::new();
-        let mut i = 1;
-        while i < t {
-            let (r0, r1) = group_range(rows, t, i);
-            handles.push(scope.spawn(move || {
-                let y_chunk = unsafe {
-                    core::slice::from_raw_parts_mut(
-                        (y_base + r0 * 4) as *mut f32, r1 - r0)
-                };
-                if use_simd {
-                    matvec_packed_simd(
-                        data, type_id, elem_off + r0 * cols,
-                        r1 - r0, cols, x, acts_k, acts_a, y_chunk);
-                } else {
-                    matvec_packed(data, type_id,
-                                  elem_off + r0 * cols, r1 - r0,
-                                  cols, x, y_chunk);
-                }
-            }));
-            i += 1;
-        }
-        let (r0, r1) = group_range(rows, t, 0);
-        let y_chunk = unsafe {
-            core::slice::from_raw_parts_mut(
-                (y_base + r0 * 4) as *mut f32, r1 - r0)
-        };
-        if use_simd {
-            matvec_packed_simd(data, type_id, elem_off + r0 * cols,
-                               r1 - r0, cols, x, acts_k, acts_a,
-                               y_chunk);
-        } else {
-            matvec_packed(data, type_id, elem_off + r0 * cols,
-                          r1 - r0, cols, x, y_chunk);
-        }
-        for h in handles {
-            h.join().unwrap();
-        }
-    });
+    pool_run(pool.unwrap(), job);
 }
 
 /// y = W . x dispatching on residency class: resident packed bytes,
 /// pinned shelf slice, or streamed row blocks (head / tied embd).
 fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
-    if w.rows == 0 {
+    matvec_batch(store, w, x, 1, y);
+}
+
+/// C3 (s741): y[t] = W . xs[t] for ntok tokens (xs/y token-major),
+/// dispatching on residency class. ntok=1 is the decode matvec;
+/// ntok>1 is grouped prefill (matmat kernels for Q4_K/Q8_0 SIMD,
+/// per-token loop otherwise -- same per-token arithmetic either
+/// way). Activation acts are quantized once per token into Store
+/// scratch (resized, never reallocated per call: H-C3.3) and
+/// shared across pool row chunks. Gather class (tied head only)
+/// falls back to per-token streamed blocks.
+fn matvec_batch(store: &mut Store, w: Weight, xs: &[f32],
+                ntok: usize, y: &mut [f32]) {
+    if w.rows == 0 || ntok == 0 {
         return;
     }
     let type_id = store.tensors[w.tensor].type_id;
     // C2 (s740): quantize activations once per matvec when the
     // SIMD shape predicate holds (alignment rechecked at the
-    // residency offset in matvec_packed_par).
+    // residency offset in matvec_packed_par). Shape decision is
+    // on the full weight, identical to the per-token decision, so
+    // grouped prefill cannot flip kernel vs decode.
     let use_simd = store.simd
         && simd_shape(type_id, w.rows, w.cols);
-    let mut acts_k: Vec<Q8K> = Vec::new();
-    let mut acts_a: Vec<Q8A> = Vec::new();
+    let mut acts_k = core::mem::take(&mut store.acts_k);
+    let mut acts_a = core::mem::take(&mut store.acts_a);
+    let mut nk = 0usize;
+    let mut na = 0usize;
     if use_simd && type_id == 12 {
-        let mut b = 0;
-        while b < w.cols / 256 {
+        nk = ntok * (w.cols / 256);
+        while acts_k.len() < nk {
             acts_k.push(q8k_zero());
-            quantize_block_q8k(&x[b * 256..b * 256 + 256],
-                               &mut acts_k[b]);
-            b += 1;
+        }
+        let mut t = 0;
+        while t < ntok {
+            let mut b = 0;
+            while b < w.cols / 256 {
+                quantize_block_q8k(
+                    &xs[t * w.cols + b * 256
+                        ..t * w.cols + b * 256 + 256],
+                    &mut acts_k[t * (w.cols / 256) + b]);
+                b += 1;
+            }
+            t += 1;
         }
     } else if use_simd && type_id == 8 {
-        let mut b = 0;
-        while b < w.cols / 32 {
+        na = ntok * (w.cols / 32);
+        while acts_a.len() < na {
             acts_a.push(q8a_zero());
-            quantize_block_q8a(&x[b * 32..b * 32 + 32],
-                               &mut acts_a[b]);
-            b += 1;
+        }
+        let mut t = 0;
+        while t < ntok {
+            let mut b = 0;
+            while b < w.cols / 32 {
+                quantize_block_q8a(
+                    &xs[t * w.cols + b * 32
+                        ..t * w.cols + b * 32 + 32],
+                    &mut acts_a[t * (w.cols / 32) + b]);
+                b += 1;
+            }
+            t += 1;
         }
     }
+    ensure_pool(store);
     match store.classes[w.tensor] {
         CLASS_RESIDENT => {
             matvec_packed_par(&store.resident[w.tensor], type_id,
-                              w.elem_off, w.rows, w.cols, x,
-                              &acts_k, &acts_a, use_simd, y,
-                              store.threads);
+                              w.elem_off, w.rows, w.cols, xs,
+                              &acts_k[0..nk], &acts_a[0..na],
+                              use_simd, ntok, y,
+                              store.pool.as_ref(), store.threads);
         }
         CLASS_SHELF => {
             match shelf_find(store, w) {
@@ -2672,8 +2974,9 @@ fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
                     let base = store.shelf.entries[i].base_elem;
                     matvec_packed_par(
                         &store.shelf.entries[i].bytes, type_id,
-                        w.elem_off - base, w.rows, w.cols, x,
-                        &acts_k, &acts_a, use_simd, y,
+                        w.elem_off - base, w.rows, w.cols, xs,
+                        &acts_k[0..nk], &acts_a[0..na], use_simd,
+                        ntok, y, store.pool.as_ref(),
                         store.threads);
                 }
                 None => fail(format!(
@@ -2685,23 +2988,46 @@ fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
             // Gather class as a matrix (tied head only; C1 made
             // the untied head resident): row blocks of ~1 MiB
             // packed, pread per block, parallel within a block.
+            // ntok>1: per-token (head is not grouped in prefill).
             let row_bytes = packed_bytes(type_id, w.cols).max(1);
             let block_rows = (1048576 / row_bytes).max(1).min(w.rows);
-            let mut r0 = 0;
-            while r0 < w.rows {
-                let n = block_rows.min(w.rows - r0);
-                let (bytes, base_elem) = read_elem_range(
-                    store, w.tensor, w.elem_off + r0 * w.cols,
-                    n * w.cols);
-                matvec_packed_par(&bytes, type_id,
-                                  w.elem_off + r0 * w.cols - base_elem,
-                                  n, w.cols, x, &acts_k, &acts_a,
-                                  use_simd, &mut y[r0..r0 + n],
-                                  store.threads);
-                r0 += n;
+            let mut t = 0;
+            while t < ntok {
+                let ak = if nk > 0 {
+                    &acts_k[t * (w.cols / 256)
+                            ..(t + 1) * (w.cols / 256)]
+                } else {
+                    &acts_k[0..0]
+                };
+                let aa = if na > 0 {
+                    &acts_a[t * (w.cols / 32)
+                            ..(t + 1) * (w.cols / 32)]
+                } else {
+                    &acts_a[0..0]
+                };
+                let mut r0 = 0;
+                while r0 < w.rows {
+                    let n = block_rows.min(w.rows - r0);
+                    let (bytes, base_elem) = read_elem_range(
+                        store, w.tensor, w.elem_off + r0 * w.cols,
+                        n * w.cols);
+                    matvec_packed_par(
+                        &bytes, type_id,
+                        w.elem_off + r0 * w.cols - base_elem,
+                        n, w.cols,
+                        &xs[t * w.cols..(t + 1) * w.cols], ak, aa,
+                        use_simd, 1,
+                        &mut y[t * w.rows + r0
+                               ..t * w.rows + r0 + n],
+                        store.pool.as_ref(), store.threads);
+                    r0 += n;
+                }
+                t += 1;
             }
         }
     }
+    store.acts_k = acts_k;
+    store.acts_a = acts_a;
 }
 
 /// Gather one row of a gather-class tensor (token/PLE embedding).
@@ -3354,6 +3680,205 @@ fn expert_ffn(store: &mut Store, gate_w: Weight, up_w: Weight, down_w: Weight,
     matvec(store, down_w, &ws.act, &mut ws.exp_out);
 }
 
+/// Top-k expert selection (ties to the lower expert, strict >)
+/// + renormalisation constants. Shared by decode ffn_layer and
+/// grouped prefill ffn_batch so selection cannot diverge.
+fn select_experts(cfg: &Config, router: &[f32],
+                  chosen: &mut [bool], sel: &mut Vec<usize>)
+    -> (f32, f32) {
+    let mut e = 0;
+    while e < cfg.experts {
+        chosen[e] = false;
+        e += 1;
+    }
+    sel.clear();
+    let mut picked = 0;
+    while picked < cfg.used {
+        let mut best = usize::MAX;
+        e = 0;
+        while e < cfg.experts {
+            if !chosen[e]
+                && (best == usize::MAX || router[e] > router[best]) {
+                best = e;
+            }
+            e += 1;
+        }
+        chosen[best] = true;
+        sel.push(best);
+        picked += 1;
+    }
+    let mut mx = -1000000.0f32;
+    let mut n = 0;
+    while n < sel.len() {
+        if router[sel[n]] > mx {
+            mx = router[sel[n]];
+        }
+        n += 1;
+    }
+    let mut denom = 0.0f32;
+    n = 0;
+    while n < sel.len() {
+        denom += (router[sel[n]] - mx).exp();
+        n += 1;
+    }
+    (mx, denom)
+}
+
+/// C3 (s741) grouped-expert prefill FFN: mixed_batch (ntok x h)
+/// -> cur_batch (ntok x h), bitwise the per-token ffn_layer.
+/// Router/selection per token; then per expert: pin once (vs
+/// once per token-slot), gate/up/down matmat over the tokens
+/// that selected it. Contributions land in a per-(token,slot)
+/// buffer and are summed in original slot order, so the f32
+/// accumulation order per token is unchanged. Shared expert and
+/// dense FFN are one matmat over all tokens.
+fn ffn_batch(cfg: &Config, store: &mut Store, lw: &LayerW,
+             il: usize, mixed_batch: &[f32], ntok: usize,
+             cur_batch: &mut [f32], ws: &mut Ws) {
+    let h = cfg.h;
+    let fe = cfg.fe[il];
+    let inter = fe.max(cfg.shexp).max(cfg.ffn);
+    let mut gate_b = vec![0.0f32; ntok * inter];
+    let mut up_b = vec![0.0f32; ntok * inter];
+    let mut act_b = vec![0.0f32; ntok * inter];
+    let mut exp_b = vec![0.0f32; ntok * h];
+    if cfg.experts == 0 {
+        matvec_batch(store, lw.gate_exps, mixed_batch, ntok,
+                     &mut gate_b);
+        matvec_batch(store, lw.up_exps, mixed_batch, ntok,
+                     &mut up_b);
+        let mut i = 0;
+        while i < ntok * lw.gate_exps.rows {
+            act_b[i] = silu(gate_b[i]) * up_b[i];
+            i += 1;
+        }
+        // act rows are gate rows wide; down cols must match.
+        matvec_batch(store, lw.down_exps, &act_b, ntok, cur_batch);
+        return;
+    }
+    let used = cfg.used;
+    let mut sel_all = vec![0usize; ntok * used];
+    let mut w_all = vec![0.0f32; ntok * used];
+    let mut sel: Vec<usize> = Vec::new();
+    let mut t = 0;
+    while t < ntok {
+        matvec(store, lw.router, &mixed_batch[t * h..(t + 1) * h],
+               &mut ws.router);
+        let (mx, denom) = select_experts(cfg, &ws.router,
+                                         &mut ws.chosen, &mut sel);
+        let mut n = 0;
+        while n < used {
+            sel_all[t * used + n] = sel[n];
+            w_all[t * used + n] =
+                (ws.router[sel[n]] - mx).exp() / denom;
+            n += 1;
+        }
+        t += 1;
+    }
+    let mut slot_out = vec![0.0f32; ntok * used * h];
+    let mut group_x = vec![0.0f32; ntok * h];
+    let mut e = 0;
+    while e < cfg.experts {
+        // Tokens selecting expert e, with their slot indices.
+        let mut toks: Vec<usize> = Vec::new();
+        let mut slots: Vec<usize> = Vec::new();
+        t = 0;
+        while t < ntok {
+            let mut n = 0;
+            while n < used {
+                if sel_all[t * used + n] == e {
+                    toks.push(t);
+                    slots.push(n);
+                }
+                n += 1;
+            }
+            t += 1;
+        }
+        if toks.is_empty() {
+            e += 1;
+            continue;
+        }
+        let g = toks.len();
+        let mut gi = 0;
+        while gi < g {
+            let mut i = 0;
+            while i < h {
+                group_x[gi * h + i] = mixed_batch[toks[gi] * h + i];
+                i += 1;
+            }
+            gi += 1;
+        }
+        let (gate_w, up_w) = if lw.up_exps.rows == 0 {
+            (sub(lw.gate_exps, e * 2 * fe, fe),
+             sub(lw.gate_exps, e * 2 * fe + fe, fe))
+        } else {
+            (sub(lw.gate_exps, e * fe, fe),
+             sub(lw.up_exps, e * fe, fe))
+        };
+        let down_w = sub(lw.down_exps, e * h, h);
+        shelf_pin(store, gate_w);
+        shelf_pin(store, up_w);
+        shelf_pin(store, down_w);
+        matvec_batch(store, gate_w, &group_x, g, &mut gate_b);
+        matvec_batch(store, up_w, &group_x, g, &mut up_b);
+        let mut i = 0;
+        while i < g * fe {
+            act_b[i] = silu(gate_b[i]) * up_b[i];
+            i += 1;
+        }
+        matvec_batch(store, down_w, &act_b, g, &mut exp_b);
+        shelf_unpin(store, gate_w);
+        shelf_unpin(store, up_w);
+        shelf_unpin(store, down_w);
+        gi = 0;
+        while gi < g {
+            let dst = (toks[gi] * used + slots[gi]) * h;
+            let mut i = 0;
+            while i < h {
+                slot_out[dst + i] = exp_b[gi * h + i];
+                i += 1;
+            }
+            gi += 1;
+        }
+        e += 1;
+    }
+    // Sum slots in original selection order (bitwise vs decode),
+    // then shared expert as one matmat over all tokens.
+    matvec_batch(store, lw.gate_shexp, mixed_batch, ntok,
+                 &mut gate_b);
+    matvec_batch(store, lw.up_shexp, mixed_batch, ntok, &mut up_b);
+    let mut i = 0;
+    while i < ntok * lw.gate_shexp.rows {
+        act_b[i] = silu(gate_b[i]) * up_b[i];
+        i += 1;
+    }
+    matvec_batch(store, lw.down_shexp, &act_b, ntok, &mut exp_b);
+    t = 0;
+    while t < ntok {
+        let mut gate_dot = 0.0f32;
+        i = 0;
+        while i < h {
+            gate_dot += w_elem(store, lw.shexp_gate, i)
+                * mixed_batch[t * h + i];
+            i += 1;
+        }
+        let sg = sigmoid(gate_dot);
+        i = 0;
+        while i < h {
+            let mut moe = 0.0f32;
+            let mut n = 0;
+            while n < used {
+                moe += w_all[t * used + n]
+                    * slot_out[(t * used + n) * h + i];
+                n += 1;
+            }
+            cur_batch[t * h + i] = moe + sg * exp_b[t * h + i];
+            i += 1;
+        }
+        t += 1;
+    }
+}
+
 /// MoE (top-k renormalised + shared sigmoid) or dense FFN:
 /// ws.mixed -> ws.cur.
 fn ffn_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
@@ -3369,48 +3894,15 @@ fn ffn_layer(cfg: &Config, store: &mut Store, lw: &LayerW, il: usize,
     }
     let fe = cfg.fe[il];
     matvec(store, lw.router, &ws.mixed, &mut ws.router);
-    let mut e = 0;
-    while e < cfg.experts {
-        ws.chosen[e] = false;
-        e += 1;
-    }
-    // Top-k selection, ties to the lower expert (strict >).
     let mut sel: Vec<usize> = Vec::new();
-    let mut picked = 0;
-    while picked < cfg.used {
-        let mut best = usize::MAX;
-        e = 0;
-        while e < cfg.experts {
-            if !ws.chosen[e]
-                && (best == usize::MAX || ws.router[e] > ws.router[best]) {
-                best = e;
-            }
-            e += 1;
-        }
-        ws.chosen[best] = true;
-        sel.push(best);
-        picked += 1;
-    }
-    let mut mx = -1000000.0f32;
-    let mut n = 0;
-    while n < sel.len() {
-        if ws.router[sel[n]] > mx {
-            mx = ws.router[sel[n]];
-        }
-        n += 1;
-    }
-    let mut denom = 0.0f32;
-    n = 0;
-    while n < sel.len() {
-        denom += (ws.router[sel[n]] - mx).exp();
-        n += 1;
-    }
+    let (mx, denom) = select_experts(cfg, &ws.router,
+                                     &mut ws.chosen, &mut sel);
     let mut i = 0;
     while i < cfg.h {
         ws.moe_out[i] = 0.0;
         i += 1;
     }
-    n = 0;
+    let mut n = 0;
     while n < sel.len() {
         let e = sel[n];
         let w = (ws.router[e] - mx).exp() / denom;
@@ -4031,6 +4523,9 @@ fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
         heartbeat,
         threads,
         simd,
+        pool: None,
+        acts_k: Vec::new(),
+        acts_a: Vec::new(),
     }
 }
 
@@ -4617,17 +5112,16 @@ fn main() {
                 }
                 t += 1;
             }
+            // C3 (s741): grouped-expert batched FFN (bitwise
+            // per-token ffn_layer; see ffn_batch).
+            let mut cur_batch = vec![0.0f32; n_prompt * cfg.h];
+            ffn_batch(cfg, &mut store, lw, il, &mixed_batch,
+                      n_prompt, &mut cur_batch, &mut ws);
             t = 0;
             while t < n_prompt {
-                let mut i = 0;
-                while i < cfg.h {
-                    ws.mixed[i] = mixed_batch[t * cfg.h + i];
-                    i += 1;
-                }
-                ffn_layer(cfg, &mut store, lw, il, &mut ws);
                 hc_combine(cfg, &mut res_batch[t * hcd..(t + 1) * hcd],
                            &inject_batch[t * cfg.hc..(t + 1) * cfg.hc],
-                           &ws.cur);
+                           &cur_batch[t * cfg.h..(t + 1) * cfg.h]);
                 t += 1;
             }
             if heartbeat {
@@ -4645,15 +5139,38 @@ fn main() {
             }
         }
         state.pos = n_prompt;
-        // Head per prompt token; last argmax is gen 0.
+        // C3 (s741): head as matmat over prompt tokens (chunked
+        // 64 to bound logits_batch; real head is ~520 MB Q8_0 --
+        // per-token matvec re-reads it per prompt token). Emit
+        // order/arithmetic per token unchanged, bitwise.
         let mut best = 0;
-        t = 0;
-        while t < n_prompt {
-            hc_mix(cfg, &mut store, model.hc_head,
-                   &res_batch[t * hcd..(t + 1) * hcd], &mut ws);
-            matvec(&mut store, model.head, &ws.mixed, &mut ws.logits);
-            best = emit(t, prompt[t], &ws.logits, cfg.vocab, &mut checksum);
-            t += 1;
+        let mut t0 = 0;
+        while t0 < n_prompt {
+            let chunk = (n_prompt - t0).min(64);
+            t = 0;
+            while t < chunk {
+                hc_mix(cfg, &mut store, model.hc_head,
+                       &res_batch[(t0 + t) * hcd..(t0 + t + 1) * hcd],
+                       &mut ws);
+                let mut i = 0;
+                while i < cfg.h {
+                    mixed_batch[t * cfg.h + i] = ws.mixed[i];
+                    i += 1;
+                }
+                t += 1;
+            }
+            let mut logits_batch = vec![0.0f32; chunk * cfg.vocab];
+            matvec_batch(&mut store, model.head, &mixed_batch,
+                         chunk, &mut logits_batch);
+            t = 0;
+            while t < chunk {
+                best = emit(t0 + t, prompt[t0 + t],
+                            &logits_batch[t * cfg.vocab
+                                          ..(t + 1) * cfg.vocab],
+                            cfg.vocab, &mut checksum);
+                t += 1;
+            }
+            t0 += chunk;
         }
         generated.push(best);
         // Greedy continuation, token-major (same as decode mode).
