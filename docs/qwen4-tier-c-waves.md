@@ -506,6 +506,59 @@ claim is candidate-vs-ggml parity on identical prompts, nothing
 more. Paris ids must match session-2 exact or eval/bench
 numbers are reported as suspect, not silently trusted.
 
+## Hypotheses checked (C4 + tooling, 2027-01-01, [VM AMD EPYC
+9D64, quota ~1.5 CPU, contended absolutes])
+
+Implemented: attn-projection prefill batching (linear
+qkv/z/beta/alpha, full idx_k/wq/wk/wv/idx_q as matmat over
+mixed_batch), HC-mix batching (down/up/inject matmat), router
+matmat in grouped prefill, head only at final position in
+score/bench prompt paths, delta-net S-update+oh glue fusion
+(one S pass), shelf last-hit cache (validated, cleared on
+eviction), candidate `--score-batch` + `--bench`
+(pp128/tg32/tg128-anchor, t-switching in one process,
+`--bench-stdin` interleave protocol), MMLU-Pro subset/metrics
+scripts + synthetic tests, final pod script + `runpod-final`
+workflow ($1.00 cap math: hourly ≤$0.70, ≤68 min, wrap-up
+≤$0.80, slack ≤$0.95). Skipped, reasons in hypotheses: SoA
+scale-split repack, expert prefetch/overlap, AVX-512/VNNI
+foreign TU (Jon trust call), head tiling beyond chunk-64 +
+final-position. No pod/spend in this wave; no promotion;
+residue/Qwen3.8 untouched; kq4.c not linked.
+H-C4.1 PASS bitwise: check.py H4 prefill==decode (37-token),
+bench_c3 script vs saved C3 binary stdout identical
+decode+prefill (hidden=512), pool t1==t2==t4, bench_simd
+numerics = C2/C3 (max|dlogit| 0.043120 ≤0.05, KL mean
+5.63e-05 ≤1e-3), bench_threads bitwise t1==t2==t4 incl.
+tiny-shelf.
+H-C4.2 PASS not-slower synthetic (median-of-5 interleaved
+C4 vs C3 binary, bench_c4.py): decode t1 0.979×, prefill t1
+0.990×, prefill t4 1.057× (ratio C3/C4; >0.95 bound held).
+Real pp/decode gain pod-gated, not claimed.
+H-C4.3 PASS score-batch synthetic (bench_c4.py): letter
+logits/top20/logsumexp/argmax == gen path at last prompt
+position; identical question after a different question
+identical except wall_s/shelf (state reset); --resume skips
+done qids full + partial; append+fsync per line in code.
+H-C4.4 PASS bench synthetic: rounds/threads exact
+[(1,4),(1,1),(2,4),(2,1)], tg128 anchor round 1 only, tg
+argmax chain == gen path, --bench-stdin ready/trigger
+protocol; synthetic pp128 t4 413.9 tok/s, tg32 t4 205.8
+tok/s (hidden=512 fixture, no real claim).
+H-C4.5 PASS MMLU scripts synthetic (test_mmlu.py, CI python
+job): alloc 100 exact, hash order, nested prefixes,
+eligibility + tokenized>512 replace-next, prompt exact,
+metrics diff/b/c/McNemar/Wilson/kappa/KL/per-category/
+non-comparability, adaptive choose_n + bench_summary.
+H-C4.6 PASS: check.py H1–H6, check_residency ALL PASS (incl.
+H13 kq4.c not linked), real shard1 `--plan` exact (resident
+760/2,706,838,016 shelf 120/18,119,393,280 gather
+2/12,060,602,368 stream 0).
+Actuals: ~15 agent-min vs +1200–3000 priced for C4 parity
+(C1/C2/C3 precedent transfer + tooling reuse); Jon 0; pod $0.
+Final pod remains parent-dispatched under the $1 cap with
+bench/eval hypotheses above pre-registered.
+
 ### C4 (s742) — parity / north-star honesty
 
 Decode ≥1.0× vs ggml t8 on an AVX-512 host is plausible but not
