@@ -1522,3 +1522,6 @@
 {"ts": "2027-01-01T01:40:00+02:00", "actor": "quill", "event": "blocked", "id": "s742", "detail": "Final $1 pod run 53055307587 failed at exec 409 container-starting; ~$0.045, deleted verified, no numbers, no retry without Jon"}
 {"ts": "2027-01-01T01:40:00+02:00", "actor": "quill", "event": "blocked", "id": "s738", "detail": "Wave-0 superseded; final pod failed pre-sequence, paired bench unmeasured; awaiting Jon"}
 {"ts": "2027-01-01T01:40:00+02:00", "actor": "quill", "event": "blocked", "id": "s730", "detail": "Tier C final pod failed pre-sequence (~$0.045/$1); awaiting Jon fresh-pod call or park"}
+{"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s738", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
+{"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s742", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
+{"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s730", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
