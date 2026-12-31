@@ -58,3 +58,44 @@ MemAvailable kB, Balloon kB, loadavg). Prior polling 02:44-03:34
 IST: MemAvailable 0.48-1.15 GiB, Balloon 5.5-6.15 GiB, gate never
 opened; 08:23-08:27 IST MemAvailable 0.33-0.55 GiB, Balloon
 6.15 GiB.
+
+## Hypotheses checked
+
+Poll window 2026-12-31 08:28-11:30 IST (~3h, 41 samples in
+`ram-poll.log`, [VM AMD EPYC 9D64 t1]). RAM gate NEVER opened:
+steady-state Balloon 6,443,824 kB (~6.15 GiB) in 32/41 samples,
+MemAvailable 289,596-597,884 kB (~0.28-0.57 GiB) in those.
+Only excursions were runtime-restart transients: MemAvailable
+peak 1,985,824 kB (~1.89 GiB, Balloon 4,943,560 kB) at 11:10 IST,
+re-inflating to full balloon within ~10 min each time (three
+restarts: 08:32, 10:12, 11:10 IST). No load was forced, nothing
+killed, no OOM.
+
+| # | Predicted | Measured | Verdict |
+|---|---|---|---|
+| H1 ggml load | load+Paris 2-10 min if gate >=4 GiB | gate never opened, no load attempted | inconclusive (blocked) |
+| H2 ggml Paris | Paris in 32 tok | not run | inconclusive (blocked) |
+| H3 ggml bench | tg128 0.2-3 tok/s direction-only | not run | inconclusive (blocked) |
+| H4 candidate --plan | exact vs sparse, RSS <256 MiB | not run on real file (RAM); header dump exact: 882 tensors, histogram F32 324/Q8_0 304/BF16 133/Q4_K 120/IQ4_NL 1, chat_template present, eos 248046 (`header-summary.txt`) | partially held (header), plan inconclusive |
+| H5 candidate Paris | Paris, miss ~488 MB/tok, 5-30 min | not run | inconclusive (blocked) |
+| H6 logits | argmax exact, max|dlogit| ~0.2 tol | not run | inconclusive (blocked) |
+| H7 RAM safety | no OOM/thrash, siblings unaffected | no load, no kill, loadavg ~0.1 steady | held (vacuously; gate discipline worked) |
+
+Prep merged before polling: PR #447 (claim s684/s729, close
+s442, hypotheses), main `0d27ee5`, CI green (unproved/proof/
+python/ASan success, proved skipped). Candidate binary reused
+from wave-2 worktree, source sha256 `15f91a69...` identical to
+this tree; usage verified. ggml b13368 version 1.2.0-dev
+7b923e60a verified; llama-bench has --repack/--lazy-mode, no
+--shard in help grep.
+
+Resume condition (exact): MemAvailable >=4 GiB sustained
+(Balloon <=~2.5 GB) for ggml, >=5.5 GiB for candidate — host
+balloon relief, not agent quiescing (loadavg ~0, nothing heavy
+running). Evidence across 02:44-11:30 IST (~9h, three poll
+windows) says VM balloon holds ~6.15 GiB steady-state with only
+restart transients to ~1.9 GiB available; VM Paris as configured
+is not viable until that changes. Alternative: remote RAM
+>=48 GB (model 32.9 GB + resident/shelf; download there is
+fast, Paris+bench minutes) — needs Jon spend cap. Rows
+s684/s729 return to blocked with this evidence; s442 stays done.

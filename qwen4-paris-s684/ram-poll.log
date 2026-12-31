@@ -1,1 +1,41 @@
 2026-12-31T06:28:14+00:00 MemAvailable_kB=313532 Balloon_kB=6443824 loadavg=0.31 0.20 0.15
+2026-12-31T06:28:59+00:00 MemAvailable_kB=289596 Balloon_kB=6443824 loadavg=0.35 0.23 0.16
+2026-12-31T06:32:56+00:00 runtime-restart MemAvailable_kB=1865324 Balloon_kB=5029656
+2026-12-31T06:32:58+00:00 MemAvailable_kB=1856384 Balloon_kB=5029656 loadavg=2.01 0.56 0.19
+2026-12-31T06:37:58+00:00 MemAvailable_kB=1067520 Balloon_kB=5909124 loadavg=0.15 0.42 0.25
+2026-12-31T06:42:58+00:00 MemAvailable_kB=542352 Balloon_kB=6443824 loadavg=0.03 0.21 0.20
+2026-12-31T06:47:58+00:00 MemAvailable_kB=529228 Balloon_kB=6443824 loadavg=0.01 0.09 0.15
+2026-12-31T06:52:58+00:00 MemAvailable_kB=528120 Balloon_kB=6443824 loadavg=0.07 0.06 0.11
+2026-12-31T06:57:58+00:00 MemAvailable_kB=515972 Balloon_kB=6443824 loadavg=0.22 0.20 0.14
+2026-12-31T07:02:58+00:00 MemAvailable_kB=495468 Balloon_kB=6443824 loadavg=0.01 0.09 0.10
+2026-12-31T07:07:58+00:00 MemAvailable_kB=508928 Balloon_kB=6443824 loadavg=0.11 0.13 0.11
+2026-12-31T07:12:58+00:00 MemAvailable_kB=497284 Balloon_kB=6443824 loadavg=0.02 0.07 0.08
+2026-12-31T07:17:58+00:00 MemAvailable_kB=498048 Balloon_kB=6443824 loadavg=0.19 0.08 0.08
+2026-12-31T07:22:58+00:00 MemAvailable_kB=497088 Balloon_kB=6443824 loadavg=0.04 0.06 0.07
+2026-12-31T07:27:58+00:00 MemAvailable_kB=488260 Balloon_kB=6443824 loadavg=0.31 0.20 0.12
+2026-12-31T07:32:58+00:00 MemAvailable_kB=557612 Balloon_kB=6443824 loadavg=0.00 0.06 0.08
+2026-12-31T07:37:58+00:00 MemAvailable_kB=546664 Balloon_kB=6443824 loadavg=0.09 0.08 0.07
+2026-12-31T07:42:58+00:00 MemAvailable_kB=532492 Balloon_kB=6443824 loadavg=0.08 0.09 0.08
+2026-12-31T07:47:58+00:00 MemAvailable_kB=523060 Balloon_kB=6443824 loadavg=0.00 0.02 0.05
+2026-12-31T07:52:59+00:00 MemAvailable_kB=526312 Balloon_kB=6443824 loadavg=0.26 0.09 0.05
+2026-12-31T07:57:59+00:00 MemAvailable_kB=529352 Balloon_kB=6443824 loadavg=0.00 0.05 0.04
+2026-12-31T08:02:59+00:00 MemAvailable_kB=508920 Balloon_kB=6443824 loadavg=0.04 0.04 0.03
+2026-12-31T08:07:59+00:00 MemAvailable_kB=530160 Balloon_kB=6443824 loadavg=0.01 0.02 0.01
+2026-12-31T08:12:05+00:00 runtime-restart2 MemAvailable_kB=1968972 Balloon_kB=4930644
+2026-12-31T08:12:05+00:00 MemAvailable_kB=1969000 Balloon_kB=4930644 loadavg=3.01 0.76 0.25
+2026-12-31T08:17:05+00:00 MemAvailable_kB=1139536 Balloon_kB=5872324 loadavg=0.04 0.31 0.19
+2026-12-31T08:22:05+00:00 MemAvailable_kB=568980 Balloon_kB=6443824 loadavg=0.06 0.18 0.17
+2026-12-31T08:27:05+00:00 MemAvailable_kB=588176 Balloon_kB=6443824 loadavg=0.06 0.13 0.15
+2026-12-31T08:32:05+00:00 MemAvailable_kB=590980 Balloon_kB=6443824 loadavg=0.11 0.15 0.15
+2026-12-31T08:37:05+00:00 MemAvailable_kB=579652 Balloon_kB=6443824 loadavg=0.17 0.14 0.14
+2026-12-31T08:42:05+00:00 MemAvailable_kB=597884 Balloon_kB=6443824 loadavg=0.17 0.09 0.10
+2026-12-31T08:47:05+00:00 MemAvailable_kB=484232 Balloon_kB=6443824 loadavg=0.77 0.30 0.17
+2026-12-31T08:52:05+00:00 MemAvailable_kB=505036 Balloon_kB=6443824 loadavg=0.16 0.23 0.17
+2026-12-31T08:57:05+00:00 MemAvailable_kB=489156 Balloon_kB=6443824 loadavg=0.11 0.14 0.14
+2026-12-31T09:02:05+00:00 MemAvailable_kB=500640 Balloon_kB=6443824 loadavg=0.01 0.05 0.09
+2026-12-31T09:07:05+00:00 MemAvailable_kB=506612 Balloon_kB=6443824 loadavg=0.02 0.05 0.08
+2026-12-31T09:10:22+00:00 runtime-restart3 MemAvailable_kB=1985800 Balloon_kB=4943560
+2026-12-31T09:10:22+00:00 MemAvailable_kB=1985824 Balloon_kB=4943560 loadavg=1.61 0.48 0.17
+2026-12-31T09:15:22+00:00 MemAvailable_kB=1135184 Balloon_kB=5881616 loadavg=0.04 0.19 0.12
+2026-12-31T09:20:22+00:00 MemAvailable_kB=581624 Balloon_kB=6443824 loadavg=0.08 0.15 0.12
+2026-12-31T09:25:22+00:00 MemAvailable_kB=581172 Balloon_kB=6443824 loadavg=0.13 0.12 0.10
