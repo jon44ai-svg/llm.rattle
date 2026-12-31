@@ -96,9 +96,12 @@ def split_meta(no, count, total, full=None, arch=True):
     if arch and not full:
         meta.append(("general.architecture",
                      gen_fixture.kv_str("qwen4exp")))
-    meta += [("split.count", gen_fixture.kv_u32(count)),
-             ("split.no", gen_fixture.kv_u32(no)),
-             ("split.tensors.count", gen_fixture.kv_u32(total))]
+    # Real ggml-org split metadata types: u16/u16/i32 (RunPod Paris
+    # 2026-12-31 candidate split-mismatch root cause; u32-only
+    # fixtures masked it).
+    meta += [("split.count", gen_fixture.kv_u16(count)),
+             ("split.no", gen_fixture.kv_u16(no)),
+             ("split.tensors.count", gen_fixture.kv_i32(total))]
     return meta
 
 

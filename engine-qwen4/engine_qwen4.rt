@@ -364,11 +364,33 @@ fn kv_key<'a>(bytes: &'a [u8], kv: &Kv) -> &'a str {
 }
 
 fn get_u32(bytes: &[u8], header: &Header, key: &str) -> Option<u32> {
+    // GGUF integer metadata width varies by writer: real Qwen4 split
+    // fields are u16 (split.no/count) and i32 (split.tensors.count),
+    // geometry keys u32. Accept every integer type, reject negative
+    // or >u32 values (never silently truncate).
     let kv = find_kv(bytes, header, key)?;
-    if kv.type_id != 4 {
+    let at = kv.val_start;
+    let v: i64 = match kv.type_id {
+        0 => bytes[at] as i64,
+        1 => bytes[at] as i8 as i64,
+        2 => u16_at(bytes, at) as i64,
+        3 => u16_at(bytes, at) as i16 as i64,
+        4 => u32_at(bytes, at) as i64,
+        5 => u32_at(bytes, at) as i32 as i64,
+        10 => {
+            let v = u64_at(bytes, at);
+            if v > u32::MAX as u64 {
+                return None;
+            }
+            v as i64
+        }
+        11 => u64_at(bytes, at) as i64,
+        _ => return None,
+    };
+    if v < 0 || v > u32::MAX as i64 {
         return None;
     }
-    Some(u32_at(bytes, kv.val_start))
+    Some(v as u32)
 }
 
 fn get_f32(bytes: &[u8], header: &Header, key: &str) -> Option<f32> {

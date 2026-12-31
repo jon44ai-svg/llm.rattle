@@ -1,0 +1,20 @@
+[pod_paris +    0.0s] machine: ok in 0.0s
+[pod_paris +    0.7s] downloaded Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+[pod_paris +  215.0s] downloaded Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+[pod_paris +  215.0s] downloaded Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+[pod_paris +  215.0s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+[pod_paris +  231.0s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+[pod_paris +  233.8s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+[pod_paris +  233.8s] download_sha: ok in 233.8s
+[pod_paris +  248.1s] build_candidate: ok in 14.3s
+[pod_paris +  249.2s] llama_fetch: ok in 1.1s
+[pod_paris +  249.2s] candidate_plan: FAILED --plan rc=1: error: split-mismatch: /root/w/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf split.count missing/zero/wrong type
+
+[pod_paris +  286.7s] ggml_paris: ok in 37.4s
+[pod_paris +  286.7s] candidate: /root/llm.rattle/engine-qwen4/engine_qwen4 /root/w/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf 248045,8678,198,24342,286,4879,369,716,310,974,13,248046,198,248045,846,198,3710,369,279,6511,314,9338,30,248046,198,248045,74455,198,248068,248069 16 gen=16 shelf=21474836480
+[pod_paris +  286.7s] candidate_paris: FAILED candidate rc=1: error: split-mismatch: /root/w/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf split.count missing/zero/wrong type
+
+[pod_paris +  286.7s] ggml_bench: FAILED llama-bench rc=1: taskset: failed to set pid 460's affinity: Invalid argument
+
+[pod_paris +  286.7s] machine_end: ok in 0.0s
+[pod_paris +  286.7s] done ok=False elapsed=287s

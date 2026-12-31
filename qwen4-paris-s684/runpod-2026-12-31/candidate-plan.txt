@@ -1,0 +1,1 @@
+error: split-mismatch: /root/w/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf split.count missing/zero/wrong type

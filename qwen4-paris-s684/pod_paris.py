@@ -425,7 +425,7 @@ def logits_kl(prompt_len, ggml_gen, cand_gen):
 def bench(lldir, s1):
     if left(240) < 120:
         raise RuntimeError(f"only {left(240):.0f}s left, bench skipped")
-    r = run(["taskset", "-c", "0", os.path.join(lldir, "llama-bench"),
+    r = run([os.path.join(lldir, "llama-bench"),
              "-m", s1, "-p", "128", "-n", "128", "-r", "1", "-t", "1,8",
              "-ngl", "0", "--no-warmup", "--repack", "0", "-lm", "mmap",
              "-lzm", "on", "-o", "json"], left(180))

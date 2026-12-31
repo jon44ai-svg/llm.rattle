@@ -150,6 +150,14 @@ def kv_u32(v):
     return struct.pack("<II", U32, v)
 
 
+def kv_u16(v):
+    return struct.pack("<IH", 2, v)
+
+
+def kv_i32(v):
+    return struct.pack("<Ii", 5, v)
+
+
 def kv_f32(v):
     return struct.pack("<If", F32_M, v)
 
