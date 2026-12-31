@@ -88,21 +88,36 @@ def api(method, path, body=None, idem=None, ok=(200, 201, 204),
     raise SystemExit(f"{method} {path}: gave up after {retries} attempts")
 
 
-def pod_exec(pod_id, command, timeout=20, allow_busy=True):
+def pod_exec(pod_id, command, timeout=20, allow_busy=True,
+             busy_deadline_s=None):
     """Run argv in the pod; returns the exec result dict.
 
-    409 (container starting) and 503 (host not updated) are retried.
+    409 (container starting) and 503 (host not updated) are retried:
+    12 attempts by default, or until busy_deadline_s (seconds from
+    now) when the caller owns a longer wait budget. Run 53055307587
+    (2027-01-01): container start outlasted the fixed 12 retries
+    (~2 min) while `wait --timeout-s 600` still had budget, and the
+    $1 final pod died before its sequence started.
     """
-    for attempt in range(12):
+    deadline = (time.time() + busy_deadline_s
+                if busy_deadline_s is not None else None)
+    attempt = 0
+    while True:
+        attempt += 1
         st, res = api("POST", f"/pods/{pod_id}/exec",
                       {"command": command, "timeoutSeconds": timeout},
                       allow=(409, 503) if allow_busy else ())
         if st in (409, 503):
+            if deadline is None and attempt >= 12:
+                break
+            if deadline is not None and time.time() + 10 > deadline:
+                break
             log(f"exec -> {st} ({(res or {}).get('detail', '')}), retry in 10s")
             time.sleep(10)
             continue
         return res
-    raise SystemExit("exec: pod never accepted commands (409/503 x12)")
+    raise SystemExit(f"exec: pod never accepted commands "
+                     f"(409/503 x{attempt})")
 
 
 def write_github_output(**kv):
@@ -172,7 +187,8 @@ def cmd_wait(a):
             sys.exit(f"pod {pod_id} not RUNNING after {a.timeout_s}s ({status})")
         log(f"pod {pod_id} status {status}")
         time.sleep(10)
-    res = pod_exec(pod_id, ["sh", "-c", "uname -a; nproc; cat /etc/os-release | head -2"])
+    res = pod_exec(pod_id, ["sh", "-c", "uname -a; nproc; cat /etc/os-release | head -2"],
+                   busy_deadline_s=max(0, deadline - time.time()))
     log(f"exec ok (exit {res.get('exitCode')}): {res.get('stdout', '').strip()}")
     if res.get("exitCode") != 0:
         sys.exit("first exec failed")

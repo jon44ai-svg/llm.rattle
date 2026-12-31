@@ -598,3 +598,42 @@ pattern as Paris: refuse hourly >$0.70, terminate-don't-stop,
 deletion verified, one pod per gate, failure reports back. The
 wave-0 component profile reprices C2/C3 with evidence instead of
 arithmetic. **Jon cap decision pending — no wave starts without it.**
+
+
+## Hypotheses checked (final pod, 2027-01-01, run 53055307587)
+
+Dispatched runpod-final on main `e444508` with defaults
+(cpu3g-16, EU-RO-1, max 68 min, refuse hourly >$0.70) under Jon's
+$1.00 hard cap, one pod, no retry. Pod `gzqm2sbhbktigm`
+(rattle-final-53055307587-1) created 2026-12-31T23:26:47Z,
+status RUNNING, $0.64/hr. **The container never accepted exec:**
+every exec attempt returned 409 "Pod container is starting, retry
+shortly". `runpod_ctl.py wait --timeout-s 600` exited 1 after
+~127 s because `pod_exec` hard-caps busy retries at 12 attempts
+(~2 min) regardless of the wait timeout — the pre-registered
+sequence (download+sha, build, Paris sanity, MMLU-Pro freeze/score,
+ggml paired MMLU, paired pp128/tg32 x5 t1+t8 + tg128 anchor)
+never started. Fetch retried the same 409 for another ~2 min
+(continue-on-error, no results.json; artifact holds pod.json
+only). Delete step: DELETE -> 204, pod confirmed gone (404) at
+23:31:02Z; separate cleanup job found no pod by exact name.
+Lifetime ~4.3 min at $0.64/hr = **~$0.045 estimated (excl. disk)
+of the $1.00 cap**. No second pod / no retry without Jon.
+
+Bench/eval hypotheses: **UNTESTED — no numbers.** Paris sanity,
+paired ratios (pp/tg, t1/t8, A/A IQR), MMLU-Pro paired accuracy /
+Wilson / McNemar / kappa: none measured; host CPU label unknown
+(exec never ran, so no host stamp). C4 correctness/speed claims
+remain exactly as locally gated in H-C4.1..6 checked above;
+nothing here confirms or refutes them on real weights.
+
+Fix in this PR (no spend): `pod_exec` gains `busy_deadline_s`;
+`cmd_wait` passes its remaining `--timeout-s` budget so a slow
+container start is waited out up to the caller's timeout instead
+of the fixed 12-attempt cap. Other callers keep the 12-attempt
+default (fetch must not burn cap minutes retrying a dead pod).
+Evidence: `qwen4-final-s742/runpod-2027-01-01/` (README, pod.json).
+Estimate-vs-actual: expected ~58 min pod / ~$0.62 of $1 cap;
+actual ~4.3 min / ~$0.045, zero measurements. Next step is Jon's
+call: authorize a fresh pod (remaining cap math is his to set)
+or park tier C at local gates.
