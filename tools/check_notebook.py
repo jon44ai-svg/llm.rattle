@@ -43,9 +43,18 @@ def main() -> int:
                 "MODEL_SHA256"):
         assert re.fullmatch(r"[0-9a-f]{64}", ns[key]), key
     assert re.fullmatch(r"[0-9a-f]{40}", ns["OPENRATTLE_COMMIT"])
+    # Phase 5 (s737): moved archive/ dirs live in llm.rattle-results at
+    # identical paths (notebook clones it lazily via archive_path);
+    # a spec dir absent here must be a `move` row in archive/INDEX.md.
+    index = (ROOT / "archive" / "INDEX.md").read_text()
+    moved = {line.split("|")[1].strip() for line in index.splitlines()
+             if line.startswith("| archive/") and "| move |" in line}
+    assert ns["RESULTS_REPO"].endswith("llm.rattle-results.git")
     for name, spec in specs.items():
-        d = ROOT / spec.get("dir", name)
-        assert (d / "engine.rt").is_file(), f"{name}: no {d}/engine.rt"
+        rel = spec.get("dir", name)
+        d = ROOT / rel
+        if not (d / "engine.rt").is_file():
+            assert rel in moved, f"{name}: no {d}/engine.rt and not a moved dir"
         assert spec["sha"] in (F32_SHA, F16_SHA), f"{name}: sha pin"
         assert spec["simplify_max"] in (0, 1), f"{name}: simplify_max"
         assert spec["cpus"] >= 1, f"{name}: cpus"
@@ -59,7 +68,8 @@ def main() -> int:
                    "proxyPort({webui_port})", "RUN_OPENWEBUI",
                    "http.client", "NO_PROXY", "free_port",
                    "openwebui-shim.log", "wait_healthy",
-                   "uv", "3.12", "openwebui-venv"):
+                   "uv", "3.12", "openwebui-venv",
+                   "llm.rattle-results", "archive_path"):
         assert needle in whole, f"notebook missing {needle}"
     assert ns["ROLLBACK_DIR"] == "engine-v20-vnni"
     assert (ROOT / ns["ROLLBACK_DIR"] / "build.sh").is_file()

@@ -1,14 +1,13 @@
-# archive/ INDEX — Phase 5 move map (s733)
+# archive/ INDEX — Phase 5 move map (s733, completed s737)
 
-**Status: PREPARED, MOVE PENDING.** The destination repo
-`jon44ai-svg/llm.rattle-results` does not exist yet: creating it via
-the API returned 403 (PAT lacks repo-creation permission). Nothing
-has been removed from llm.rattle. Once Jon creates the empty public
-repo, the filtered history (21 archive-touching commits, archive
-tree verified byte-identical) is uploaded, re-verified against the
-manifest, and only then are the `move` dirs below removed here.
-See docs/BENCH-ARCHIVE-MOVE-PHASE5.md for pain measurement,
-hypotheses, and keep-set reasons.
+**Status: DONE 2026-12-31.** `move` dirs below now live only in
+[jon44ai-svg/llm.rattle-results](https://github.com/jon44ai-svg/llm.rattle-results)
+at identical `archive/<dir>` paths (21-commit filtered history,
+HEAD `fa82d8a2`); `keep` dirs remain here and are also preserved
+there. Remote manifest verified before removal: 4,328/4,328 files
+path+mode+size+blob-sha equal, 0 missing/extra/diff. See
+docs/BENCH-ARCHIVE-MOVE-PHASE5.md for pain measurement, hypotheses,
+keep-set reasons, and completion record.
 
 - Source pin (llm.rattle main at measurement): `bf2056fe562bcc4a31d5a4752bc0b2040d0455834d231897010a9b5f3d622e6d`
 - Archive tree at pin: `cdfc39d92706e9a8f71c43282799603a1f8f4e627ca28de320b7f345d3d45869`
@@ -17,8 +16,8 @@ hypotheses, and keep-set reasons.
   llm.rattle-results, full filtered history, so every old
   `archive/<dir>` reference resolves by swapping the repo.
 - `keep` dirs stay in llm.rattle (live CI/manifest/test readers)
-  AND are preserved in the results copy; `move` dirs will exist
-  only in llm.rattle-results after the move.
+  AND are preserved in the results copy; `move` dirs exist only
+  in llm.rattle-results.
 - Resurrect a moved dir: clone llm.rattle-results, copy
   `archive/<dir>` back (or `git mv` within a checkout of it),
   in a PR naming the kanban row that needs it live.
@@ -284,7 +283,7 @@ hypotheses, and keep-set reasons.
 | archive/qa-thinkfix | move | 31 | 476601 | llm.rattle-results:archive/qa-thinkfix |
 | archive/quality-kl | keep | 18 | 1124064 | llm.rattle-results:archive/quality-kl |
 | archive/quality-kl-root-s630 | move | 8 | 50630 | llm.rattle-results:archive/quality-kl-root-s630 |
-| archive/qwen4-synth-s115 | move | 7 | 51974 | llm.rattle-results:archive/qwen4-synth-s115 |
+| archive/qwen4-synth-s115 | keep | 7 | 51974 | llm.rattle-results:archive/qwen4-synth-s115 |
 | archive/release-packaging-s559 | move | 1 | 8031 | llm.rattle-results:archive/release-packaging-s559 |
 | archive/runtime-keepalive-s97 | move | 3 | 17289 | llm.rattle-results:archive/runtime-keepalive-s97 |
 | archive/runtime-stop-s100 | move | 3 | 27476 | llm.rattle-results:archive/runtime-stop-s100 |
