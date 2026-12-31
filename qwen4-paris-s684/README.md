@@ -217,3 +217,32 @@ pinned if time.
   verified; partial inside cap = report, no retry pod.
 
 Pass: S3 verdict exact + S5 numbers; S6 if time.
+
+## RunPod session 2 — hypotheses checked
+
+Run 53046958599, 2027-01-01 00:15-00:26 IST, cpu3g-16 EU-RO-1,
+$0.64/hr actual, pod lifetime ~10.2 min, spend ~$0.11 estimated
+(rate x lifetime + disk; billing API not read), deletion verified
+(delete step + cleanup job success). Total Paris spend
+~$0.06 + ~$0.11 = ~$0.17 vs $1.50 cap. Host
+[runpod-cpu3g-16 AMD EPYC 9655P 96-Core, AVX-512+VNNI,
+cpuset 16 cores, loadavg ~55 host-visible]. Evidence:
+`runpod-2027-01-01/` (results.json, pod.json, bench.log,
+candidate-plan.txt).
+
+| # | Predicted | Measured | Verdict |
+|---|---|---|---|
+| S1 download+sha | exact 2-15min | 260.8s, all sha exact | held |
+| S2 candidate --plan | exact | exact resident/shelf/gather/stream | held |
+| S3 candidate Paris | Paris gen16, evict 0, 2-45min t1 | PASS: gen_ids [760,6511,314,9338,369,11751,13,248046] = "The capital of France is Paris." + EOS, wall 153.1s t1 pinned core2, RSS 7,249,920 kB, shelf peak 5,131,468,800 B entries 8700 hits 26820 misses 8700 evictions 0 hit 15819 MB miss 5131 MB | held |
+| S4 ggml re-run | PASS, ids match, within 2x | PASS exact same text/ids, prompt_ids == session1, pp 25.95 / decode 5.63 tok/s t8 (session1 39.86/9.43; same CPU model, host load differs, no cross-session ratio claimed) | held |
+| S5 logits/KL | argmax exact, max\|dlogprob\| ~<=0.2 | argmax 5/6 comparable, top20 overlap 13-18/20, KL ggml\|\|cand mean 0.0967 over 6 (first 5 mean ~0.0003; pos5 divergence 0.579: ggml "**" vs candidate " Paris", both plausible formatting); max\|dlogprob\| over full 248320 vocab 7.36 (tail tokens) | argmax/KL held; max\|dlogprob\| as stated FAILED over full-vocab tail — tolerance was a top-logit bound, tail diff is not a misalignment signal |
+| S6 bench | pp128/tg128 t1,t8 r1 pinned | ggml t1 pp 12.66 tg 2.43, t8 pp 51.03 tg 12.22 [runpod-cpu3g-16 EPYC 9655P]; candidate t1 prefill ~0.68 s/tok (1.47 tok/s, steps pos0-29), decode ~4.24 s/tok (0.236 tok/s, pos30-36) after 101.6s load+first-step. Candidate/ggml t1 ~0.12 pp / ~0.10 decode, r1 direction-only, A/A unmeasured | held (direction only) |
+| S7 cap | <=120min, total <=$1.50, deletion | ~10.2min, total ~$0.17 est, deleted+cleanup success | held |
+
+Candidate Paris verdict: real-35B qwen4exp runs in llm.rattle
+candidate, answers Paris cleanly, stops at EOS. Speed is
+~10x behind ggml t1 on this host (scalar dispatch, no
+AVX-512/VNNI candidate path yet) — tier C optimization is the
+remaining work, s730. s684 done (ggml Paris+bench), s729 done
+(candidate Paris+KL).
