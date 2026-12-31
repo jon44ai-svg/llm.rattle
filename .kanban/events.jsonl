@@ -1519,3 +1519,6 @@
 {"ts": "2027-01-01T01:11:57+02:00", "actor": "quill", "event": "done", "id": "s741", "detail": "C3 pool+grouped prefill+scratch; gates in docs/qwen4-tier-c-waves.md H-C3 checked; no pod"}
 {"ts": "2027-01-01T01:15:00+02:00", "actor": "quill", "event": "claim", "id": "s742", "detail": "C4 claim: attn-proj/HC prefill batching, head-final-only, glue fusion, shelf cache + score-batch/bench/MMLU/final-pod tooling; hypotheses H-C4.1..6 + pod bench/eval committed first; no pod/spend"}
 {"ts": "2027-01-01T01:24:00+02:00", "actor": "quill", "event": "done", "id": "s742", "detail": "C4 green subset + score-batch/bench/MMLU/final-pod tooling; gates H-C4.1..6 in docs/qwen4-tier-c-waves.md; no pod/spend, parent dispatches $1 final pod"}
+{"ts": "2027-01-01T01:40:00+02:00", "actor": "quill", "event": "blocked", "id": "s742", "detail": "Final $1 pod run 53055307587 failed at exec 409 container-starting; ~$0.045, deleted verified, no numbers, no retry without Jon"}
+{"ts": "2027-01-01T01:40:00+02:00", "actor": "quill", "event": "blocked", "id": "s738", "detail": "Wave-0 superseded; final pod failed pre-sequence, paired bench unmeasured; awaiting Jon"}
+{"ts": "2027-01-01T01:40:00+02:00", "actor": "quill", "event": "blocked", "id": "s730", "detail": "Tier C final pod failed pre-sequence (~$0.045/$1); awaiting Jon fresh-pod call or park"}
