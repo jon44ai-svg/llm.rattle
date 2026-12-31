@@ -283,6 +283,61 @@ masked — KL before/after per position. Pod gates 2 × ~25 min ≈
 $0.53. **Kill/park: t1 gain <2×, or KL regresses past tolerance with
 no component named** → park SIMD route, keep C1 result.
 
+## Hypotheses (C3, s741, pre-registered 2027-01-01 before code)
+
+Jon authorized C1→C4 then one $1 final pod (paired bench +
+MMLU-Pro); C3 only here, no pod/spend. Subset by expected
+value/risk: (1) persistent thread pool replacing
+spawn-per-matvec (~1,000 spawns/token at real geometry; SIMD
+shrinks matvec time so spawn/sync share grows — first C3
+candidate named in C2 notes), Rattle-native
+`std::sync::{Arc,Mutex,Condvar}` + `thread::spawn`, job =
+raw-pointer row-chunk descriptor, main thread runs chunk 0;
+parallel threshold 64K→32K MACs (pool sync ≪ spawn).
+(2) Grouped-expert prefill matmat: `--prefill` FFN sub-block
+batches tokens — router/selection per token, then per expert
+pin once + gate/up/down matmat over its tokens (weight row
+unpacked once, dotted vs each token's Q8 acts; shared-expert
+and dense FFN same matmat over all tokens). Per-token expert
+contributions accumulated in original slot order via slot
+buffer, so arithmetic order per token is unchanged.
+(3) Activation scratch reuse: Q8K/Q8A Vecs owned by Store,
+resized not reallocated per matvec.
+Skipped in C3, with reasons: SoA scale-split repack (18 GB
+shelf transform + residency/checkpoint interplay, gain
+unproven vs 18.3× int-dot kernel — C4 lever); expert
+prefetch/overlap (shelf all-resident on final pod, overlap
+complexity vs pool win); HC/delta-net/QSA glue fusion (small
+share once matvecs are SIMD, high bitwise risk — C4);
+AVX-512/VNNI (not expressible as Rattle-native `std::simd`
+lane widths beyond AVX2 forms used; foreign TU remains Jon
+trust call, not taken). No promotion; residue/Qwen3.8
+untouched; kq4.c not linked.
+
+H-C3.1 Pool bitwise + overhead [VM AMD EPYC 9D64, quota ~1.5
+CPU, contended absolutes]: big fixture simd t1==t2==t4 and
+--exact t4==t1 bitwise (stdout identical); gen bench
+median-of-5 interleaved C3-vs-C2 binary at t2/t4: C3 not
+slower than C2 spawn version by >5% (quota caps scaling;
+real t8 spawn saving is final-pod gated). Kernel bench
+(--bench-matvec, serial) ratios within noise of C2
+(Q4_K ≥8×, Q8_0 ≥4× floors, vs C2 18.3×/7.2×).
+H-C3.2 Grouped prefill bitwise + speed: --prefill ==
+token-major decode bitwise on standard fixture (37-token
+prompt, check.py) and big fixture simd t1/t4 + --exact;
+prefill wall (37-token prompt, big fixture, median-of-5
+interleaved vs C2 binary --prefill) ≥1.10× faster synthetic
+(real pp gain pod-gated; synthetic experts are 4/2 vs real
+256/8, grouping win understated).
+H-C3.3 Scratch reuse: no per-matvec Vec allocation in matvec
+(code inspection); covered bitwise by H-C3.1/2.
+H-C3.4 Numerics unchanged: kernels untouched, so big-fixture
+simd-vs-exact max|dlogit| ≤ 0.05 and KL proxy mean ≤ 1e-3
+(same bounds as H-C2.2; expect ≈ C2's 0.0431 / 5.6e-05).
+H-C3.5 check.py H1-H6 PASS, check_residency.py ALL PASS,
+real shard1 `--plan` unchanged (resident 760/2,706,838,016
+shelf 120/18,119,393,280 gather 2/12,060,602,368 stream 0).
+
 ### C3 (s741) — toward 0.7×
 
 Work: grouped-expert prefill matmat (chunk touches ~all
