@@ -128,19 +128,19 @@ means greedy/seeded ids and `gen_sha 6f9867799d6f` unchanged.
 | Dir | Stack | Verdict |
 |---|---|---|
 | `../archive/engine-v19/` | s184 i16fix+fusedrope+argmax+simdquant | Identical; redundant if full-kvflag promotes |
-| [`../archive/engine-v19-topk/`](../archive/engine-v19-topk/README.md) | s189 five transforms + topk | Bit-identical stack; temp paired 1.667× contended; superseded as candidate by full-kvflag |
+| [`../archive/engine-v19-topk/`](https://github.com/jon44ai-svg/llm.rattle-results/blob/main/archive/engine-v19-topk/README.md) | s189 five transforms + topk | Bit-identical stack; temp paired 1.667× contended; superseded as candidate by full-kvflag |
 | `../archive/engine-v19-kvf16/` | s192 v19-topk + kvf16 | Numerics changed, ppl 21.9530 exact; flag-gated as kvf16 |
 | `../archive/engine-v19-guards/` | s217 v19-topk + guards | Identical, 13/13 guard cases; priced inside combine/optstrict/kvauto quiet runs (s272/s296/s332) |
 | `../archive/engine-v19-parload/` | s218 v19-topk + parload | Identical load-threads 1/2/4; load paired 0.69× t2 / 0.60× t4 contended |
 | `../archive/engine-v19-full/` | s222 topk + parload + guards | Every bit-identical component in one dir; gen_sha identical load-threads 1/2/4, guards 13/13; superseded stack, priced via successors' quiet runs |
-| [`../archive/engine-v19-full-kvflag/`](../archive/engine-v19-full-kvflag/README.md) | s234 full + `--kv f32|f16` | **Promotion-shaped candidate.** Default bit-identical, f16 exactly kvf16 numerics, transforms 21/21; superseded by combine-strict/optstrict/kvauto, all quiet-priced [VM t1] |
+| [`../archive/engine-v19-full-kvflag/`](https://github.com/jon44ai-svg/llm.rattle-results/blob/main/archive/engine-v19-full-kvflag/README.md) | s234 full + `--kv f32|f16` | **Promotion-shaped candidate.** Default bit-identical, f16 exactly kvf16 numerics, transforms 21/21; superseded by combine-strict/optstrict/kvauto, all quiet-priced [VM t1] |
 | `../archive/engine-v19-ppl/` | s224 v19-topk + `--score` | Score lines byte-identical to v17 (ppl 23.2243); closes ppl leg of adoption gate |
 | `../archive/engine-v19-full-kvflag-parload2/` | s246 full-kvflag on parload2 | Exact both modes load-threads 1/2/4; t1 concat gone; supersedes s234 |
 | `../archive/engine-v19-full-kvflag-score/` | s247 full-kvflag + `--score` | Score 315/315 lines byte-identical both modes (ppl 23.2243 / 21.9530) |
 | `../archive/engine-v19-full-kvflag-parload2-strict/` | s251 s246 + GGUF-strict | Exact both modes; six gap probes flip; transforms 25/25; parallel final form |
 | `../archive/engine-v19-full-combine/` | s252 parload2+kvflag+`--score` | Exact both modes, score byte-identical, guards 13/13; superseded by s255 |
 | [`../archive/engine-v19-full-combine-strict/`](../archive/engine-v19-full-combine-strict/README.md) | s255 s252 + GGUF-strict | Final candidate; quiet paired dec 1.033 f32 / 0.991 f16 [VM t1] (s272), promotion Jon's call |
-| [`../archive/engine-v19-optstrict-kvguard/`](../archive/engine-v19-optstrict-kvguard/README.md) | s276+s277 s255 + opt_* strict + kv16 inf/NaN guard | Exact both modes, 17 probe flips, transforms 28/28; quiet dec 1.033 f32 / 0.954 f16 [VM t1] (s296) |
+| [`../archive/engine-v19-optstrict-kvguard/`](https://github.com/jon44ai-svg/llm.rattle-results/blob/main/archive/engine-v19-optstrict-kvguard/README.md) | s276+s277 s255 + opt_* strict + kv16 inf/NaN guard | Exact both modes, 17 probe flips, transforms 28/28; quiet dec 1.033 f32 / 0.954 f16 [VM t1] (s296) |
 | [`../archive/engine-v19-shapepolicy/`](../archive/engine-v19-shapepolicy/README.md) | s299 optstrict-kvguard + Q4_K/Q6_K `ne0 % 256` shape policy | Exact both modes load-threads 1/2/4, 21 probe flips, score byte-identical; load-time check only, no speed claim; not promoted |
 | [`../engine-v19-kvauto/`](../engine-v19-kvauto/README.md) | s314 shapepolicy + opt-in `--kv auto` T=4096 (s301 B) | Exact boundary cap4095/4096/4097 tiny probe, real auto == f32 pin; default f32 unchanged; shipped 2026-12-28 s428 (B+), previous shipped/rollback since s660 |
 | [`../engine-v19-kvauto-decode2/`](../engine-v19-kvauto-decode2/README.md) | s413/s414 kvauto + Q4 slice-hoist/u8 + Q6 slice-hoist/k-unroll4 | Kernel-only, gen_sha identical, Paris; quiet paired decode 1.0639x / pp 0.9825x vs kvauto [VM t1] s457; shipped 2026-12-28 s660 (Jon), previous shipped/rollback since s416 |

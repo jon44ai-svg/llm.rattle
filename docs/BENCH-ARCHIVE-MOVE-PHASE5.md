@@ -112,3 +112,39 @@ archive/INDEX.md full move map (258 move / 19 keep + README, source
 pin bf2056f), kanban s733 blocked on repo creation. Notebook/docs
 repointing and archive removal deliberately NOT done until the
 destination exists and verifies.
+
+## Completion (s737, 2026-12-31 — renumbered from archive s733, id
+collision with Qwen4 s733)
+
+Jon created the empty public `jon44ai-svg/llm.rattle-results`
+2026-12-31 08:26 IST. Upload: 21 filtered commits / 367 trees
+replayed via Git Data API with inline tree content (all blobs
+UTF-8 text), 62.4 MB sent in 253 s on one keep-alive connection
+(~0.25 MB/s effective incl. request overhead, under the ~2 MiB/s
+egress cap; no retries). A placeholder init commit (empty repos
+reject tree creation, 409) was force-replaced by the filtered
+HEAD `fa82d8a26f8fd1f4c5ee0c94f6b1799177a9cf09b1fb7abfc3c857d90c2d2634`;
+commit SHAs match local filtered history until 327df52, whose
+replay dropped a non-tree header, so descendants differ — trees
+are the verified invariant.
+
+- Destination verification: PASS remotely before any removal.
+  Recursive tree listing vs local filtered HEAD: 4,328/4,328
+  files, path+mode+size+blob-sha (sha256-format blob id) equal,
+  0 missing/extra/diff, not truncated; content sha256 spot-check
+  equal on 7 files incl. the 3 largest.
+- Removal: 258 move dirs / 3,885 files removed here; 19 keep dirs
+  + README + INDEX (444 archive files) remain. Notebook candidate
+  specs + micro-bench steps resolve moved dirs via lazy
+  llm.rattle-results clone (`archive_path`, candidates still off
+  by default); 3 docs/INDEX.md links to moved dirs are now
+  results-repo URLs; `tools/check_notebook.py` accepts a spec dir
+  absent here only if it is a `move` row in archive/INDEX.md.
+- Slimming measured (main d5972e3 before -> removal tree):
+  tracked files 5,421 -> 1,536; tracked bytes 69,629,613 ->
+  20,283,268; `grep -r -l gen_sha` 928 files / 3.23 s -> 357
+  files / 0.97 s (same worktree, warm cache both).
+- Hypotheses checked: destination exact (pass), keep-set
+  sufficiency and slimming as recorded above; upload cost
+  62.4 MB / 253 s vs 1-3 min estimated — slower per byte than
+  estimated (request overhead on 367 trees), still one pass.

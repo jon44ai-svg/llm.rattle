@@ -24,9 +24,15 @@ class Fair6BPathsTest(unittest.TestCase):
     def test_transform_inputs_exist(self):
         mod = load_transform()
         self.assertTrue(os.path.isfile(mod.V17), mod.V17)
+        # Phase 5 (s737): lineage stage dirs moved to llm.rattle-results
+        # at identical paths; engine-v19/engine.rt (fair6 B source) is
+        # committed here, regen resurrects stages per archive/INDEX.md.
+        with open(os.path.join(REPO, "archive", "INDEX.md")) as f:
+            index = f.read()
         for stage in mod.STAGES:
             p = os.path.join(mod.ROOT, stage, "transform.py")
-            self.assertTrue(os.path.isfile(p), p)
+            if not os.path.isfile(p):
+                self.assertIn(f"| {stage} | move |", index, p)
 
     def test_build_sh_v17_path_exists(self):
         p = os.path.join(REPO, "archive", "engine-v19", "..", "..",
