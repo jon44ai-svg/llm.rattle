@@ -400,6 +400,112 @@ Pod gates ~$1.00–2.00 across the wave. **Kill/park: decode paired
 ratio <0.7 after C3's first sub-wave → report, Jon re-decides**
 rather than grinding.
 
+## Hypotheses (C4 + final-pod tooling, s742, pre-registered
+2027-01-01 before code)
+
+Jon authorized C1→C4 then ONE final $1 pod (paired bench +
+MMLU-Pro). This wave: C4 green subset + final-pod tooling prep
+ONLY; no pod/spend here (parent dispatches the pod after merge).
+Correctness first, no grinding: priced +1200–3000 agent-min but
+C1/C2/C3 actuals were 55/35/10, so timebox to the levers below.
+
+C4 subset chosen by expected value/risk, all bitwise-targeted:
+(1) Attn-projection prefill batching: linear qkv/z/beta/alpha
+and full idx_k/wq/wk/wv/idx_q become matvec_batch over the
+prompt's mixed_batch (weight bytes read once per layer instead
+of per token; per-token arithmetic unchanged). HC mix matvecs
+(down/up/inject) batched the same way over xn_batch.
+(2) Head only at final position in score/bench prompt paths
+(step_token want_logits flag): prompt tokens skip hc_head+head
+(~520 MB Q8_0 read/token at real geometry); gen/emit protocol
+unchanged. (3) Glue fusion, bitwise: delta-net S update + oh
+read fused into one pass (oh accumulation order over i
+unchanged); shelf last-hit cache (validated contains-check,
+cleared on eviction) cutting decode shelf_find scans.
+Skipped with reasons (honest, not silently dropped): SoA
+scale-split repack (18 GB shelf transform + residency/checkpoint
+interplay; gain unproven vs C2 int-dot kernel, high risk inside
+the final-pod budget — not feasible/safe this wave); expert
+prefetch/overlap (shelf all-resident on final pod, so no disk
+latency to hide; overlap complexity vs pool win); AVX-512/VNNI
+(not Rattle-native std::simd; foreign TU is Jon's trust call,
+not taken); head/decode tiling beyond C3 chunk-64 matmat +
+final-position head (decode head is one matvec, pool row-split
+already). No promotion; residue/Qwen3.8 untouched; kq4.c not
+linked.
+
+H-C4.1 Bitwise: prefill==decode (check.py H4 incl. 37-token),
+big/512 fixtures simd t1==t2==t4 + --exact t4==t1, C4 stdout ==
+C3 stdout on decode+prefill; numerics = C2/C3 (max|dlogit|
+≤0.05, KL proxy mean ≤1e-3). Any diff fails the wave.
+H-C4.2 Speed synthetic [VM EPYC 9D64, quota ~1.5 CPU, contended
+absolutes, median-of-5 interleaved vs C3 binary]: prefill and
+decode not slower than C3 by >5% at t1/t4. Real pp/decode gain
+(projection/head weight bytes read once) is DRAM-mechanism and
+pod-gated, not claimed synthetic (C3 H-C3.2 lesson).
+H-C4.3 Score-batch tooling: `--score-batch prompts.jsonl --out
+scores.jsonl [--shelf-bytes N][--threads N][--heartbeat]
+[--resume]`: load once, per-question state reset, shelf
+persists, head only final position, one JSON line per question
+{qid,n_prompt,letter_logits[10],argmax_id,top1_logit,
+logsumexp,top20,wall_s,shelf stats}, append+fsync per line,
+--resume skips done qids. Synthetic gate: final-position
+letter logits/top20/logsumexp == gen path at last prompt pos;
+identical question twice (and after a different question)
+identical output except wall_s/shelf counters (state reset).
+H-C4.4 Bench tooling: candidate `--bench` in one process,
+load excluded: pp128 (prefill, head final only) / tg32 /
+tg128 (greedy decode, head per gen token) rounds at t1 and t8
+(--threads selects; pod script runs both), per-round wall +
+tok/s lines. Synthetic gate: runs, round count exact, tg
+argmax chain == gen path for same prompt.
+H-C4.5 MMLU-Pro subset+metrics scripts unit-tested synthetic:
+eligibility (exactly 10 options, answer_index 0–9, nonempty,
+question+options chars ≤1500, tokenized ≤512 replace-next),
+allocation n=100 (math11 physics11 chem9 law9 eng8 other8
+econ7 health7 psych7 business7 bio6 phil4 cs3 history3),
+per-category sort by sha256("mmlu-pro-qwen4-v1|20270101|"+qid),
+smooth weighted round-robin interleave, nested prefixes
+(50 ⊂ 75 ⊂ 100); metrics: paired accuracy diff, discordant
+b/c, McNemar exact, Wilson CIs, agreement/kappa, letter KL,
+per-category counts only, non-comparability statement.
+H-C4.6 check.py H1–H6 PASS, check_residency.py ALL PASS, real
+shard1 `--plan` unchanged (resident 760/2,706,838,016 shelf
+120/18,119,393,280 gather 2/12,060,602,368 stream 0) if the
+shard is present locally; else named unrun.
+
+## Final pod (pre-registered before pod; parent dispatches)
+
+HARD CAP $1.00 total, refuse hourly >$0.70, cpu3g-16 EU-RO-1,
+wrap-up at $0.80 or 75 min, terminate-don't-stop, deletion
+verified, evidence checkpointed incrementally (results.json +
+scores.jsonl append+fsync). Order: download+sha model → build
+candidate+ggml → Paris sanity candidate → tokenize/freeze
+MMLU prompts via ggml server (apply-template enable_thinking
+false, append "Answer:", letter ids [357,417,351,414,458,426,
+469,462,353,604] detokenize " A".." J" asserted, suffix ids
+[15666,25]) → stop server → candidate score-batch adaptive
+n∈{100,75,50} by first-3 projection, hard stop at
+deadline−(ggml+bench+reserve) → ggml MMLU paired set
+(/completion prompt=ids n_predict1 n_probs2048 temp0
+cache_prompt true, fallback n_probs248320 if a letter missing)
+→ paired speed pp128/tg32 ×5 interleaved t1+t8 + tg128 anchor
+r1 → report. Squeeze order if time runs short (drop in this
+order): tg128 anchor, t1 speed rounds (t8 priority), ggml
+bench rounds 5→3, MMLU n 100→75→50 (paired set shrinks for
+both, never candidate-only). Never squeeze: Paris sanity,
+deletion verification, evidence fetch reserve.
+Bench hypotheses: candidate/ggml paired ratios reported per
+round with A/A spread; no ratio claimed beyond the rounds run;
+t8 decode is the headline, pp128 second, tg128 anchor only.
+Eval hypotheses: paired letter accuracy on the frozen subset
+only; McNemar exact on discordant pairs; Wilson CIs; letter-KL
+(candidate||ggml over 10 letters); NOT comparable to published
+MMLU-Pro numbers (subset, letter-logit scoring, no CoT) — the
+claim is candidate-vs-ggml parity on identical prompts, nothing
+more. Paris ids must match session-2 exact or eval/bench
+numbers are reported as suspect, not silently trusted.
+
 ### C4 (s742) — parity / north-star honesty
 
 Decode ≥1.0× vs ggml t8 on an AVX-512 host is plausible but not

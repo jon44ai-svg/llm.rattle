@@ -1517,3 +1517,4 @@
 {"ts": "2027-01-01T01:35:00+02:00", "actor": "quill", "event": "done", "id": "s740", "detail": "C2 implemented; kernel gains 7.2-58.9x, numerics/gates PASS; PR merge pending CI."}
 {"ts": "2027-01-01T01:06:20+02:00", "actor": "quill", "event": "claim", "id": "s741", "detail": "C3 claim: pool+grouped prefill matmat+scratch reuse; hypotheses H-C3.1..5 committed first; no pod/spend"}
 {"ts": "2027-01-01T01:11:57+02:00", "actor": "quill", "event": "done", "id": "s741", "detail": "C3 pool+grouped prefill+scratch; gates in docs/qwen4-tier-c-waves.md H-C3 checked; no pod"}
+{"ts": "2027-01-01T01:15:00+02:00", "actor": "quill", "event": "claim", "id": "s742", "detail": "C4 claim: attn-proj/HC prefill batching, head-final-only, glue fusion, shelf cache + score-batch/bench/MMLU/final-pod tooling; hypotheses H-C4.1..6 + pod bench/eval committed first; no pod/spend"}
