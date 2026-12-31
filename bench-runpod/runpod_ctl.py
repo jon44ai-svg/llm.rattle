@@ -189,6 +189,8 @@ def cmd_start(a):
     # llm.rattle uses SHA-256 object names (64 hex); allow SHA-1 too.
     if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", a.sha):
         sys.exit(f"--sha must be a full commit sha, got {a.sha!r}")
+    if not re.fullmatch(r"[A-Za-z0-9._/-]+\.py", a.script) or ".." in a.script:
+        sys.exit(f"refusing script {a.script!r}")
     bench_args = " ".join(a.bench_args)
     boot = (
         "set -eu; mkdir -p {out}; cd /root; "
@@ -196,8 +198,9 @@ def cmd_start(a):
         "rm -rf llm.rattle; git clone -q --depth 1 --no-checkout {repo} llm.rattle; "
         "cd llm.rattle; git fetch -q --depth 1 origin {sha}; git checkout -q {sha}; "
         "echo \"commit $(git rev-parse HEAD)\" > {out}/commit.txt; "
-        "python3 -I bench-runpod/pod_bench.py --out {out} {args}"
-    ).format(out=OUT_DIR, repo=a.repo, sha=a.sha, args=bench_args)
+        "python3 -I {script} --out {out} {args}"
+    ).format(out=OUT_DIR, repo=a.repo, sha=a.sha, args=bench_args,
+             script=a.script)
     script = (f"mkdir -p {OUT_DIR}; "
               f"setsid nohup sh -c '( {boot} ); echo $? > {OUT_DIR}/EXIT' "
               f"> {OUT_DIR}/bench.log 2>&1 < /dev/null & echo started")
@@ -232,8 +235,10 @@ def cmd_poll(a):
             return code
         if time.time() > deadline:
             log(f"runtime cap reached ({a.deadline_s}s): stopping the bench")
-            pod_exec(pod_id, ["sh", "-c", "pkill -f pod_bench.py; pkill llama-bench; "
-                              "pkill -f engine_v; true"], timeout=10)
+            pod_exec(pod_id, ["sh", "-c", "pkill -f pod_bench.py; pkill -f pod_paris.py; "
+                              "pkill llama-bench; pkill llama-server; "
+                              "pkill -f engine_v; pkill -f engine_qwen4; true"],
+                     timeout=10)
             write_github_output(bench_exit=124)
             return 124
         time.sleep(a.interval_s)
@@ -319,6 +324,7 @@ def main():
     s.add_argument("--id-file", required=True)
     s.add_argument("--repo", required=True)
     s.add_argument("--sha", required=True)
+    s.add_argument("--script", default="bench-runpod/pod_bench.py")
     s.add_argument("bench_args", nargs=argparse.REMAINDER)
     p = sub.add_parser("poll")
     p.add_argument("--id-file", required=True)

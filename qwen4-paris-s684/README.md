@@ -99,3 +99,44 @@ is not viable until that changes. Alternative: remote RAM
 >=48 GB (model 32.9 GB + resident/shelf; download there is
 fast, Paris+bench minutes) — needs Jon spend cap. Rows
 s684/s729 return to blocked with this evidence; s442 stays done.
+
+## RunPod session addendum — hypotheses (before pod create)
+
+Jon approved 2026-12-31 14:46 IST verbatim: "Approve tighter cap
+$1.50 / 120 min" — hard cap $1.50 total and 120 min pod lifetime,
+this session only. Plan: RunPod cpu3g-16-64 (16 vCPU/64 GB,
+~$0.648/hr catalog-derived), fallback cpu3m-8-64, container disk
+80 GB, EU-RO-1 preferred; refuse create if hourly >$0.70.
+Workflow `.github/workflows/runpod-paris.yml` +
+`qwen4-paris-s684/pod_paris.py`, guards reused from runpod-bench
+(self-destruct sleep <=120 min, terminateOnExit, always-delete +
+404 confirm, cleanup job). Host labelled from /proc/cpuinfo
+[runpod-<flavor> <CPU model> tN]; no cross-host ratio claims.
+Order: ggml Paris -> candidate Paris -> logits/KL -> pp/tg bench.
+
+- R1 download: 3 shards from HF rev 3491e7cd parallel, sha256
+  exact (shard1 3541f3a4..e972c, shard2 5adee87d..a0634, shard3
+  70d8ede7..f5e7), wall 2-15 min. Risk: HF throughput unverified.
+- R2 ggml Paris: b13368 server loads split, chat template
+  (enable_thinking=false) temp0 answers Paris within 16 tokens,
+  load+gen wall 1-10 min t8. Full-vocab logprobs per position.
+- R3 candidate --plan exact vs sparse prediction (resident
+  759/2,166,493,696 shelf 120/18,119,393,280 gather
+  2/12,060,602,368 stream 1/540,344,320).
+- R4 candidate Paris: greedy gen16 decodes to Paris...,
+  shelf 20 GiB fully resident (misses = first-touch only,
+  evictions 0), wall 2-45 min t1 scalar dispatch (widest
+  uncertainty; ~3B active params/token scalar).
+- R5 logits: comparable positions while greedy agrees;
+  first-token argmax exact, max|dlogprob| within ~0.2 tolerance
+  (s733 Q8_0 activation quant + s736 residual), KL reported;
+  greedy agreement not a gate.
+- R6 bench (if time): ggml pp128/tg128 t1 and t8 r1 labelled;
+  candidate decode s/token from R4 wall. Direction-only r1,
+  no north-star claim.
+- R7 cap: pod lifetime <=120 min, spend <=$1.50, deletion
+  verified 404; wrap-up fetch+terminate by 100 min / $1.25
+  projected. One pod, no retry pod without Jon.
+
+Pass: R1+R2+R4 Paris verdicts recorded exact + R5 numbers;
+partial inside cap = report + exact resume condition.
