@@ -170,6 +170,103 @@ sync/bandwidth before C2; no SIMD on a broken threading base.
 
 ### C2 (s740) — SIMD kernels (the big lever)
 
+## Hypotheses (C2, pre-registered 2027-01-01 before implementation)
+
+Design: Rattle-native `std::simd` only, foreign-C `kq4.c` NOT
+linked. Q4_K experts: Q8_K activation quantization (256-block,
+ggml numerics, residue `matvec_q`/`q4k_block_sm_simd` precedent
+transferred, bsums for the min term) when cols%256==0 and the
+row range is 256-aligned. Q8_0 head/dense: per-32 Q8 activation
+quantization (ggml q8_0xq8_0 numerics: d=amax/127 per 32) when
+cols%32==0 and 32-aligned. BF16: widen (u16<<16 bits, per-lane
+from_bits — no public vector bits-reinterpret in Rattle simd) +
+F32 FMA dot. F32: F32 FMA dot (8-lane, 4 accumulators). IQ4_NL
+matvec stays scalar (PLE table is gather, not matvec-hot).
+Dispatch: SIMD only when rows*cols >= 65536 (quantize/alloc
+overhead amortizes; same threshold as C1 spawn) and alignment
+holds, else scalar exact path. `--simd on|off` / `--exact`
+selects; default on. C1 row-parallel wrapper preserved:
+activations quantized once per matvec, shared read-only across
+row chunks, so tN output == t1 output bitwise within a mode.
+Persistent thread pool: NOT in C2 unless cheap+bitwise-safe —
+spawn-per-matvec risk stays named for the final pod (C1 note);
+SIMD shrinks per-matvec work, making spawn relatively worse,
+so pool is a C3 candidate if pod t8 scaling <2.5x.
+
+H-C2.1 Kernel gain: in-engine `--bench-matvec` synthetic
+real-shape kernels [VM EPYC 9D64 t1, quota ~1.5 CPU,
+contended absolutes, interleaved scalar/SIMD rounds, median]:
+Q4_K 512x2048 and Q8_0 8192x2048 each >=2.0x GMAC/s vs scalar
+`matvec_packed` (SIMD time includes activation quantization).
+Below 2x after one fix attempt = kill/report per wave gate.
+BF16/F32 2048x2048 reported, no kill bound (dense share small).
+H-C2.2 Numerics synthetic: big fixture (hidden=384, vocab=3072;
+head/dense SIMD-active, Q4_K cols=384 falls back scalar —
+expert SIMD numerics are kernel-bench + final-pod gated, named
+gap) simd-on vs --exact: greedy gen ids identical, step argmax
+identical every position, max|dlogit| <= 0.05 over all emitted
+logits, per-position max|dlogit| reported (s736 residual not
+masked: no averaging away), KL(simd||exact) per position mean
+<= 1e-3 (proxy only; real KL vs ggml baseline mean 0.0967,
+tolerance no >2x regress, is final-pod only).
+H-C2.3 Exact path preserved: `--exact`/`--simd off` output
+bitwise == pre-C2 scalar (standard fixture default run:
+rows*cols <64K everywhere, so default is also bitwise there);
+check.py H1-H6 PASS unchanged, check_residency.py ALL PASS
+(both modes same-path bitwise comparisons).
+H-C2.4 Threading preserved: big fixture simd-on t1==t2==t4
+bitwise; --exact t4 == t1 bitwise.
+H-C2.5 Real shard1 `--plan` only, unchanged from C1 (resident
+760/2,706,838,016 shelf 120/18,119,393,280 gather 2 stream 0).
+No promotion, shipped residue/Qwen3.8 untouched.
+
+## Hypotheses checked (C2, 2027-01-01, [VM AMD EPYC 9D64 t1,
+quota ~1.5 CPU, contended absolutes])
+
+H-C2.1 PASS kernel gain (`--bench-matvec`, median of 5
+interleaved rounds, quantization included in SIMD time):
+Q4_K 512x2048 scalar 0.396 -> SIMD 7.265 GMAC/s = 18.33x
+(max|diff| 0.142 on max|ref| 39.24, 0.36% rel);
+Q8_0 8192x2048 0.903 -> 6.506 = 7.20x (0.832/246.25, 0.34%);
+BF16 2048x2048 0.233 -> 13.715 = 58.85x; F32 2048x2048
+0.233 -> 8.264 = 35.47x. Repeat run: 16.83x/7.12x/59.02x/
+34.31x -- ratios stable, absolutes contended. No fix attempt
+needed; kill bound (>=2x) cleared by 3.5-9x margin.
+H-C2.2 PASS synthetic numerics (big fixture, simd vs --exact,
+27 positions): gen ids + step argmax identical every position;
+max|dlogit| 0.0431 <= 0.05 bound, per-position 0.031-0.043
+(printed in bench_simd.py output, no position masked);
+KL(simd||exact) mean 5.63e-05, max 8.40e-05 <= 1e-3 proxy
+bound. Named gap stands: Q4_K experts scalar-fallback at
+cols=384 synthetic, so expert SIMD numerics rest on kernel
+bench rel-diff 0.36% + final-pod KL vs ggml (baseline mean
+0.0967, no >2x regress) + Paris ids there.
+H-C2.3 PASS: check.py H1-H6 PASS unchanged, check_residency
+ALL PASS; standard fixture default == --exact == --simd off
+bitwise (all matvecs below 64K dispatch threshold).
+H-C2.4 PASS: big fixture simd t1==t2==t4 bitwise, --exact
+t4==t1 bitwise. (Chunk rows never re-apply the size
+threshold, so kernel choice cannot flip with thread count.)
+H-C2.5 PASS: real shard1 --plan exact vs C1 (resident
+760/2,706,838,016 shelf 120/18,119,393,280 gather 2/
+12,060,602,368 stream 0). No promotion; residue/Qwen3.8
+untouched; kq4.c not linked (H13 grep gate).
+Design notes: acts allocated per matvec (Vec<Q8K>/Vec<Q8A>,
+quantized once, shared across C1 row chunks); persistent
+thread pool NOT added in C2 -- spawn-per-matvec risk grows as
+SIMD shrinks matvec time, pool is first C3 candidate if final
+pod t8 scaling <2.5x. Tied-head stream blocks: last partial
+block keeps caller shape decision (no kernel flip).
+Actuals: ~35 agent-min vs 480-960 estimated (residue
+matvec_q precedent transferred directly, as in C1); Jon 0;
+pod $0. Files: engine_qwen4.rt (SIMD kernels + --simd/--exact
++ --bench-matvec), bench_simd.py (new), README, this doc,
+board.
+C3 notes: kernel GMAC/s suggests decode becomes
+bandwidth/shelf/spawn-bound, not compute-bound, at t8;
+grouped-expert prefill matmat + SoA repack + pool are the
+levers; AVX-512/VNNI foreign TU remains Jon trust call.
+
 Work: Rattle `std::simd` integer-dot matvec for Q4_K experts + Q8_0
 head/dense with **Q8 activation quantization** (ggml's own numerics;
 residue `matvec_q` precedent), BF16 widen path, F32 FMA; scalar
