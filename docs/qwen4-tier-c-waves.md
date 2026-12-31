@@ -637,3 +637,18 @@ Estimate-vs-actual: expected ~58 min pod / ~$0.62 of $1 cap;
 actual ~4.3 min / ~$0.045, zero measurements. Next step is Jon's
 call: authorize a fresh pod (remaining cap math is his to set)
 or park tier C at local gates.
+
+## Fresh final pod (Jon 2027-01-01 01:46 IST)
+
+Jon tapped "Fresh pod within remaining ~$0.95". Authorization: ONE
+pod, total tier-C final spend incl. failed pod ~$0.045 <= $1.00,
+this pod <= $0.95, refuse hourly > $0.70, wrap-up $0.75/~70 min,
+hard terminate by ~85 min, terminate-don't-stop, deletion
+verified, no retry pod/host without Jon. Hypotheses: final-pod
+bench/eval hypotheses pre-registered in PR #459 and recorded
+untested in PR #460 are reused unamended; only the budget is
+amended ($0.95 remaining). Sequence per pod_final.py: download+sha
+-> candidate Paris sanity -> MMLU-Pro candidate (n by measured
+per-question projection, nested 100/75/50) -> ggml MMLU same subset
+-> paired speed pp128/tg32 interleaved x5 t1+t8 + tg128 anchor,
+A/A IQR >3% inconclusive. Labels [runpod-cpu3g-16 <CPU> tN].
