@@ -338,6 +338,51 @@ H-C3.5 check.py H1-H6 PASS, check_residency.py ALL PASS,
 real shard1 `--plan` unchanged (resident 760/2,706,838,016
 shelf 120/18,119,393,280 gather 2/12,060,602,368 stream 0).
 
+## Hypotheses checked (C3, 2027-01-01, [VM AMD EPYC 9D64,
+quota ~1.5 CPU, contended absolutes])
+
+Implemented: persistent pool (Arc/Mutex/Condvar, generation
+counter, main runs chunk 0, threshold 32K MACs), grouped
+prefill (per-expert pin-once gate/up/down matmat with 4-token
+accumulator tiles, slot-order accumulation; shared/dense
+matmat over all tokens; head matmat chunked 64), activation
+scratch reuse. Plus hidden=512 fixture in bench_c3.py (cols
+%256==0 so expert SIMD/matmat dispatch; C1/C2 big fixture
+cols=384 never exercised expert SIMD).
+H-C3.1 PASS pool: bitwise simd t1==t2==t4 + exact t4==t1
+(big + 512 fixtures, bench_simd/bench_threads/bench_c3);
+C3 stdout == C2 stdout bitwise decode+prefill. Interleaved
+median-of-5 vs C2 spawn binary [512 fixture]: decode
+prompt4/gen24 t1 1.02×, t2 1.07–1.17×, t4 1.40–1.50×;
+prefill t4 1.44–1.52× (two runs). Absolute t4 still slower
+than t1 locally (quota 1.5 CPU: bench_threads t2 1.19×,
+t4 1.07× vs t1) — pool removes spawn overhead, quota caps
+scaling; t8 saving pod-gated. Kernel bench unchanged:
+Q4_K 17.3×, Q8_0 7.2×, BF16 58.8×, F32 37.1× (floors met).
+H-C3.2 bitwise PASS (prefill==decode simd t1/t4, exact t4,
+37-token, both fixtures; check.py H4), speed leg FAILED
+synthetic: prefill t1 C2/C3 = 0.99–1.01× vs ≥1.10× hoped.
+Synthetic weights are cache-resident and compute-bound, so
+grouping's mechanism (expert/head weight bytes read once per
+group/chunk instead of per token from shelf/DRAM; real head
+~520 MB/token prefill, expert group ≈4 tokens at pp128) is
+invisible locally and remains pod-gated — not claimed.
+H-C3.3 PASS: acts scratch in Store, take/resize/quantize/
+restore; no per-matvec allocation (inspection + bitwise).
+H-C3.4 PASS numerics identical to C2: max|dlogit| 0.043120,
+KL mean 5.63e-05 max 8.40e-05 (kernels untouched).
+H-C3.5 PASS: check.py H1–H6, check_residency ALL PASS
+(incl. H13 kq4.c not linked), real shard1 --plan exact
+(resident 760/2,706,838,016 shelf 120/18,119,393,280
+gather 2/12,060,602,368 stream 0). No promotion;
+residue/Qwen3.8 untouched.
+Skipped → C4 levers: SoA scale-split repack, expert
+prefetch/overlap, HC/delta-net/QSA glue fusion, attn
+projection batching in prefill (qkv/z/wq/wk/wv still
+per-token), AVX-512/VNNI foreign TU (Jon trust call).
+Actuals: ~15 agent-min vs 600–1200 estimated (C1/C2
+precedent transfer again); Jon 0; pod $0.
+
 ### C3 (s741) — toward 0.7×
 
 Work: grouped-expert prefill matmat (chunk touches ~all

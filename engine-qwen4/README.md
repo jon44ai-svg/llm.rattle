@@ -146,6 +146,12 @@ implemented (token ids in/out; pre=qwen4/qwen35 fence only).
   F32 FMA, only rows*cols>=65536 and aligned; `--simd on|off`
   / `--exact` (default on). Hypotheses/actuals in
   `docs/qwen4-tier-c-waves.md`.
+- `bench_c3.py` — C3 (s741) gate: persistent thread pool
+  (replaces spawn-per-matvec) + grouped-expert/shared/dense/head
+  prefill matmat + activation scratch reuse; hidden=512 fixture
+  (expert SIMD dispatch), prefill==decode + pool tN bitwise,
+  interleaved C3-vs-C2 wall. Hypotheses/actuals in
+  `docs/qwen4-tier-c-waves.md`.
 - `bench_threads.py` — C1 (s739) threading gate: `--threads N`
   row-parallel matvec (bitwise t1==t2==t4, big-geometry synthetic
   + standard fixture), head resident, parallel resident load,
