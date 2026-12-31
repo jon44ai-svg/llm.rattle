@@ -1,7 +1,9 @@
 # [Runpod] Qwen4 real-35B Paris (s684/s729) on a 64 GB CPU pod.
 #
-# SPENDS JON'S RUNPOD MONEY. Manual only. Jon cap 2026-12-31
-# 14:46 IST: $1.50 total / 120 min pod lifetime, this session only.
+# SPENDS JON'S RUNPOD MONEY. Manual only. Jon cap: $1.50 total
+# Paris spend / 120 min pod lifetime. Session 1 spent ~$0.06;
+# session 2 approved 2027-01-01 00:12 IST within remaining
+# ~$1.44 / 120 min, one pod only.
 # Guards reuse bench-runpod/runpod_ctl.py: pod main = sleep
 # self-destruct (<=120 min) + terminateOnExit + stopAt, create
 # refuses hourly above max_hourly_usd (and deletes), bench job

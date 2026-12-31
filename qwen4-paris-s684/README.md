@@ -175,3 +175,45 @@ cap instruction: no retry pod without Jon). Expected rerun
 already proven, candidate Paris+KL is the remaining unknown.
 s684 ggml Paris done (bench pp128/tg128 still owed); s729
 blocked on Jon second-pod decision.
+
+## RunPod session 2 — hypotheses (pre-registered before create)
+
+Jon approved 2027-01-01 00:12 IST: "Second pod within remaining
+cap (~$1.44 left / 120 min)". Hard cap: total Paris spend incl.
+session 1 (~$0.06 est) <= $1.50; this pod <= ~$1.44, <=120 min
+lifetime. One pod only, no third pod/retry without Jon.
+Pre-flight local 2027-01-01: candidate --plan on real shard1
+exact (resident 759/2,166,493,696 shelf 120/18,119,393,280
+gather 2/12,060,602,368 stream 1/540,344,320); pod script
+topology-aware pinning (cpuset cores only, candidate t1 pinned,
+bench t1/t8 split+ pinned); workflow guards verified in source
+(refuse hourly >$0.70, cap math hourly*min/60 <= $1.40,
+self-destruct+terminateOnExit+stopAt, always-delete+cleanup,
+deletion 404). Cap math: 110 min at $0.70 = $1.28 + disk +
+session1 $0.06 < $1.50. Wrap-up: pod deadline 100 min
+(~$1.07 at $0.64/hr), fetch+delete inside remaining cap.
+
+Order: download+sha -> candidate --plan -> candidate Paris
+(prompt ids from session 1, shelf 20 GiB resident, t1 pinned)
+-> ggml Paris re-run (prompt ids must match session 1) ->
+teacher-forced logits/KL -> ggml bench pp128/tg128 t1,t8 r1
+pinned if time.
+
+- S1 download+sha exact again, 2-15 min.
+- S2 candidate --plan exact vs sparse prediction (as R3).
+- S3 candidate Paris: greedy gen16 contains Paris, shelf
+  evictions 0 (first-touch misses only), wall 2-45 min t1
+  [runpod-cpu3g-16 <CPU> t1]; per-step t_s gives decode s/tok.
+- S4 ggml Paris re-run PASS, prompt_ids == session 1 exactly,
+  pp/decode within 2x of session 1 (39.86/9.43 t8; host may
+  differ, label it, no cross-host ratio).
+- S5 logits/KL teacher-forced: first-token argmax agree,
+  max|dlogprob| ~<=0.2 tolerance (s733/s736), KL + top20
+  overlap reported with denominators; greedy not a gate.
+- S6 bench pp128/tg128 t1,t8 r1 pinned labelled; candidate
+  decode from S3 step times; paired ratio same host only,
+  r1 direction-only, A/A unmeasured, no north-star claim.
+- S7 cap: lifetime <=120 min, total spend <=$1.50, deletion
+  verified; partial inside cap = report, no retry pod.
+
+Pass: S3 verdict exact + S5 numbers; S6 if time.
