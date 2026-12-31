@@ -4,9 +4,12 @@ Created 2027-01-01 on Jon's "Create waves", after tier C pricing.
 Parent row: **s730**. Rows: wave 0 = s738, C1 = s739, C2 = s740,
 C3 = s741, C4 = s742. Dependencies: s738 → s739 → s740 → s741 → s742.
 
-**Status: waves created only. No implementation, no pod, no spend
-authorized. Jon cap decision pending** (recommended first approval
-below). Each wave pre-registers `## Hypotheses` before its pod/code
+**Status update (Jon, 2027-01-01): implement through C4, then ONE
+final $1 benchmark pod (paired bench + MMLU-Pro). Interpretation:
+the wave-0 (s738) intermediate pod is superseded — no wave-0 pod,
+no per-wave pods; C1 (s739) starts now with no pod/spend, and the
+single final pod comes after C4.** The original recommendation
+below is kept for the record. Each wave pre-registers `## Hypotheses` before its pod/code
 and `## Hypotheses checked` after (rule 12); a failed gate gets at
 most one Jon-authorized replication, never re-dispatch-until-pass.
 
@@ -81,6 +84,74 @@ precision at 0.236 tok/s — re-bench after C1 when rounds are 3–5×
 cheaper. Pod cap needed: Jon approval (see recommendation).
 
 ### C1 (s739) — threading + residency hygiene
+
+## Hypotheses (C1, pre-registered 2027-01-01 before implementation)
+
+H-C1.1 Bitwise: `--threads N` (N=2,4) synthetic output is bitwise
+identical to t1/default (row-parallel split only; per-row
+accumulation order unchanged), on both the standard fixture and a
+larger-geometry synthetic bench fixture; Paris ids on synthetic
+unchanged. Any diff fails the wave.
+H-C1.2 Scaling: on the larger synthetic fixture [VM EPYC 9D64],
+t4 wall-time speedup vs t1 >= 2.5x (decode-dominated gen run,
+median of 3). Below that after one fix attempt = report blocker
+with evidence, merge only green correct code. (Real-model t8
+3-5x remains a final-pod claim, not a C1 local claim.)
+H-C1.3 Head resident: `output.weight` loaded once as resident
+packed bytes (Rattle std has no file mmap — checked
+library/std+os; `mapped` is an allocator), eliminating per-token
+head `pread` stream; plan reclassifies stream->resident
+(+540,344,320 B real geometry), output bitwise unchanged.
+Tied-head gather-class stream path retained (parallel per block).
+H-C1.4 Shelf index: sorted (tensor, base_elem) index gives
+O(log n) exact-pin lookup with linear-scan fallback for
+containing slices; hits/misses/evictions counts and output
+identical to linear scan, incl. tiny-shelf eviction fixture.
+H-C1.5 Parallel resident load (threads>1): resident bytes
+identical, load wall not slower on synthetic; t1 load path
+unchanged. Small matvecs stay serial (spawn-cost threshold), so
+t1/default path is default-identical.
+Gates: check.py H1-H6 PASS, check_residency.py PASS (plan
+expectations updated for head-resident), real shard1 `--plan`
+only (RAM gate closed), no promotion, shipped residue and
+Qwen3.8 untouched, foreign-C kq4.c not linked.
+
+## Hypotheses checked (C1, 2027-01-01, [VM AMD EPYC 9D64])
+
+H-C1.1 PASS bitwise: big-geometry synthetic (hidden=384,
+vocab=3072) t1==t2==t4 stdout identical, t4 tiny-shelf (64 KiB,
+evictions) == t1; standard fixture default==t2==t4
+(`engine-qwen4/bench_threads.py`). Shelf stats identical across
+t (hits=600 misses=48 evictions=0).
+H-C1.2 NOT MET LOCALLY — environment-capped, not code-proven:
+t2 median 1.24x, t4 0.99x (gen24, median of 3, interleaved).
+This VM cell has ~1.5 CPU quota (4 parallel python burns take
+3.4x the wall of 1; nproc=4 is not quota), so t4 >=2.5x is
+physically impossible here. One fix attempt done: spawn
+threshold swept 16K/64K/256K elems (t2 best 1.25x @16K, t4 best
+1.10x @256K, kept 64K as real-model matvecs are ~1M elems where
+spawn amortizes). Scaling verdict deferred to the final pod
+(t8); spawn-per-matvec vs persistent pool is a C2-era decision
+if pod t8 scaling <2.5x. Merged as green correct code per Jon's
+implement-through-C4 direction; no local scaling claim.
+H-C1.3 PASS: head resident; real shard1 `--plan` exact:
+resident 760 tensors 2,706,838,016 B, shelf 120 /
+18,119,393,280, gather 2 / 12,060,602,368, stream 0.
+H-C1.4 PASS: sorted index + linear fallback; check_residency
+ALL PASS incl. tiny-shelf eviction + tied head; stats unchanged.
+H-C1.5 PASS (correctness): parallel load exercised on big
+fixture (22 MB resident > 4 MiB threshold) at t2/t4, bitwise;
+load-wall delta unmeasured at synthetic scale.
+Gates: check.py H1-H6 PASS, check_residency.py ALL PASS.
+Actuals: ~55 agent-min vs 240-480 estimated (asset-rich:
+residue thread::scope precedent transferred directly); Jon 0;
+pod $0. Files: engine_qwen4.rt (+--threads, head resident,
+shelf index, parallel load), bench_threads.py (new),
+check_residency.py plan expectations, this doc, board.
+C2 blockers/notes: borrow structure was NOT a blocker (shared
+&[u8]/&[f32] + disjoint raw-ptr y chunks); SIMD work must keep
+per-row order or re-gate KL; persistent thread pool candidate
+if pod shows spawn overhead at ~1,000 matvecs/token.
 
 Work: `--threads N` row-parallel `matvec_packed` via `thread::scope`
 (residue precedent; main cost is restructuring `&mut Store` borrow so

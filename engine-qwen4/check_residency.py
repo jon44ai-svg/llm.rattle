@@ -199,10 +199,11 @@ def sparse_real_plan():
     rc, out, err, rss_kib, wall = run_rss(
         [ENGINE, paths[0], "--plan"])
     plan = plan_map(out)
-    expect = {"resident": (759, 2166493696),
+    # C1 (s739): output head resident, not streamed.
+    expect = {"resident": (760, 2166493696 + 540344320),
               "shelf": (120, 18119393280),
               "gather": (2, 12060602368),
-              "stream": (1, 540344320)}
+              "stream": (0, 0)}
     check("H10 sparse real-geometry --plan accepts, plan exact",
           rc == 0 and plan == expect
           and "plan shards=3 tensors=882" in out
@@ -238,7 +239,7 @@ def main():
     check("H8 residency plan printed (stderr), classes sum to tensors",
           sum(v[0] for v in plan.values()) == n_tensors
           and plan.get("gather", (0,))[0] == 2
-          and plan.get("stream", (0,))[0] == 1
+          and plan.get("stream", (0,))[0] == 0  # C1: head resident
           and plan.get("shelf", (0,))[0] == 12,
           f"plan={plan} tensors={n_tensors}")
     pre = run([ENGINE, paths[0], prompt, gen, "--prefill"])
