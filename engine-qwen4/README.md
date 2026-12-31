@@ -138,6 +138,11 @@ implemented (token ids in/out; pre=qwen4/qwen35 fence only).
 - `check.py` — wave-1 self-test gate (below). `results.txt` — raw
   output. `check_residency.py` — wave-2 residency gate (H8/H10–H13);
   `results-residency.txt` — raw output.
+- `bench_threads.py` — C1 (s739) threading gate: `--threads N`
+  row-parallel matvec (bitwise t1==t2==t4, big-geometry synthetic
+  + standard fixture), head resident, parallel resident load,
+  shelf index; hypotheses/actuals in `docs/qwen4-tier-c-waves.md`.
+  Local scaling is VM-quota-capped (~1.5 CPU); no speed claim.
 
 ## Hypotheses
 

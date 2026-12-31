@@ -26,6 +26,9 @@
 //
 // Usage: engine_qwen4 <first_shard.gguf> [prompt_csv] [gen_count]
 //        [--prefill] [--plan] [--shelf-bytes N] [--heartbeat]
+//        [--threads N]  (C1 s739: row-parallel matvec + parallel
+//        resident load; default 1 = scalar path identical; output
+//        bitwise identical for any N, per-row order unchanged)
 //        [--checkpoint FILE] [--resume FILE] [--stop-after-emits K]
 // --prefill processes the prompt layer-major (batch scheduling)
 // instead of token-major decode; per-token math order is identical,
@@ -36,6 +39,7 @@
 
 use std::fs::File;
 use std::os::unix::fs::FileExt;
+use std::thread;
 
 const DEFAULT_SHELF_BYTES: usize = 512 * 1024 * 1024;
 const HEADER_PREFIX_CAP: usize = 512 * 1024 * 1024;
@@ -43,7 +47,8 @@ const HEADER_PREFIX_CAP: usize = 512 * 1024 * 1024;
 const CLASS_RESIDENT: u8 = 0; // dense set, packed bytes loaded once
 const CLASS_SHELF: u8 = 1;    // routed experts, bounded LRU cache
 const CLASS_GATHER: u8 = 2;   // token/PLE embedding, row-gather
-const CLASS_STREAM: u8 = 3;   // output head, row-block stream
+const CLASS_STREAM: u8 = 3;   // legacy stream class (C1: head is
+                              // resident; tied gather head streams)
 
 // ---------- byte helpers (from engine-synth) ----------
 
@@ -1607,7 +1612,9 @@ fn classify(name: &str) -> u8 {
         || name == "per_layer_token_embd.weight" {
         CLASS_GATHER
     } else if name == "output.weight" {
-        CLASS_STREAM
+        // C1 (s739): head resident packed once, not per-token pread
+        // stream (Rattle std has no file mmap; mapped = allocator).
+        CLASS_RESIDENT
     } else if name.ends_with("_exps.weight") {
         CLASS_SHELF
     } else {
@@ -1627,6 +1634,10 @@ struct ShelfEntry {
 struct Shelf {
     cap_bytes: usize,
     entries: Vec<ShelfEntry>,
+    // C1 (s739): sorted (tensor, base_elem, entry_idx) index for
+    // O(log n) exact-pin lookup; linear fallback for slices
+    // contained in a larger entry. Maintained on push/evict.
+    index: Vec<(usize, usize, usize)>,
     tick: u64,
     hits: u64,
     misses: u64,
@@ -1644,6 +1655,7 @@ struct Store {
     resident: Vec<Vec<u8>>,    // packed bytes, resident class only
     shelf: Shelf,
     heartbeat: bool,
+    threads: usize, // C1 (s739): 1 = scalar default-identical
 }
 
 /// Packed byte length covering n_elems of type_id (block-rounded).
@@ -1671,6 +1683,86 @@ fn read_elem_range(store: &Store, tensor_idx: usize, elem_off: usize,
     (buf, base_elem)
 }
 
+
+/// C1 (s739) shelf index: does entry i contain w's whole slice?
+fn shelf_contains(store: &Store, i: usize, w: Weight) -> bool {
+    let e = &store.shelf.entries[i];
+    e.tensor == w.tensor && e.base_elem <= w.elem_off
+        && w.elem_off + w.rows * w.cols <= e.base_elem + e.n_elems
+}
+
+/// Find the shelf entry containing w: binary search the sorted
+/// (tensor, base_elem) index for the block-aligned base a pin of w
+/// would create, then linear-scan fallback (containing slices,
+/// duplicate keys). Same result as the old full linear scan: the
+/// first containing entry in entries order is NOT guaranteed when
+/// duplicates overlap, but any containing entry holds identical
+/// packed bytes for w's range, so compute/stats are unchanged.
+fn shelf_find(store: &Store, w: Weight) -> Option<usize> {
+    let (be, _) = type_block(store.tensors[w.tensor].type_id).unwrap();
+    let cand_base = (w.elem_off as u64 / be * be) as usize;
+    let idx = &store.shelf.index;
+    let mut lo = 0usize;
+    let mut hi = idx.len();
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if (idx[mid].0, idx[mid].1) < (w.tensor, cand_base) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    let mut k = lo;
+    while k < idx.len() && idx[k].0 == w.tensor
+        && idx[k].1 == cand_base {
+        if shelf_contains(store, idx[k].2, w) {
+            return Some(idx[k].2);
+        }
+        k += 1;
+    }
+    let mut i = 0;
+    while i < store.shelf.entries.len() {
+        if shelf_contains(store, i, w) {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+/// Insert (tensor, base_elem, entry_idx) keeping index sorted.
+fn shelf_index_insert(store: &mut Store, tensor: usize,
+                      base_elem: usize, entry_idx: usize) {
+    let mut lo = 0usize;
+    let mut hi = store.shelf.index.len();
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if (store.shelf.index[mid].0, store.shelf.index[mid].1)
+            < (tensor, base_elem) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    store.shelf.index.insert(lo, (tensor, base_elem, entry_idx));
+}
+
+/// Drop entry v from the index after eviction removed it from
+/// entries (entries after v shift down one).
+fn shelf_index_remove(store: &mut Store, v: usize) {
+    let mut k = 0;
+    while k < store.shelf.index.len() {
+        if store.shelf.index[k].2 == v {
+            store.shelf.index.remove(k);
+        } else {
+            if store.shelf.index[k].2 > v {
+                store.shelf.index[k].2 -= 1;
+            }
+            k += 1;
+        }
+    }
+}
+
 /// Ensure the packed slice for weight w is on the shelf and pin it
 /// for the duration of an expert compute (eviction skips pinned
 /// entries, so a cap smaller than one expert still computes; the
@@ -1679,20 +1771,14 @@ fn shelf_pin(store: &mut Store, w: Weight) {
     let n_elems = w.rows * w.cols;
     store.shelf.tick += 1;
     let tick = store.shelf.tick;
-    let mut i = 0;
-    while i < store.shelf.entries.len() {
-        let e = &store.shelf.entries[i];
-        if e.tensor == w.tensor && e.base_elem <= w.elem_off
-            && w.elem_off + n_elems <= e.base_elem + e.n_elems {
-            store.shelf.hits += 1;
-            store.shelf.hit_bytes +=
-                packed_bytes(store.tensors[w.tensor].type_id, n_elems)
-                    as u64;
-            store.shelf.entries[i].last = tick;
-            store.shelf.entries[i].pins += 1;
-            return;
-        }
-        i += 1;
+    if let Some(i) = shelf_find(store, w) {
+        store.shelf.hits += 1;
+        store.shelf.hit_bytes +=
+            packed_bytes(store.tensors[w.tensor].type_id, n_elems)
+                as u64;
+        store.shelf.entries[i].last = tick;
+        store.shelf.entries[i].pins += 1;
+        return;
     }
     store.shelf.misses += 1;
     let (bytes, base_elem) =
@@ -1716,6 +1802,7 @@ fn shelf_pin(store: &mut Store, w: Weight) {
         match victim {
             Some(v) => {
                 let gone = store.shelf.entries.remove(v);
+                shelf_index_remove(store, v);
                 store.shelf.cur_bytes -= gone.bytes.len();
                 store.shelf.evictions += 1;
             }
@@ -1729,6 +1816,7 @@ fn shelf_pin(store: &mut Store, w: Weight) {
     if store.shelf.cur_bytes > store.shelf.peak_bytes {
         store.shelf.peak_bytes = store.shelf.cur_bytes;
     }
+    let entry_idx = store.shelf.entries.len();
     store.shelf.entries.push(ShelfEntry {
         tensor: w.tensor,
         base_elem,
@@ -1737,21 +1825,16 @@ fn shelf_pin(store: &mut Store, w: Weight) {
         last: tick,
         pins: 1,
     });
+    shelf_index_insert(store, w.tensor, base_elem, entry_idx);
 }
 
 fn shelf_unpin(store: &mut Store, w: Weight) {
-    let n_elems = w.rows * w.cols;
-    let mut i = 0;
-    while i < store.shelf.entries.len() {
-        let e = &store.shelf.entries[i];
-        if e.tensor == w.tensor && e.base_elem <= w.elem_off
-            && w.elem_off + n_elems <= e.base_elem + e.n_elems {
-            store.shelf.entries[i].pins -= 1;
-            return;
-        }
-        i += 1;
+    match shelf_find(store, w) {
+        Some(i) => store.shelf.entries[i].pins -= 1,
+        None => fail(
+            "shelf-unpin: slice not on shelf (internal bug)"
+                .to_string()),
     }
-    fail("shelf-unpin: slice not on shelf (internal bug)".to_string());
 }
 
 fn shelf_stats_line(store: &Store) -> String {
@@ -1887,6 +1970,63 @@ fn matvec_packed(data: &[u8], type_id: u32, elem_off: usize,
     }
 }
 
+
+/// C1 (s739): [start, end) of chunk i splitting groups over
+/// threads (residue group_range precedent).
+fn group_range(groups: usize, threads: usize, i: usize)
+    -> (usize, usize) {
+    let base = groups / threads;
+    let rem = groups % threads;
+    let start = i * base + if i < rem { i } else { rem };
+    let len = base + if i < rem { 1 } else { 0 };
+    (start, start + len)
+}
+
+/// C1 (s739) row-parallel matvec_packed: rows split into disjoint
+/// chunks, each computed by the unchanged serial kernel, so every
+/// row's accumulation order (hence output) is bitwise identical
+/// for any thread count. Small matvecs stay serial (spawn cost);
+/// threads<=1 is exactly the old path. Output chunks are disjoint
+/// raw-pointer slices (residue thread::scope precedent); data/x
+/// are shared reads, shelf/resident bytes are never mutated here.
+fn matvec_packed_par(data: &[u8], type_id: u32, elem_off: usize,
+                     rows: usize, cols: usize, x: &[f32],
+                     y: &mut [f32], threads: usize) {
+    let t = threads.min(rows).max(1);
+    if t == 1 || rows * cols < 65536 {
+        matvec_packed(data, type_id, elem_off, rows, cols, x, y);
+        return;
+    }
+    let y_base = y.as_mut_ptr() as usize;
+    thread::scope(|scope| {
+        let mut handles = Vec::new();
+        let mut i = 1;
+        while i < t {
+            let (r0, r1) = group_range(rows, t, i);
+            handles.push(scope.spawn(move || {
+                let y_chunk = unsafe {
+                    core::slice::from_raw_parts_mut(
+                        (y_base + r0 * 4) as *mut f32, r1 - r0)
+                };
+                matvec_packed(data, type_id,
+                              elem_off + r0 * cols, r1 - r0, cols,
+                              x, y_chunk);
+            }));
+            i += 1;
+        }
+        let (r0, r1) = group_range(rows, t, 0);
+        let y_chunk = unsafe {
+            core::slice::from_raw_parts_mut(
+                (y_base + r0 * 4) as *mut f32, r1 - r0)
+        };
+        matvec_packed(data, type_id, elem_off + r0 * cols,
+                      r1 - r0, cols, x, y_chunk);
+        for h in handles {
+            h.join().unwrap();
+        }
+    });
+}
+
 /// y = W . x dispatching on residency class: resident packed bytes,
 /// pinned shelf slice, or streamed row blocks (head / tied embd).
 fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
@@ -1896,26 +2036,18 @@ fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
     let type_id = store.tensors[w.tensor].type_id;
     match store.classes[w.tensor] {
         CLASS_RESIDENT => {
-            matvec_packed(&store.resident[w.tensor], type_id,
-                          w.elem_off, w.rows, w.cols, x, y);
+            matvec_packed_par(&store.resident[w.tensor], type_id,
+                              w.elem_off, w.rows, w.cols, x, y,
+                              store.threads);
         }
         CLASS_SHELF => {
-            let n_elems = w.rows * w.cols;
-            let mut i = 0;
-            let mut found: Option<usize> = None;
-            while i < store.shelf.entries.len() {
-                let e = &store.shelf.entries[i];
-                if e.tensor == w.tensor && e.base_elem <= w.elem_off
-                    && w.elem_off + n_elems <= e.base_elem + e.n_elems {
-                    found = Some(i);
-                }
-                i += 1;
-            }
-            match found {
+            match shelf_find(store, w) {
                 Some(i) => {
                     let base = store.shelf.entries[i].base_elem;
-                    matvec_packed(&store.shelf.entries[i].bytes, type_id,
-                                  w.elem_off - base, w.rows, w.cols, x, y);
+                    matvec_packed_par(
+                        &store.shelf.entries[i].bytes, type_id,
+                        w.elem_off - base, w.rows, w.cols, x, y,
+                        store.threads);
                 }
                 None => fail(format!(
                     "shelf-miss: expert slice tensor {} elem {} not \
@@ -1923,8 +2055,9 @@ fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
             }
         }
         _ => {
-            // Stream/gather class as a matrix (output head): row
-            // blocks of ~1 MiB packed, pread per block.
+            // Gather class as a matrix (tied head only; C1 made
+            // the untied head resident): row blocks of ~1 MiB
+            // packed, pread per block, parallel within a block.
             let row_bytes = packed_bytes(type_id, w.cols).max(1);
             let block_rows = (1048576 / row_bytes).max(1).min(w.rows);
             let mut r0 = 0;
@@ -1933,9 +2066,10 @@ fn matvec(store: &mut Store, w: Weight, x: &[f32], y: &mut [f32]) {
                 let (bytes, base_elem) = read_elem_range(
                     store, w.tensor, w.elem_off + r0 * w.cols,
                     n * w.cols);
-                matvec_packed(&bytes, type_id,
-                              w.elem_off + r0 * w.cols - base_elem,
-                              n, w.cols, x, &mut y[r0..r0 + n]);
+                matvec_packed_par(&bytes, type_id,
+                                  w.elem_off + r0 * w.cols - base_elem,
+                                  n, w.cols, x, &mut y[r0..r0 + n],
+                                  store.threads);
                 r0 += n;
             }
         }
@@ -3125,7 +3259,8 @@ fn plan_lines(names: &[String], header: &Header, shard_count: usize,
 /// Build the store: resident packed bytes loaded once (heartbeat
 /// progress if asked); shelf starts empty.
 fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
-               shelf_cap: usize, heartbeat: bool) -> Store {
+               shelf_cap: usize, heartbeat: bool,
+               threads: usize) -> Store {
     let mut tensors: Vec<Tensor> = Vec::new();
     let mut i = 0;
     while i < header.tensors.len() {
@@ -3144,27 +3279,105 @@ fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
         });
         i += 1;
     }
+    // C1 (s739): parallel resident load when threads>1 and the
+    // resident set is big enough to pay spawn cost; tensors are
+    // partitioned into byte-balanced contiguous chunks, each
+    // worker preads its tensors (File::read_exact_at is &self)
+    // and returns (idx, bytes); merge is by index, so resident
+    // bytes are identical to the serial load. t1 = old path.
     let mut resident: Vec<Vec<u8>> = Vec::new();
     let mut loaded: u64 = 0;
-    let mut next_beat: u64 = 268435456; // 256 MiB
+    let mut total_resident: u64 = 0;
     i = 0;
     while i < tensors.len() {
         if classes[i] == CLASS_RESIDENT {
-            let mut buf = vec![0u8; tensors[i].byte_size as usize];
-            if let Err(e) = files[tensors[i].shard]
-                .read_exact_at(&mut buf[..], tensors[i].abs_offset) {
-                fail(format!("read resident tensor {}: {}", i, e));
-            }
-            loaded += tensors[i].byte_size;
-            resident.push(buf);
-            if heartbeat && loaded >= next_beat {
-                eprintln!("heartbeat resident loaded_bytes={}", loaded);
-                next_beat += 268435456;
-            }
-        } else {
-            resident.push(Vec::new());
+            total_resident += tensors[i].byte_size;
         }
+        resident.push(Vec::new());
         i += 1;
+    }
+    if threads > 1 && total_resident >= 4194304 {
+        let t = threads.min(tensors.len()).max(1);
+        let mut chunks: Vec<Vec<usize>> = Vec::new();
+        let mut chunk: Vec<usize> = Vec::new();
+        let mut chunk_bytes: u64 = 0;
+        let target = total_resident / t as u64;
+        i = 0;
+        while i < tensors.len() {
+            if classes[i] == CLASS_RESIDENT {
+                if chunk_bytes >= target
+                    && chunks.len() + 1 < t {
+                    chunks.push(chunk);
+                    chunk = Vec::new();
+                    chunk_bytes = 0;
+                }
+                chunk.push(i);
+                chunk_bytes += tensors[i].byte_size;
+            }
+            i += 1;
+        }
+        chunks.push(chunk);
+        let files_ref: &[File] = &files;
+        let tensors_ref: &[Tensor] = &tensors;
+        let parts: Vec<Vec<(usize, Vec<u8>)>> =
+            thread::scope(|scope| {
+                let mut handles = Vec::new();
+                for chunk in chunks {
+                    handles.push(scope.spawn(move || {
+                        let mut out: Vec<(usize, Vec<u8>)> =
+                            Vec::new();
+                        for idx in chunk {
+                            let mut buf = vec![
+                                0u8;
+                                tensors_ref[idx].byte_size as usize];
+                            if let Err(e) = files_ref
+                                [tensors_ref[idx].shard]
+                                .read_exact_at(
+                                    &mut buf[..],
+                                    tensors_ref[idx].abs_offset) {
+                                fail(format!(
+                                    "read resident tensor {}: {}",
+                                    idx, e));
+                            }
+                            out.push((idx, buf));
+                        }
+                        out
+                    }));
+                }
+                let mut all: Vec<Vec<(usize, Vec<u8>)>> = Vec::new();
+                for h in handles {
+                    all.push(h.join().unwrap());
+                }
+                all
+            });
+        for part in parts {
+            for (idx, buf) in part {
+                loaded += buf.len() as u64;
+                resident[idx] = buf;
+            }
+        }
+    } else {
+        let mut next_beat: u64 = 268435456; // 256 MiB
+        i = 0;
+        while i < tensors.len() {
+            if classes[i] == CLASS_RESIDENT {
+                let mut buf =
+                    vec![0u8; tensors[i].byte_size as usize];
+                if let Err(e) = files[tensors[i].shard]
+                    .read_exact_at(&mut buf[..],
+                                   tensors[i].abs_offset) {
+                    fail(format!("read resident tensor {}: {}", i, e));
+                }
+                loaded += tensors[i].byte_size;
+                resident[i] = buf;
+                if heartbeat && loaded >= next_beat {
+                    eprintln!("heartbeat resident loaded_bytes={}",
+                              loaded);
+                    next_beat += 268435456;
+                }
+            }
+            i += 1;
+        }
     }
     if heartbeat {
         eprintln!("heartbeat resident done loaded_bytes={}", loaded);
@@ -3177,6 +3390,7 @@ fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
         shelf: Shelf {
             cap_bytes: shelf_cap,
             entries: Vec::new(),
+            index: Vec::new(),
             tick: 0,
             hits: 0,
             misses: 0,
@@ -3187,6 +3401,7 @@ fn build_store(files: Vec<File>, header: &Header, classes: Vec<u8>,
             peak_bytes: 0,
         },
         heartbeat,
+        threads,
     }
 }
 
@@ -3387,7 +3602,8 @@ fn main() {
     if args.len() < 2 {
         eprintln!("usage: engine_qwen4 <first_shard.gguf> [prompt_csv] \
                    [gen_count] [--prefill] [--plan] [--shelf-bytes N] \
-                   [--heartbeat] [--checkpoint FILE] [--resume FILE] \
+                   [--threads N] [--heartbeat] [--checkpoint FILE] \
+                   [--resume FILE] \
                    [--stop-after-emits K]");
         std::process::exit(2);
     }
@@ -3398,6 +3614,7 @@ fn main() {
     let mut plan_only = false;
     let mut heartbeat = false;
     let mut shelf_cap = DEFAULT_SHELF_BYTES;
+    let mut threads: usize = 1;
     let mut checkpoint_path: Option<String> = None;
     let mut resume_path: Option<String> = None;
     let mut stop_after: Option<usize> = None;
@@ -3412,13 +3629,19 @@ fn main() {
         } else if arg == "--heartbeat" {
             heartbeat = true;
         } else if arg == "--shelf-bytes" || arg == "--checkpoint"
-            || arg == "--resume" || arg == "--stop-after-emits" {
+            || arg == "--resume" || arg == "--stop-after-emits"
+            || arg == "--threads" {
             ai += 1;
             if ai >= args.len() {
                 fail(format!("{} needs a value", arg));
             }
             let value = args[ai].clone();
-            if arg == "--shelf-bytes" {
+            if arg == "--threads" {
+                threads = match parse_usize(&value) {
+                    Some(n) if n >= 1 && n <= 256 => n,
+                    _ => fail(format!("bad --threads {}", value)),
+                };
+            } else if arg == "--shelf-bytes" {
                 shelf_cap = match parse_usize(&value) {
                     Some(n) => n,
                     None => fail(format!("bad --shelf-bytes {}", value)),
@@ -3533,7 +3756,7 @@ fn main() {
     let hc_head = resolve_hc(&merged, &header, "output_hc_", &cfg,
                              false);
     let mut store = build_store(files, &header, classes, shelf_cap,
-                                heartbeat);
+                                heartbeat, threads);
     let ple_scale = match ple_scale_w {
         Some(w) => w_elem(&store, w, 0),
         None => 1.0,
