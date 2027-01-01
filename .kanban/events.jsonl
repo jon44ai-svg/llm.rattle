@@ -1611,6 +1611,8 @@
 {"ts": "2027-01-01T04:41:13+02:00", "actor": "jewel", "event": "claim", "id": "s757", "detail": "wave7 jewel/night-s757-int7"}
 {"ts": "2027-01-01T03:15:00+02:00", "actor": "quill", "event": "claim", "id": "s853", "detail": "Claimed C10 local legs only; hypotheses committed first in qwen4-c10-s853/README.md; pod/publish/promotion legs parked pending Jon."}
 {"ts": "2027-01-01T04:30:00+02:00", "actor": "quill", "event": "blocked", "id": "s853", "detail": "C10 local legs complete, q8-dot PROVED dispatch 53075170976; publish/promotion/phone/pod legs parked pending Jon, no spend taken."}
+{"ts": "2027-01-01T05:01:00+02:00", "actor": "jewel", "event": "claim", "id": "s783", "detail": "FA pack KV/reorder exact spike ctx512/2048; hypotheses first fa-pack-s783/README.md; s781 online kill + s784 gqa keep context"}
+{"ts": "2027-01-01T05:03:00+02:00", "actor": "jewel", "event": "done", "id": "s783", "detail": "kill gate fail B/A ctx512 0.84/0.91 ctx2048 1.00/1.01 vs 1.02 exact; hypotheses checked fa-pack-s783/README.md"}
 {"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s783", "detail": "wave9 jewel/night-s783-fa"}
 {"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s856", "detail": "wave9 jewel/night-s856-smallt"}
 {"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s857", "detail": "wave9 jewel/night-s857-regime"}
