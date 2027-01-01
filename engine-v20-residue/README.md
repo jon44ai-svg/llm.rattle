@@ -126,3 +126,41 @@ direction-only. Full logs: results.txt.
   and quiet pp magnitude owe the gates above
   (quiet/Actions fair suite s648, KL parity, notebook
   sync to Colab worker).
+
+## s880 adaptive PLD ported in (flag default off)
+
+Port of s873 (pld-s873/, PASS code adapt/off 1.0457) into
+shipped residue: `--pld on|off` default **off**; `--pld on`
+= adaptive-k (first-token EWMA beta=.05 init .45, costs
+[1,1.45,1.82,1.97], probe k1 every 16th opp, n=3 lookup,
+k<=3) unless `--pld-k 1|2|3` pins fixed k (`adapt` explicit
+also accepted). No default/promotion change (Jo's call).
+Residue prefill chunk extracted verbatim as `forward_chunk`
+(q8-KV/tiled/smallt paths preserved; PLD verify shares it,
+t_count=m exact, rejected-draft KV overwritten next round).
+Guards fail loud: greedy only, no --debug/--score/--tiled/
+--attn online, vnni_pre_ok all layers+head, can_batch dims.
+
+### Hypotheses (pre-registered before build/bench, s880)
+Paired interleaved rotating off/k1/k2/k3/adapt ROUNDS=6,
+code=lookup-s774/spike.py[:1200],
+jsonl=.kanban/items.jsonl[:1200], gen128 greedy raw,
+[VM t1 taskset -c 3], flock, ids equal all arms/round.
+Gate: exactness hard; ship-flag PASS iff code adapt/off
+paired median >=1.02 (s873 gate) — else CHECKPOINT note,
+flag still default off, no promotion either way.
+- H1 exact: ids off==k1==k2==k3==adapt==(--pld on default)
+  code+jsonl; pp128/gen128 sha 6f9867799d6f all arms;
+  Paris adapt; default-off sha unchanged (extraction is
+  arithmetic-verbatim). adapt stats replicate s873 shape
+  (code khist k1-dominant a_hat~0.57; jsonl k1->k3 ~0.89)
+  modulo prompt drift (items.jsonl grew since s873).
+- H2 code adapt/off [0.97,1.10] [VM t1]: s873 1.0457 on
+  older base; residue decode/prefill deltas since (q8/tiled
+  default-off, smallt default pad) should not move PLD
+  verify economics materially.
+- H3 jsonl adapt/off [1.45,1.85], adapt/k3 [0.90,1.0]:
+  s873 1.7385/0.9662; jsonl head changed as board grew,
+  alpha may shift either way.
+- H4 m2/m1 [1.2,1.6], m4/m1 [1.8,2.2] [VM t1] (s873
+  1.32/~2.0); if m2/m1>=1.8 adapt cannot win code.
