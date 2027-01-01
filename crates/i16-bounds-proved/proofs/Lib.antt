@@ -281,8 +281,24 @@ pair_q4-returns known =
          known.element-u-2.is,
        elem-at-q known.args.q.now 1 known.element-q-2.value
          known.element-q-2.is),
-     (grind only (integers, bound.0, known.requires.0),
-      grind only (integers, bound.1, known.requires.0)))
+     (grind only (integers, bound.0,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is),
+      grind only (integers, bound.1,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is)))
 
 pub pair_q6-returns {𝓁} : needs.pair_q6-returns-goal {𝓁}
 pair_q6-returns known =
@@ -300,8 +316,24 @@ pair_q6-returns known =
          known.element-u-2.is,
        elem-at-q known.args.q.now 1 known.element-q-2.value
          known.element-q-2.is),
-     (grind only (integers, bound.0, known.requires.0),
-      grind only (integers, bound.1, known.requires.0)))
+     (grind only (integers, bound.0,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is),
+      grind only (integers, bound.1,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is)))
 
 -- ---- bsum16 (qsum16 shape at offset 0)
 pub bsum16-loop-lane-preserved {𝓁}
@@ -372,10 +404,16 @@ acc_q4_16-returns known =
           known.requires.2 known.requires.3 in
     (grind only (integers, known.loop-lane.invariant.0,
        known.loop-lane.invariant.1, known.loop-lane-test.is,
-       known.len.ensures.value, known.requires.0, known.requires.1,
+       known.requires.0, known.requires.1,
        take-length known.args.u.now, take-length known.args.q.now),
-     (grind only (integers, bound.0, known.requires.0),
-      grind only (integers, bound.1, known.requires.0)))
+     (grind only (integers, bound.0,
+       known.loop-lane.invariant.0, known.loop-lane.invariant.1,
+       known.loop-lane-test.is, known.requires.0, known.requires.1,
+       take-length known.args.u.now, take-length known.args.q.now),
+      grind only (integers, bound.1,
+       known.loop-lane.invariant.0, known.loop-lane.invariant.1,
+       known.loop-lane-test.is, known.requires.0, known.requires.1,
+       take-length known.args.u.now, take-length known.args.q.now)))
 
 pub acc_q6c_8-overflow_add-acc {𝓁}
     : needs.acc_q6c_8-overflow_add-acc-goal {𝓁}
@@ -420,10 +458,103 @@ acc_q6c_8-returns known =
           known.requires.2 known.requires.3 in
     (grind only (integers, known.loop-lane.invariant.0,
        known.loop-lane.invariant.1, known.loop-lane-test.is,
-       known.len.ensures.value, known.requires.0, known.requires.1,
+       known.requires.0, known.requires.1,
        take-length known.args.u.now, take-length known.args.q.now),
-     (grind only (integers, bound.0, known.requires.0),
-      grind only (integers, bound.1, known.requires.0)))
+     (grind only (integers, bound.0,
+       known.loop-lane.invariant.0, known.loop-lane.invariant.1,
+       known.loop-lane-test.is, known.requires.0, known.requires.1,
+       take-length known.args.u.now, take-length known.args.q.now),
+      grind only (integers, bound.1,
+       known.loop-lane.invariant.0, known.loop-lane.invariant.1,
+       known.loop-lane-test.is, known.requires.0, known.requires.1,
+       take-length known.args.u.now, take-length known.args.q.now)))
+
+-- ---- cast/overflow goals: same bounds + bridges as returns.
+pub pair_q4-overflow_add-result {𝓁}
+    : needs.pair_q4-overflow_add-result-goal {𝓁}
+pair_q4-overflow_add-result known =
+    let bound = pair-bound 15 known.args.u.now known.args.q.now
+          known.requires.2 known.requires.0 known.requires.1
+          known.requires.3 in
+    grind only (integers, bound.0, bound.1,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is)
+
+pub pair_q4-cast-result-5 {𝓁}
+    : needs.pair_q4-cast-result-5-goal {𝓁}
+pair_q4-cast-result-5 known =
+    let bound = pair-bound 15 known.args.u.now known.args.q.now
+          known.requires.2 known.requires.0 known.requires.1
+          known.requires.3 in
+    grind only (integers, bound.0, bound.1,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is)
+
+pub pair_q6-overflow_add-result {𝓁}
+    : needs.pair_q6-overflow_add-result-goal {𝓁}
+pair_q6-overflow_add-result known =
+    let bound = pair-bound 63 known.args.u.now known.args.q.now
+          known.requires.2 known.requires.0 known.requires.1
+          known.requires.3 in
+    grind only (integers, bound.0, bound.1,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is)
+
+pub pair_q6-cast-result-5 {𝓁}
+    : needs.pair_q6-cast-result-5-goal {𝓁}
+pair_q6-cast-result-5 known =
+    let bound = pair-bound 63 known.args.u.now known.args.q.now
+          known.requires.2 known.requires.0 known.requires.1
+          known.requires.3 in
+    grind only (integers, bound.0, bound.1,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is)
+
+pub acc_q4_16-cast-result {𝓁}
+    : needs.acc_q4_16-cast-result-goal {𝓁}
+acc_q4_16-cast-result known =
+    let bound = dot-bound15 known.args.u.now known.args.q.now
+          (omega only (known.requires.0, known.requires.1))
+          known.requires.2 known.requires.3 in
+    grind only (integers, bound.0, bound.1,
+      known.loop-lane.invariant.0, known.loop-lane.invariant.1,
+      known.loop-lane-test.is, known.requires.0, known.requires.1,
+      take-length known.args.u.now, take-length known.args.q.now)
+
+pub acc_q6c_8-cast-result {𝓁}
+    : needs.acc_q6c_8-cast-result-goal {𝓁}
+acc_q6c_8-cast-result known =
+    let bound = cdot-bound known.args.u.now known.args.q.now
+          (omega only (known.requires.0, known.requires.1))
+          known.requires.2 known.requires.3 in
+    grind only (integers, bound.0, bound.1,
+      known.loop-lane.invariant.0, known.loop-lane.invariant.1,
+      known.loop-lane-test.is, known.requires.0, known.requires.1,
+      take-length known.args.u.now, take-length known.args.q.now)
 
 -- ---- harness concrete vectors (q4k-block assert-requires shape)
 pub check_correctness-assert!pair_q4-requires {𝓁}
