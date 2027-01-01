@@ -40,9 +40,11 @@ def main() -> int:
     assert ns["CANDIDATE_DIRS"] == [], "candidates must be off by default"
     assert ns["EXPECTED_GEN_SHA"] == F32_SHA
     for key in ("COMPILER_ZIP_SHA256", "COMPILER_BIN_SHA256",
-                "MODEL_SHA256"):
+                "MODEL_SHA256", "LIBRARY_TAR_SHA256"):
         assert re.fullmatch(r"[0-9a-f]{64}", ns[key]), key
-    assert re.fullmatch(r"[0-9a-f]{40}", ns["OPENRATTLE_COMMIT"])
+    # s743: vendored library tarball, no upstream clone.
+    assert ns["LIBRARY_TAR"] == "openrattle-01736db1-library.tar.gz"
+    assert "openrattle-vendor-2027-01-01" in ns["VENDOR_RELEASE_BASE"]
     # Phase 5 (s737): moved archive/ dirs live in llm.rattle-results at
     # identical paths (notebook clones it lazily via archive_path);
     # a spec dir absent here must be a `move` row in archive/INDEX.md.

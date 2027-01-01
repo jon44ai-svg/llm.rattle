@@ -71,7 +71,8 @@ What it does, in order:
    incl. `--kv f16`). `engine-v20-vnni` is the shipped
    default (promoted 2026-12-28 10:44 IST s416, Jon; foreign-C
    VNNI TUs UNPROVED, default `--vnni auto`, opt-in
-   `--kv auto` T=4096; paired vs kvauto pp 2.2151x /
+   `--kv auto` T=4096, s686 auto RAM guard vs MemAvailable;
+   paired vs kvauto pp 2.2151x /
    dec 0.9854x [GH Actions t1] runs 52243628725+52248069045).
    `engine-v19-kvauto-decode2` (s660) is previous
    shipped/rollback; `engine-v19-kvauto` (s428) before it.
