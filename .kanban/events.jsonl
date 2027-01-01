@@ -1629,6 +1629,9 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "wave8 jewel/night-s781-softmax"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "wave11 jewel/night-s859-blocks"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "wave11 jewel/night-s779-residual"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "wave11 jewel/night-s780-sink"}
 {"ts": "2027-01-01T05:23:39.016651+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "orig-layout tiled vs repack price incl RSS, exact paired pp [VM t1], hypotheses first"}
 {"ts": "2027-01-01T05:26:57.937441+02:00", "actor": "jewel", "event": "done", "id": "s855", "detail": "tiled exact, pp median 1.05-1.07, RSS 0.563x; keep, PR open not merged"}
 {"ts": "2027-01-01T05:23:17+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "cliffs-s858 hypotheses committed before run; $0 [VM t1]"}
