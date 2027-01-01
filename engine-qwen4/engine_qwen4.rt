@@ -5462,7 +5462,8 @@ fn main() {
                    [--stop-after-emits K] \
                    [--score-batch PROMPTS.jsonl --out SCORES.jsonl \
                     [--resume]] [--bench [--bench-rounds N] \
-                    [--bench-threads 8,1] [--bench-stdin]]");
+                    [--bench-threads 8,1] [--bench-stdin]] \
+                   [--rss-cap-bytes N]");
         std::process::exit(2);
     }
     if args[1] == "--bench-matvec" {
@@ -5476,6 +5477,7 @@ fn main() {
     let mut plan_only = false;
     let mut heartbeat = false;
     let mut shelf_cap = DEFAULT_SHELF_BYTES;
+    let mut rss_cap: usize = 0; // C7 s850: 0 = no cap
     let mut threads: usize = 1;
     let mut simd = true;
     let mut checkpoint_path: Option<String> = None;
@@ -5514,7 +5516,8 @@ fn main() {
             || arg == "--resume" || arg == "--stop-after-emits"
             || arg == "--threads" || arg == "--simd"
             || arg == "--score-batch" || arg == "--out"
-            || arg == "--bench-rounds" || arg == "--bench-threads" {
+            || arg == "--bench-rounds" || arg == "--bench-threads"
+            || arg == "--rss-cap-bytes" {
             ai += 1;
             if ai >= args.len() {
                 fail(format!("{} needs a value", arg));
@@ -5537,6 +5540,13 @@ fn main() {
                 shelf_cap = match parse_usize(&value) {
                     Some(n) => n,
                     None => fail(format!("bad --shelf-bytes {}", value)),
+                };
+            } else if arg == "--rss-cap-bytes" {
+                rss_cap = match parse_usize(&value) {
+                    Some(n) if n > 0 => n,
+                    _ => fail(format!(
+                        "rss-cap-invalid: bad --rss-cap-bytes {}",
+                        value)),
                 };
             } else if arg == "--checkpoint" {
                 checkpoint_path = Some(value);
@@ -5643,6 +5653,50 @@ fn main() {
     let cfg = validate_qwen4(&merged, &header);
     let (lines, classes) =
         plan_lines(&names, &header, shard_count, shelf_cap);
+    // C7 (s850) RSS cap: pre-load estimate, named reject instead of
+    // OOM. resident (head incl, C1) + shelf cap + f32 state for the
+    // token cap this mode allocates (bench 256, score-batch 1024
+    // bound, else prompt+gen) + 256 MiB workspace/allocator slack.
+    // State mirrors make_state: every layer allocates k/v/idx f32.
+    if rss_cap > 0 {
+        let cap_tokens = if bench {
+            256
+        } else if score_batch.is_some() {
+            1024
+        } else {
+            prompt.len() + gen_count
+        };
+        let mut resident_bytes: u64 = 0;
+        let mut ti = 0;
+        while ti < names.len() {
+            if classes[ti] == CLASS_RESIDENT {
+                resident_bytes += header.tensors[ti].byte_size;
+            }
+            ti += 1;
+        }
+        let per_tok = (cfg.layers * (2 * cfg.nkv * cfg.d + cfg.idx_d)
+            * 4) as u64;
+        let fixed_state = (cfg.layers * cfg.nv * cfg.sd * cfg.sd * 4
+            + cfg.layers * (cfg.conv_k - 1)
+                * (2 * cfg.nk * cfg.sd + cfg.nv * cfg.sd) * 4) as u64;
+        let est = resident_bytes + shelf_cap as u64
+            + per_tok * cap_tokens as u64 + fixed_state
+            + 268435456;
+        eprintln!("rss-estimate bytes={} cap={} resident={} \
+                   shelf_cap={} state_per_tok={} cap_tokens={} \
+                   fixed_state={} slack=268435456",
+                  est, rss_cap, resident_bytes, shelf_cap, per_tok,
+                  cap_tokens, fixed_state);
+        if est > rss_cap as u64 {
+            fail(format!("rss-cap-exceeded: estimate {} B > cap \
+                          {} B (resident {} + shelf {} + state \
+                          {}x{} + fixed {} + slack 268435456); \
+                          lower --shelf-bytes or ctx, or raise \
+                          --rss-cap-bytes", est, rss_cap,
+                         resident_bytes, shelf_cap, per_tok,
+                         cap_tokens, fixed_state));
+        }
+    }
     if plan_only {
         let mut i = 0;
         while i < lines.len() {
