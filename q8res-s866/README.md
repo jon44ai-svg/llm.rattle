@@ -81,3 +81,18 @@ s778's opt-in mode, if Jo keeps it) iff H2 holds; kill
 residual if KL ratio > 0.80 (complexity not paying); between
 = report, Jo/s778 decides. No speed claim either way (s778
 0.67x stands; residual cannot rescue it, see Design).
+
+## Method correction (after run 1, hypotheses unchanged)
+
+Run 1 used alice ids tiled to 2049 as pre-registered. It is
+INVALID for KL: the model memorizes the 319-token period
+(f32 NLL pos1984..2047 = 0.00012, all-arm KL ~1e-5, flips
+0/64; `harness-run1-tiled.log`, `results-run1-tiled.json`).
+Ratios there (q8r32/q8 0.367) are noise on a degenerate
+distribution and are not used. Paired decode from run 1
+(timing only, corpus-independent) is kept. KL rerun:
+corpus = first 8300 chars of docs/DEAD-ENDS.md (in-repo
+prose, ~2100 tokens at measured 3.9 chars/tok), --raw
+--prompt --score; hook verified active in prompt-score mode
+(769-token probe: f32/q8/q8r32 mean_nll 4.3314/4.3391/
+4.3298 differ). Same arms, window, hypotheses, gate.

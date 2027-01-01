@@ -10,12 +10,12 @@ HERE = pathlib.Path(__file__).parent
 MODEL = os.path.expanduser("~/workspace/models/Qwen3-0.6B-Q4_K_M.gguf")
 BIN = os.environ.get("BIN", os.path.expanduser(
     "~/.llm-rattle-build/s866/engine_s866"))
-RAW = pathlib.Path(os.path.expanduser("~/.llm-rattle-build/s866/raw"))
+RAW = pathlib.Path(os.path.expanduser("~/.llm-rattle-build/s866/raw2"))
 RAW.mkdir(parents=True, exist_ok=True)
 POS = list(range(1984, 2048))
 ALICE = ast.literal_eval(
     (HERE.parent / "archive/quality-kl/ggml_ids.txt").read_text())
-IDS = (ALICE * 8)[:2049]
+TEXT = (HERE.parent / "docs/DEAD-ENDS.md").read_text()[:8300]
 print("loadavg", os.getloadavg(), flush=True)
 
 def run_bin(args, timeout=1800):
@@ -29,9 +29,9 @@ def ours(name, args):
     if not out.exists():
         with open(out, "w") as f:
             subprocess.run(["taskset", "-c", "3", BIN, MODEL,
-                            "--load-threads", "1", "--score",
-                            "--attn", "simd"] + args +
-                           [",".join(map(str, IDS)), "1"],
+                            "--load-threads", "1", "--raw",
+                            "--prompt", TEXT, "--score",
+                            "--attn", "simd"] + args,
                            stdout=f, stderr=subprocess.STDOUT,
                            timeout=1800, check=True)
     logits, vocab, nll = {}, None, {}
@@ -125,6 +125,12 @@ for a, b in [("q8r32", "q8"), ("q8r32", "f16"), ("q8r32", "q8r16")]:
           f"ratio={rec['ratio_means']:.3f}", flush=True)
 
 # paired AB/BA decode ctx2048: f32 vs q8r32-emulation (hook cost)
+if os.environ.get("PHASE") == "kl":
+    prev = json.loads((HERE / "results.json").read_text())
+    res["paired_decode_ctx2048"] = prev["paired_decode_ctx2048"]
+    (HERE / "results.json").write_text(json.dumps(res, indent=1))
+    print("PHASE=kl: kept paired from run1, wrote results.json")
+    raise SystemExit
 prompt = ",".join(map(str, (ALICE * 8)[:2016]))
 def decode(args):
     out = run_bin(["--ids", prompt, "--gen", "32"] + args).stdout
