@@ -1562,3 +1562,4 @@
 {"ts": "2027-01-01T03:00:00+02:00", "actor": "quill", "event": "progress", "id": "s849", "detail": "C6 local/synthetic gates PASS (check_longctx.py), hypotheses checked in qwen4-c6-s849/README.md, CI wired. Pod leg parked, no spend."}
 {"ts": "2027-01-01T03:10:00+02:00", "actor": "quill", "event": "blocked", "id": "s849", "detail": "Local legs merged PR476 CI green; blocked on pod leg cap ~$0.60-1.50 Jon decision (no spend authorized). Next C7 s850 local prep can proceed."}
 {"ts": "2027-01-01T02:43:28+02:00", "actor": "jewel", "event": "done", "id": "s743", "detail": "pod retry success est $0.32"}
+{"ts": "2027-01-01T02:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s751", "detail": "jewel/night-s751-repack; hypotheses first in repack-s751/README.md; g-outer loop swap candidate, keep>=1.02 paired pp else kill"}
