@@ -1611,3 +1611,6 @@
 {"ts": "2027-01-01T04:41:13+02:00", "actor": "jewel", "event": "claim", "id": "s757", "detail": "wave7 jewel/night-s757-int7"}
 {"ts": "2027-01-01T03:15:00+02:00", "actor": "quill", "event": "claim", "id": "s853", "detail": "Claimed C10 local legs only; hypotheses committed first in qwen4-c10-s853/README.md; pod/publish/promotion legs parked pending Jon."}
 {"ts": "2027-01-01T04:30:00+02:00", "actor": "quill", "event": "blocked", "id": "s853", "detail": "C10 local legs complete, q8-dot PROVED dispatch 53075170976; publish/promotion/phone/pod legs parked pending Jon, no spend taken."}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "wave8 jewel/night-s781-softmax"}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
