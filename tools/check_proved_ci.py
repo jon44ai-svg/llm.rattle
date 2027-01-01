@@ -25,7 +25,13 @@ need("q8k-quantize" not in CI.split("proved:")[-1],
      "q8k-quantize skeleton leaked into proved job")
 need("github.event_name == 'schedule'" in CI and "inputs.proved" in CI,
      "proved job trigger changed (must stay dispatch/schedule)")
-need("sha256sum -c" in CI, "compiler sha256 verify missing")
+# s743: compiler/library vendored sha-pinned release assets;
+# sha256 verify lives in the fetch script both jobs call.
+FETCH = (ROOT / "tools" / "fetch_openrattle.sh").read_text()
+need("tools/fetch_openrattle.sh" in CI and " proved" in CI,
+     "vendored fetch (proved mode) missing from ci.yml")
+need("sha256sum -c" in FETCH, "compiler sha256 verify missing")
+need("openrattleorg" not in CI, "upstream fetch reference in ci.yml")
 need("hashFiles('crates/**')" in CI, "bazel cache key lost crates/**")
 need(not re.search(r"uses:\s*\S+@(?!([0-9a-f]{40})\b)", CI),
      "unpinned action ref")

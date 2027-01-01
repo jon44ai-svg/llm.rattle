@@ -1,0 +1,53 @@
+{
+  "pod_id": "jfwsk11i82ooce",
+  "name": "rattle-final-53057834595-1",
+  "cost_per_hr": 0.64,
+  "created_at": "2026-12-31T23:49:34.684887+00:00",
+  "request": {
+    "name": "rattle-final-53057834595-1",
+    "image": "runpod/base:3.1.1-ubuntu2404",
+    "cloud": "SECURE",
+    "cpu": {
+      "id": "cpu3g",
+      "vcpuCount": 16
+    },
+    "disk": 80,
+    "entrypoint": [
+      "/bin/sh",
+      "-c"
+    ],
+    "cmd": [
+      "sleep 4680"
+    ],
+    "restarts": {
+      "policy": "NEVER",
+      "terminateOnExit": true
+    },
+    "stopAt": "2027-01-01T01:12:34Z",
+    "env": {
+      "RATTLE_BENCH_RUN": "rattle-final-53057834595-1"
+    },
+    "dataCenterIds": [
+      "EU-RO-1"
+    ]
+  },
+  "response": {
+    "status": "RUNNING",
+    "dataCenterId": "EU-RO-1",
+    "cloud": "SECURE",
+    "cpu": {
+      "id": "cpu3g",
+      "memory": 64,
+      "vcpuCount": 16
+    },
+    "cost": 0.64,
+    "stopAt": "2027-01-01T01:12:34Z",
+    "restarts": {
+      "count": 0,
+      "lastExitCode": null,
+      "max": null,
+      "policy": "NEVER",
+      "terminateOnExit": true
+    }
+  }
+}

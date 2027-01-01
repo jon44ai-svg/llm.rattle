@@ -1,0 +1,94 @@
+{
+ "label": "runpod-cpu3g-16",
+ "steps": {
+  "machine": {
+   "ok": true,
+   "wall_s": 0.0,
+   "value": {
+    "cpu_model": "AMD EPYC 9655P 96-Core Processor",
+    "avx512f": true,
+    "avx_vnni": true,
+    "avx512_vnni": true,
+    "simd_flags": [
+     "avx",
+     "avx2",
+     "avx512_bf16",
+     "avx512_bitalg",
+     "avx512_vbmi2",
+     "avx512_vnni",
+     "avx512_vp2intersect",
+     "avx512_vpopcntdq",
+     "avx512bw",
+     "avx512cd",
+     "avx512dq",
+     "avx512f",
+     "avx512ifma",
+     "avx512vbmi",
+     "avx512vl",
+     "avx_vnni",
+     "fma"
+    ],
+    "cpuset": [
+     2,
+     3,
+     9,
+     13,
+     30,
+     50,
+     55,
+     67,
+     98,
+     99,
+     105,
+     109,
+     126,
+     146,
+     151,
+     163
+    ],
+    "mem_total_kb": 791704784,
+    "mem_available_kb": 733466056,
+    "loadavg": "13.90 30.74 36.20 6/6804 74",
+    "kernel": "6.8.0-155-generic",
+    "disk_free_gb": 85.9
+   }
+  },
+  "download_sha": {
+   "ok": true,
+   "wall_s": 249.2,
+   "value": "/root/w/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf"
+  },
+  "build_candidate": {
+   "ok": false,
+   "wall_s": 1.8,
+   "error": "RuntimeError: git -C /root/w/openrattle fetch -q --depth 1 origin 01736db1beb1a38876fbae7bb98eecb1c5528c08: fatal: could not read Username for 'https://github.com': No such device or address\n"
+  }
+ },
+ "cap": {
+  "total_usd": 1.0,
+  "refuse_hourly_over": 0.7,
+  "wrap_up": "$0.80/75min",
+  "deadline_min": 58.0
+ },
+ "elapsed_s": 251.0,
+ "shards": {
+  "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf": {
+   "size": 10948032,
+   "sha256": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c",
+   "size_ok": true,
+   "sha_ok": true
+  },
+  "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf": {
+   "size": 27989660224,
+   "sha256": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634",
+   "size_ok": true,
+   "sha_ok": true
+  },
+  "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf": {
+   "size": 4897230240,
+   "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7",
+   "size_ok": true,
+   "sha_ok": true
+  }
+ }
+}

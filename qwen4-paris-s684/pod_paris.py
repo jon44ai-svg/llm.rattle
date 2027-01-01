@@ -53,10 +53,12 @@ COMPILER_BIN_SHA = "42eebc1404734ae66549a4876db684bc986e8d9477edba310efeea119831
 LLAMA_URL = ("https://github.com/ggml-org/llama.cpp/releases/download/b13368/"
              "llama-b13368-bin-ubuntu-x64.tar.gz")
 LLAMA_SHA = "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
-OPENRATTLE_TARBALL = ("https://codeload.github.com/openrattleorg/rattle/tar.gz/"
-                      "01736db1beb1a38876fbae7bb98eecb1c5528c08")
-OPENRATTLE_TARBALL_SHA = "7cba1e9e8121f85feb6b2da1cea56882219089c479bb2c6ac2a78764e1cb67fe"  # measured 2027-01-01; fetch-by-SHA prompts for auth (s743)
-OPENRATTLE_COMMIT = "01736db1beb1a38876fbae7bb98eecb1c5528c08"
+# s743: upstream wiped empty; stdlib vendored sha-pinned (see
+# docs/OPENRATTLE-VENDOR-S743.md, tools/fetch_openrattle.sh).
+VENDOR_RELEASE = ("https://github.com/jon44ai-svg/llm.rattle/releases/"
+                  "download/openrattle-vendor-2027-01-01")
+LIBRARY_TAR = ("openrattle-01736db1-library.tar.gz",
+               "54371822bd9ad2f935024da1acfa5ce3764126e326289a8f4ea2f21a02ea4131")
 PLAN_WANT = {"resident": (759, 2166493696), "shelf": (120, 18119393280),
              "gather": (2, 12060602368), "stream": (1, 540344320)}
 PROMPT = "What is the capital of France?"
@@ -199,17 +201,14 @@ def build_candidate():
         raise RuntimeError("compiler binary sha256 mismatch")
     os.chmod(f"{W}/rattle", 0o755)
     orr = f"{W}/openrattle"
-    if not os.path.exists(f"{orr}/.pin-{OPENRATTLE_COMMIT}"):
-        tgz = fetch(OPENRATTLE_TARBALL, f"{W}/openrattle.tar.gz",
-                    OPENRATTLE_TARBALL_SHA)
-        os.makedirs(orr, exist_ok=True)
-        r = run(["tar", "xzf", tgz, "-C", orr, "--strip-components=1"],
-                left(300))
-        if r.returncode != 0:
-            raise RuntimeError(f"openrattle tar: {r.stderr[-300:]}")
-        open(f"{orr}/.pin-{OPENRATTLE_COMMIT}", "w").write(OPENRATTLE_COMMIT)
-    if not os.path.isdir(f"{orr}/rattle"):
-        raise RuntimeError("openrattle tarball missing rattle/ stdlib root")
+    tar = fetch(f"{VENDOR_RELEASE}/{LIBRARY_TAR[0]}",
+                f"{W}/{LIBRARY_TAR[0]}", LIBRARY_TAR[1])
+    os.makedirs(orr, exist_ok=True)
+    r = run(["tar", "xzf", tar, "-C", orr], left(120))
+    if r.returncode != 0:
+        raise RuntimeError(f"library tar extract: {r.stderr[-300:]}")
+    if not os.path.exists(f"{orr}/rattle/library/core/src/lib.rt"):
+        raise RuntimeError("vendored library missing core/src/lib.rt")
     root = f"{orr}/rattle"
     os.makedirs(f"{root}/build", exist_ok=True)
     run(["cp", f"{W}/rattle", f"{root}/build/rattle"], 30)
