@@ -44,3 +44,25 @@
   is the mechanism, packing itself ~neutral on this prefetcher).
   If B>>C, packing is the mechanism and KV-layout change is owed;
   if C~B>=1.02, keep is a loop-unroll, no layout change needed.
+
+## Hypotheses checked
+Bench: bench_fa_pack.c (gcc -O3 -mavx512f -ffp-contract=off),
+taskset -c 0, chunk-interleaved paired rounds (results2/3.txt;
+results.txt = first coarse-round run, same verdict). VM contended
+(load ~1, steal bursts; medians of 7 paired rounds quoted).
+| H | predicted | measured [VM EPYC-9D25 t1] | verdict |
+|---|---|---|---|
+| H1 | bitwise exact | exact asserted ctx512+2048, all runs | held |
+| H2 | ctx512 B/A 1.03-1.15 | median 0.8411 (run2), 0.9112 (run3) | failed |
+| H3 | ctx2048 B/A 1.00-1.08 | median 1.0025 (run2), 1.0087 (run3) | held (low end) |
+| H4 | C/A within 0.02 of B/A | ctx512 C/A 0.7510/0.9614; ctx2048 0.9474/0.8761 — C worse than B at 2048, both <1 | failed: reorder alone hurts; packing recovers part, not enough |
+
+Gate FAIL (B/A >=1.02 at neither ctx): KILL tile-pack/reorder for
+decode. Rat tok-inner pair loop is already prefetcher-optimal;
+block interleave adds register pressure/addressing without hiding
+reduce latency (out-of-order core already does), and packed
+chunk-major addressing costs more than the single-stream gain.
+Consistent with s781 online kill + s784 pair-reuse keep: rat decode
+attention structure (two-pass, pair, tok-inner) is not the gap;
+ggml's tiled pack pays off for prefill q-tiles (GEMM reuse across
+q rows), which decode q=1 cannot exploit. No engine change.
