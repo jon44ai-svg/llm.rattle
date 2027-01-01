@@ -1701,6 +1701,8 @@
 {"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s877", "detail": "wave18 jewel/night-s877-engcopy"}
 {"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s878", "detail": "wave18 jewel/night-s878-archive"}
 {"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s879", "detail": "wave18 jewel/night-s879-summary"}
+{"ts": "2027-01-01T08:17:11+02:00", "actor": "jewel", "event": "claim", "id": "s880", "detail": "filed+claimed jewel; hypotheses in engine-v20-residue/README.md s880 before build/bench; gate exact + code adapt/off>=1.02 [VM t1]"}
+{"ts": "2027-01-01T08:52:56+02:00", "actor": "jewel", "event": "done", "id": "s880", "detail": "PASS exact check.py ALL PASS sha 6f9867799d6f all PLD arms; paired code adapt/off 1.0256>=1.02 (thin, round5 contention; rounds0-4 1.0142) jsonl 1.6154 adapt/k3 0.9761 [VM t1 ROUNDS6 flock contended]; stats replicate s873 exactly; --pld default off on=adaptive, no promotion; engine-v20-residue/README.md s880 + pld-s880-results.txt"}
 {"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s736", "detail": "s882 cleanup re-append done: merged PR #466 origin/main 82e758f; prior done evidence preserved in items note; no Quill/claude rows touched"}
 {"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s744", "detail": "s882 cleanup re-append done: merged PR #504 origin/main bfd1054; prior done evidence preserved in items note; no Quill/claude rows touched"}
 {"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s746", "detail": "s882 cleanup re-append done: merged PR #473 origin/main 8d9a1a8; prior done evidence preserved in items note; no Quill/claude rows touched"}
