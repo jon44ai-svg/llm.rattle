@@ -82,3 +82,83 @@ all-F32 fixture in a temp dir, builds/runs the dump harness
 against the restored b13368, compares per-component deltas at
 pos0/pos1, and prints the first diverging component. Raw output
 in `results.txt`. Synthetic only; no real-model or speed claim.
+
+## Investigation
+
+All runs [VM EPYC-9D25 t1], synthetic fixture only, raw output
+`results.txt` (`python3 -I trunk-qwen4-s736/check.py`). llama
+b13368 restored per `docs/LLAMA-RESTORE.md` (tarball sha256
+verified, commit `7b923e60a`); source clone same pin for headers
+and code read. $0, no model download.
+
+1. **Per-tensor dump works.** `dump.cpp` links the prebuilt
+   `libllama.so` and records every named F32 tensor via the
+   `cb_eval` callback during single-token decode (561 tensors per
+   position, all-F32 fixture, f32 KV, no flash-attn). s115
+   intermediates captured by instrumenting the step in the
+   diagnostic (model.py untouched for the measurement).
+2. **Everything stateful is exact.** At pos0 and pos1, layer 0-2
+   delta path matches llama to f32 noise: `hc_mixed`,
+   `linear_attn_qkv_mixed`, `conv_output_silu`,
+   `q/k/v_conv_predelta`, `beta_sigmoid`, `attn_output`,
+   `final_output`, `linear_attn_out`, HC combine, MoE `ffn_out`,
+   `l_last` all max|delta| <= 1.4e-4 (most <= 1e-5). Apparent
+   diffs in `conv_state_at` / `state_predelta` / `new_state` /
+   `gate` are layout only: llama stores conv state
+   channel-major, delta state transposed (S[j][i]), and `gate`
+   as log-decay; transposed/log comparisons are exact
+   (<= 7.4e-7). PLE is inside the exact envelope too
+   (`hc_mixed-1` after PLE: 3e-6 at pos1). Delta-net, conv, HC,
+   MoE, PLE: exonerated.
+3. **First divergence: layer-3 `Qcur-3`/`Kcur-3` at pos1**
+   (the only full-attention layer; inputs `hc_mixed-3`,
+   `Qcur_normed-3`, `Kcur_normed-3` exact <= 2.4e-5). llama
+   `Qcur-3` vs s115: max|delta| 2.92 at pos1, exact at pos0.
+   `indexer_q-3` diverges the same way (2.31). Downstream
+   `attn_pregate-3` 0.37, logits 0.153 — the s733 residual.
+4. **Cause: RoPE pairing.** s115/engine-qwen4 used interleaved
+   pairs (2i, 2i+1). llama/ggml MROPE/IMROPE always applies
+   NEOX half-split ordering (pair i = entries i, i+rope_dim/2;
+   documented in ggml.h at `ggml_rope_multi`: "NEOX ordering is
+   automatically applied and cannot be disabled for MROPE and
+   VISION"). Applying NEOX rope to llama's own `Qcur_normed-3`
+   reproduces llama `Qcur-3` to 1.6e-7 (Kcur: 1.0e-7);
+   interleaved gives 2.92/2.51. It is position-dependent but
+   stateless, and the identity at pos0 — which is why it looked
+   like a stateful trunk diff and survived QSA-off/PLE-off
+   ablations. s733's `rope_neox` variant only changed QSA
+   selection scoring, not the trunk, so it could not see this.
+5. **Fix (small + exact, applied):** NEOX pairing in
+   `archive/qwen4-synth-s115/model.py:rope`,
+   `engine-qwen4/oracle.py:rope`,
+   `engine-qwen4/engine_qwen4.rt:rope_inplace` (+ comments /
+   engine README), and `qwen4-synth-gate/reference.json`
+   regenerated (prompt1 gen changes at idx8: 85,64,76,...;
+   prompt2 unchanged). No other rope implementation exists in
+   the qwen4 lanes (grep). Shipped v20 engine untouched (Qwen3
+   rope there is a different arch path, not this code).
+
+## Hypotheses checked
+
+| # | Predicted | Measured [VM EPYC-9D25 t1] | Verdict |
+|---|---|---|---|
+| H1 | pos0 <1e-3, pos1 in [0.10,0.20] | pre-fix pairing: pos0 4.2e-5, pos1 0.15225 | held |
+| H2 | stateless exact at pos0; divergence via state | stateless exact, but divergence is stateless position-dependent RoPE (identity at pos0), not state | failed (finding: pos0-exact does not exonerate position-dependent stateless parts) |
+| H3 | first divergence in recurrent layer (~60%) | layer-3 Qcur/Kcur/indexer_q RoPE pairing; delta/conv/PLE/HC/MoE exact | failed |
+| H4 | single-change fix -> pos1 <1e-3, greedy 16/16 both | NEOX pairing: teacher pos0..10 max 4.4e-5, greedy 16/16 + 16/16 vs llama all-F32 | held |
+| H5 | cb_eval dump aligns per-layer components | 561 named tensors/pos, isolation inside layer 3 to the rope op | held |
+
+## Verdict
+
+**s115/engine-qwen4 bug, fixed: RoPE pairing was interleaved;
+ggml MROPE/IMROPE (and the real arch) uses NEOX half-split.**
+First diverging component named: layer-3 attention/indexer RoPE
+(`Qcur-3`, `Kcur-3`, `indexer_q-3`) at pos>=1. After the fix,
+all-F32 teacher max|dlogprob| <= 4.4e-5 at pos0..10 and greedy
+matches llama 16/16 on both s733 prompts — the ~0.2 tier-B
+logits tolerance caveat from s733/s736 is lifted for the
+synthetic fixture (real-file tier-B still needs its own gate).
+Gates re-run green: `trunk-qwen4-s736/check.py` (5/5),
+`qwen4-synth-gate/check.py`, `engine-qwen4/check.py` H1-H6
+(rebuilt unproved, oracle+engine+s115 consistent under NEOX).
+Synthetic only; no real-model or speed claim.

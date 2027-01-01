@@ -225,13 +225,16 @@ class Oracle:
         return [v * s * wi for v, wi in zip(x, w)]
 
     def rope(self, x, pos):
+        # NEOX half-split pairing (ggml MROPE/IMROPE ordering, s736);
+        # interleaved pairing diverges from llama at pos>=1.
         out = list(x)
-        for i in range(self.rope_dim // 2):
+        half = self.rope_dim // 2
+        for i in range(half):
             ang = pos * self.theta ** (-2.0 * i / self.rope_dim)
             ca, sa = math.cos(ang), math.sin(ang)
-            a, b = x[2 * i], x[2 * i + 1]
-            out[2 * i] = a * ca - b * sa
-            out[2 * i + 1] = a * sa + b * ca
+            a, b = x[i], x[i + half]
+            out[i] = a * ca - b * sa
+            out[i + half] = a * sa + b * ca
         return out
 
     def hc_mix(self, res, views):

@@ -1,0 +1,17 @@
+fixture 843840 bytes (s727 gate fixture, synthetic)
+pos1 Qcur-3: NEOX rope(llama Qcur_normed-3) max|d|=1.61e-07
+PASS pos1 Qcur-3 is NEOX-paired RoPE: max|d|=1.61e-07
+pos1 Qcur-3: interleaved rope max|d|=2.92 (pre-s736 s115, the divergence)
+PASS pos1 Qcur-3 interleaved pairing diverges: max|d|=2.92
+pos1 Kcur-3: NEOX rope(llama Kcur_normed-3) max|d|=1.02e-07
+PASS pos1 Kcur-3 is NEOX-paired RoPE: max|d|=1.02e-07
+pos1 Kcur-3: interleaved rope max|d|=2.51 (pre-s736 s115, the divergence)
+PASS pos1 Kcur-3 interleaved pairing diverges: max|d|=2.51
+teacher max|dlogprob| pos0..10 (NEOX fix): [4.2e-05, 2.3e-05, 4.4e-05, 1.3e-05, 1.5e-05, 1.1e-05, 1e-05, 2.7e-05, 7e-06, 7e-06, 1.5e-05]
+PASS teacher diff < 1e-3 at every pos0..10: max=0.000044
+teacher max|dlogprob| pos0..10 (interleaved, pre-fix): [4.2e-05, 0.15225, 0.021349, 0.086333, 0.119149, 0.077725, 0.157398, 0.119807, 0.157911, 0.17336, 0.151437]
+PASS pre-fix reproduction: pos0 < 1e-3, pos1 in [0.10,0.20]: pos0=0.000042 pos1=0.152250
+llama all-F32 greedy: [[61, 63, 17, 5, 69, 39, 16, 85, 64, 76, 63, 111, 11, 45, 22, 25], [110, 43, 95, 126, 12, 60, 49, 26, 53, 12, 13, 111, 19, 38, 66, 78]]
+s115 (NEOX) greedy:   [[61, 63, 17, 5, 69, 39, 16, 85, 64, 76, 63, 111, 11, 45, 22, 25], [110, 43, 95, 126, 12, 60, 49, 26, 53, 12, 13, 111, 19, 38, 66, 78]]
+PASS greedy 16/16 both prompts vs llama all-F32: llama=[[61, 63, 17, 5, 69, 39, 16, 85, 64, 76, 63, 111, 11, 45, 22, 25], [110, 43, 95, 126, 12, 60, 49, 26, 53, 12, 13, 111, 19, 38, 66, 78]] ref=[[61, 63, 17, 5, 69, 39, 16, 85, 64, 76, 63, 111, 11, 45, 22, 25], [110, 43, 95, 126, 12, 60, 49, 26, 53, 12, 13, 111, 19, 38, 66, 78]]
+check ok: s736 root cause + fix verified (synthetic only)
