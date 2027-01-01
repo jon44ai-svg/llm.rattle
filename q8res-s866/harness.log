@@ -1,0 +1,16 @@
+loadavg (1.87744140625, 0.47119140625, 0.15869140625)
+ours f32 done loadavg (2.19482421875, 0.611328125, 0.21044921875)
+ours f16 done loadavg (2.4541015625, 0.74560546875, 0.26123046875)
+ours q8 done loadavg (3.1484375, 0.986328125, 0.3486328125)
+ours q8r16 done loadavg (3.35546875, 1.1357421875, 0.408203125)
+ours q8r32 done loadavg (3.74267578125, 1.29541015625, 0.46826171875)
+gen_sha pin 6f9867799d6f n 128 rc 0
+f16: KL mean=0.0139 median=0.0080 max=0.1347@pos2010 top4=0.354 flips=5/64 nll=3.6666
+q8: KL mean=0.0257 median=0.0183 max=0.1953@pos2011 top4=0.299 flips=3/64 nll=3.6982
+q8r16: KL mean=0.0212 median=0.0118 max=0.2575@pos2010 top4=0.454 flips=3/64 nll=3.6790
+q8r32: KL mean=0.0116 median=0.0083 max=0.0894@pos2010 top4=0.280 flips=3/64 nll=3.6733
+nll f32 3.71789065625
+paired q8r32 vs q8: diff=-0.0140+-0.0038SE wins=54/64 ratio=0.454
+paired q8r32 vs f16: diff=-0.0023+-0.0015SE wins=35/64 ratio=0.838
+paired q8r32 vs q8r16: diff=-0.0095+-0.0037SE wins=46/64 ratio=0.550
+PHASE=kl: kept paired from run1, wrote results.json
