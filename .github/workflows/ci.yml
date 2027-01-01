@@ -51,6 +51,7 @@ env:
   # byte-identical). Bump all three values together, and only to a
   # compiler whose sha256 has been verified the same way.
   OPENRATTLE_COMMIT: f7dca19eebf4b7552fce66cf3fc13e86b7353dfb
+  OPENRATTLE_TARBALL_SHA256: d6130206f133d78c759ea5a500692dfb76452e8c8f5ea98f8f7b4e175b1ef699 # codeload tarball, measured 2027-01-01 (s743)
   COMPILER_RUN_ID: "52413661487"
   COMPILER_SHA256: 680a05129b9535e0a71407317dc286086079c952e94710550fd55dba609840d5
 
@@ -264,13 +265,16 @@ jobs:
         with:
           persist-credentials: false
       # Public repo, pinned commit: source of the Rattle stdlib the
-      # unproved builds compile against. No token needed.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: openrattleorg/rattle
-          ref: ${{ env.OPENRATTLE_COMMIT }}
-          path: openrattle
-          persist-credentials: false
+      # unproved builds compile against. Tarball, not checkout:
+      # fetch-by-SHA against openrattleorg/rattle prompts for auth
+      # since 2027-01-01 (s743; broke main CI + Quill final pod).
+      - name: Fetch Open Rattle stdlib tarball (pinned, sha256)
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/openrattle.tar.gz" \
+            "https://codeload.github.com/openrattleorg/rattle/tar.gz/$OPENRATTLE_COMMIT"
+          echo "$OPENRATTLE_TARBALL_SHA256  $RUNNER_TEMP/openrattle.tar.gz" | sha256sum -c -
+          mkdir -p openrattle
+          tar xzf "$RUNNER_TEMP/openrattle.tar.gz" -C openrattle --strip-components=1
       # 3.12 exactly, same reason as the python job (unicodedata
       # tables in the tokenizer diff). numpy is needed by exactly one
       # check: engine-synth/oracle.py (the f64 reference); the runner's

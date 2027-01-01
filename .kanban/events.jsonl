@@ -1527,3 +1527,9 @@
 {"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s730", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
 {"ts": "2027-01-01T01:59:00+02:00", "actor": "jewel", "event": "claim", "id": "s622", "detail": "jewel/night-s622-q8k hypotheses-first"}
 {"ts": "2027-01-01T02:04:13+02:00", "actor": "jewel", "event": "progress", "id": "s622", "detail": "PR #464; H2/H3/H4 held, H1 inconclusive upstream 403"}
+{"ts": "2027-01-01T01:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s686", "detail": "night wave1 claim jewel/night-s686-ram"}
+{"ts": "2027-01-01T01:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s716", "detail": "night wave1 claim jewel/night-s716-kvf16"}
+{"ts": "2027-01-01T01:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s736", "detail": "night wave1 claim jewel/night-s736-pos1"}
+{"ts": "2027-01-01T01:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s622", "detail": "night wave1 claim jewel/night-s622-q8k"}
+{"ts": "2027-01-01T02:02:59+02:00", "actor": "jewel", "event": "claim", "id": "s743", "detail": "night $1 retry fix jewel/night-runpod-fix"}
+{"ts": "2027-01-01T02:08:10+02:00", "actor": "jewel", "event": "refill", "id": "s744", "detail": "rule-7 refill 104 rows s744-s847 from 236-ref scrape H rows; themes kernels/decode-KV/Qwen-HF/proofs-tools"}

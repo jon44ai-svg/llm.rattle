@@ -53,7 +53,9 @@ COMPILER_BIN_SHA = "42eebc1404734ae66549a4876db684bc986e8d9477edba310efeea119831
 LLAMA_URL = ("https://github.com/ggml-org/llama.cpp/releases/download/b13368/"
              "llama-b13368-bin-ubuntu-x64.tar.gz")
 LLAMA_SHA = "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
-OPENRATTLE_REPO = "https://github.com/openrattleorg/rattle.git"
+OPENRATTLE_TARBALL = ("https://codeload.github.com/openrattleorg/rattle/tar.gz/"
+                      "01736db1beb1a38876fbae7bb98eecb1c5528c08")
+OPENRATTLE_TARBALL_SHA = "7cba1e9e8121f85feb6b2da1cea56882219089c479bb2c6ac2a78764e1cb67fe"  # measured 2027-01-01; fetch-by-SHA prompts for auth (s743)
 OPENRATTLE_COMMIT = "01736db1beb1a38876fbae7bb98eecb1c5528c08"
 PLAN_WANT = {"resident": (759, 2166493696), "shelf": (120, 18119393280),
              "gather": (2, 12060602368), "stream": (1, 540344320)}
@@ -197,18 +199,17 @@ def build_candidate():
         raise RuntimeError("compiler binary sha256 mismatch")
     os.chmod(f"{W}/rattle", 0o755)
     orr = f"{W}/openrattle"
-    if not os.path.exists(f"{orr}/.git"):
-        for c in (["git", "init", "-q", orr],
-                  ["git", "-C", orr, "remote", "add", "origin", OPENRATTLE_REPO],
-                  ["git", "-C", orr, "fetch", "-q", "--depth", "1", "origin",
-                   OPENRATTLE_COMMIT],
-                  ["git", "-C", orr, "checkout", "-q", "FETCH_HEAD"]):
-            r = run(c, left(300))
-            if r.returncode != 0:
-                raise RuntimeError(f"{' '.join(c)}: {r.stderr[-300:]}")
-    head = run(["git", "-C", orr, "rev-parse", "HEAD"], 30).stdout.strip()
-    if head != OPENRATTLE_COMMIT:
-        raise RuntimeError(f"openrattle HEAD {head} != pin")
+    if not os.path.exists(f"{orr}/.pin-{OPENRATTLE_COMMIT}"):
+        tgz = fetch(OPENRATTLE_TARBALL, f"{W}/openrattle.tar.gz",
+                    OPENRATTLE_TARBALL_SHA)
+        os.makedirs(orr, exist_ok=True)
+        r = run(["tar", "xzf", tgz, "-C", orr, "--strip-components=1"],
+                left(300))
+        if r.returncode != 0:
+            raise RuntimeError(f"openrattle tar: {r.stderr[-300:]}")
+        open(f"{orr}/.pin-{OPENRATTLE_COMMIT}", "w").write(OPENRATTLE_COMMIT)
+    if not os.path.isdir(f"{orr}/rattle"):
+        raise RuntimeError("openrattle tarball missing rattle/ stdlib root")
     root = f"{orr}/rattle"
     os.makedirs(f"{root}/build", exist_ok=True)
     run(["cp", f"{W}/rattle", f"{root}/build/rattle"], 30)
