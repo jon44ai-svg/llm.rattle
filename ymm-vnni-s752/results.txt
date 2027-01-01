@@ -1,0 +1,39 @@
+host ['AMD EPYC 9D25 126-Core Processor'] loadavg 1.88 1.83 1.66 3/463 41019
+off Paris True
+ymm Paris True
+auto Paris True
+off pp 24.11 dec 12.63 sha 6f9867799d6f ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000']
+ymm pp 40.37 dec 18.52 sha 6f9867799d6f ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=3.019']
+auto pp 54.88 dec 18.66 sha 6f9867799d6f ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=3.966']
+round 0 {'ymm/off': [1.6744, 1.4663], 'ymm/auto': [0.7356, 0.9925], 'auto/off': [2.2762, 1.4774]}
+ymm pp 38.53 dec 18.04 sha 6f9867799d6f ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=2.792']
+auto pp 55.12 dec 17.16 sha 6f9867799d6f ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=3.832']
+off pp 24.28 dec 12.69 sha 6f9867799d6f ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000']
+round 1 {'ymm/off': [1.5869, 1.4216], 'ymm/auto': [0.699, 1.0513], 'auto/off': [2.2702, 1.3522]}
+auto pp 49.63 dec 18.41 sha 6f9867799d6f ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=4.008']
+off pp 23.81 dec 12.59 sha 6f9867799d6f ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000']
+ymm pp 36.54 dec 18.74 sha 6f9867799d6f ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=3.246']
+round 2 {'ymm/off': [1.5346, 1.4885], 'ymm/auto': [0.7362, 1.0179], 'auto/off': [2.0844, 1.4623]}
+off pp 24.35 dec 12.58 sha 6f9867799d6f ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000']
+ymm pp 38.98 dec 18.16 sha 6f9867799d6f ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=3.307']
+auto pp 55.4 dec 17.61 sha 6f9867799d6f ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=4.236']
+round 3 {'ymm/off': [1.6008, 1.4436], 'ymm/auto': [0.7036, 1.0312], 'auto/off': [2.2752, 1.3998]}
+ymm pp 38.7 dec 17.33 sha 6f9867799d6f ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=2.952']
+auto pp 55.11 dec 18.68 sha 6f9867799d6f ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=3.942']
+off pp 24.42 dec 23.6 sha 6f9867799d6f ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000']
+round 4 {'ymm/off': [1.5848, 0.7343], 'ymm/auto': [0.7022, 0.9277], 'auto/off': [2.2568, 0.7915]}
+auto pp 91.25 dec 35.16 sha 6f9867799d6f ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=1.881']
+off pp 46.62 dec 25.0 sha 6f9867799d6f ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000']
+ymm pp 71.91 dec 35.47 sha 6f9867799d6f ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=1.356']
+round 5 {'ymm/off': [1.5425, 1.4188], 'ymm/auto': [0.7881, 1.0088], 'auto/off': [1.9573, 1.4064]}
+off pp 46.86 dec 23.5 sha 6f9867799d6f ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000']
+ymm pp 77.16 dec 35.66 sha 6f9867799d6f ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=1.591']
+auto pp 111.46 dec 32.73 sha 6f9867799d6f ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=1.942']
+round 6 {'ymm/off': [1.6466, 1.5174], 'ymm/auto': [0.6923, 1.0895], 'auto/off': [2.3786, 1.3928]}
+loadavg 2.45 2.23 1.90 3/462 41567
+ymm/off pp median 1.5869 range 1.5346-1.6744 | dec median 1.4436 range 0.7343-1.5174
+ymm/auto pp median 0.7036 range 0.6923-0.7881 | dec median 1.0179 range 0.9277-1.0895
+auto/off pp median 2.2702 range 1.9573-2.3786 | dec median 1.3998 range 0.7915-1.4774
+off abs med pp/dec 24.35 12.69
+ymm abs med pp/dec 38.98 18.52
+auto abs med pp/dec 55.12 18.66

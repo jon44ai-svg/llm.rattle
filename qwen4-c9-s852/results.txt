@@ -1,0 +1,32 @@
+host AMD EPYC 9D64 88-Core Processor t1 (contended, direction-only)
+
+batching gen shape (synthetic trunk, grouped vs serial):
+  b=1 serial  1024.7 tok/s grouped   980.2 tok/s agg/single=1.00 byte_amort=1.032 unique_exp=1.94
+  b=2 serial  1028.1 tok/s grouped  1006.0 tok/s agg/single=1.03 byte_amort=1.099 unique_exp=3.64
+  b=4 serial  1013.8 tok/s grouped   993.3 tok/s agg/single=1.01 byte_amort=1.240 unique_exp=6.45
+  b=8 serial   990.0 tok/s grouped   981.1 tok/s agg/single=1.00 byte_amort=1.553 unique_exp=10.30
+
+byte model at real widths (256 experts, top-8; dense = D expert-units/step):
+  dense= 0  b1=1.014 b2=1.030 b4=1.062 b8=1.128 b16=1.269
+  dense= 4  b1=1.009 b2=1.228 b4=1.406 b8=1.581 b16=1.831
+  dense= 8  b1=1.007 b2=1.359 b4=1.678 b8=1.978 b16=2.351
+  dense=16  b1=1.005 b2=1.522 b4=2.081 b8=2.640 b16=3.285
+
+speculative acceptance (synthetic trunk, greedy gen):
+  ngram  gamma=2 raw_acc=0.250 tok/step=1.021 net@draft0.001=0.850
+  ngram  gamma=4 raw_acc=0.300 tok/step=1.032 net@draft0.001=0.735
+  ngram  gamma=8 raw_acc=0.188 tok/step=1.032 net@draft0.001=0.571
+  small  gamma=2 raw_acc=0.085 tok/step=1.171 net@draft0.15=0.780
+  small  gamma=4 raw_acc=0.043 tok/step=1.171 net@draft0.15=0.585
+  small  gamma=8 raw_acc=0.021 tok/step=1.171 net@draft0.15=0.390
+
+controlled-alpha acceptance sweep (gamma=4; alpha = conditional per-token agreement):
+  alpha=0.2 raw_acc=0.058 tok/step=1.227 (iid 1.250) net@draft0.05=0.767 net@draft0.15=0.613
+  alpha=0.4 raw_acc=0.173 tok/step=1.692 (iid 1.650) net@draft0.05=1.057 net@draft0.15=0.846
+  alpha=0.5 raw_acc=0.215 tok/step=1.855 (iid 1.938) net@draft0.05=1.159 net@draft0.15=0.928
+  alpha=0.6 raw_acc=0.333 tok/step=2.327 (iid 2.306) net@draft0.05=1.455 net@draft0.15=1.164
+  alpha=0.7 raw_acc=0.449 tok/step=2.783 (iid 2.773) net@draft0.05=1.739 net@draft0.15=1.391
+  alpha=0.8 raw_acc=0.623 tok/step=3.491 (iid 3.362) net@draft0.05=2.182 net@draft0.15=1.745
+  alpha=0.9 raw_acc=0.771 tok/step=4.085 (iid 4.095) net@draft0.05=2.553 net@draft0.15=2.043
+
+prefix cache: snapshot bytes=4147 (synth state), real KV f32 184320 B/tok (C7) + delta-net S fixed
