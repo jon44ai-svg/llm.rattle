@@ -1,0 +1,100 @@
+[
+ {
+  "round": 0,
+  "variant": "ctl",
+  "pp": 86.63,
+  "dec": 22.37,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 0,
+  "variant": "cand",
+  "pp": 88.97,
+  "dec": 33.68,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 1,
+  "variant": "cand",
+  "pp": 105.46,
+  "dec": 36.5,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 1,
+  "variant": "ctl",
+  "pp": 119.63,
+  "dec": 36.28,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 2,
+  "variant": "ctl",
+  "pp": 102.64,
+  "dec": 37.21,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 2,
+  "variant": "cand",
+  "pp": 115.59,
+  "dec": 35.58,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 3,
+  "variant": "cand",
+  "pp": 109.52,
+  "dec": 36.02,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 3,
+  "variant": "ctl",
+  "pp": 112.54,
+  "dec": 35.95,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 4,
+  "variant": "ctl",
+  "pp": 111.43,
+  "dec": 37.05,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 4,
+  "variant": "cand",
+  "pp": 108.59,
+  "dec": 38.87,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 5,
+  "variant": "cand",
+  "pp": 112.87,
+  "dec": 38.21,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 5,
+  "variant": "ctl",
+  "pp": 116.84,
+  "dec": 36.46,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 6,
+  "variant": "ctl",
+  "pp": 116.4,
+  "dec": 35.56,
+  "sha": "6f9867799d6f"
+ },
+ {
+  "round": 6,
+  "variant": "cand",
+  "pp": 115.46,
+  "dec": 40.02,
+  "sha": "6f9867799d6f"
+ }
+]
