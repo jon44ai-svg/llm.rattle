@@ -43,3 +43,31 @@ pad T=ceil(n/32)*32 vs flag T=(n<32?n:pad); for n>=33 also
 price hypothetical exact-all T=n vs pad (H4 extension size).
 (B) e2e anchors ABBA 2 pairs gen=4 at n=1,2,3,4,8,16,24,
 29,30,31,32,33,48,63,64,65,96,100,127,128 (bench.py).
+
+## Hypotheses checked ([VM EPYC-9D25 t1], loadavg ~2.1-2.8 contended, not quiet; results-tu.txt, results-e2e*.txt)
+
+TU sweep every n=1..128 exact bitwise cols 0..n all n.
+E2E anchors gen ids identical pad vs exact every run.
+
+- H1 held: TU flag ratio n=1 15.7x, n=8 5.42x, n=16 1.73x;
+  e2e n=1 9.42x, n=8 3.79x, n=16 1.82x.
+- H2 held: TU n=17..31 median 1.36x, weakest n=31 1.107x;
+  e2e rerun (3 pairs) n=29 1.171, n=30 1.048, n=31 1.060.
+  Min median n<32 >=1.02 gate PASS both levels.
+- H3 held within noise: TU n=32 0.996, 64 1.008, 96 1.020,
+  128 0.990; e2e rerun n=32 1.014 (first sweep steal spike
+  pair 0.498, discarded by rerun, kept in results-e2e.txt).
+- H4 held: flag is no-op n>=33 (TU A/A median 1.004,
+  p10-p90 0.95-1.075; e2e anchors 0.95-1.03). BUT exact-all
+  T=n priced: TU median 1.309x n=33..63 (max 2.28 at 33),
+  1.181x n=65..95, 1.146x n=97..127, weakest near block
+  tops (127: 0.987). Pad waste above 32 is the bigger prize.
+- H5 held: TU bitwise all 128 n; e2e gen4 ids equal all runs.
+
+Verdict: default-flip gate PASS for shipped flag (recommend
+Jo flip `--smallt exact` default: huge n<32 win, no-op
+elsewhere, exact). Bigger follow-up filed s868: exact-all
+t_count=n for any chunk n (needs vnni_pre_ok all weights +
+portable-fallback guard), gate TU medians above, e2e paired
+n=33/48/65/100. No default flipped here (bench/doc only).
+Absolutes contended/unquotable; ratios paired only.

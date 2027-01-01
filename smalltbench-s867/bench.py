@@ -9,7 +9,7 @@ IDS=open(os.path.join(ROOT,"engine-v20-residue/ids_pp128.txt")).read().split()
 assert len(IDS)==128
 PAIRS=int(os.environ.get("PAIRS","2"))
 NS=[int(x) for x in os.environ.get("NS","1,2,3,4,8,16,24,29,30,31,32,33,48,63,64,65,96,100,127,128").split(",")]
-OUT=os.path.join(HERE,"results.jsonl")
+OUT=os.environ.get("OUT",os.path.join(HERE,"results.jsonl"))
 def run(n,arm):
     ids=",".join(IDS[:n])
     r=subprocess.run(["taskset","-c","3",BIN,MODEL,"--ids",ids,"--gen","4",
