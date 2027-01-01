@@ -2248,3 +2248,6 @@
 {"id": "s871", "title": "rung-aware smallt guard pad waste>=8", "status": "doing", "owner": "jewel", "branch": "jewel/night-s871-rung", "updated": "2027-01-01T07:32:00+02:00", "note": "filed+claimed jewel wave16 gate>=1.02 exact flag"}
 {"id": "s872", "title": "vector exp + integer V attention spike", "status": "doing", "owner": "jewel", "branch": "jewel/night-s872-vexp", "updated": "2027-01-01T07:32:00+02:00", "note": "filed+claimed jewel wave16 gate>=1.02 exact flag"}
 {"id": "s873", "title": "adaptive-k PLD first-token EWMA", "status": "doing", "owner": "jewel", "branch": "jewel/night-s873-pldadapt", "updated": "2027-01-01T07:32:00+02:00", "note": "filed+claimed jewel wave16 gate>=1.02 exact flag"}
+{"id": "s874", "title": "vector exp engine flag ctx2048 gate", "status": "doing", "owner": "jewel", "branch": "jewel/night-s874-vexpeng", "updated": "2027-01-01T07:42:47+02:00", "note": "filed+claimed jewel wave17"}
+{"id": "s875", "title": "repacked-K int-QK engine opt-in vs f32", "status": "doing", "owner": "jewel", "branch": "jewel/night-s875-intqeng", "updated": "2027-01-01T07:42:47+02:00", "note": "filed+claimed jewel wave17"}
+{"id": "s876", "title": "Colab notebook current flags/benches rule11", "status": "doing", "owner": "jewel", "branch": "jewel/night-s876-notebook", "updated": "2027-01-01T07:42:47+02:00", "note": "filed+claimed jewel wave17"}
