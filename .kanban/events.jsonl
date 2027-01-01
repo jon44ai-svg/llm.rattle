@@ -1564,3 +1564,10 @@
 {"ts": "2027-01-01T02:43:28+02:00", "actor": "jewel", "event": "done", "id": "s743", "detail": "pod retry success est $0.32"}
 {"ts": "2027-01-01T00:54:10+00:00", "actor": "jewel", "event": "claim", "id": "s752", "detail": "wave3 ymm tier; hypotheses first in ymm-vnni-s752/README.md"}
 {"ts": "2027-01-01T01:04:45+00:00", "actor": "jewel", "event": "done", "id": "s752", "detail": "keep ymm tier; ymm/off pp1.587 dec1.444 [VM EPYC-9D25 t1] paired x7, gen_sha exact"}
+{"ts": "2027-01-01T02:53:04+02:00", "actor": "jewel", "event": "claim", "id": "s751", "detail": "wave3 jewel/night-s751-repack"}
+{"ts": "2027-01-01T02:53:04+02:00", "actor": "jewel", "event": "claim", "id": "s752", "detail": "wave3 jewel/night-s752-ymm"}
+{"ts": "2027-01-01T02:53:04+02:00", "actor": "jewel", "event": "claim", "id": "s710", "detail": "wave3 jewel/night-s710-btile"}
+{"ts": "2027-01-01T02:50:00+02:00", "actor": "quill", "event": "claim", "id": "s850", "detail": "C7 local prep only, no pod; hypotheses in qwen4-c7-s850/README.md before experiments"}
+{"ts": "2027-01-01T03:00:00+02:00", "actor": "quill", "event": "blocked", "id": "s850", "detail": "C7 prep package ready; Jon-run bench is the gate, no pod spend"}
+{"ts": "2027-01-01T02:56:00+02:00", "actor": "quill", "event": "claim", "id": "s851", "detail": "C8 local legs: IQ synthetic, requant KL probe, qwen35 validator, manifests metadata-only; downloads/pod Jon-gated"}
+{"ts": "2027-01-01T03:05:00+02:00", "actor": "quill", "event": "blocked", "id": "s851", "detail": "C8 local done check_c8 27/27, requant killed, manifests M1-M4 ready; blocked Jon manifest approval + pod cap $0.60-1.20"}
