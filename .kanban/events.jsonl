@@ -1689,6 +1689,7 @@
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s874", "detail": "wave17 jewel/night-s874-vexpeng"}
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "wave17 jewel/night-s875-intqeng"}
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave17 jewel/night-s876-notebook"}
+{"actor":"jewel","detail":"night summary docs/NIGHT-2027-01-01-SUMMARY.md from merged READMEs/kanban at f87be37; no new bench; PR unmerged","event":"done","id":"s879","ts":"2027-01-01T07:53:59+02:00"}
 {"ts": "2027-01-01T07:55:01+02:00", "actor": "jewel", "event": "claim", "id": "s878", "detail": "filed+claimed jewel night s878 rule13 archive"}
 {"ts": "2027-01-01T07:55:01+02:00", "actor": "jewel", "event": "done", "id": "s878", "detail": "Moved 6 done-row archive-candidate dirs -> archive/ (92 files pure git mv renames): adaptk-s776 loader-mmap-zerocopy-s652 prefetch-s753 qsa-qwen4-s733 s708-head-dispatch sd-verify-s786. Manifest archive/manifests/s878.{json,md} base f87be37: 31 candidates/59 blocked/37 keep; moved set zero mentions/open-rows/sys.path; excluded r4lazy-s870 (rerun pending), intqk-s869 (s875 follow-on), 23 doing/todo-row candidates."}
 {"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s877", "detail": "wave18 jewel/night-s877-engcopy"}
