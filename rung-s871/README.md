@@ -1,6 +1,8 @@
 # s871 rung-aware smallt guard + s868 exact-all flag spike
 
 Flag-only, $0, default unchanged (pad; no flip without Jo).
+Note: s868 exact-all merged to main during this spike;
+this row is the rung-guard verdict on top of it.
 s856/s867: `--smallt exact` = t_count=n only n<32, no-op above;
 exact-all priced TU [VM t1] median 1.309x n=33..63, 1.181x
 65..95, 1.146x 97..127, weakest near 32-block tops (127:0.987).
@@ -57,8 +59,9 @@ medians are the top evidence; e2e anchors + exactness stand.
 - H4 held: TU bitwise cols 0..n all 20 n; e2e gen ids +
   checksum identical pad/exact/rung every run (120 runs).
 - H5 held: default == pad == exact pp128/gen128 gen_sha
-  6f9867799d6f (gen_sha.py ALL PASS); default arm untouched.
-Verdict: ship s868 exact-all behind `--smallt exact` (any
-chunk n, vnni_pre_ok all weights else pad), default pad
-unchanged, no guard, no default flip (Jo). Future default
-candidate is plain exact, incl. r=31.
+  6f9867799d6f (gen_sha.py ALL PASS, comma-join check.py
+  method); default arm untouched. s868's 78028ad31720
+  not reproduced on any arm here (s881 investigates).
+Verdict: s868 exact-all behind `--smallt exact` stands as
+shipped, default pad unchanged, NO rung guard, no default
+flip (Jo). Future default candidate is plain exact, r=31 incl.
