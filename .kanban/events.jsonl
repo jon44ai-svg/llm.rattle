@@ -1735,3 +1735,4 @@
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s880", "detail": "wave19 jewel/night-s880-pldship"}
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s881", "detail": "wave19 jewel/night-s881-gensha"}
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s882", "detail": "wave19 jewel/night-s882-board"}
+{"actor": "jewel", "detail": "claim s885 exact s870 rerun gate>=1.02 hypotheses first r4quiet-s885/README.md", "event": "claim", "id": "s885", "ts": "2027-01-01T08:40:00+02:00"}
