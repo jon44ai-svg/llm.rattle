@@ -2255,3 +2255,4 @@
 {"id": "s874", "title": "vector exp engine flag ctx2048 gate", "status": "doing", "owner": "jewel", "branch": "jewel/night-s874-vexpeng", "updated": "2027-01-01T07:42:47+02:00", "note": "filed+claimed jewel wave17"}
 {"id": "s875", "title": "repacked-K int-QK engine opt-in vs f32", "status": "doing", "owner": "jewel", "branch": "jewel/night-s875-intqeng", "updated": "2027-01-01T07:42:47+02:00", "note": "filed+claimed jewel wave17"}
 {"id": "s876", "title": "Colab notebook current flags/benches rule11", "status": "doing", "owner": "jewel", "branch": "jewel/night-s876-notebook", "updated": "2027-01-01T07:42:47+02:00", "note": "filed+claimed jewel wave17"}
+{"id": "s877", "title": "Engine copy intQK+vexp flag paired decode ctx2048 KL/ppl (s875 follow-up)", "status": "doing", "owner": "jewel", "branch": "jewel/night-s877-engcopy", "updated": "2027-01-01T07:54:00+02:00", "note": "claimed jewel; copy-only, default unchanged, $0"}
