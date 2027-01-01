@@ -1,0 +1,63 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+pub mod Sums
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from Prim.Native.Nat use suc, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.q8_dot_proved.crate.needs use
+    q8_block_dot-loop-i-init-goal, q8_block_dot-loop-i-preserved-goal,
+    q8_block_dot-overflow_add-total-goal
+from Rattle.q8_dot_proved.crate.proofs.Sums use IsSmall, fits
+from Rattle.q8_dot_proved.specs use sum_of_products, value, weight
+from RattleIntegers.Integer use pos, ℤ, ◌*ℤ◌, ◌+ℤ◌
+from native.List use get_elem?, get_elem?-eq-get_or, length
+from std.List use List
+from std.Option use some
+from std.Path use ap, refl, ◌∙◌, ◌≡◌
+
+pub q8_block_dot-loop-i-init {𝓁} : q8_block_dot-loop-i-init-goal {𝓁}
+unfolding sum_of_products
+q8_block_dot-loop-i-init known = (omega, refl)
+
+next : (qs : List ℤ) (act : List ℤ) (i : ℕ) (total w x : ℤ)
+    → (i < length qs) × (length qs ≡ length act)
+    → total ≡ sum_of_products (weight qs) (value act) i
+    → get_elem? qs i ≡ some w
+    → get_elem? act i ≡ some x
+    → total +ℤ w *ℤ x ≡ sum_of_products (weight qs) (value act) (suc i)
+unfolding sum_of_products
+next qs act i total w x inside before w-is x-is =
+    let w-same : w ≡ weight qs i =
+      grind_qf (w-is, get_elem?-eq-get_or qs (pos 0) inside.0) in
+    let x-same : x ≡ value act i =
+      grind_qf (x-is, get_elem?-eq-get_or act (pos 0) {n = i} omega) in
+    rw (w-same, x-same, before) refl
+
+pub q8_block_dot-overflow_add-total {𝓁} : q8_block_dot-overflow_add-total-goal {𝓁}
+q8_block_dot-overflow_add-total known =
+    let qs = known.args.qs.now in
+    let act = known.args.act.now in
+    let i = known.loop-i.i in
+    let inside : (i < length qs) × (length qs ≡ length act) = grind_qf in
+    let each : (j : ℕ) → j < suc i → IsSmall (weight qs j) × IsSmall (value act j) =
+      λ j before.
+        let qw = known.ranges.qs-items j _ (get_elem?-eq-get_or qs (pos 0) {n = j} omega) in
+        let av = known.ranges.act-items j _ (get_elem?-eq-get_or act (pos 0) {n = j} omega) in
+        ((qw.0, record { by_parts = omega qw.1.by_parts }),
+          (av.0, record { by_parts = omega av.1.by_parts })) in
+    let bounds = fits (weight qs) (value act) (suc i) omega each in
+    rw (next qs act i _ _ _ inside known.loop-i.invariant.1 known.element-qs.is
+          known.element-act.is)
+      (bounds.0, record { by_parts = omega bounds.1.by_parts })
+
+pub q8_block_dot-loop-i-preserved {𝓁} : q8_block_dot-loop-i-preserved-goal {𝓁}
+q8_block_dot-loop-i-preserved known =
+    let i = known.loop-i.i in
+    let inside : (i < length known.args.qs.now)
+        × (length known.args.qs.now ≡ length known.args.act.now) = grind_qf in
+    let after : suc i ≡ known.i.result = omega in
+    (omega,
+      known.total.is
+      ∙ next _ _ i _ _ _ inside known.loop-i.invariant.1 known.element-qs.is
+        known.element-act.is
+      ∙ ap (sum_of_products _ _) after)

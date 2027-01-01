@@ -1,0 +1,32 @@
+loadavg 4.10 2.74 2.31 4/479 43154
+Paris off PASS
+Paris on PASS
+  off pp=49.88 dec=21.17 sha=6f9867799d6f
+  on  pp=56.19 dec=17.12 sha=6f9867799d6f
+round 0 pp 1.1265 dec 0.8087 loadavg 3.30
+  on  pp=49.92 dec=16.89 sha=6f9867799d6f
+  off pp=105.36 dec=23.23 sha=6f9867799d6f
+round 1 pp 0.4738 dec 0.7271 loadavg 2.99
+  off pp=49.22 dec=14.87 sha=6f9867799d6f
+  on  pp=51.51 dec=14.30 sha=6f9867799d6f
+round 2 pp 1.0465 dec 0.9617 loadavg 3.01
+  on  pp=49.63 dec=15.14 sha=6f9867799d6f
+  off pp=60.56 dec=29.83 sha=6f9867799d6f
+round 3 pp 0.8195 dec 0.5075 loadavg 2.72
+  off pp=119.19 dec=34.61 sha=6f9867799d6f
+  on  pp=113.08 dec=36.29 sha=6f9867799d6f
+round 4 pp 0.9487 dec 1.0485 loadavg 3.00
+  on  pp=112.52 dec=36.86 sha=6f9867799d6f
+  off pp=117.06 dec=34.52 sha=6f9867799d6f
+round 5 pp 0.9612 dec 1.0678 loadavg 2.56
+  off pp=105.72 dec=35.19 sha=6f9867799d6f
+  on  pp=116.29 dec=36.12 sha=6f9867799d6f
+round 6 pp 1.1000 dec 1.0264 loadavg 2.40
+  on  pp=117.43 dec=36.65 sha=6f9867799d6f
+  off pp=71.27 dec=23.38 sha=6f9867799d6f
+round 7 pp 1.6477 dec 1.5676 loadavg 2.23
+  off pp=71.15 dec=22.34 sha=6f9867799d6f
+  on  pp=76.00 dec=17.33 sha=6f9867799d6f
+round 8 pp 1.0682 dec 0.7757 loadavg 1.99
+pp paired median 1.0465 range 0.4738-1.6477 ratios [1.1265, 0.4738, 1.0465, 0.8195, 0.9487, 0.9612, 1.1, 1.6477, 1.0682]
+dec paired median 0.9617 range 0.5075-1.5676 ratios [0.8087, 0.7271, 0.9617, 0.5075, 1.0485, 1.0678, 1.0264, 1.5676, 0.7757]

@@ -1,0 +1,22 @@
+loadavg 0.51 0.59 0.27 12/477 2594
+paris tiled=False PASS
+paris tiled=True PASS
+  tiled=False pp=69.27 dec=15.11 hwm_kb=1152956 sha=6f9867799d6f
+  tiled=True pp=58.29 dec=23.18 hwm_kb=961068 sha=6f9867799d6f
+round 0 pp_ratio 0.8415 loadavg 1.77 0.87 0.38 4/485 2946
+  tiled=True pp=58.60 dec=23.34 hwm_kb=961108 sha=6f9867799d6f
+  tiled=False pp=73.58 dec=26.91 hwm_kb=867728 sha=6f9867799d6f
+round 1 pp_ratio 0.7964 loadavg 2.10 1.01 0.43 1/483 3056
+  tiled=False pp=117.29 dec=32.12 hwm_kb=867584 sha=6f9867799d6f
+  tiled=True pp=88.19 dec=24.03 hwm_kb=961100 sha=6f9867799d6f
+round 2 pp_ratio 0.7519 loadavg 2.16 1.09 0.47 10/504 3373
+  tiled=True pp=72.44 dec=17.72 hwm_kb=1409908 sha=6f9867799d6f
+  tiled=False pp=109.07 dec=31.72 hwm_kb=867696 sha=6f9867799d6f
+round 3 pp_ratio 0.6642 loadavg 2.20 1.17 0.51 2/485 3917
+  tiled=False pp=103.71 dec=33.22 hwm_kb=867552 sha=6f9867799d6f
+  tiled=True pp=68.18 dec=34.11 hwm_kb=961112 sha=6f9867799d6f
+round 4 pp_ratio 0.6574 loadavg 2.18 1.21 0.54 1/490 4165
+  tiled=True pp=87.74 dec=35.80 hwm_kb=961128 sha=6f9867799d6f
+  tiled=False pp=114.24 dec=37.26 hwm_kb=867656 sha=6f9867799d6f
+round 5 pp_ratio 0.7680 loadavg 1.92 1.20 0.55 1/470 4231
+  tiled=False pp=115.39 dec=29.27 hwm_kb=867572 sha=6f9867799d6f

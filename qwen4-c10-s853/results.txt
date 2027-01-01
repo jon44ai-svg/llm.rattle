@@ -1,0 +1,35 @@
+ARM spike synthetic model [realme tN NOT measured]
+ctx=2048 kv=0.38GB shelf_avail=5.45GB f=0.301
+  ufs=1.0GB/s miss=399MB/tok decode~1.86 tok/s
+  ufs=2.0GB/s miss=399MB/tok decode~2.95 tok/s
+ctx=8192 kv=1.51GB shelf_avail=4.32GB f=0.238
+  ufs=1.0GB/s miss=435MB/tok decode~1.75 tok/s
+  ufs=2.0GB/s miss=435MB/tok decode~2.83 tok/s
+ctx=32768 kv=6.04GB shelf_avail=-0.21GB f=0.000
+  ufs=1.0GB/s miss=571MB/tok decode~1.44 tok/s
+  ufs=2.0GB/s miss=571MB/tok decode~2.44 tok/s
+NEON SDOT A78 ~83 GMAC/s/core (2-pipe assumption); 3B active MAC ~36ms/core/tok: compute not binding, bytes are
+PLE 11.52GB stays on UFS, gather-only per token (row lookup)
+proved dispatch 53075170976 success (8/8 targets, oracle exact)
+PASS dot bound 524288 on 20k seeded blocks
+PASS bound tight all -128x-128
+PASS bound_neg -520192
+PASS contract ensures spec sum
+PASS requires block32+same_length
+PASS no axiom/hole/unconfined kernel
+PASS bound lemma present
+PASS BUILD.bazel target
+PASS manifest publish parked
+PASS manifest pins compiler+proved tar
+PASS manifest inventory nonempty sorted
+fixture tree at /tmp/tmpj4hcfz3v/fx
+package /tmp/tmpj4hcfz3v/a.tar sha256=6cb9e2b692963f80d74065c0506f849fbbe4468f1dab6370e9a4a91d530e8260 files=54
+package /tmp/tmpj4hcfz3v/b.tar sha256=6cb9e2b692963f80d74065c0506f849fbbe4468f1dab6370e9a4a91d530e8260 files=54
+PASS deterministic tar sha across mtimes
+PASS 8k shelf f in (0.2,0.3)
+PASS 32k ctx does not fit usable RAM
+PASS 8k decode model low-single-digit, straddles 2 tok/s kill line
+PASS NEON compute not binding (<100ms/core/tok)
+PASS termux script dry-run/reject named
+PASS termux real run without model named-rejects
+check_c10: ALL PASS

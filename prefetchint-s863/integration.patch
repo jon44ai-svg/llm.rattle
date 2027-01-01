@@ -1,0 +1,67 @@
+diff --git a/engine-v20-residue/vnni_decode.c b/engine-v20-residue/vnni_decode.c
+index 9324d74..e662ffe 100644
+--- a/engine-v20-residue/vnni_decode.c
++++ b/engine-v20-residue/vnni_decode.c
+@@ -57,6 +57,18 @@ static int vnni_tier(void) {
+ 
+ int vnni_decode_supported(void) { return vnni_tier() != 0; }
+ 
++/* s863: 4K T0 weight prefetch opt-in (RATTLE_PREFETCH=1),
++ * default off; keep only if paired decode >=1.02 [VM t1]
++ * (DEAD #5 predicts kill). Prefetch is side-effect-free. */
++static int prefetch_enabled(void) {
++  static int v = -1;
++  if (v < 0) {
++    const char *e = getenv("RATTLE_PREFETCH");
++    v = e && !strcmp(e, "1");
++  }
++  return v;
++}
++
+ /* s848: R4x16 opt-in, default off; promotion is Jo's call. */
+ static int r4_enabled(void) {
+   const char *e = getenv("RATTLE_R4");
+@@ -197,6 +209,8 @@ __attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
+ static void matvec512(VnniMat *m, const int8_t *qs, const float *ad,
+                       float *out, int b0, int b1) {
+   const int J = m->type == 4 ? 8 : 16, C = m->type == 4 ? 8 : 4;
++  const int pf = prefetch_enabled();
++  const uint8_t *wend = m->w + (size_t)m->rows * m->cols;
+   int bsum4[64][8], bsum6[64][16]; /* slice b1-b0<=64 */
+   for (int b = b0; b < b1; b++) {
+     for (int j = 0; j < 16; j++) {
+@@ -221,8 +235,11 @@ static void matvec512(VnniMat *m, const int8_t *qs, const float *ad,
+         __m512i acc = _mm512_setzero_si512();
+         for (int chunk = 0; chunk < C; chunk++) {
+           int gc = j * C + chunk;
++          const uint8_t *wp = m->w + (gb * 64 + gc) * 64;
++          if (pf && wp + 4096 < wend)
++            _mm_prefetch((const char *)(wp + 4096), _MM_HINT_T0);
+           acc = _mm512_dpbusd_epi32(
+-              acc, _mm512_loadu_si512(m->w + (gb * 64 + gc) * 64),
++              acc, _mm512_loadu_si512(wp),
+               _mm512_loadu_si512(m->ab + ((size_t)(b - b0) * 64 + gc) * 64));
+         }
+         __m512i scale = m->type == 4
+@@ -432,6 +449,8 @@ __attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
+ static int matvec512_q8k(VnniMat *m, const VnniQ8k *acts,
+                          float *out, const float *bias) {
+   const int J = m->type == 4 ? 8 : 16, C = m->type == 4 ? 8 : 4;
++  const int pf = prefetch_enabled();
++  const uint8_t *wend = m->w + (size_t)m->rows * m->cols;
+   __m512 bv = _mm512_set1_ps(-1000000.0f);
+   __m512i bi = _mm512_setzero_si512();
+   __m512i cur = _mm512_set_epi32(15, 14, 13, 12, 11, 10, 9, 8,
+@@ -448,8 +467,11 @@ static int matvec512_q8k(VnniMat *m, const VnniQ8k *acts,
+           int gc = j * C + chunk;
+           int32_t ab4;
+           memcpy(&ab4, acts[b].qs + gc * 4, 4);
++          const uint8_t *wp = m->w + (gb * 64 + gc) * 64;
++          if (pf && wp + 4096 < wend)
++            _mm_prefetch((const char *)(wp + 4096), _MM_HINT_T0);
+           acc = _mm512_dpbusd_epi32(
+-              acc, _mm512_loadu_si512(m->w + (gb * 64 + gc) * 64),
++              acc, _mm512_loadu_si512(wp),
+               _mm512_set1_epi32(ab4));
+         }
+         __m512i scale = m->type == 4
