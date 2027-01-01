@@ -1684,6 +1684,8 @@
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s871", "detail": "wave16 jewel/night-s871-rung"}
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s872", "detail": "wave16 jewel/night-s872-vexp"}
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s873", "detail": "wave16 jewel/night-s873-pldadapt"}
+{"ts": "2027-01-01T07:44:13+02:00", "actor": "jewel", "event": "claim", "id": "s874", "detail": "--vexp flag in engine-v20-residue, hypotheses first vexpeng-s874/README.md, gate>=1.02 paired decode ctx512/2048 [VM t1] + KL bound"}
+{"ts": "2027-01-01T08:41:28+02:00", "actor": "jewel", "event": "done", "id": "s874", "detail": "--vexp parked opt-in long-ctx: ctx2048 dec 1.0782 gate pass, ctx512 1.0159 fail, KL bounded vs attn-w baseline, identity exact; hypotheses checked vexpeng-s874/README.md"}
 {"ts": "2027-01-01T07:43:50+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "hypotheses first; candvexp vs f32vexp gate>=1.02 + KL bounds"}
 {"ts": "2027-01-01T07:49:17+02:00", "actor": "jewel", "event": "done", "id": "s875", "detail": "PASS vs f32vexp 1.93-2.20x KL 2.86e-05; write-path vectorize fence; intqeng-s875/README.md"}
 {"ts": "2027-01-01T07:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave notebook flags rule11 static $0"}
@@ -1691,6 +1693,8 @@
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s874", "detail": "wave17 jewel/night-s874-vexpeng"}
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "wave17 jewel/night-s875-intqeng"}
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave17 jewel/night-s876-notebook"}
+{"ts": "2027-01-01T07:54:00+02:00", "actor": "jewel", "event": "claim", "id": "s877", "detail": "jewel/night-s877-engcopy copy-only intQK+vexp flag, hypotheses first"}
+{"ts": "2027-01-01T08:31:00+02:00", "actor": "jewel", "event": "done", "id": "s877", "detail": "speed PASS 1.421x f32 ctx2048 decode, KL tail fence; see intqkeng-s877/README.md results.json"}
 {"actor":"jewel","detail":"night summary docs/NIGHT-2027-01-01-SUMMARY.md from merged READMEs/kanban at f87be37; no new bench; PR unmerged","event":"done","id":"s879","ts":"2027-01-01T07:53:59+02:00"}
 {"ts": "2027-01-01T07:55:01+02:00", "actor": "jewel", "event": "claim", "id": "s878", "detail": "filed+claimed jewel night s878 rule13 archive"}
 {"ts": "2027-01-01T07:55:01+02:00", "actor": "jewel", "event": "done", "id": "s878", "detail": "Moved 6 done-row archive-candidate dirs -> archive/ (92 files pure git mv renames): adaptk-s776 loader-mmap-zerocopy-s652 prefetch-s753 qsa-qwen4-s733 s708-head-dispatch sd-verify-s786. Manifest archive/manifests/s878.{json,md} base f87be37: 31 candidates/59 blocked/37 keep; moved set zero mentions/open-rows/sys.path; excluded r4lazy-s870 (rerun pending), intqk-s869 (s875 follow-on), 23 doing/todo-row candidates."}
@@ -1737,3 +1741,10 @@
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s882", "detail": "wave19 jewel/night-s882-board"}
 {"actor": "jewel", "detail": "claim s885 exact s870 rerun gate>=1.02 hypotheses first r4quiet-s885/README.md", "event": "claim", "id": "s885", "ts": "2027-01-01T08:40:00+02:00"}
 {"actor": "jewel", "detail": "done s885 gate fail lazy/off dec 0.9841 eager 0.9722 [VM EPYC-9D25 t1] r4quiet-s885/", "event": "done", "id": "s885", "ts": "2027-01-01T08:57:48+02:00"}
+{"ts": "2027-01-01T08:38:54+02:00", "actor": "jewel", "event": "claim", "id": "s884", "detail": "jewel/night-s884-decisions"}
+{"ts": "2027-01-01T08:38:54+02:00", "actor": "jewel", "event": "done", "id": "s884", "detail": "docs/DECISIONS-JO-2027-01-01.md $0"}
+{"ts": "2027-01-01T08:38:35+02:00", "actor": "jewel", "event": "claim", "id": "s883", "detail": "wave20 jewel/night-s883-summary2"}
+{"ts": "2027-01-01T08:38:35+02:00", "actor": "jewel", "event": "claim", "id": "s884", "detail": "wave20 jewel/night-s884-decisions"}
+{"ts": "2027-01-01T08:38:35+02:00", "actor": "jewel", "event": "claim", "id": "s885", "detail": "wave20 jewel/night-s885-r4quiet"}
+{"ts": "2027-01-01T05:33:25.984779+00:00", "actor": "jewel", "event": "claim", "id": "s871", "detail": "rung-aware smallt guard, hypotheses first"}
+{"ts": "2027-01-01T06:31:25.202921+00:00", "actor": "jewel", "event": "done", "id": "s871", "detail": "exact-all shipped flag (s868) + rung guard REJECTED: TU exact r31 1.207/1.082/1.062/1.078 [VM t1], e2e anchors 33:1.53 48:1.26 65:1.33 100:1.20, gen ids/checksum exact, default=pad=exact gen_sha 6f9867799d6f; rung-s871/README.md; default pad unchanged"}
