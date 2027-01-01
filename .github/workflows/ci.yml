@@ -121,6 +121,12 @@ jobs:
       # vendored release-asset pins agree across fetch/pod scripts.
       - name: openrattle vendor gate (s743)
         run: python3 tools/check_openrattle_vendor.py
+      # s848 C5 local legs: SKIP-clean without shard1/candidate
+      # binary (real-vocab + KL legs run locally / parked pod).
+      - name: Qwen4 C5 tokenizer + KL/determinism (s848, synthetic)
+        run: |
+          python3 -I qwen4-c5-s848/check_tokenizer.py
+          python3 -I qwen4-c5-s848/check_kl_determinism.py
       # s661: archive manifest verdict logic (synthetic fixture).
       - name: archive manifest tests
         run: python3 tools/test_archive_manifest.py
