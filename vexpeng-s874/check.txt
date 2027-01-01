@@ -1,0 +1,27 @@
+[off] rc=0 sha=6f9867799d6f n=128 ['vnni mode=off decode=portable prefill=portable tensors=0 bytes=0 supported=1 vnni_s=0.000']
+  PASS off rc 
+  PASS off gen_sha 6f9867799d6f
+  PASS off Paris 659 decode_tok_s=13.65 total_s=3.462 | quant calls=5498 blocks=38456 total_ms=77.665 ns_per_block=2019.6 ms_per_step=1.5850 share_of_step_pct=2.244 | rss stage=end rss_kb=469996 hwm_kb=477016 | done gen=10 | 
+[auto] rc=0 sha=6f9867799d6f n=128 ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=6.252']
+  PASS auto rc 
+  PASS auto gen_sha 6f9867799d6f
+  PASS auto tensors>0 ['vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=6.252']
+  PASS auto Paris 507 decode_tok_s=17.74 total_s=1.518 | quant calls=5498 blocks=38456 total_ms=79.013 ns_per_block=2054.6 ms_per_step=1.6125 share_of_step_pct=5.219 | rss stage=end rss_kb=659316 hwm_kb=867532 | done gen=10 | 
+[prefill] rc=0 sha=6f9867799d6f n=128 ['vnni mode=prefill decode=portable prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=4.576']
+  PASS prefill rc 
+  PASS prefill gen_sha 6f9867799d6f
+  PASS prefill tensors>0 ['vnni mode=prefill decode=portable prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=4.576']
+  PASS prefill Paris 3 decode_tok_s=12.62 total_s=2.009 | quant calls=5498 blocks=38456 total_ms=51.533 ns_per_block=1340.1 ms_per_step=1.0517 share_of_step_pct=2.570 | rss stage=end rss_kb=1107952 hwm_kb=1146624 | done gen=10 | 
+[decode] rc=0 sha=6f9867799d6f n=128 ['vnni mode=decode decode=vnni prefill=portable tensors=197 bytes=648509440 supported=1 vnni_s=6.206']
+  PASS decode rc 
+  PASS decode gen_sha 6f9867799d6f
+  PASS decode tensors>0 ['vnni mode=decode decode=vnni prefill=portable tensors=197 bytes=648509440 supported=1 vnni_s=6.206']
+  PASS decode Paris 9 decode_tok_s=13.06 total_s=4.573 | quant calls=5498 blocks=38456 total_ms=80.544 ns_per_block=2094.4 ms_per_step=1.6438 share_of_step_pct=1.762 | rss stage=end rss_kb=1108556 hwm_kb=1146544 | done gen=10 | 
+[all] rc=0 sha=6f9867799d6f n=128 ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=3.183']
+  PASS all rc 
+  PASS all gen_sha 6f9867799d6f
+  PASS all tensors>0 ['vnni mode=all decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=3.183']
+  PASS all Paris 50 decode_tok_s=13.85 total_s=2.106 | quant calls=5498 blocks=38456 total_ms=131.644 ns_per_block=3423.2 ms_per_step=2.6866 share_of_step_pct=6.254 | rss stage=end rss_kb=659280 hwm_kb=715396 | done gen=10 | 
+[f16 auto] rc=0 sha=4a9dee8c4031 n=128
+  PASS f16 auto gen_sha 4a9dee8c4031
+ALL PASS

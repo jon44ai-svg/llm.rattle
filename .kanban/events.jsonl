@@ -1681,3 +1681,4 @@
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s872", "detail": "wave16 jewel/night-s872-vexp"}
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s873", "detail": "wave16 jewel/night-s873-pldadapt"}
 {"ts": "2027-01-01T07:44:13+02:00", "actor": "jewel", "event": "claim", "id": "s874", "detail": "--vexp flag in engine-v20-residue, hypotheses first vexpeng-s874/README.md, gate>=1.02 paired decode ctx512/2048 [VM t1] + KL bound"}
+{"ts": "2027-01-01T08:41:28+02:00", "actor": "jewel", "event": "done", "id": "s874", "detail": "--vexp parked opt-in long-ctx: ctx2048 dec 1.0782 gate pass, ctx512 1.0159 fail, KL bounded vs attn-w baseline, identity exact; hypotheses checked vexpeng-s874/README.md"}
