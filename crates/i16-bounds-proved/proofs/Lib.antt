@@ -88,13 +88,13 @@ term-bound-c : (x : ℕ) (y : ℤ) → x ≤ 63
 term-bound-c x (pos m) hx _ hy =
     let hm : m ≤ 127 = omega only hy.by_parts in
     let hxm : x * m ≤ 63 * m = mul-le-mul hx omega in
-    let h32 : 32 * m ≤ 32 * 127 = mul-le-mul omega hm in
+    let h32 : 32 * m ≤ 32 * 127 = mul-le-mul {n₂ = 32} omega hm in
     (grind only (integers, hx, hm, hxm, h32),
      grind only (integers, hx, hm, hxm, h32))
 term-bound-c x (negsuc m) hx hy _ =
     let hm : suc m ≤ 127 = omega only hy.by_parts in
     let hxm : x * suc m ≤ 63 * suc m = mul-le-mul hx omega in
-    let h32 : 32 * suc m ≤ 32 * 127 = mul-le-mul omega hm in
+    let h32 : 32 * suc m ≤ 32 * 127 = mul-le-mul {n₂ = 32} omega hm in
     (grind only (integers, hx, hm, hxm, h32),
      grind only (integers, hx, hm, hxm, h32))
 
