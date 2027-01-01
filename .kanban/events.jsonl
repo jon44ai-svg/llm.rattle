@@ -1697,3 +1697,6 @@
 {"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s877", "detail": "wave18 jewel/night-s877-engcopy"}
 {"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s878", "detail": "wave18 jewel/night-s878-archive"}
 {"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s879", "detail": "wave18 jewel/night-s879-summary"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s880", "detail": "wave19 jewel/night-s880-pldship"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s881", "detail": "wave19 jewel/night-s881-gensha"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s882", "detail": "wave19 jewel/night-s882-board"}
