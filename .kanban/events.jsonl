@@ -1578,3 +1578,4 @@
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s775", "detail": "wave4 jewel/night-s775-suffix"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 jewel/night-s755-multirow"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s785", "detail": "wave4 jewel/night-s785-roofline"}
+{"ts": "2027-01-01T03:25:57+02:00", "actor": "jewel", "event": "claim", "id": "s750", "detail": "wave5 bw ceiling in decode reports; branch jewel/night-s750-bw"}
