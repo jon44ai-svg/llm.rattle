@@ -1,0 +1,38 @@
+f32 model ctx2048 trials=200 max_rel_err=5.013e-03 max_updates median=8.0 max=18
+loadavg 2.48 1.66 0.93 1/465 13686
+  ctx512 simd pp=78.88 dec=28.09 sha=d58d6e2e9553 n=18
+  ctx512 online pp=86.02 dec=27.07 sha=d58d6e2e9553 n=18
+ctx512 round0 pp_ratio 1.0905 dec_ratio 0.9637 load 2.21
+  ctx512 online pp=82.50 dec=23.66 sha=d58d6e2e9553 n=18
+  ctx512 simd pp=88.67 dec=32.60 sha=d58d6e2e9553 n=18
+ctx512 round1 pp_ratio 0.9304 dec_ratio 0.7258 load 2.08
+  ctx512 simd pp=81.38 dec=32.39 sha=d58d6e2e9553 n=18
+  ctx512 online pp=88.65 dec=27.91 sha=d58d6e2e9553 n=18
+ctx512 round2 pp_ratio 1.0893 dec_ratio 0.8617 load 1.84
+  ctx512 online pp=85.72 dec=29.68 sha=d58d6e2e9553 n=18
+  ctx512 simd pp=91.15 dec=34.10 sha=d58d6e2e9553 n=18
+ctx512 round3 pp_ratio 0.9404 dec_ratio 0.8704 load 1.60
+  ctx512 simd pp=89.42 dec=31.94 sha=d58d6e2e9553 n=18
+  ctx512 online pp=91.63 dec=29.22 sha=d58d6e2e9553 n=18
+ctx512 round4 pp_ratio 1.0247 dec_ratio 0.9148 load 1.53
+ctx512 pp paired median 1.0247 range 0.9304-1.0905 [1.0905, 0.9304, 1.0893, 0.9404, 1.0247]
+ctx512 dec paired median 0.8704 range 0.7258-0.9637 [0.9637, 0.7258, 0.8617, 0.8704, 0.9148]
+ctx512 shas {'simd': {'d58d6e2e9553'}, 'online': {'d58d6e2e9553'}} equal=True
+  ctx2048 simd pp=48.94 dec=20.32 sha=d58d6e2e9553 n=18
+  ctx2048 online pp=44.03 dec=16.07 sha=d58d6e2e9553 n=18
+ctx2048 round0 pp_ratio 0.8997 dec_ratio 0.7908 load 1.26
+  ctx2048 online pp=47.70 dec=16.69 sha=d58d6e2e9553 n=18
+  ctx2048 simd pp=48.18 dec=20.68 sha=d58d6e2e9553 n=18
+ctx2048 round1 pp_ratio 0.9900 dec_ratio 0.8071 load 1.24
+  ctx2048 simd pp=48.67 dec=20.06 sha=d58d6e2e9553 n=18
+  ctx2048 online pp=48.51 dec=16.41 sha=d58d6e2e9553 n=18
+ctx2048 round2 pp_ratio 0.9967 dec_ratio 0.8180 load 1.05
+  ctx2048 online pp=49.01 dec=16.66 sha=d58d6e2e9553 n=18
+  ctx2048 simd pp=41.82 dec=17.38 sha=d58d6e2e9553 n=18
+ctx2048 round3 pp_ratio 1.1719 dec_ratio 0.9586 load 1.01
+  ctx2048 simd pp=43.90 dec=18.08 sha=d58d6e2e9553 n=18
+  ctx2048 online pp=48.21 dec=16.71 sha=d58d6e2e9553 n=18
+ctx2048 round4 pp_ratio 1.0982 dec_ratio 0.9242 load 1.16
+ctx2048 pp paired median 0.9967 range 0.8997-1.1719 [0.8997, 0.99, 0.9967, 1.1719, 1.0982]
+ctx2048 dec paired median 0.8180 range 0.7908-0.9586 [0.7908, 0.8071, 0.818, 0.9586, 0.9242]
+ctx2048 shas {'simd': {'d58d6e2e9553'}, 'online': {'d58d6e2e9553'}} equal=True
