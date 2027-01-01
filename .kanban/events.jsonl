@@ -1575,3 +1575,4 @@
 {"ts": "2027-01-01T03:05:00+02:00", "actor": "quill", "event": "blocked", "id": "s851", "detail": "C8 local done check_c8 27/27, requant killed, manifests M1-M4 ready; blocked Jon manifest approval + pod cap $0.60-1.20"}
 {"ts": "2027-01-01T03:05:00+02:00", "actor": "quill", "event": "claim", "id": "s852", "detail": "Claimed C9 local/synthetic legs only; hypotheses committed first in qwen4-c9-s852/README.md; pod leg parked pending Jon cap."}
 {"ts": "2027-01-01T03:12:00+02:00", "actor": "quill", "event": "blocked", "id": "s852", "detail": "C9 local legs complete PR483 check_c9 76/76; pod leg parked pending Jon cap ~$0.60-1.20, no spend taken."}
+{"ts": "2027-01-01T03:16:12+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 multi-row accumulators shipped-layout G sweep vs shipped/R4x16, hypotheses first, $0"}
