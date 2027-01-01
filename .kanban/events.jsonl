@@ -1538,3 +1538,4 @@
 {"ts": "2027-01-01T02:30:05+02:00", "actor": "jewel", "event": "claim", "id": "s628", "detail": "i16 bounds crate; branch jewel/night-s628-i16; hypotheses first in crate README"}
 {"ts": "2027-01-01T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s743", "detail": "claim upstream-wipe vendoring fix; hypotheses in docs/OPENRATTLE-VENDOR-S743.md"}
 {"ts": "2027-01-01T02:20:00+02:00", "actor": "quill", "event": "progress", "id": "s743", "detail": "rebased PR467 onto main 025a62df (PR465); vendored assets supersede codeload"}
+{"ts": "2027-01-01T02:31:33+02:00", "actor": "jewel", "event": "progress", "id": "s628", "detail": "crate+CI wiring pushed in PR; oracle exact [VM EPYC-9D25 t1]; awaiting coordinator proved dispatch"}
