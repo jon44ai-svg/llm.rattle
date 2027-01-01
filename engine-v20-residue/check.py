@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""s678 candidate identity gates [VM t1]: --vnni all modes gen_sha
-6f9867799d6f pp128/gen128, f16 auto 4a9dee8c4031,
-Paris both modes, vnni banner tensors>0 in auto."""
+"""s678 identity gates + s880 PLD gates [VM t1]: --vnni all modes
+ gen_sha 6f9867799d6f pp128/gen128, f16 auto 4a9dee8c4031,
+Paris both modes; PLD off/adapt/default-on/k1/k3 same sha,
+Paris adapt (exact verify, flag default off)."""
 import hashlib
 import os
 import subprocess
@@ -59,6 +60,30 @@ r = run(["--ids", IDS, "--gen", "128", "--kv", "f16",
 sha, n = gen_sha(r)
 print(f"[f16 auto] rc={r.returncode} sha={sha} n={n}")
 gate("f16 auto gen_sha", sha == "4a9dee8c4031", sha)
+
+
+# s880: PLD exactness (default off; --pld on = adaptive)
+for name, arm in [("pld-off", ["--pld", "off"]),
+                  ("pld-adapt", ["--pld", "on", "--pld-k", "adapt"]),
+                  ("pld-default-on", ["--pld", "on"]),
+                  ("pld-k1", ["--pld", "on", "--pld-k", "1"]),
+                  ("pld-k3", ["--pld", "on", "--pld-k", "3"])]:
+    r = run(["--ids", IDS, "--gen", "128", "--vnni", "auto"] + arm)
+    sha, n = gen_sha(r)
+    stats = [ln for ln in r.stdout.splitlines()
+             if ln.startswith("pld k=")]
+    print(f"[{name}] rc={r.returncode} sha={sha} n={n} "
+          f"{stats[0] if stats else ''}")
+    gate(f"{name} rc", r.returncode == 0)
+    gate(f"{name} gen_sha", sha == "6f9867799d6f", sha)
+    if name != "pld-off":
+        gate(f"{name} stats", bool(stats), str(stats))
+    if name == "pld-default-on":
+        gate("pld-default-on is adapt",
+             bool(stats) and "adapt=1" in stats[0], str(stats))
+r = run(["--pld", "on", "--gen", "32"])
+gate("pld-adapt Paris", "Paris" in r.stdout,
+     r.stdout[-200:].replace("\n", " | "))
 
 print("ALL PASS" if not fails else f"FAILURES {fails}")
 sys.exit(1 if fails else 0)

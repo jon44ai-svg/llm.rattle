@@ -1,0 +1,87 @@
+waiting for bench lock...
+loadavg 9.37 4.18 2.59 3/462 35971
+  code off plen=346 dec=32.50 n=128 
+  code k1 plen=346 dec=26.86 n=128 pld k=1 adapt=0 rounds=109 draft_rounds=31 drafted=31 accepted=18 alpha=0.5806 cover=0.2844 emit_per_round=1.1651 m1_ms=38.27 mmax_ms=56.22 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=38.27,56.22,0.00,0.00
+  code k2 plen=346 dec=25.52 n=128 pld k=2 adapt=0 rounds=103 draft_rounds=25 drafted=50 accepted=24 alpha=0.4800 cover=0.2427 emit_per_round=1.2330 m1_ms=40.08 mmax_ms=74.02 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=40.08,0.00,74.02,0.00
+  code k3 plen=346 dec=27.37 n=128 pld k=3 adapt=0 rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=36.44 mmax_ms=71.65 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=36.44,0.00,78.75,71.65
+  code adapt plen=346 dec=32.96 n=128 pld k=3 adapt=1 rounds=114 draft_rounds=21 drafted=21 accepted=13 alpha=0.6190 cover=0.1842 emit_per_round=1.1140 m1_ms=32.12 mmax_ms=0.00 a_hat=0.5730 first_alpha=0.6190 khist=15,21,0,0 m_ms=32.12,41.25,0.00,0.00
+code round0 k1/off 0.8265 k2/off 0.7852 k3/off 0.8422 adapt/off 1.0142 adapt/k3 1.2042 adapt/bestfixed 1.2042 ids_equal=1 loadavg 8.51
+  code k1 plen=346 dec=31.58 n=128 pld k=1 adapt=0 rounds=109 draft_rounds=31 drafted=31 accepted=18 alpha=0.5806 cover=0.2844 emit_per_round=1.1651 m1_ms=33.93 mmax_ms=44.37 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.93,44.37,0.00,0.00
+  code k2 plen=346 dec=26.81 n=128 pld k=2 adapt=0 rounds=103 draft_rounds=25 drafted=50 accepted=24 alpha=0.4800 cover=0.2427 emit_per_round=1.2330 m1_ms=41.31 mmax_ms=60.58 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=41.31,0.00,60.58,0.00
+  code k3 plen=346 dec=30.29 n=128 pld k=3 adapt=0 rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=33.00 mmax_ms=63.85 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.00,0.00,86.14,63.85
+  code adapt plen=346 dec=31.15 n=128 pld k=3 adapt=1 rounds=114 draft_rounds=21 drafted=21 accepted=13 alpha=0.6190 cover=0.1842 emit_per_round=1.1140 m1_ms=33.82 mmax_ms=0.00 a_hat=0.5730 first_alpha=0.6190 khist=15,21,0,0 m_ms=33.82,44.36,0.00,0.00
+  code off plen=346 dec=29.24 n=128 
+code round1 k1/off 1.0800 k2/off 0.9169 k3/off 1.0359 adapt/off 1.0653 adapt/k3 1.0284 adapt/bestfixed 0.9864 ids_equal=1 loadavg 5.86
+  code k2 plen=346 dec=33.09 n=128 pld k=2 adapt=0 rounds=103 draft_rounds=25 drafted=50 accepted=24 alpha=0.4800 cover=0.2427 emit_per_round=1.2330 m1_ms=31.13 mmax_ms=56.40 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=31.13,0.00,56.40,0.00
+  code k3 plen=346 dec=28.33 n=128 pld k=3 adapt=0 rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=34.80 mmax_ms=70.52 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=34.80,0.00,77.04,70.52
+  code adapt plen=346 dec=30.77 n=128 pld k=3 adapt=1 rounds=114 draft_rounds=21 drafted=21 accepted=13 alpha=0.6190 cover=0.1842 emit_per_round=1.1140 m1_ms=34.29 mmax_ms=0.00 a_hat=0.5730 first_alpha=0.6190 khist=15,21,0,0 m_ms=34.29,44.67,0.00,0.00
+  code off plen=346 dec=29.67 n=128 
+  code k1 plen=346 dec=32.52 n=128 pld k=1 adapt=0 rounds=109 draft_rounds=31 drafted=31 accepted=18 alpha=0.5806 cover=0.2844 emit_per_round=1.1651 m1_ms=32.82 mmax_ms=43.41 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=32.82,43.41,0.00,0.00
+code round2 k1/off 1.0961 k2/off 1.1153 k3/off 0.9548 adapt/off 1.0371 adapt/k3 1.0861 adapt/bestfixed 0.9299 ids_equal=1 loadavg 4.21
+  code k3 plen=346 dec=27.75 n=128 pld k=3 adapt=0 rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=35.98 mmax_ms=70.51 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=35.98,0.00,77.91,70.51
+  code adapt plen=346 dec=29.94 n=128 pld k=3 adapt=1 rounds=114 draft_rounds=21 drafted=21 accepted=13 alpha=0.6190 cover=0.1842 emit_per_round=1.1140 m1_ms=35.61 mmax_ms=0.00 a_hat=0.5730 first_alpha=0.6190 khist=15,21,0,0 m_ms=35.61,44.31,0.00,0.00
+  code off plen=346 dec=29.57 n=128 
+  code k1 plen=346 dec=29.95 n=128 pld k=1 adapt=0 rounds=109 draft_rounds=31 drafted=31 accepted=18 alpha=0.5806 cover=0.2844 emit_per_round=1.1651 m1_ms=36.52 mmax_ms=44.88 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=36.52,44.88,0.00,0.00
+  code k2 plen=346 dec=27.48 n=128 pld k=2 adapt=0 rounds=103 draft_rounds=25 drafted=50 accepted=24 alpha=0.4800 cover=0.2427 emit_per_round=1.2330 m1_ms=37.66 mmax_ms=67.35 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=37.66,0.00,67.35,0.00
+code round3 k1/off 1.0129 k2/off 0.9293 k3/off 0.9385 adapt/off 1.0125 adapt/k3 1.0789 adapt/bestfixed 0.9997 ids_equal=1 loadavg 4.75
+  code adapt plen=346 dec=29.94 n=128 pld k=3 adapt=1 rounds=114 draft_rounds=21 drafted=21 accepted=13 alpha=0.6190 cover=0.1842 emit_per_round=1.1140 m1_ms=34.93 mmax_ms=0.00 a_hat=0.5730 first_alpha=0.6190 khist=15,21,0,0 m_ms=34.93,47.33,0.00,0.00
+  code off plen=346 dec=29.75 n=128 
+  code k1 plen=346 dec=32.60 n=128 pld k=1 adapt=0 rounds=109 draft_rounds=31 drafted=31 accepted=18 alpha=0.5806 cover=0.2844 emit_per_round=1.1651 m1_ms=33.16 mmax_ms=42.24 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.16,42.24,0.00,0.00
+  code k2 plen=346 dec=26.60 n=128 pld k=2 adapt=0 rounds=103 draft_rounds=25 drafted=50 accepted=24 alpha=0.4800 cover=0.2427 emit_per_round=1.2330 m1_ms=39.75 mmax_ms=66.95 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=39.75,0.00,66.95,0.00
+  code k3 plen=346 dec=24.90 n=128 pld k=3 adapt=0 rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=41.12 mmax_ms=76.23 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=41.12,0.00,63.61,76.23
+code round4 k1/off 1.0958 k2/off 0.8941 k3/off 0.8370 adapt/off 1.0064 adapt/k3 1.2024 adapt/bestfixed 0.9184 ids_equal=1 loadavg 5.67
+  code off plen=346 dec=20.21 n=128 
+  code k1 plen=346 dec=28.65 n=128 pld k=1 adapt=0 rounds=109 draft_rounds=31 drafted=31 accepted=18 alpha=0.5806 cover=0.2844 emit_per_round=1.1651 m1_ms=38.44 mmax_ms=46.29 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=38.44,46.29,0.00,0.00
+  code k2 plen=346 dec=29.60 n=128 pld k=2 adapt=0 rounds=103 draft_rounds=25 drafted=50 accepted=24 alpha=0.4800 cover=0.2427 emit_per_round=1.2330 m1_ms=35.01 mmax_ms=62.39 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=35.01,0.00,62.39,0.00
+  code k3 plen=346 dec=29.77 n=128 pld k=3 adapt=0 rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=34.37 mmax_ms=62.58 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=34.37,0.00,82.35,62.58
+  code adapt plen=346 dec=33.83 n=128 pld k=3 adapt=1 rounds=114 draft_rounds=21 drafted=21 accepted=13 alpha=0.6190 cover=0.1842 emit_per_round=1.1140 m1_ms=31.12 mmax_ms=0.00 a_hat=0.5730 first_alpha=0.6190 khist=15,21,0,0 m_ms=31.12,40.94,0.00,0.00
+code round5 k1/off 1.4176 k2/off 1.4646 k3/off 1.4730 adapt/off 1.6739 adapt/k3 1.1364 adapt/bestfixed 1.1364 ids_equal=1 loadavg 4.96
+RESULT code k1/off paired_median 1.0879 range 0.8265-1.4176 ratios [0.8265, 1.08, 1.0961, 1.0129, 1.0958, 1.4176] pld k=1 adapt=0 rounds=109 draft_rounds=31 drafted=31 accepted=18 alpha=0.5806 cover=0.2844 emit_per_round=1.1651 m1_ms=38.44 mmax_ms=46.29 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=38.44,46.29,0.00,0.00
+RESULT code k2/off paired_median 0.9231 range 0.7852-1.4646 ratios [0.7852, 0.9169, 1.1153, 0.9293, 0.8941, 1.4646] pld k=2 adapt=0 rounds=103 draft_rounds=25 drafted=50 accepted=24 alpha=0.4800 cover=0.2427 emit_per_round=1.2330 m1_ms=35.01 mmax_ms=62.39 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=35.01,0.00,62.39,0.00
+RESULT code k3/off paired_median 0.9466 range 0.8370-1.4730 ratios [0.8422, 1.0359, 0.9548, 0.9385, 0.837, 1.473] pld k=3 adapt=0 rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=34.37 mmax_ms=62.58 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=34.37,0.00,82.35,62.58
+RESULT code adapt/off paired_median 1.0256 range 1.0064-1.6739 ratios [1.0142, 1.0653, 1.0371, 1.0125, 1.0064, 1.6739] pld k=3 adapt=1 rounds=114 draft_rounds=21 drafted=21 accepted=13 alpha=0.6190 cover=0.1842 emit_per_round=1.1140 m1_ms=31.12 mmax_ms=0.00 a_hat=0.5730 first_alpha=0.6190 khist=15,21,0,0 m_ms=31.12,40.94,0.00,0.00
+RESULT code adapt/k3 paired_median 1.1113 range 1.0284-1.2042
+RESULT code adapt/bestfixed paired_median 0.9930 range 0.9184-1.2042 ratios [1.2042, 0.9864, 0.9299, 0.9997, 0.9184, 1.1364]
+  jsonl off plen=541 dec=31.25 n=128 
+  jsonl k1 plen=541 dec=41.78 n=128 pld k=1 adapt=0 rounds=69 draft_rounds=61 drafted=61 accepted=58 alpha=0.9508 cover=0.8841 emit_per_round=1.8406 m1_ms=32.66 mmax_ms=45.55 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=32.66,45.55,0.00,0.00
+  jsonl k2 plen=541 dec=44.53 n=128 pld k=2 adapt=0 rounds=49 draft_rounds=41 drafted=82 accepted=78 alpha=0.9512 cover=0.8367 emit_per_round=2.5918 m1_ms=33.70 mmax_ms=62.98 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.70,0.00,62.98,0.00
+  jsonl k3 plen=541 dec=48.30 n=128 pld k=3 adapt=0 rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=35.16 mmax_ms=73.37 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=35.16,0.00,0.00,73.37
+  jsonl adapt plen=541 dec=49.57 n=128 pld k=3 adapt=1 rounds=44 draft_rounds=36 drafted=85 accepted=83 alpha=0.9765 cover=0.8182 emit_per_round=2.8864 m1_ms=34.69 mmax_ms=72.10 a_hat=0.8938 first_alpha=0.9444 khist=0,11,0,25 m_ms=34.69,42.90,81.99,72.10
+jsonl round0 k1/off 1.3370 k2/off 1.4250 k3/off 1.5456 adapt/off 1.5862 adapt/k3 1.0263 adapt/bestfixed 1.0263 ids_equal=1 loadavg 4.12
+  jsonl k1 plen=541 dec=40.53 n=128 pld k=1 adapt=0 rounds=69 draft_rounds=61 drafted=61 accepted=58 alpha=0.9508 cover=0.8841 emit_per_round=1.8406 m1_ms=34.47 mmax_ms=46.85 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=34.47,46.85,0.00,0.00
+  jsonl k2 plen=541 dec=44.33 n=128 pld k=2 adapt=0 rounds=49 draft_rounds=41 drafted=82 accepted=78 alpha=0.9512 cover=0.8367 emit_per_round=2.5918 m1_ms=35.13 mmax_ms=63.01 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=35.13,0.00,63.01,0.00
+  jsonl k3 plen=541 dec=50.13 n=128 pld k=3 adapt=0 rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=34.57 mmax_ms=70.53 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=34.57,0.00,0.00,70.53
+  jsonl adapt plen=541 dec=50.20 n=128 pld k=3 adapt=1 rounds=44 draft_rounds=36 drafted=85 accepted=83 alpha=0.9765 cover=0.8182 emit_per_round=2.8864 m1_ms=34.24 mmax_ms=70.33 a_hat=0.8938 first_alpha=0.9444 khist=0,11,0,25 m_ms=34.24,44.45,79.20,70.33
+  jsonl off plen=541 dec=30.35 n=128 
+jsonl round1 k1/off 1.3354 k2/off 1.4606 k3/off 1.6517 adapt/off 1.6540 adapt/k3 1.0014 adapt/bestfixed 1.0014 ids_equal=1 loadavg 3.50
+  jsonl k2 plen=541 dec=44.82 n=128 pld k=2 adapt=0 rounds=49 draft_rounds=41 drafted=82 accepted=78 alpha=0.9512 cover=0.8367 emit_per_round=2.5918 m1_ms=33.34 mmax_ms=62.61 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.34,0.00,62.61,0.00
+  jsonl k3 plen=541 dec=51.29 n=128 pld k=3 adapt=0 rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=32.68 mmax_ms=69.20 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=32.68,0.00,0.00,69.20
+  jsonl adapt plen=541 dec=48.55 n=128 pld k=3 adapt=1 rounds=44 draft_rounds=36 drafted=85 accepted=83 alpha=0.9765 cover=0.8182 emit_per_round=2.8864 m1_ms=35.07 mmax_ms=72.13 a_hat=0.8938 first_alpha=0.9444 khist=0,11,0,25 m_ms=35.07,48.45,70.97,72.13
+  jsonl off plen=541 dec=29.60 n=128 
+  jsonl k1 plen=541 dec=42.13 n=128 pld k=1 adapt=0 rounds=69 draft_rounds=61 drafted=61 accepted=58 alpha=0.9508 cover=0.8841 emit_per_round=1.8406 m1_ms=35.15 mmax_ms=44.81 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=35.15,44.81,0.00,0.00
+jsonl round2 k1/off 1.4233 k2/off 1.5142 k3/off 1.7328 adapt/off 1.6402 adapt/k3 0.9466 adapt/bestfixed 0.9466 ids_equal=1 loadavg 3.48
+  jsonl k3 plen=541 dec=50.74 n=128 pld k=3 adapt=0 rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=33.91 mmax_ms=69.74 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.91,0.00,0.00,69.74
+  jsonl adapt plen=541 dec=48.24 n=128 pld k=3 adapt=1 rounds=44 draft_rounds=36 drafted=85 accepted=83 alpha=0.9765 cover=0.8182 emit_per_round=2.8864 m1_ms=34.01 mmax_ms=74.17 a_hat=0.8938 first_alpha=0.9444 khist=0,11,0,25 m_ms=34.01,44.82,87.19,74.17
+  jsonl off plen=541 dec=30.33 n=128 
+  jsonl k1 plen=541 dec=40.94 n=128 pld k=1 adapt=0 rounds=69 draft_rounds=61 drafted=61 accepted=58 alpha=0.9508 cover=0.8841 emit_per_round=1.8406 m1_ms=35.04 mmax_ms=46.25 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=35.04,46.25,0.00,0.00
+  jsonl k2 plen=541 dec=44.40 n=128 pld k=2 adapt=0 rounds=49 draft_rounds=41 drafted=82 accepted=78 alpha=0.9512 cover=0.8367 emit_per_round=2.5918 m1_ms=34.87 mmax_ms=62.96 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=34.87,0.00,62.96,0.00
+jsonl round3 k1/off 1.3498 k2/off 1.4639 k3/off 1.6729 adapt/off 1.5905 adapt/k3 0.9507 adapt/bestfixed 0.9507 ids_equal=1 loadavg 3.80
+  jsonl adapt plen=541 dec=51.54 n=128 pld k=3 adapt=1 rounds=44 draft_rounds=36 drafted=85 accepted=83 alpha=0.9765 cover=0.8182 emit_per_round=2.8864 m1_ms=38.34 mmax_ms=67.35 a_hat=0.8938 first_alpha=0.9444 khist=0,11,0,25 m_ms=38.34,43.03,67.65,67.35
+  jsonl off plen=541 dec=30.29 n=128 
+  jsonl k1 plen=541 dec=39.85 n=128 pld k=1 adapt=0 rounds=69 draft_rounds=61 drafted=61 accepted=58 alpha=0.9508 cover=0.8841 emit_per_round=1.8406 m1_ms=33.48 mmax_ms=47.85 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.48,47.85,0.00,0.00
+  jsonl k2 plen=541 dec=46.03 n=128 pld k=2 adapt=0 rounds=49 draft_rounds=41 drafted=82 accepted=78 alpha=0.9512 cover=0.8367 emit_per_round=2.5918 m1_ms=33.48 mmax_ms=60.76 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.48,0.00,60.76,0.00
+  jsonl k3 plen=541 dec=49.15 n=128 pld k=3 adapt=0 rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=33.77 mmax_ms=72.31 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.77,0.00,0.00,72.31
+jsonl round4 k1/off 1.3156 k2/off 1.5196 k3/off 1.6226 adapt/off 1.7016 adapt/k3 1.0486 adapt/bestfixed 1.0486 ids_equal=1 loadavg 3.22
+  jsonl off plen=541 dec=30.61 n=128 
+  jsonl k1 plen=541 dec=43.79 n=128 pld k=1 adapt=0 rounds=69 draft_rounds=61 drafted=61 accepted=58 alpha=0.9508 cover=0.8841 emit_per_round=1.8406 m1_ms=32.83 mmax_ms=43.24 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=32.83,43.24,0.00,0.00
+  jsonl k2 plen=541 dec=44.82 n=128 pld k=2 adapt=0 rounds=49 draft_rounds=41 drafted=82 accepted=78 alpha=0.9512 cover=0.8367 emit_per_round=2.5918 m1_ms=32.90 mmax_ms=62.69 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=32.90,0.00,62.69,0.00
+  jsonl k3 plen=541 dec=50.38 n=128 pld k=3 adapt=0 rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=33.32 mmax_ms=70.45 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.32,0.00,0.00,70.45
+  jsonl adapt plen=541 dec=47.86 n=128 pld k=3 adapt=1 rounds=44 draft_rounds=36 drafted=85 accepted=83 alpha=0.9765 cover=0.8182 emit_per_round=2.8864 m1_ms=33.72 mmax_ms=75.66 a_hat=0.8938 first_alpha=0.9444 khist=0,11,0,25 m_ms=33.72,44.09,82.99,75.66
+jsonl round5 k1/off 1.4306 k2/off 1.4642 k3/off 1.6459 adapt/off 1.5635 adapt/k3 0.9500 adapt/bestfixed 0.9500 ids_equal=1 loadavg 2.49
+RESULT jsonl k1/off paired_median 1.3434 range 1.3156-1.4306 ratios [1.337, 1.3354, 1.4233, 1.3498, 1.3156, 1.4306] pld k=1 adapt=0 rounds=69 draft_rounds=61 drafted=61 accepted=58 alpha=0.9508 cover=0.8841 emit_per_round=1.8406 m1_ms=32.83 mmax_ms=43.24 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=32.83,43.24,0.00,0.00
+RESULT jsonl k2/off paired_median 1.4641 range 1.4250-1.5196 ratios [1.425, 1.4606, 1.5142, 1.4639, 1.5196, 1.4642] pld k=2 adapt=0 rounds=49 draft_rounds=41 drafted=82 accepted=78 alpha=0.9512 cover=0.8367 emit_per_round=2.5918 m1_ms=32.90 mmax_ms=62.69 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=32.90,0.00,62.69,0.00
+RESULT jsonl k3/off paired_median 1.6488 range 1.5456-1.7328 ratios [1.5456, 1.6517, 1.7328, 1.6729, 1.6226, 1.6459] pld k=3 adapt=0 rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=33.32 mmax_ms=70.45 a_hat=0.4500 first_alpha=0.0000 khist=0,0,0,0 m_ms=33.32,0.00,0.00,70.45
+RESULT jsonl adapt/off paired_median 1.6154 range 1.5635-1.7016 ratios [1.5862, 1.654, 1.6402, 1.5905, 1.7016, 1.5635] pld k=3 adapt=1 rounds=44 draft_rounds=36 drafted=85 accepted=83 alpha=0.9765 cover=0.8182 emit_per_round=2.8864 m1_ms=33.72 mmax_ms=75.66 a_hat=0.8938 first_alpha=0.9444 khist=0,11,0,25 m_ms=33.72,44.09,82.99,75.66
+RESULT jsonl adapt/k3 paired_median 0.9761 range 0.9466-1.0486
+RESULT jsonl adapt/bestfixed paired_median 0.9761 range 0.9466-1.0486 ratios [1.0263, 1.0014, 0.9466, 0.9507, 1.0486, 0.95]
+loadavg after 2.49 3.58 3.29 3/452 40801
