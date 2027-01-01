@@ -1587,3 +1587,176 @@
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 jewel/night-s755-multirow"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s785", "detail": "wave4 jewel/night-s785-roofline"}
 {"ts": "2027-01-01T03:43:06+02:00", "actor": "jewel", "event": "claim", "id": "s771", "detail": "wave6 MTP-head existence check, metadata only, no downloads"}
+{"ts": "2027-01-01T03:42:59+02:00", "actor": "jewel", "event": "claim", "id": "s769", "detail": "wave6: HF metadata-only EAGLE-3 head check for Qwen, hypotheses first, no downloads"}
+{"ts": "2027-01-01T07:22:36+02:00", "actor": "jewel", "event": "done", "id": "s769", "detail": "HF metadata-only: exact 0.6B EAGLE-3 head exists (Nicolassuez, 112MB apache); alpha-probe next row recommended, no training yet"}
+{"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s786", "detail": "wave6 jewel/night-s786-sdverify"}
+{"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s771", "detail": "wave6 jewel/night-s771-mtp"}
+{"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s769", "detail": "wave6 jewel/night-s769-eagle"}
+{"ts": "2027-01-01T03:25:57+02:00", "actor": "jewel", "event": "claim", "id": "s750", "detail": "wave5 bw ceiling in decode reports; branch jewel/night-s750-bw"}
+{"ts": "2027-01-01T03:26:37+02:00", "actor": "jewel", "event": "done", "id": "s750", "detail": "decode_bw_report.py + tests 4/4, harness 25/25, example [VM EPYC-9D25 t1] 43.8% of 22.0 GB/s ceiling; PR unmerged"}
+{"ts": "2027-01-01T03:26:00+02:00", "actor": "jewel", "event": "claim", "id": "s854", "detail": "wave5 s848 R4x16 integration; id collision with Quill s848, using s854; hypotheses in perf-r4int-s848/README.md"}
+{"ts": "2027-01-01T03:35:53+02:00", "actor": "jewel", "event": "done", "id": "s854", "detail": "R4x16 behind RATTLE_R4=1 default off; identity exact both; decode gate 1.0839 long-arm PASS; pp/load/RAM costs recorded; no promotion"}
+{"ts": "2027-01-01T03:26:00+02:00", "actor": "jewel", "event": "claim", "id": "s774", "detail": "wave5 jewel/night-s774-lookup; hypotheses first in lookup-s774/README.md"}
+{"ts": "2027-01-01T03:30:00+02:00", "actor": "jewel", "event": "done", "id": "s774", "detail": "KEEP code/repetitive: code est1.160 structured1.981 copy1.997 prose1.006 kill replicated; exact; lookup-s774/README.md"}
+{"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s848", "detail": "wave5 jewel/night-s848-r4int"}
+{"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s774", "detail": "wave5 jewel/night-s774-lookup"}
+{"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s750", "detail": "wave5 jewel/night-s750-bw"}
+{"ts": "2027-01-01T03:52:36+02:00", "actor": "jewel", "event": "claim", "id": "s786", "detail": "SD verify batching cost model/spike exact [VM t1], keep/kill gate"}
+{"ts": "2027-01-01T03:53:42+02:00", "actor": "jewel", "event": "done", "id": "s786", "detail": "KEEP conditional: VNNI dot-form synthetic c(5)=1.61<=2.2 gate [VM EPYC-9D25 t1 exact]; compute-adj c(5)ctx192=2.26, alpha0.7 S=1.23, k=2 sweet spot BE alpha0.30; kill scalar c5=3.36, ctx4096 f32. sd-verify-s786/README.md"}
+{"ts": "2027-01-01T02:42:16+00:00", "actor": "jewel", "event": "claim", "id": "s784", "detail": "audit group>2 missing; hypotheses committed first"}
+{"ts": "2027-01-01T02:45:45+00:00", "actor": "jewel", "event": "done", "id": "s784", "detail": "KEEP behind flag: group2 already pair-reused shipped; group>2 was missing, --attn gqa pair-blocking decode+prefill f32/f16. Synthetic paired [VM EPYC-9D25 t1] g4 ctx2048 1.688x bitwise-exact, g8 1.687, g5 1.473; real pp128/gen128 gen_sha 6f9867799d6f exact both modes, Paris, paired dec median 1.0026. Default unchanged, no promotion (no group>2 model e2e). gqa-s784/README.md"}
+{"ts": "2027-01-01T04:41:59+02:00", "actor": "jewel", "event": "claim", "id": "s757", "detail": "int7 spike int7-s757/ hypotheses first"}
+{"ts": "2027-01-01T04:42:46+02:00", "actor": "jewel", "event": "done", "id": "s757", "detail": "kill, int7-s757/README.md hypotheses checked"}
+{"ts": "2027-01-01T04:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s760", "detail": "XOR 0x88 spike, hypotheses first xor88-s760/README.md"}
+{"ts": "2027-01-01T04:42:59+02:00", "actor": "jewel", "event": "done", "id": "s760", "detail": "kill recorded, paired medians <1.02 in 3 sessions, identity exact"}
+{"ts": "2027-01-01T04:41:13+02:00", "actor": "jewel", "event": "claim", "id": "s784", "detail": "wave7 jewel/night-s784-gqa"}
+{"ts": "2027-01-01T04:41:13+02:00", "actor": "jewel", "event": "claim", "id": "s760", "detail": "wave7 jewel/night-s760-xor"}
+{"ts": "2027-01-01T04:41:13+02:00", "actor": "jewel", "event": "claim", "id": "s757", "detail": "wave7 jewel/night-s757-int7"}
+{"ts": "2027-01-01T03:15:00+02:00", "actor": "quill", "event": "claim", "id": "s853", "detail": "Claimed C10 local legs only; hypotheses committed first in qwen4-c10-s853/README.md; pod/publish/promotion legs parked pending Jon."}
+{"ts": "2027-01-01T04:30:00+02:00", "actor": "quill", "event": "blocked", "id": "s853", "detail": "C10 local legs complete, q8-dot PROVED dispatch 53075170976; publish/promotion/phone/pod legs parked pending Jon, no spend taken."}
+{"ts": "2027-01-01T04:47:24+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "online-softmax decode attention spike/flag, hypotheses first"}
+{"ts": "2027-01-01T04:58:42+02:00", "actor": "jewel", "event": "done", "id": "s781", "detail": "kill gate fail 0.87/0.82 vs 1.02; hypotheses checked in online-softmax-s781/README.md"}
+{"ts": "2027-01-01T05:00:05.854836+02:00", "actor": "jewel", "event": "claim", "id": "s857", "detail": "claimed jewel/night-s857-regime; hypotheses in regime-tier-s857/README.md before bench"}
+{"ts": "2027-01-01T05:11:05.244577+02:00", "actor": "jewel", "event": "done", "id": "s857", "detail": "DONE keep opt-in flag: paired forced-tier x9 [VM EPYC-9D25 t1] ymm/zmm dec 1.0289 (>=1.02) pp 0.6984 exact gen_sha 6f9867799d6f/gen256 f4af38b3e0c9 Paris; RATTLE_VNNI_TIER=regime (decode ymm, prefill zmm, fallbacks, auto unchanged) regime/zmm x9 pp 1.0023 dec 1.0371. No default/promotion. regime-tier-s857/README.md hypotheses checked."}
+{"ts": "2027-01-01T03:00:15.737489+00:00", "actor": "jewel", "event": "claim", "id": "s856", "detail": "smallt-s856 hypotheses first"}
+{"ts": "2027-01-01T03:06:11.829146+00:00", "actor": "jewel", "event": "done", "id": "s856", "detail": "gate pass, flag shipped default pad, PR not merged"}
+{"ts": "2027-01-01T05:01:00+02:00", "actor": "jewel", "event": "claim", "id": "s783", "detail": "FA pack KV/reorder exact spike ctx512/2048; hypotheses first fa-pack-s783/README.md; s781 online kill + s784 gqa keep context"}
+{"ts": "2027-01-01T05:03:00+02:00", "actor": "jewel", "event": "done", "id": "s783", "detail": "kill gate fail B/A ctx512 0.84/0.91 ctx2048 1.00/1.01 vs 1.02 exact; hypotheses checked fa-pack-s783/README.md"}
+{"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s783", "detail": "wave9 jewel/night-s783-fa"}
+{"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s856", "detail": "wave9 jewel/night-s856-smallt"}
+{"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s857", "detail": "wave9 jewel/night-s857-regime"}
+{"ts": "2027-01-01T04:47:13+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "jewel/night-s744-dispatch; hypotheses-first audit vs local ggml-cpu source"}
+{"ts": "2027-01-01T04:48:16+02:00", "actor": "jewel", "event": "done", "id": "s744", "detail": "gap table + s855-s858; hypotheses checked in dispatch-ggml-s744/README.md"}
+{"ts": "2027-01-01T04:47:09+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "KV bytes/token budget 4k/8k/32k f32/f16/q8 from s785 roofline; doc+tool+test, hypotheses first, no engine change"}
+{"ts": "2027-01-01T04:47:47+02:00", "actor": "jewel", "event": "done", "id": "s777", "detail": "KV budget doc+roofline q8+test; hypotheses checked H1-H4 held H5 partly failed; PR open, not merged"}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "wave8 jewel/night-s781-softmax"}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
+{"ts": "2027-01-01T05:23:47+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "q8_0 K+V KV behind --kv q8; hypotheses first in q8kv-s778/README.md"}
+{"ts": "2027-01-01T06:07:48+02:00", "actor": "jewel", "event": "done", "id": "s778", "detail": "q8 KV quality-clean, ctx2048 paired 0.666 <1.02 gate: kill as speed, opt-in capacity only; q8kv-s778/README.md"}
+{"ts": "2027-01-01T03:30:20.354703+00:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "spike only, hypotheses first in sink-f16-s780/README.md"}
+{"ts": "2027-01-01T03:41:59.362239+00:00", "actor": "jewel", "event": "done", "id": "s780", "detail": "sink-f16-s780/README.md hypotheses checked; gate verdict no-adopt for block-32"}
+{"ts": "2027-01-01T03:30:32.812888+00:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "residual+per-channel K quality spike vs q8; hypotheses pre-registered residual-s779/README.md"}
+{"ts": "2027-01-01T03:41:08.605746+00:00", "actor": "jewel", "event": "done", "id": "s779", "detail": "KL pos64..127 [VM EPYC-9D25 t1]: q8 0.0645, q8r32 0.0275 (0.43x, beats f16 0.0318 @1.07 vs 2.0 B/val@4k), pck32 0.0256 noise-level, H3 per-channel matched FAILED; adopt residual32 into s778, skip per-channel; residual-s779/README.md"}
+{"ts": "2027-01-01T05:29:46+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "blocks>64 decode split-cols, hypotheses first"}
+{"ts": "2027-01-01T05:37:02+02:00", "actor": "jewel", "event": "done", "id": "s859", "detail": "split-cols decode, cols16640 bitwise, gen_sha exact"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "wave11 jewel/night-s859-blocks"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "wave11 jewel/night-s779-residual"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "wave11 jewel/night-s780-sink"}
+{"ts": "2027-01-01T05:23:39.016651+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "orig-layout tiled vs repack price incl RSS, exact paired pp [VM t1], hypotheses first"}
+{"ts": "2027-01-01T05:26:57.937441+02:00", "actor": "jewel", "event": "done", "id": "s855", "detail": "tiled exact, pp median 1.05-1.07, RSS 0.563x; keep, PR open not merged"}
+{"ts": "2027-01-01T05:23:17+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "cliffs-s858 hypotheses committed before run; $0 [VM t1]"}
+{"ts": "2027-01-01T05:25:09+02:00", "actor": "jewel", "event": "done", "id": "s858", "detail": "census measured [VM t1]; blocks>64 only hard plausible cliff; s859-s861 filed"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "wave10 jewel/night-s778-q8kv"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
+{"ts": "2027-01-01T05:52:38+02:00", "actor": "jewel", "event": "claim", "id": "s864", "detail": "opt-in --tiled packed-mmap e2e; hypotheses in tiledeng-s864/README.md"}
+{"ts": "2027-01-01T06:12:09+02:00", "actor": "jewel", "event": "done", "id": "s864", "detail": "checkpoint gate fail pp0.8033 exact; tiledeng-s864/README.md"}
+{"ts": "2027-01-01T05:58:23+02:00", "actor": "jewel", "event": "claim", "id": "s862", "detail": "PLD n3k3 flag default off, live alpha paired gate>=1.02"}
+{"ts": "2027-01-01T06:06:53+02:00", "actor": "jewel", "event": "done", "id": "s862", "detail": "jsonl 1.7234 PASS, code 0.9999, prose implied ~1.01, exact; keep flag off"}
+{"ts": "2027-01-01T05:52:39+02:00", "actor": "jewel", "event": "claim", "id": "s863", "detail": "4K T0 prefetch matvec512 env-flag default off; hypotheses first"}
+{"ts": "2027-01-01T05:58:43+02:00", "actor": "jewel", "event": "done", "id": "s863", "detail": "KILL gate fail 0.9617<1.02; exact identity; reverted"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s862", "detail": "wave13 jewel/night-s862-pld"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s863", "detail": "wave13 jewel/night-s863-prefetchint"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s864", "detail": "wave13 jewel/night-s864-tiledeng"}
+{"ts": "2027-01-01T05:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s776", "detail": "adaptive-k simulation spike, hypotheses first, gate >=1.02 vs best fixed else kill"}
+{"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s776", "detail": "adaptive-k sim KEEP 1.084 vs best fixed >=1.02 gate; attempt-EWMA censoring trap documented; hypotheses checked"}
+{"ts": "2027-01-01T05:43:54+02:00", "actor": "jewel", "event": "claim", "id": "s753", "detail": "prefetch distance sweep decode kernel spike, exact paired [VM t1], gate>=1.02 else kill"}
+{"ts": "2027-01-01T05:46:02+02:00", "actor": "jewel", "event": "done", "id": "s753", "detail": "KEEP 4K T0 1.064x weighted paired [VM EPYC-9D25 t1], exact, gate>=1.02; T1 dead"}
+{"ts": "2027-01-01T06:30:28.599667+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "claimed jewel night; hypotheses committed before build/run"}
+{"ts": "2027-01-01T07:23:53.494904+02:00", "actor": "jewel", "event": "done", "id": "s866", "detail": "H2 held q8r32 KL 0.0116 ratio0.454 vs q8; adopt design, no speed claim; PR pending merge by Jo"}
+{"ts": "2027-01-01T06:28:49.747140+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "claimed; hypotheses committed before run"}
+{"ts": "2027-01-01T07:05:48.878521+02:00", "actor": "jewel", "event": "done", "id": "s867", "detail": "gate PASS recommend default flip; s868 filed exact-all"}
+{"ts": "2027-01-01T06:29:00+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "PLD k2 vs k3 copy of pld-s862, exact paired code/jsonl [VM t1], gate code>=1.02 else checkpoint; hypotheses first"}
+{"ts": "2027-01-01T06:53:59+02:00", "actor": "jewel", "event": "done", "id": "s865", "detail": "CHECKPOINT gate fail code k2/off 0.9739 (k2/k3 1.0232) jsonl k2/off 1.4867 k3/off 1.6909, exact [VM t1 contended]; flag default off"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "wave14 jewel/night-s865-pldk2"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "wave14 jewel/night-s866-q8res"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
+{"ts": "2027-01-01T07:08:00+02:00", "actor": "jewel", "event": "claim", "id": "s870", "detail": "jewel/night-s870-r4lazy hypotheses-first r4lazy-s870/README.md"}
+{"ts": "2027-01-01T07:40:00+02:00", "actor": "jewel", "event": "done", "id": "s870", "detail": "RATTLE_R4=lazy in-place transpose exact ALL PASS; RSS/pp/load =off paired, decode inconclusive contended; r4lazy-s870/README.md"}
+{"ts": "2027-01-01T07:09:06+02:00", "actor": "jewel", "event": "claim", "id": "s868", "detail": "wave exact-all jewel/night-s868-exactall hypotheses first"}
+{"ts": "2027-01-01T07:26:04+02:00", "actor": "jewel", "event": "done", "id": "s868", "detail": "done KEEP flag: exact-all t_count=n any chunk behind --smallt exact (default pad); paired e2e [VM t1 contended] median n33 1.8155 n48 1.2685 n65 1.3775 n100 1.2508 gate>=1.02 PASS all; gen ids identical 28/28 pairs, pp128 sha pad=exact=default, Paris; hypotheses checked exactall-s868/README.md+results.txt; caveat s867 TU n127 0.987 rung-guard follow-up; PR unmerged, no default flip"}
+{"ts": "2027-01-01T07:08:48+02:00", "actor": "jewel", "event": "claim", "id": "s869", "detail": "integer QK dot spike vs s778 f32-dequant q8 KV, paired ctx2048 [VM t1], gate>=1.02, hypotheses pre-registered intqk-s869/README.md"}
+{"ts": "2027-01-01T07:11:51+02:00", "actor": "jewel", "event": "done", "id": "s869", "detail": "integer QK spike PASS vs s778 dequant q8 full-attn ctx2048 (int 1.07-1.10, repack 1.17-1.21), exact/KL clean; hypotheses checked intqk-s869/README.md; no engine edit"}
+{"ts": "2027-01-01T07:33:56+02:00", "actor": "jewel", "event": "claim", "id": "s873", "detail": "adaptive-k PLD first-token EWMA beta=.05 probe16 copy pld-s865, paired off/k1/k2/k3/adapt code/jsonl [VM t1], gate>=1.02 code or vs fixed, hypotheses pre-registered pld-s873/README.md"}
+{"ts": "2027-01-01T08:08:51+02:00", "actor": "jewel", "event": "done", "id": "s873", "detail": "adaptive-k PLD PASS code gate 1.0457 exact, jsonl 1.7385, hypotheses checked pld-s873/README.md; no promotion"}
+{"ts": "2027-01-01T07:33:51+02:00", "actor": "jewel", "event": "claim", "id": "s872", "detail": "vector-exp + integer-V spike on s869 repack QK, paired ctx2048 [VM t1], gate>=1.02, hypotheses pre-registered vexp-s872/README.md"}
+{"ts": "2027-01-01T07:36:49+02:00", "actor": "jewel", "event": "done", "id": "s872", "detail": "vexp+intv spike PASS gate, gain is vector-exp alone (1.95x), integer V neutral/killed as designed; hypotheses checked vexp-s872/README.md; no engine edit"}
+{"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s871", "detail": "wave16 jewel/night-s871-rung"}
+{"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s872", "detail": "wave16 jewel/night-s872-vexp"}
+{"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s873", "detail": "wave16 jewel/night-s873-pldadapt"}
+{"ts": "2027-01-01T07:44:13+02:00", "actor": "jewel", "event": "claim", "id": "s874", "detail": "--vexp flag in engine-v20-residue, hypotheses first vexpeng-s874/README.md, gate>=1.02 paired decode ctx512/2048 [VM t1] + KL bound"}
+{"ts": "2027-01-01T08:41:28+02:00", "actor": "jewel", "event": "done", "id": "s874", "detail": "--vexp parked opt-in long-ctx: ctx2048 dec 1.0782 gate pass, ctx512 1.0159 fail, KL bounded vs attn-w baseline, identity exact; hypotheses checked vexpeng-s874/README.md"}
+{"ts": "2027-01-01T07:43:50+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "hypotheses first; candvexp vs f32vexp gate>=1.02 + KL bounds"}
+{"ts": "2027-01-01T07:49:17+02:00", "actor": "jewel", "event": "done", "id": "s875", "detail": "PASS vs f32vexp 1.93-2.20x KL 2.86e-05; write-path vectorize fence; intqeng-s875/README.md"}
+{"ts": "2027-01-01T07:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave notebook flags rule11 static $0"}
+{"ts": "2027-01-01T07:44:00+02:00", "actor": "jewel", "event": "done", "id": "s876", "detail": "FLAG_ARMS smallt/r4/regime/kv-q8, PLD copy-only; check_notebook+stub PASS, not Colab; PR unmerged"}
+{"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s874", "detail": "wave17 jewel/night-s874-vexpeng"}
+{"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "wave17 jewel/night-s875-intqeng"}
+{"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave17 jewel/night-s876-notebook"}
+{"ts": "2027-01-01T07:54:00+02:00", "actor": "jewel", "event": "claim", "id": "s877", "detail": "jewel/night-s877-engcopy copy-only intQK+vexp flag, hypotheses first"}
+{"ts": "2027-01-01T08:31:00+02:00", "actor": "jewel", "event": "done", "id": "s877", "detail": "speed PASS 1.421x f32 ctx2048 decode, KL tail fence; see intqkeng-s877/README.md results.json"}
+{"actor":"jewel","detail":"night summary docs/NIGHT-2027-01-01-SUMMARY.md from merged READMEs/kanban at f87be37; no new bench; PR unmerged","event":"done","id":"s879","ts":"2027-01-01T07:53:59+02:00"}
+{"ts": "2027-01-01T07:55:01+02:00", "actor": "jewel", "event": "claim", "id": "s878", "detail": "filed+claimed jewel night s878 rule13 archive"}
+{"ts": "2027-01-01T07:55:01+02:00", "actor": "jewel", "event": "done", "id": "s878", "detail": "Moved 6 done-row archive-candidate dirs -> archive/ (92 files pure git mv renames): adaptk-s776 loader-mmap-zerocopy-s652 prefetch-s753 qsa-qwen4-s733 s708-head-dispatch sd-verify-s786. Manifest archive/manifests/s878.{json,md} base f87be37: 31 candidates/59 blocked/37 keep; moved set zero mentions/open-rows/sys.path; excluded r4lazy-s870 (rerun pending), intqk-s869 (s875 follow-on), 23 doing/todo-row candidates."}
+{"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s877", "detail": "wave18 jewel/night-s877-engcopy"}
+{"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s878", "detail": "wave18 jewel/night-s878-archive"}
+{"ts": "2027-01-01T07:53:39+02:00", "actor": "jewel", "event": "claim", "id": "s879", "detail": "wave18 jewel/night-s879-summary"}
+{"ts": "2027-01-01T08:17:11+02:00", "actor": "jewel", "event": "claim", "id": "s880", "detail": "filed+claimed jewel; hypotheses in engine-v20-residue/README.md s880 before build/bench; gate exact + code adapt/off>=1.02 [VM t1]"}
+{"ts": "2027-01-01T08:52:56+02:00", "actor": "jewel", "event": "done", "id": "s880", "detail": "PASS exact check.py ALL PASS sha 6f9867799d6f all PLD arms; paired code adapt/off 1.0256>=1.02 (thin, round5 contention; rounds0-4 1.0142) jsonl 1.6154 adapt/k3 0.9761 [VM t1 ROUNDS6 flock contended]; stats replicate s873 exactly; --pld default off on=adaptive, no promotion; engine-v20-residue/README.md s880 + pld-s880-results.txt"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s736", "detail": "s882 cleanup re-append done: merged PR #466 origin/main 82e758f; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s744", "detail": "s882 cleanup re-append done: merged PR #504 origin/main bfd1054; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s746", "detail": "s882 cleanup re-append done: merged PR #473 origin/main 8d9a1a8; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s748", "detail": "s882 cleanup re-append done: merged PR #475 origin/main f05fdef; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s750", "detail": "s882 cleanup re-append done: merged PR #492 origin/main 3afb56d; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s751", "detail": "s882 cleanup re-append done: merged PR #486 origin/main b58fc8c; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s752", "detail": "s882 cleanup re-append done: merged PR #484 origin/main d1ff5a7; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s755", "detail": "s882 cleanup re-append done: merged PR #490 origin/main 3956c73; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s757", "detail": "s882 cleanup re-append done: merged PR #500 origin/main efd22ed; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s760", "detail": "s882 cleanup re-append done: merged PR #499 origin/main df8bc6a; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s769", "detail": "s882 cleanup re-append done: merged PR #531 origin/main 37561e7; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s774", "detail": "s882 cleanup re-append done: merged PR #493 origin/main 8a99e7e; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s775", "detail": "s882 cleanup re-append done: merged PR #488 origin/main b2336fd; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s777", "detail": "s882 cleanup re-append done: merged PR #503 origin/main 36091f6; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s778", "detail": "s882 cleanup re-append done: merged PR #524 origin/main 5842c88; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s779", "detail": "s882 cleanup re-append done: merged PR #515 origin/main 11bd5cf; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s780", "detail": "s882 cleanup re-append done: merged PR #516 origin/main 28927c2; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s781", "detail": "s882 cleanup re-append done: merged PR #505 origin/main b9c7858; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s783", "detail": "s882 cleanup re-append done: merged PR #507 origin/main 5ce104a; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s784", "detail": "s882 cleanup re-append done: merged PR #501 origin/main 25a96ef; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s785", "detail": "s882 cleanup re-append done: merged PR #489 origin/main 83d82ba; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s855", "detail": "s882 cleanup re-append done: merged PR #512 origin/main 6ecafb4; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s858", "detail": "s882 cleanup re-append done: merged PR #511 origin/main ca76d5c; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s862", "detail": "s882 cleanup re-append done: merged PR #523 origin/main e5daf19; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s863", "detail": "s882 cleanup re-append done: merged PR #522 origin/main f82c9e8; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s864", "detail": "s882 cleanup re-append done: merged PR #525 origin/main 8c2a800; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s865", "detail": "s882 cleanup re-append done: merged PR #527 origin/main 34862d0; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s866", "detail": "s882 cleanup re-append done: merged PR #532 origin/main 21b1d19; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s867", "detail": "s882 cleanup re-append done: merged PR #528 origin/main 191799c; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s872", "detail": "s882 cleanup re-append done: merged PR #535 origin/main 8f35a75; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s875", "detail": "s882 cleanup re-append done: merged PR #539 origin/main f87be37; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s876", "detail": "s882 cleanup re-append done: merged PR #538 origin/main b9da108; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s878", "detail": "s882 cleanup re-append done: merged PR #541 origin/main 07d6cc7; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s879", "detail": "s882 cleanup re-append done: merged PR #542 origin/main 6d08ae9; prior done evidence preserved in items note; no Quill/claude rows touched"}
+{"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s882", "detail": "board cleanup: 34 jewel stale doing re-closed with merged-PR evidence; 4 merged-but-open + 6 unmerged left doing; Quill/claude untouched"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s880", "detail": "wave19 jewel/night-s880-pldship"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s881", "detail": "wave19 jewel/night-s881-gensha"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s882", "detail": "wave19 jewel/night-s882-board"}
+{"actor": "jewel", "detail": "claim s885 exact s870 rerun gate>=1.02 hypotheses first r4quiet-s885/README.md", "event": "claim", "id": "s885", "ts": "2027-01-01T08:40:00+02:00"}
+{"actor": "jewel", "detail": "done s885 gate fail lazy/off dec 0.9841 eager 0.9722 [VM EPYC-9D25 t1] r4quiet-s885/", "event": "done", "id": "s885", "ts": "2027-01-01T08:57:48+02:00"}
+{"ts": "2027-01-01T06:39:32.986134Z", "actor": "jewel", "event": "claim", "id": "s883", "detail": "refresh docs/NIGHT-2027-01-01-SUMMARY.md with s862-s882 labelled; $0, no bench/promotion"}
+{"ts": "2027-01-01T06:39:48.261369Z", "actor": "jewel", "event": "done", "id": "s883", "detail": "done docs/NIGHT-2027-01-01-SUMMARY.md refreshed to ef02c66/PR545: s873 adaptive PASS, s878/s882 hygiene, appendix s862-s882 each labelled [VM EPYC-9D25 t1 contended] status/result, doing s871/s874/s877/s880/s881 no result claimed, s882 own-row artefact flagged; check_links 0 broken; $0 no bench/promotion/default flip; PR unmerged per Jo"}
+{"ts": "2027-01-01T08:38:54+02:00", "actor": "jewel", "event": "claim", "id": "s884", "detail": "jewel/night-s884-decisions"}
+{"ts": "2027-01-01T08:38:54+02:00", "actor": "jewel", "event": "done", "id": "s884", "detail": "docs/DECISIONS-JO-2027-01-01.md $0"}
+{"ts": "2027-01-01T08:38:35+02:00", "actor": "jewel", "event": "claim", "id": "s883", "detail": "wave20 jewel/night-s883-summary2"}
+{"ts": "2027-01-01T08:38:35+02:00", "actor": "jewel", "event": "claim", "id": "s884", "detail": "wave20 jewel/night-s884-decisions"}
+{"ts": "2027-01-01T08:38:35+02:00", "actor": "jewel", "event": "claim", "id": "s885", "detail": "wave20 jewel/night-s885-r4quiet"}
+{"ts": "2027-01-01T05:33:25.984779+00:00", "actor": "jewel", "event": "claim", "id": "s871", "detail": "rung-aware smallt guard, hypotheses first"}
+{"ts": "2027-01-01T06:31:25.202921+00:00", "actor": "jewel", "event": "done", "id": "s871", "detail": "exact-all shipped flag (s868) + rung guard REJECTED: TU exact r31 1.207/1.082/1.062/1.078 [VM t1], e2e anchors 33:1.53 48:1.26 65:1.33 100:1.20, gen ids/checksum exact, default=pad=exact gen_sha 6f9867799d6f; rung-s871/README.md; default pad unchanged"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s874", "detail": "merged PR #551; --vexp default-off park opt-in ctx2048 1.078 PASS ctx512 1.016 FAIL (s886 closure)"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s883", "detail": "merged PR #550 night summary refresh (s886 closure)"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s884", "detail": "merged PR #549 Jo decisions doc (s886 closure)"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s885", "detail": "merged PR #553 R4 lazy quiet rerun gate FAIL 0.9841 (s886 closure)"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s886", "detail": "final handoff docs/HANDOFF-NIGHT-2027-01-01.md main 85a17f0 PRs #463-#553 board 770/90/12/13 $0"}
+{"ts": "2027-01-01T09:09:36.693165+02:00", "actor": "jewel", "event": "done", "id": "s877", "detail": "merged PR #546 intQK+vexp+q8res engine copy flag default-off (s886 closure)"}
+{"ts": "2027-01-01T09:08:41+02:00", "actor": "jewel", "event": "claim", "id": "s886", "detail": "wave21"}

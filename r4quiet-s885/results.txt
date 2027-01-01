@@ -1,0 +1,54 @@
+waiting for bench lock...
+loadavg before 2.49 3.58 3.29 3/452 40801
+  off pp=107.93 dec=34.67 load=2.27 bytes=648509440 rss_pp=677404 rss_end=731164 hwm=867744
+  eager pp=114.81 dec=32.71 load=3.58 bytes=1297018880 rss_pp=1310456 rss_end=1364268 hwm=1500760
+  lazy pp=114.62 dec=28.60 load=3.74 bytes=648509440 rss_pp=677480 rss_end=731368 hwm=867712
+round 0 lazy/off pp 1.0620 dec 0.8249 load 1.6493 eager/off dec 0.9435 loadavg 3.07 3.59 3.30 4/470 41066
+  eager pp=108.16 dec=30.31 load=3.22 bytes=1297018880 rss_pp=1311460 rss_end=1365220 hwm=1501676
+  lazy pp=106.07 dec=30.45 load=3.53 bytes=648509440 rss_pp=677308 rss_end=731196 hwm=867576
+  off pp=112.98 dec=33.69 load=2.24 bytes=648509440 rss_pp=677256 rss_end=731016 hwm=867532
+round 1 lazy/off pp 0.9388 dec 0.9038 load 1.5793 eager/off dec 0.8997 loadavg 3.41 3.62 3.32 2/461 41436
+  lazy pp=116.74 dec=35.27 load=2.37 bytes=648509440 rss_pp=677360 rss_end=731248 hwm=867688
+  off pp=119.89 dec=34.77 load=2.20 bytes=648509440 rss_pp=677344 rss_end=731168 hwm=867732
+  eager pp=105.93 dec=34.92 load=3.57 bytes=1297018880 rss_pp=1311312 rss_end=1365072 hwm=1501572
+round 2 lazy/off pp 0.9737 dec 1.0144 load 1.0772 eager/off dec 1.0043 loadavg 2.78 3.44 3.27 3/459 41495
+  off pp=112.32 dec=32.50 load=2.72 bytes=648509440 rss_pp=677296 rss_end=731056 hwm=867656
+  eager pp=115.20 dec=33.44 load=3.43 bytes=1297018880 rss_pp=1311556 rss_end=1365316 hwm=1501824
+  lazy pp=115.20 dec=33.04 load=2.51 bytes=648509440 rss_pp=677432 rss_end=731320 hwm=867704
+round 3 lazy/off pp 1.0256 dec 1.0166 load 0.9249 eager/off dec 1.0289 loadavg 2.47 3.30 3.23 3/454 41540
+  eager pp=112.78 dec=33.09 load=3.17 bytes=1297018880 rss_pp=1311456 rss_end=1365216 hwm=1501612
+  lazy pp=113.55 dec=34.29 load=2.53 bytes=648509440 rss_pp=677412 rss_end=731300 hwm=867768
+  off pp=115.40 dec=34.96 load=2.18 bytes=648509440 rss_pp=677312 rss_end=731072 hwm=867416
+round 4 lazy/off pp 0.9840 dec 0.9808 load 1.1577 eager/off dec 0.9465 loadavg 2.16 3.13 3.17 3/455 41593
+  lazy pp=111.89 dec=33.20 load=2.08 bytes=648509440 rss_pp=677356 rss_end=731308 hwm=867700
+  off pp=111.38 dec=33.80 load=2.60 bytes=648509440 rss_pp=677248 rss_end=731008 hwm=867584
+  eager pp=114.72 dec=36.33 load=3.35 bytes=1297018880 rss_pp=1311512 rss_end=1365272 hwm=1501804
+round 5 lazy/off pp 1.0046 dec 0.9822 load 0.8008 eager/off dec 1.0749 loadavg 2.00 3.00 3.13 2/460 41651
+  off pp=117.33 dec=35.22 load=2.61 bytes=648509440 rss_pp=677312 rss_end=731072 hwm=867412
+  eager pp=112.97 dec=34.24 load=3.17 bytes=1297018880 rss_pp=1311492 rss_end=1365316 hwm=1501704
+  lazy pp=112.07 dec=34.66 load=3.16 bytes=648509440 rss_pp=677320 rss_end=731208 hwm=867516
+round 6 lazy/off pp 0.9552 dec 0.9841 load 1.2114 eager/off dec 0.9722 loadavg 1.72 2.82 3.06 3/465 41698
+  eager pp=106.18 dec=33.40 load=2.95 bytes=1297018880 rss_pp=1311508 rss_end=1365268 hwm=1501828
+  lazy pp=116.08 dec=34.38 load=3.17 bytes=648509440 rss_pp=677412 rss_end=731300 hwm=867768
+  off pp=118.14 dec=34.42 load=2.06 bytes=648509440 rss_pp=677316 rss_end=731076 hwm=867592
+round 7 lazy/off pp 0.9826 dec 0.9988 load 1.5384 eager/off dec 0.9704 loadavg 1.59 2.67 3.00 3/463 41750
+  lazy pp=116.75 dec=32.59 load=2.19 bytes=648509440 rss_pp=677424 rss_end=731312 hwm=867636
+  off pp=107.61 dec=32.68 load=2.18 bytes=648509440 rss_pp=677252 rss_end=731012 hwm=867556
+  eager pp=114.48 dec=34.17 load=3.31 bytes=1297018880 rss_pp=1311152 rss_end=1364912 hwm=1501452
+round 8 lazy/off pp 1.0849 dec 0.9972 load 1.0014 eager/off dec 1.0456 loadavg 1.68 2.59 2.96 4/457 41795
+lazy/off pp paired median 0.9840 range 0.9388-1.0849 [1.062, 0.9388, 0.9737, 1.0256, 0.984, 1.0046, 0.9552, 0.9826, 1.0849]
+lazy/off dec paired median 0.9841 range 0.8249-1.0166 [0.8249, 0.9038, 1.0144, 1.0166, 0.9808, 0.9822, 0.9841, 0.9988, 0.9972]
+lazy/off load paired median 1.1577 range 0.8008-1.6493 [1.6493, 1.5793, 1.0772, 0.9249, 1.1577, 0.8008, 1.2114, 1.5384, 1.0014]
+lazy/off rss_pp paired median 1.0001 range 1.0000-1.0003 [1.0001, 1.0001, 1.0, 1.0002, 1.0001, 1.0002, 1.0, 1.0001, 1.0003]
+lazy/off rss_end paired median 1.0003 range 1.0001-1.0004 [1.0003, 1.0002, 1.0001, 1.0004, 1.0003, 1.0004, 1.0002, 1.0003, 1.0004]
+lazy/off hwm paired median 1.0001 range 0.9999-1.0004 [1.0, 1.0001, 0.9999, 1.0001, 1.0004, 1.0001, 1.0001, 1.0002, 1.0001]
+eager/off pp paired median 0.9773 range 0.8836-1.0638 [1.0637, 0.9573, 0.8836, 1.0256, 0.9773, 1.03, 0.9628, 0.8988, 1.0638]
+eager/off dec paired median 0.9722 range 0.8997-1.0749 [0.9435, 0.8997, 1.0043, 1.0289, 0.9465, 1.0749, 0.9722, 0.9704, 1.0456]
+eager/off load paired median 1.4385 range 1.2183-1.6234 [1.5783, 1.4385, 1.6234, 1.264, 1.4542, 1.2865, 1.2183, 1.4315, 1.5147]
+eager/off rss_pp paired median 1.9363 range 1.9345-1.9365 [1.9345, 1.9364, 1.936, 1.9365, 1.9363, 1.9365, 1.9363, 1.9363, 1.936]
+eager/off rss_end paired median 1.8675 range 1.8659-1.8677 [1.8659, 1.8676, 1.867, 1.8676, 1.8674, 1.8677, 1.8676, 1.8675, 1.8672]
+eager/off hwm paired median 1.7310 range 1.7295-1.7312 [1.7295, 1.731, 1.7305, 1.7309, 1.7311, 1.731, 1.7312, 1.731, 1.7307]
+lazy/eager rss_end paired median 0.5357
+off med {'pp': 112.98, 'dec': 34.42, 'load': 2.24, 'bytes': 648509440, 'rss_pp': 677312, 'rss_end': 731072, 'hwm': 867584}
+eager med {'pp': 112.97, 'dec': 33.44, 'load': 3.31, 'bytes': 1297018880, 'rss_pp': 1311460, 'rss_end': 1365220, 'hwm': 1501676}
+lazy med {'pp': 114.62, 'dec': 33.2, 'load': 2.53, 'bytes': 648509440, 'rss_pp': 677412, 'rss_end': 731300, 'hwm': 867700}

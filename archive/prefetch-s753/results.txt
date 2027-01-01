@@ -1,0 +1,176 @@
+[VM EPYC-9D25 t1] taskset cpu2 2027-01-01T03:44:25+00:00 loadavg 1.36 2.06 2.08 1/473 37287
+shape Q4 3072x1024 identity=BIT-IDENTICAL all arms
+  d0 median 0.079 ms/call (39.64 GB/s w-stream)
+  512t1  paired median 0.8140  p25 0.7980 p75 0.8282
+  1kt1   paired median 0.8443  p25 0.8343 p75 0.8606
+  2kt1   paired median 0.8672  p25 0.8487 p75 0.8924
+  4kt1   paired median 0.8765  p25 0.8515 p75 0.8944
+  8kt1   paired median 0.8817  p25 0.8599 p75 0.8990
+  16kt1  paired median 0.8728  p25 0.8625 p75 0.9069
+  32kt1  paired median 0.8626  p25 0.8501 p75 0.8744
+  4kt0   paired median 1.0583  p25 1.0437 p75 1.0830
+  8kt0   paired median 0.9921  p25 0.9823 p75 1.0261
+  4kt2   paired median 0.8662  p25 0.8324 p75 0.8874
+  8kt2   paired median 0.8776  p25 0.8677 p75 0.8874
+  8knta  paired median 0.9976  p25 0.9616 p75 1.0208
+shape Q4 1024x3072 identity=BIT-IDENTICAL all arms
+  d0 median 0.124 ms/call (25.37 GB/s w-stream)
+  512t1  paired median 0.8969  p25 0.8873 p75 0.9042
+  1kt1   paired median 0.9117  p25 0.8442 p75 0.9249
+  2kt1   paired median 0.9275  p25 0.8936 p75 0.9404
+  4kt1   paired median 0.9382  p25 0.9255 p75 0.9437
+  8kt1   paired median 0.9540  p25 0.9417 p75 0.9639
+  16kt1  paired median 0.9589  p25 0.9326 p75 0.9687
+  32kt1  paired median 0.9332  p25 0.9098 p75 0.9542
+  4kt0   paired median 0.9871  p25 0.9648 p75 0.9971
+  8kt0   paired median 0.9932  p25 0.9785 p75 0.9972
+  4kt2   paired median 0.9393  p25 0.9205 p75 0.9453
+  8kt2   paired median 0.9477  p25 0.9313 p75 0.9590
+  8knta  paired median 0.9887  p25 0.9841 p75 0.9997
+shape Q4 2048x1024 identity=BIT-IDENTICAL all arms
+  d0 median 0.058 ms/call (36.46 GB/s w-stream)
+  512t1  paired median 0.8332  p25 0.8117 p75 0.8795
+  1kt1   paired median 0.8444  p25 0.8164 p75 0.8956
+  2kt1   paired median 0.8806  p25 0.8398 p75 0.9017
+  4kt1   paired median 0.8838  p25 0.8556 p75 0.9242
+  8kt1   paired median 0.8871  p25 0.8735 p75 0.9298
+  16kt1  paired median 0.8795  p25 0.8500 p75 0.9062
+  32kt1  paired median 0.8860  p25 0.8275 p75 0.9001
+  4kt0   paired median 1.0786  p25 1.0215 p75 1.1045
+  8kt0   paired median 1.0002  p25 0.9761 p75 1.0442
+  4kt2   paired median 0.8692  p25 0.8380 p75 0.8944
+  8kt2   paired median 0.8840  p25 0.8275 p75 0.9127
+  8knta  paired median 1.0075  p25 0.1633 p75 1.0469
+shape Q6 151936x1024 identity=BIT-IDENTICAL all arms
+  d0 median 7.418 ms/call (20.97 GB/s w-stream)
+  512t1  paired median 1.0198  p25 0.2943 p75 1.0653
+  1kt1   paired median 1.0308  p25 0.9757 p75 1.0492
+  2kt1   paired median 0.3109  p25 0.3044 p75 1.0472
+  4kt1   paired median 1.0846  p25 0.9267 p75 1.1318
+  8kt1   paired median 1.0238  p25 0.3103 p75 1.1488
+  16kt1  paired median 1.0786  p25 0.3106 p75 1.1246
+  32kt1  paired median 1.0925  p25 0.3008 p75 1.1586
+  4kt0   paired median 1.1988  p25 1.0548 p75 1.2479
+  8kt0   paired median 1.1556  p25 0.3167 p75 1.2499
+  4kt2   paired median 0.9981  p25 0.3000 p75 1.1188
+  8kt2   paired median 1.1371  p25 1.0345 p75 1.1599
+  8knta  paired median 0.3289  p25 0.3067 p75 3.8473
+loadavg after 1.87 2.14 2.10 3/469 37316
+session2 shorter blocks 31 rounds loadavg 2.20 2.20 2.12 4/470 37336
+shape Q4 3072x1024 identity=BIT-IDENTICAL all arms
+  d0 median 0.078 ms/call (40.30 GB/s w-stream)
+  512t1  paired median 0.8034  p25 0.7539 p75 0.8270
+  1kt1   paired median 0.8281  p25 0.7845 p75 0.8460
+  2kt1   paired median 0.8574  p25 0.8110 p75 0.8981
+  4kt1   paired median 0.8605  p25 0.7859 p75 0.9058
+  8kt1   paired median 0.8598  p25 0.8086 p75 0.8990
+  16kt1  paired median 0.8620  p25 0.7878 p75 0.9181
+  32kt1  paired median 0.8602  p25 0.8096 p75 0.9109
+  4kt0   paired median 1.0342  p25 1.0098 p75 1.0988
+  8kt0   paired median 0.9798  p25 0.8596 p75 1.0120
+  4kt2   paired median 0.8499  p25 0.7452 p75 0.8874
+  8kt2   paired median 0.8659  p25 0.8245 p75 0.8827
+  8knta  paired median 0.9915  p25 0.9521 p75 1.0049
+shape Q4 1024x3072 identity=BIT-IDENTICAL all arms
+  d0 median 0.126 ms/call (24.96 GB/s w-stream)
+  512t1  paired median 0.9016  p25 0.8599 p75 0.9153
+  1kt1   paired median 0.9159  p25 0.8915 p75 0.9481
+  2kt1   paired median 0.9269  p25 0.9042 p75 0.9460
+  4kt1   paired median 0.9259  p25 0.8625 p75 0.9517
+  8kt1   paired median 0.9368  p25 0.8721 p75 0.9677
+  16kt1  paired median 0.9439  p25 0.9038 p75 1.0063
+  32kt1  paired median 0.9439  p25 0.8933 p75 1.0278
+  4kt0   paired median 0.9801  p25 0.7358 p75 1.0472
+  8kt0   paired median 0.9769  p25 0.8211 p75 1.0129
+  4kt2   paired median 0.9336  p25 0.8706 p75 0.9498
+  8kt2   paired median 0.9451  p25 0.9242 p75 0.9611
+  8knta  paired median 0.9767  p25 0.9315 p75 1.0026
+shape Q4 2048x1024 identity=BIT-IDENTICAL all arms
+  d0 median 0.057 ms/call (36.80 GB/s w-stream)
+  512t1  paired median 0.8413  p25 0.8168 p75 0.8539
+  1kt1   paired median 0.8635  p25 0.8496 p75 0.8967
+  2kt1   paired median 0.8723  p25 0.8595 p75 0.8985
+  4kt1   paired median 0.8682  p25 0.8491 p75 0.8866
+  8kt1   paired median 0.8639  p25 0.7842 p75 0.9134
+  16kt1  paired median 0.8811  p25 0.8604 p75 0.9213
+  32kt1  paired median 0.8530  p25 0.8416 p75 0.8899
+  4kt0   paired median 1.0431  p25 0.9548 p75 1.0789
+  8kt0   paired median 0.9549  p25 0.9211 p75 1.0068
+  4kt2   paired median 0.8660  p25 0.8512 p75 0.9092
+  8kt2   paired median 0.8534  p25 0.7915 p75 0.8668
+  8knta  paired median 0.9867  p25 0.9607 p75 1.0155
+shape Q6 151936x1024 identity=BIT-IDENTICAL all arms
+  d0 median 7.185 ms/call (21.65 GB/s w-stream)
+  512t1  paired median 1.0450  p25 0.9957 p75 1.0952
+  1kt1   paired median 1.0163  p25 0.9865 p75 1.1000
+  2kt1   paired median 1.0458  p25 1.0167 p75 1.1481
+  4kt1   paired median 1.0856  p25 0.9963 p75 1.2254
+  8kt1   paired median 1.0975  p25 0.9899 p75 1.1437
+  16kt1  paired median 1.1105  p25 1.0279 p75 1.1648
+  32kt1  paired median 1.0984  p25 1.0306 p75 1.1599
+  4kt0   paired median 1.2135  p25 1.1378 p75 1.3662
+  8kt0   paired median 1.2083  p25 1.1213 p75 1.3692
+  4kt2   paired median 1.1113  p25 1.0290 p75 1.2802
+  8kt2   paired median 1.1221  p25 1.0503 p75 1.2387
+  8knta  paired median 1.2177  p25 1.1782 p75 1.2922
+loadavg after 2.62 2.30 2.16 4/463 37363
+session3 focused A/A + best arms (0=d0 5=8kt1 8=4kt0 9=8kt0 12=8knta 13=d0b) loadavg 2.63 2.32 2.17 6/470 37402
+shape Q4 3072x1024 identity=BIT-IDENTICAL all arms
+  d0 median 0.085 ms/call (36.80 GB/s w-stream)
+  8kt1   paired median 0.8097  p25 0.7990 p75 0.8517
+  4kt0   paired median 1.0645  p25 1.0541 p75 1.0839
+  8kt0   paired median 0.9955  p25 0.9761 p75 1.0196
+  8knta  paired median 1.0009  p25 0.9796 p75 1.0124
+  d0b    paired median 1.0042  p25 0.9745 p75 1.0176
+shape Q4 1024x3072 identity=BIT-IDENTICAL all arms
+  d0 median 0.126 ms/call (24.96 GB/s w-stream)
+  8kt1   paired median 0.9506  p25 0.9261 p75 0.9666
+  4kt0   paired median 0.9933  p25 0.9585 p75 1.0089
+  8kt0   paired median 0.9968  p25 0.9391 p75 1.0177
+  8knta  paired median 0.9985  p25 0.9623 p75 1.0227
+  d0b    paired median 1.0029  p25 0.9841 p75 1.0212
+shape Q4 2048x1024 identity=BIT-IDENTICAL all arms
+  d0 median 0.066 ms/call (31.88 GB/s w-stream)
+  8kt1   paired median 0.8450  p25 0.8137 p75 0.8766
+  4kt0   paired median 1.0162  p25 0.9745 p75 1.0421
+  8kt0   paired median 0.8789  p25 0.8574 p75 0.9787
+  8knta  paired median 0.9161  p25 0.8788 p75 1.0132
+  d0b    paired median 0.9991  p25 0.9859 p75 1.0166
+shape Q6 151936x1024 identity=BIT-IDENTICAL all arms
+  d0 median 7.174 ms/call (21.69 GB/s w-stream)
+  8kt1   paired median 1.0445  p25 0.1704 p75 1.1778
+  4kt0   paired median 1.1819  p25 1.1309 p75 1.3938
+  8kt0   paired median 1.1485  p25 0.9771 p75 1.4915
+  8knta  paired median 1.1649  p25 1.0830 p75 1.3985
+  d0b    paired median 1.0149  p25 0.9624 p75 1.1164
+loadavg after 2.69 2.34 2.18 3/463 37416
+session4 T0 distance refine cpu3 (0=d0 8=4kt0 13=d0b 14=2kt0 15=6kt0 16=12kt0) loadavg 2.66 2.35 2.18 9/466 37456
+shape Q4 3072x1024 identity=BIT-IDENTICAL all arms
+  d0 median 0.081 ms/call (38.83 GB/s w-stream)
+  2kt0   paired median 1.0488  p25 0.9996 p75 1.0755
+  4kt0   paired median 1.0648  p25 1.0136 p75 1.0873
+  6kt0   paired median 1.0074  p25 0.9312 p75 1.0267
+  12kt0  paired median 0.9592  p25 0.7619 p75 0.9916
+  d0b    paired median 0.9985  p25 0.9733 p75 1.0067
+shape Q4 1024x3072 identity=BIT-IDENTICAL all arms
+  d0 median 0.122 ms/call (25.69 GB/s w-stream)
+  2kt0   paired median 0.9598  p25 0.9389 p75 1.0082
+  4kt0   paired median 0.9836  p25 0.9594 p75 1.0232
+  6kt0   paired median 0.9846  p25 0.9586 p75 1.0247
+  12kt0  paired median 0.9848  p25 0.9635 p75 1.0311
+  d0b    paired median 1.0075  p25 0.9907 p75 1.0327
+shape Q4 2048x1024 identity=BIT-IDENTICAL all arms
+  d0 median 0.059 ms/call (35.63 GB/s w-stream)
+  2kt0   paired median 1.0636  p25 1.0331 p75 1.0769
+  4kt0   paired median 1.0373  p25 1.0113 p75 1.0529
+  6kt0   paired median 1.0279  p25 1.0116 p75 1.0512
+  12kt0  paired median 0.9323  p25 0.9147 p75 0.9667
+  d0b    paired median 0.9936  p25 0.9772 p75 1.0167
+shape Q6 151936x1024 identity=BIT-IDENTICAL all arms
+  d0 median 6.431 ms/call (24.19 GB/s w-stream)
+  2kt0   paired median 1.0490  p25 1.0090 p75 1.1398
+  4kt0   paired median 1.0672  p25 1.0069 p75 1.3658
+  6kt0   paired median 1.0905  p25 1.0553 p75 1.2269
+  12kt0  paired median 1.0271  p25 0.7285 p75 1.0919
+  d0b    paired median 1.0021  p25 0.9847 p75 1.0244
+loadavg after 2.71 2.37 2.19 8/467 37470

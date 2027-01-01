@@ -11,7 +11,7 @@ import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CI = (ROOT / ".github/workflows/ci.yml").read_text()
 CRATES = ["q4k-asm", "q4k-block", "q6k-block", "matvec-proved", "matvec-q6-proved",
-          "vnni-dot-proved", "vnni-bench"]
+          "vnni-dot-proved", "vnni-bench", "q8-dot-proved"]
 fails = []
 def need(cond, msg):
     if not cond: fails.append(msg)

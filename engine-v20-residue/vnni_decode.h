@@ -9,7 +9,7 @@
 typedef struct VnniMat VnniMat;
 
 /* s752: 1 if a VNNI tier is usable (AVX512-VNNI zmm preferred,
- * else AVX-VNNI ymm; RATTLE_VNNI_TIER=ymm|zmm forces), else 0. */
+ * else AVX-VNNI ymm; RATTLE_VNNI_TIER=ymm|zmm forces, =regime decode-ymm), else 0. */
 int vnni_decode_supported(void);
 
 /* Repack decoded source into lane=row VNNI layout.
@@ -24,7 +24,9 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
                          const uint8_t *mn, const float *d,
                          const float *dmin);
 
-/* One decode token: qs[cols] int8 activations (Q8K per 256-block),
+/* s859: decode blocks=cols/256 unbounded (split-cols /
+ * q8k sequential); prefill TU still caps blocks<=64 with
+ * engine portable fallback. One decode token: qs[cols] int8 activations (Q8K per 256-block),
  * ad[blocks] activation scales (finite, checked), out[rows].
  * Returns 0 ok, -1 bad argument. Bitwise = engine-v17 epilogue. */
 int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
@@ -41,6 +43,12 @@ typedef struct VnniQ8k {
   int8_t qs[256];
   int16_t bsums[16];
 } VnniQ8k;
+/* s848: RATTLE_R4=1 at create additionally builds the R4x16
+ * interleaved decode layout (zmm tier, rows%64==0; else shipped
+ * path) and q8k matvec/argmax use it, bitwise. Default off.
+ * s870: RATTLE_R4=lazy builds it at first q8k decode instead
+ * and frees the shipped copy (1x steady state; embed from
+ * R4; prefill/non-q8k rebuild shipped from R4, reversible). */
 int vnni_matvec_q8k(VnniMat *m, const VnniQ8k *acts, float *out);
 
 /* s674 fused greedy argmax over the head matvec: tracks

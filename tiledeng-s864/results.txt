@@ -1,0 +1,33 @@
+loadavg 2.03 1.30 0.61 2/464 5051
+paris tiled=False PASS
+paris tiled=True PASS
+  tiled=False pp=81.57 dec=25.70 hwm_kb=867704 load_s=3.18 sha=6f9867799d6f
+  tiled=True pp=67.30 dec=17.87 hwm_kb=1540340 load_s=4.65 sha=6f9867799d6f
+round 0 pp_ratio 0.8251 loadavg 2.67 1.55 0.72 3/458 6485
+  tiled=True pp=64.86 dec=24.36 hwm_kb=1103112 load_s=2.89 sha=6f9867799d6f
+  tiled=False pp=76.57 dec=32.03 hwm_kb=867616 load_s=3.23 sha=6f9867799d6f
+round 1 pp_ratio 0.8471 loadavg 2.52 1.58 0.74 1/453 6802
+  tiled=False pp=117.80 dec=36.47 hwm_kb=867624 load_s=2.13 sha=6f9867799d6f
+  tiled=True pp=92.21 dec=34.53 hwm_kb=1103108 load_s=2.22 sha=6f9867799d6f
+round 2 pp_ratio 0.7828 loadavg 2.19 1.55 0.74 1/454 6822
+  tiled=True pp=92.92 dec=34.91 hwm_kb=1103108 load_s=2.39 sha=6f9867799d6f
+  tiled=False pp=115.68 dec=34.05 hwm_kb=867456 load_s=2.31 sha=6f9867799d6f
+round 3 pp_ratio 0.8033 loadavg 2.00 1.54 0.75 1/455 6845
+  tiled=False pp=115.37 dec=34.06 hwm_kb=867608 load_s=2.34 sha=6f9867799d6f
+  tiled=True pp=92.08 dec=35.54 hwm_kb=1103116 load_s=2.36 sha=6f9867799d6f
+round 4 pp_ratio 0.7981 loadavg 1.77 1.51 0.76 1/452 6868
+  tiled=True pp=94.23 dec=36.25 hwm_kb=1103176 load_s=2.44 sha=6f9867799d6f
+  tiled=False pp=113.05 dec=38.35 hwm_kb=867720 load_s=2.13 sha=6f9867799d6f
+round 5 pp_ratio 0.8335 loadavg 1.60 1.48 0.76 1/451 6888
+  tiled=False pp=107.76 dec=34.09 hwm_kb=867740 load_s=2.32 sha=6f9867799d6f
+  tiled=True pp=89.10 dec=36.42 hwm_kb=1103160 load_s=2.32 sha=6f9867799d6f
+round 6 pp_ratio 0.8268 loadavg 1.68 1.51 0.78 1/458 6974
+  tiled=True pp=89.16 dec=37.57 hwm_kb=1103132 load_s=2.12 sha=6f9867799d6f
+  tiled=False pp=116.19 dec=37.39 hwm_kb=867636 load_s=2.10 sha=6f9867799d6f
+round 7 pp_ratio 0.7674 loadavg 1.82 1.55 0.81 1/455 7013
+  tiled=False pp=115.47 dec=39.03 hwm_kb=867620 load_s=2.27 sha=6f9867799d6f
+  tiled=True pp=91.76 dec=35.87 hwm_kb=1103056 load_s=2.27 sha=6f9867799d6f
+round 8 pp_ratio 0.7947 loadavg 1.69 1.53 0.81 1/451 7027
+pp paired median 0.8033 range 0.7674-0.8471 ratios [0.8251, 0.8471, 0.7828, 0.8033, 0.7981, 0.8335, 0.8268, 0.7674, 0.7947]
+repack med pp 115.37 dec 34.09 hwm_kb 867624 load_s 2.31
+tiled med pp 91.76 dec 35.54 hwm_kb 1103116 load_s 2.36

@@ -134,7 +134,8 @@
 //   --no-system] [--date TEXT] [--raw] [--think] [--ids CSV]
 //   [--gen N] [--temp F] [--top-k N] [--seed N]
 //   [--prefill repack|orig-drop] [--chunk 32|64|128]
-//   [--attn simd|w|exact] [--kv f32|f16|auto] [--debug] [--score]
+//   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vexp]
+//   [--pld on|off] [--pld-k 1|2|3|adapt] [--debug] [--score]  (s880: --pld default off, on=adaptive; s874: --vexp default off)
 //   [prompt_csv] [gen_count]
 // Default prompt: ChatML "What is the capital of France?" with
 // the Qwen system prompt + empty-think prefill, gen 20, greedy.
@@ -175,6 +176,15 @@ unsafe extern "C" {
                               ad: *const f32,
                               bsums: *const i16, t: i32,
                               out: *mut f32) -> i32;
+    // s864 opt-in tiled prefill from packed mmap (default off)
+    fn tiled_prefill_supported() -> i32;
+    fn tiled_prefill_matmat_bs(type_id: i32, rows: i32,
+                               cols: i32, packed: *const u8,
+                               qs: *const i8, ad: *const f32,
+                               bsums: *const i16, t: i32,
+                               out: *mut f32) -> i32;
+    fn tiled_mmap_file(path: *const u8,
+                       len_out: *mut usize) -> *mut u8;
 }
 
 const GGML_F32: u32 = 0;
@@ -294,6 +304,82 @@ fn kv16_load(cache: &[u16], at: usize) -> Simd<f32, 16> {
     let bits = finite_bits + is_special.select(
         Simd::splat(0x38000000u32), Simd::splat(0u32));
     unsafe { core::mem::transmute(bits) }
+}
+
+
+/// s778 q8_0 KV (opt-in --kv q8): 32-elem blocks, f16 scale +
+/// 32 bytes = 34 B (1.0625 B/val), ggml q8_0 block shape; bytes
+/// stored biased +128 so dequant is a magic-number subtract
+/// (int->float Simd cast is by-lane scalar in core). Element index
+/// space matches f32/f16 caches; byte offset = (at/32)*34.
+fn kv8_store(cache: &mut [u8], base: usize, vals: &[f32]) {
+    assert!(vals.len() % 32 == 0 && base % 32 == 0);
+    let mut b = 0;
+    while b < vals.len() / 32 {
+        let mut amax = 0.0f32;
+        let mut i = 0;
+        while i < 32 {
+            let a = vals[b * 32 + i];
+            let aa = if a < 0.0 { -a } else { a };
+            if aa > amax { amax = aa; }
+            i += 1;
+        }
+        let at = (base / 32 + b) * 34;
+        if amax == 0.0 {
+            cache[at] = 0;
+            cache[at + 1] = 0;
+            i = 0;
+            while i < 32 { cache[at + 2 + i] = 128; i += 1; }
+        } else {
+            let bits = f32_to_f16(amax / 127.0);
+            let d = f16_to_f32(bits);
+            cache[at] = (bits & 0xff) as u8;
+            cache[at + 1] = (bits >> 8) as u8;
+            let id = 1.0f32 / d;
+            i = 0;
+            while i < 32 {
+                // round-half-up: trunc(x + 256.5) - 256, x in
+                // [-127, 127] so the trunc argument stays > 0.
+                let q = (vals[b * 32 + i] * id + 256.5) as i32 - 256;
+                let qc = if q > 127 { 127 }
+                    else if q < -127 { -127 } else { q };
+                cache[at + 2 + i] = (qc + 128) as u8;
+                i += 1;
+            }
+        }
+        b += 1;
+    }
+}
+#[inline]
+fn kv8_elem(cache: &[u8], at: usize) -> f32 {
+    let blk = (at >> 5) * 34;
+    let d = f16_to_f32((cache[blk] as u16)
+        | ((cache[blk + 1] as u16) << 8));
+    d * ((cache[blk + 2 + (at % 32)] as i32 - 128) as f32)
+}
+/// Dequantize 16 q8_0 KV elements at element index at (at%32 in
+/// {0,16}) to f32: widen i8 bytes, scale by the block f16 d.
+#[inline]
+fn kv8_load(cache: &[u8], at: usize) -> Simd<f32, 16> {
+    let blk = (at >> 5) * 34;
+    // f16 scale via the kv16_load bit trick (normal scales;
+    // exponent 0/31 falls back to exact f16_to_f32).
+    let h = (cache[blk] as u32) | ((cache[blk + 1] as u32) << 8);
+    let d = if h & 0x7c00 == 0 || h & 0x7c00 == 0x7c00 {
+        f16_to_f32(h as u16)
+    } else {
+        f32::from_bits(((h & 0x8000) << 16)
+            | ((h & 0x7fff) << 13)) * 5.192296858534828e33f32
+    };
+    let off = blk + 2 + (at & 31);
+    let w = Simd::<u8, 16>::from_slice(&cache[off..off + 16])
+        .cast::<u32>();
+    // biased byte b: transmute(b | 2^23 bits) = 8388608 + b,
+    // minus 8388608 + 128 gives the signed q; scale by d.
+    let f: Simd<f32, 16> = unsafe {
+        core::mem::transmute(w | Simd::splat(0x4b000000u32))
+    };
+    (f - Simd::splat(8388736.0f32)) * Simd::splat(d)
 }
 
 // ---------- GGUF header parse ----------
@@ -1173,6 +1259,71 @@ fn guard_denom(denom: f32) {
     if !(denom > 0.0) || denom * 0.0 != 0.0 {
         fail(format!("guard: softmax denom not positive finite"));
     }
+}
+
+/// s874 --vexp (default off): 16-lane vector exp for softmax
+/// (x = score-mx <= 0), s872 polynomial. Deg-7 Taylor after
+/// k=round(x*log2e) range reduction, |r|<=ln2/2, rel err
+/// ~7e-8 on [-80,0] (clamped below; exp(-80)~2e-35 vs
+/// denom>=1). k via 1.5*2^23 magic round + bit arithmetic:
+/// no int<->float Simd cast (scalarizes in core, kv8_load).
+/// 2^k by exponent insert. Mul/add Horner, no FMA.
+#[inline]
+fn vexp16(x: Simd<f32, 16>) -> Simd<f32, 16> {
+    let x = x.simd_max(Simd::splat(-80.0f32));
+    let y = x * Simd::splat(1.4426950408889634f32);
+    let t = y + Simd::splat(12582912.0f32);
+    let kf = t - Simd::splat(12582912.0f32);
+    let tb: Simd<u32, 16> = unsafe { core::mem::transmute(t) };
+    let k = tb - Simd::splat(0x4b400000u32);
+    let r = x - kf * Simd::splat(0.693145751953125f32);
+    let r = r - kf * Simd::splat(1.428606765330187e-6f32);
+    let mut p = Simd::splat(1.0f32 / 5040.0f32);
+    p = p * r + Simd::splat(1.0f32 / 720.0f32);
+    p = p * r + Simd::splat(1.0f32 / 120.0f32);
+    p = p * r + Simd::splat(1.0f32 / 24.0f32);
+    p = p * r + Simd::splat(1.0f32 / 6.0f32);
+    p = p * r + Simd::splat(0.5f32);
+    p = p * r + Simd::splat(1.0f32);
+    p = p * r + Simd::splat(1.0f32);
+    let bits = (k + Simd::splat(127u32)) << Simd::splat(23u32);
+    let pow2: Simd<f32, 16> =
+        unsafe { core::mem::transmute(bits) };
+    p * pow2
+}
+
+/// Softmax probs[0..n] = exp(scores-mx), returns denom.
+/// vexp=false: shipped scalar loop, same order, bit-identical.
+/// vexp=true: vexp16 chunks + vector denom reduce + scalar
+/// tail (bounded KL, vexpeng-s874/README.md).
+fn softmax_probs(scores: &mut [f32], probs: &mut [f32],
+                 n: usize, mx: f32, vexp: bool) -> f32 {
+    if !vexp {
+        let mut denom = 0.0f32;
+        let mut s = 0;
+        while s < n {
+            probs[s] = (scores[s] - mx).exp();
+            denom += probs[s];
+            s += 1;
+        }
+        return denom;
+    }
+    let mut dv = Simd::<f32, 16>::splat(0.0);
+    let mut s = 0;
+    while s + 16 <= n {
+        let e = vexp16(Simd::<f32, 16>::from_slice(
+            &scores[s..s + 16]) - Simd::splat(mx));
+        e.copy_to_slice(&mut probs[s..s + 16]);
+        dv += e;
+        s += 16;
+    }
+    let mut denom = dv.reduce_sum();
+    while s < n {
+        probs[s] = (scores[s] - mx).exp();
+        denom += probs[s];
+        s += 1;
+    }
+    denom
 }
 
 fn quantize_block_scalar(x: &[f32], out: &mut Q8K) {
@@ -2111,8 +2262,14 @@ fn quantize_token_major(x: &[f32], n: usize, t_count: usize,
 
 /// s675: would matmat_any route w to the VNNI prefill TU?
 fn vnni_pre_ok(w: Weight, t_count: usize) -> bool {
-    w.vnni != 0 && w.vnni_pre != 0
-        && t_count >= unsafe { vnni_prefill_min_t() } as usize
+    // s856/s868: t_count%32!=0 only under --smallt exact
+    // (shipped chunks are %32==0, >=32); TU is exact for any
+    // T>=1, and exact-T beats 32-pad at n=1..31 [VM t1]
+    // (s856), so min_t (s396, vs portable) does not gate
+    // the exact path at any chunk size.
+    w.vnni != 0 && w.vnni_pre != 0 && t_count >= 1
+        && (t_count >= unsafe { vnni_prefill_min_t() } as usize
+            || t_count < 32)
         && w.cols / 256 <= 64
 }
 
@@ -2892,6 +3049,8 @@ fn qk_norm_rope_kv(q: &mut [f32], k: &mut [f32], v: &[f32],
                    kcache: &mut [f32], vcache: &mut [f32],
                    kcache16: &mut [u16],
                    vcache16: &mut [u16], kv_f16: bool,
+                   kcache8: &mut [u8], vcache8: &mut [u8],
+                   kv_q8: bool,
                    li: usize, cap: usize) {
     if d != 128 {
         head_norm_fast(q, q_norm, nq, d, eps);
@@ -2901,6 +3060,13 @@ fn qk_norm_rope_kv(q: &mut [f32], k: &mut [f32], v: &[f32],
         let mut j = 0;
         while j < nkv {
             let base = ((li * nkv + j) * cap + pos) * d;
+            if kv_q8 {
+                assert!(d % 32 == 0);
+                kv8_store(kcache8, base, &k[j * d..(j + 1) * d]);
+                kv8_store(vcache8, base, &v[j * d..(j + 1) * d]);
+                j += 1;
+                continue;
+            }
             let mut i = 0;
             while i < d {
                 if kv_f16 {
@@ -2963,6 +3129,8 @@ fn qk_norm_rope_kv(q: &mut [f32], k: &mut [f32], v: &[f32],
         guard_finite(ss, "qk_norm_rope_kv ss");
         let inv = Simd::<f32, 16>::splat(
             1.0 / (ss / (d as f32) + eps).sqrt());
+        let mut kq = [0.0f32; 128];
+        let mut vq = [0.0f32; 128];
         let mut c = 0;
         while c < half {
             let a = Simd::<f32, 16>::from_slice(&k[base + c..base + c + 16]);
@@ -2975,7 +3143,18 @@ fn qk_norm_rope_kv(q: &mut [f32], k: &mut [f32], v: &[f32],
                 &cos[pos * half + c..pos * half + c + 16]);
             let sv = Simd::<f32, 16>::from_slice(
                 &sin[pos * half + c..pos * half + c + 16]);
-            if kv_f16 {
+            if kv_q8 {
+                (an * cv - bn * sv)
+                    .copy_to_slice(&mut kq[c..c + 16]);
+                (bn * cv + an * sv)
+                    .copy_to_slice(&mut kq[half + c..half + c + 16]);
+                Simd::<f32, 16>::from_slice(
+                    &v[base + c..base + c + 16])
+                    .copy_to_slice(&mut vq[c..c + 16]);
+                Simd::<f32, 16>::from_slice(
+                    &v[base + half + c..base + half + c + 16])
+                    .copy_to_slice(&mut vq[half + c..half + c + 16]);
+            } else if kv_f16 {
                 // s234/s192: same f32 values, RNE to f16.
                 let klo = (an * cv - bn * sv).to_array();
                 let khi = (bn * cv + an * sv).to_array();
@@ -3013,6 +3192,10 @@ fn qk_norm_rope_kv(q: &mut [f32], k: &mut [f32], v: &[f32],
                                     ..kvbase + half + c + 16]);
             }
             c += 16;
+        }
+        if kv_q8 {
+            kv8_store(kcache8, kvbase, &kq);
+            kv8_store(vcache8, kvbase, &vq);
         }
         j += 1;
     }
@@ -3072,17 +3255,23 @@ fn rmsnorm_quant_fused(x: &[f32], w: &[f32], y: &mut [f32], n: usize,
 /// probs[s]/denom (same f32 division) splatted in the V loop.
 /// Bit-identical to v15 decode; no FMA.
 fn attn_decode_pair(q: &[f32], kcache: &[f32], vcache: &[f32],
-                    attn: &mut [f32], li: usize, nkv: usize,
+                    attn: &mut [f32], li: usize, nkv: usize, group: usize,
                     cap: usize, pos: usize, scale: f32,
                     scores: &mut [f32], probs: &mut [f32],
                     scores_b: &mut [f32], probs_b: &mut [f32],
-                    scalar_dot: bool) {
+                    scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut kv = 0;
     while kv < nkv {
         let kbase = (li * nkv + kv) * cap * d;
-        let qb = (2 * kv) * d;
-        let rb = qb + d;
+        // s784: pair-blocking over the GQA group (group==2 is the
+        // shipped pair; odd tail duplicates last head, same writes).
+        let mut p = 0;
+        while p < group {
+        let ha = kv * group + p;
+        let hb = if p + 1 < group { ha + 1 } else { ha };
+        let qb = ha * d;
+        let rb = hb * d;
         let q0 = Simd::<f32, 16>::from_slice(&q[qb..qb + 16]);
         let q1 = Simd::<f32, 16>::from_slice(&q[qb + 16..qb + 32]);
         let q2 = Simd::<f32, 16>::from_slice(&q[qb + 32..qb + 48]);
@@ -3168,16 +3357,8 @@ fn attn_decode_pair(q: &[f32], kcache: &[f32], vcache: &[f32],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        let mut denom_b = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            probs_b[s] = (scores_b[s] - mx_b).exp();
-            denom_b += probs_b[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+        let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
         guard_denom(denom);
         guard_denom(denom_b);
         let mut o0 = Simd::<f32, 16>::splat(0.0);
@@ -3243,6 +3424,166 @@ fn attn_decode_pair(q: &[f32], kcache: &[f32], vcache: &[f32],
         w5.copy_to_slice(&mut attn[rb + 80..rb + 96]);
         w6.copy_to_slice(&mut attn[rb + 96..rb + 112]);
         w7.copy_to_slice(&mut attn[rb + 112..rb + 128]);
+        p += 2;
+        }
+        kv += 1;
+    }
+}
+
+
+/// s781 spike: single-pass online-softmax decode, group==2,
+/// d==128. One pass over s: pair dot (same 4-acc order as
+/// attn_decode_pair), running max, rescale denom+acc by
+/// exp(m_old-m_new) only when max moves, acc += exp(sc-m)*V[s].
+/// Scores/probs never materialized. NOT bitwise vs shipped:
+/// rescaling/final-reciprocal reorder f32 rounding (bounded,
+/// see online-softmax-s781/README.md). --attn online only.
+fn attn_decode_pair_online(q: &[f32], kcache: &[f32], vcache: &[f32],
+                    attn: &mut [f32], li: usize, nkv: usize,
+                    cap: usize, pos: usize, scale: f32) {
+    let d = 128usize;
+    let mut kv = 0;
+    while kv < nkv {
+        let kbase = (li * nkv + kv) * cap * d;
+        let qb = (2 * kv) * d;
+        let rb = qb + d;
+        let q0 = Simd::<f32, 16>::from_slice(&q[qb + 0..qb + 16]);
+        let q1 = Simd::<f32, 16>::from_slice(&q[qb + 16..qb + 32]);
+        let q2 = Simd::<f32, 16>::from_slice(&q[qb + 32..qb + 48]);
+        let q3 = Simd::<f32, 16>::from_slice(&q[qb + 48..qb + 64]);
+        let q4 = Simd::<f32, 16>::from_slice(&q[qb + 64..qb + 80]);
+        let q5 = Simd::<f32, 16>::from_slice(&q[qb + 80..qb + 96]);
+        let q6 = Simd::<f32, 16>::from_slice(&q[qb + 96..qb + 112]);
+        let q7 = Simd::<f32, 16>::from_slice(&q[qb + 112..qb + 128]);
+        let r0 = Simd::<f32, 16>::from_slice(&q[rb + 0..rb + 16]);
+        let r1 = Simd::<f32, 16>::from_slice(&q[rb + 16..rb + 32]);
+        let r2 = Simd::<f32, 16>::from_slice(&q[rb + 32..rb + 48]);
+        let r3 = Simd::<f32, 16>::from_slice(&q[rb + 48..rb + 64]);
+        let r4 = Simd::<f32, 16>::from_slice(&q[rb + 64..rb + 80]);
+        let r5 = Simd::<f32, 16>::from_slice(&q[rb + 80..rb + 96]);
+        let r6 = Simd::<f32, 16>::from_slice(&q[rb + 96..rb + 112]);
+        let r7 = Simd::<f32, 16>::from_slice(&q[rb + 112..rb + 128]);
+        let mut o0 = Simd::<f32, 16>::splat(0.0);
+        let mut o1 = Simd::<f32, 16>::splat(0.0);
+        let mut o2 = Simd::<f32, 16>::splat(0.0);
+        let mut o3 = Simd::<f32, 16>::splat(0.0);
+        let mut o4 = Simd::<f32, 16>::splat(0.0);
+        let mut o5 = Simd::<f32, 16>::splat(0.0);
+        let mut o6 = Simd::<f32, 16>::splat(0.0);
+        let mut o7 = Simd::<f32, 16>::splat(0.0);
+        let mut w0 = Simd::<f32, 16>::splat(0.0);
+        let mut w1 = Simd::<f32, 16>::splat(0.0);
+        let mut w2 = Simd::<f32, 16>::splat(0.0);
+        let mut w3 = Simd::<f32, 16>::splat(0.0);
+        let mut w4 = Simd::<f32, 16>::splat(0.0);
+        let mut w5 = Simd::<f32, 16>::splat(0.0);
+        let mut w6 = Simd::<f32, 16>::splat(0.0);
+        let mut w7 = Simd::<f32, 16>::splat(0.0);
+        let mut mx = -1000000.0f32;
+        let mut mx_b = -1000000.0f32;
+        let mut denom = 0.0f32;
+        let mut denom_b = 0.0f32;
+        let mut s = 0;
+        while s <= pos {
+            let kb = kbase + s * d;
+            let mut a0 = Simd::<f32, 16>::splat(0.0);
+            let mut a1 = Simd::<f32, 16>::splat(0.0);
+            let mut a2 = Simd::<f32, 16>::splat(0.0);
+            let mut a3 = Simd::<f32, 16>::splat(0.0);
+            let mut b0 = Simd::<f32, 16>::splat(0.0);
+            let mut b1 = Simd::<f32, 16>::splat(0.0);
+            let mut b2 = Simd::<f32, 16>::splat(0.0);
+            let mut b3 = Simd::<f32, 16>::splat(0.0);
+            let k0 = Simd::<f32, 16>::from_slice(&kcache[kb + 0..kb + 16]);
+            a0 += k0 * q0; b0 += k0 * r0;
+            let k1 = Simd::<f32, 16>::from_slice(&kcache[kb + 16..kb + 32]);
+            a0 += k1 * q1; b0 += k1 * r1;
+            let k2 = Simd::<f32, 16>::from_slice(&kcache[kb + 32..kb + 48]);
+            a1 += k2 * q2; b1 += k2 * r2;
+            let k3 = Simd::<f32, 16>::from_slice(&kcache[kb + 48..kb + 64]);
+            a1 += k3 * q3; b1 += k3 * r3;
+            let k4 = Simd::<f32, 16>::from_slice(&kcache[kb + 64..kb + 80]);
+            a2 += k4 * q4; b2 += k4 * r4;
+            let k5 = Simd::<f32, 16>::from_slice(&kcache[kb + 80..kb + 96]);
+            a2 += k5 * q5; b2 += k5 * r5;
+            let k6 = Simd::<f32, 16>::from_slice(&kcache[kb + 96..kb + 112]);
+            a3 += k6 * q6; b3 += k6 * r6;
+            let k7 = Simd::<f32, 16>::from_slice(&kcache[kb + 112..kb + 128]);
+            a3 += k7 * q7; b3 += k7 * r7;
+            let sc = ((a0 + a1) + (a2 + a3)).reduce_sum() * scale;
+            let sc_b = ((b0 + b1) + (b2 + b3)).reduce_sum() * scale;
+            if sc > mx {
+                let e = (mx - sc).exp();
+                let alpha = Simd::<f32, 16>::splat(e);
+                denom *= e;
+                o0 *= alpha;
+                o1 *= alpha;
+                o2 *= alpha;
+                o3 *= alpha;
+                o4 *= alpha;
+                o5 *= alpha;
+                o6 *= alpha;
+                o7 *= alpha;
+                mx = sc;
+            }
+            if sc_b > mx_b {
+                let e = (mx_b - sc_b).exp();
+                let alpha = Simd::<f32, 16>::splat(e);
+                denom_b *= e;
+                w0 *= alpha;
+                w1 *= alpha;
+                w2 *= alpha;
+                w3 *= alpha;
+                w4 *= alpha;
+                w5 *= alpha;
+                w6 *= alpha;
+                w7 *= alpha;
+                mx_b = sc_b;
+            }
+            let pa_v = (sc - mx).exp();
+            let pb_v = (sc_b - mx_b).exp();
+            denom += pa_v;
+            denom_b += pb_v;
+            let pa = Simd::<f32, 16>::splat(pa_v);
+            let pb = Simd::<f32, 16>::splat(pb_v);
+            let v0 = Simd::<f32, 16>::from_slice(&vcache[kb + 0..kb + 16]);
+            o0 += v0 * pa; w0 += v0 * pb;
+            let v1 = Simd::<f32, 16>::from_slice(&vcache[kb + 16..kb + 32]);
+            o1 += v1 * pa; w1 += v1 * pb;
+            let v2 = Simd::<f32, 16>::from_slice(&vcache[kb + 32..kb + 48]);
+            o2 += v2 * pa; w2 += v2 * pb;
+            let v3 = Simd::<f32, 16>::from_slice(&vcache[kb + 48..kb + 64]);
+            o3 += v3 * pa; w3 += v3 * pb;
+            let v4 = Simd::<f32, 16>::from_slice(&vcache[kb + 64..kb + 80]);
+            o4 += v4 * pa; w4 += v4 * pb;
+            let v5 = Simd::<f32, 16>::from_slice(&vcache[kb + 80..kb + 96]);
+            o5 += v5 * pa; w5 += v5 * pb;
+            let v6 = Simd::<f32, 16>::from_slice(&vcache[kb + 96..kb + 112]);
+            o6 += v6 * pa; w6 += v6 * pb;
+            let v7 = Simd::<f32, 16>::from_slice(&vcache[kb + 112..kb + 128]);
+            o7 += v7 * pa; w7 += v7 * pb;
+            s += 1;
+        }
+        guard_denom(denom);
+        guard_denom(denom_b);
+        let ia = Simd::<f32, 16>::splat(1.0 / denom);
+        let ib = Simd::<f32, 16>::splat(1.0 / denom_b);
+        (o0 * ia).copy_to_slice(&mut attn[qb + 0..qb + 16]);
+        (o1 * ia).copy_to_slice(&mut attn[qb + 16..qb + 32]);
+        (o2 * ia).copy_to_slice(&mut attn[qb + 32..qb + 48]);
+        (o3 * ia).copy_to_slice(&mut attn[qb + 48..qb + 64]);
+        (o4 * ia).copy_to_slice(&mut attn[qb + 64..qb + 80]);
+        (o5 * ia).copy_to_slice(&mut attn[qb + 80..qb + 96]);
+        (o6 * ia).copy_to_slice(&mut attn[qb + 96..qb + 112]);
+        (o7 * ia).copy_to_slice(&mut attn[qb + 112..qb + 128]);
+        (w0 * ib).copy_to_slice(&mut attn[rb + 0..rb + 16]);
+        (w1 * ib).copy_to_slice(&mut attn[rb + 16..rb + 32]);
+        (w2 * ib).copy_to_slice(&mut attn[rb + 32..rb + 48]);
+        (w3 * ib).copy_to_slice(&mut attn[rb + 48..rb + 64]);
+        (w4 * ib).copy_to_slice(&mut attn[rb + 64..rb + 80]);
+        (w5 * ib).copy_to_slice(&mut attn[rb + 80..rb + 96]);
+        (w6 * ib).copy_to_slice(&mut attn[rb + 96..rb + 112]);
+        (w7 * ib).copy_to_slice(&mut attn[rb + 112..rb + 128]);
         kv += 1;
     }
 }
@@ -3261,11 +3602,11 @@ fn attn_decode_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
                     nkv: usize, group: usize, cap: usize, pos: usize,
                     scale: f32, scores: &mut [f32],
                     probs: &mut [f32], scores_b: &mut [f32],
-                    probs_b: &mut [f32], scalar_dot: bool) {
-    if group == 2 {
-        attn_decode_pair(q, kcache, vcache, attn, li, nkv, cap,
+                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool, vexp: bool) {
+    if group == 2 || (gqa && group > 2) {
+        attn_decode_pair(q, kcache, vcache, attn, li, nkv, group, cap,
                          pos, scale, scores, probs, scores_b,
-                         probs_b, scalar_dot);
+                         probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -3321,13 +3662,7 @@ fn attn_decode_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
         guard_denom(denom);
         s = 0;
         while s <= pos {
@@ -3378,7 +3713,7 @@ fn attn_decode_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
 fn attn_head_prefill_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
                           attn: &mut [f32], kbase: usize, pos: usize,
                           scale: f32, scores: &mut [f32],
-                          probs: &mut [f32], scalar_dot: bool) {
+                          probs: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let q0 = Simd::<f32, 16>::from_slice(&q[0..16]);
     let q1 = Simd::<f32, 16>::from_slice(&q[16..32]);
@@ -3425,13 +3760,7 @@ fn attn_head_prefill_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
         }
         s += 1;
     }
-    let mut denom = 0.0f32;
-    s = 0;
-    while s <= pos {
-        probs[s] = (scores[s] - mx).exp();
-        denom += probs[s];
-        s += 1;
-    }
+    let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
     guard_denom(denom);
     s = 0;
     while s <= pos {
@@ -3477,10 +3806,10 @@ fn attn_head_prefill_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
 /// scalar softmax); scalar_dot keeps exact dot order per head.
 fn attn_prefill_pair(q_c: &[f32], kcache: &[f32], vcache: &[f32],
                      attn_c: &mut [f32], li: usize, nq: usize,
-                     nkv: usize, cap: usize, chunk_start: usize,
+                     nkv: usize, group: usize, cap: usize, chunk_start: usize,
                      n: usize, scale: f32, scores: &mut [f32],
                      probs: &mut [f32], scores_b: &mut [f32],
-                     probs_b: &mut [f32], scalar_dot: bool) {
+                     probs_b: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut t = 0;
     while t < n {
@@ -3488,8 +3817,12 @@ fn attn_prefill_pair(q_c: &[f32], kcache: &[f32], vcache: &[f32],
         let mut kv = 0;
         while kv < nkv {
             let kbase = (li * nkv + kv) * cap * d;
-            let qb = t * nq * d + (2 * kv) * d;
-            let rb = qb + d;
+            let mut p = 0;
+            while p < group {
+            let ha = kv * group + p;
+            let hb = if p + 1 < group { ha + 1 } else { ha };
+            let qb = t * nq * d + ha * d;
+            let rb = t * nq * d + hb * d;
             let q0 = Simd::<f32, 16>::from_slice(&q_c[qb..qb + 16]);
             let q1 = Simd::<f32, 16>::from_slice(&q_c[qb + 16..qb + 32]);
             let q2 = Simd::<f32, 16>::from_slice(&q_c[qb + 32..qb + 48]);
@@ -3575,16 +3908,8 @@ fn attn_prefill_pair(q_c: &[f32], kcache: &[f32], vcache: &[f32],
                 }
                 s += 1;
             }
-            let mut denom = 0.0f32;
-            let mut denom_b = 0.0f32;
-            s = 0;
-            while s <= pos {
-                probs[s] = (scores[s] - mx).exp();
-                denom += probs[s];
-                probs_b[s] = (scores_b[s] - mx_b).exp();
-                denom_b += probs_b[s];
-                s += 1;
-            }
+            let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+            let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
             guard_denom(denom);
             guard_denom(denom_b);
             s = 0;
@@ -3656,6 +3981,8 @@ fn attn_prefill_pair(q_c: &[f32], kcache: &[f32], vcache: &[f32],
             w5.copy_to_slice(&mut attn_c[rb + 80..rb + 96]);
             w6.copy_to_slice(&mut attn_c[rb + 96..rb + 112]);
             w7.copy_to_slice(&mut attn_c[rb + 112..rb + 128]);
+            p += 2;
+            }
             kv += 1;
         }
         t += 1;
@@ -3671,11 +3998,11 @@ fn attn_prefill_simd(q_c: &[f32], kcache: &[f32], vcache: &[f32],
                      chunk_start: usize, n: usize, scale: f32,
                      scores: &mut [f32], probs: &mut [f32],
                      scores_b: &mut [f32], probs_b: &mut [f32],
-                     scalar_dot: bool) {
-    if group == 2 {
-        attn_prefill_pair(q_c, kcache, vcache, attn_c, li, nq, nkv,
+                     scalar_dot: bool, gqa: bool, vexp: bool) {
+    if group == 2 || (gqa && group > 2) {
+        attn_prefill_pair(q_c, kcache, vcache, attn_c, li, nq, nkv, group,
                           cap, chunk_start, n, scale, scores, probs,
-                          scores_b, probs_b, scalar_dot);
+                          scores_b, probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -3689,7 +4016,7 @@ fn attn_prefill_simd(q_c: &[f32], kcache: &[f32], vcache: &[f32],
             let qb = t * nq * d + j * d;
             attn_head_prefill_simd(&q_c[qb..qb + d], kcache, vcache,
                                    &mut attn_c[qb..qb + d], kbase, pos,
-                                   scale, scores, probs, scalar_dot);
+                                   scale, scores, probs, scalar_dot, vexp);
             j += 1;
         }
         t += 1;
@@ -3711,17 +4038,23 @@ fn attn_prefill_simd(q_c: &[f32], kcache: &[f32], vcache: &[f32],
 /// probs[s]/denom (same f32 division) splatted in the V loop.
 /// Bit-identical to v15 decode; no FMA.
 fn attn_decode_pair_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
-                    attn: &mut [f32], li: usize, nkv: usize,
+                    attn: &mut [f32], li: usize, nkv: usize, group: usize,
                     cap: usize, pos: usize, scale: f32,
                     scores: &mut [f32], probs: &mut [f32],
                     scores_b: &mut [f32], probs_b: &mut [f32],
-                    scalar_dot: bool) {
+                    scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut kv = 0;
     while kv < nkv {
         let kbase = (li * nkv + kv) * cap * d;
-        let qb = (2 * kv) * d;
-        let rb = qb + d;
+        // s784: pair-blocking over the GQA group (group==2 is the
+        // shipped pair; odd tail duplicates last head, same writes).
+        let mut p = 0;
+        while p < group {
+        let ha = kv * group + p;
+        let hb = if p + 1 < group { ha + 1 } else { ha };
+        let qb = ha * d;
+        let rb = hb * d;
         let q0 = Simd::<f32, 16>::from_slice(&q[qb..qb + 16]);
         let q1 = Simd::<f32, 16>::from_slice(&q[qb + 16..qb + 32]);
         let q2 = Simd::<f32, 16>::from_slice(&q[qb + 32..qb + 48]);
@@ -3807,16 +4140,8 @@ fn attn_decode_pair_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        let mut denom_b = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            probs_b[s] = (scores_b[s] - mx_b).exp();
-            denom_b += probs_b[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+        let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
         guard_denom(denom);
         guard_denom(denom_b);
         let mut o0 = Simd::<f32, 16>::splat(0.0);
@@ -3882,6 +4207,8 @@ fn attn_decode_pair_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
         w5.copy_to_slice(&mut attn[rb + 80..rb + 96]);
         w6.copy_to_slice(&mut attn[rb + 96..rb + 112]);
         w7.copy_to_slice(&mut attn[rb + 112..rb + 128]);
+        p += 2;
+        }
         kv += 1;
     }
 }
@@ -3900,11 +4227,11 @@ fn attn_decode_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
                     nkv: usize, group: usize, cap: usize, pos: usize,
                     scale: f32, scores: &mut [f32],
                     probs: &mut [f32], scores_b: &mut [f32],
-                    probs_b: &mut [f32], scalar_dot: bool) {
-    if group == 2 {
-        attn_decode_pair_f16(q, kcache, vcache, attn, li, nkv, cap,
+                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool, vexp: bool) {
+    if group == 2 || (gqa && group > 2) {
+        attn_decode_pair_f16(q, kcache, vcache, attn, li, nkv, group, cap,
                          pos, scale, scores, probs, scores_b,
-                         probs_b, scalar_dot);
+                         probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -3960,13 +4287,7 @@ fn attn_decode_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
         guard_denom(denom);
         s = 0;
         while s <= pos {
@@ -4017,7 +4338,7 @@ fn attn_decode_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
 fn attn_head_prefill_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
                           attn: &mut [f32], kbase: usize, pos: usize,
                           scale: f32, scores: &mut [f32],
-                          probs: &mut [f32], scalar_dot: bool) {
+                          probs: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let q0 = Simd::<f32, 16>::from_slice(&q[0..16]);
     let q1 = Simd::<f32, 16>::from_slice(&q[16..32]);
@@ -4064,13 +4385,7 @@ fn attn_head_prefill_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
         }
         s += 1;
     }
-    let mut denom = 0.0f32;
-    s = 0;
-    while s <= pos {
-        probs[s] = (scores[s] - mx).exp();
-        denom += probs[s];
-        s += 1;
-    }
+    let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
     guard_denom(denom);
     s = 0;
     while s <= pos {
@@ -4116,10 +4431,10 @@ fn attn_head_prefill_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
 /// scalar softmax); scalar_dot keeps exact dot order per head.
 fn attn_prefill_pair_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
                      attn_c: &mut [f32], li: usize, nq: usize,
-                     nkv: usize, cap: usize, chunk_start: usize,
+                     nkv: usize, group: usize, cap: usize, chunk_start: usize,
                      n: usize, scale: f32, scores: &mut [f32],
                      probs: &mut [f32], scores_b: &mut [f32],
-                     probs_b: &mut [f32], scalar_dot: bool) {
+                     probs_b: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut t = 0;
     while t < n {
@@ -4127,8 +4442,12 @@ fn attn_prefill_pair_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
         let mut kv = 0;
         while kv < nkv {
             let kbase = (li * nkv + kv) * cap * d;
-            let qb = t * nq * d + (2 * kv) * d;
-            let rb = qb + d;
+            let mut p = 0;
+            while p < group {
+            let ha = kv * group + p;
+            let hb = if p + 1 < group { ha + 1 } else { ha };
+            let qb = t * nq * d + ha * d;
+            let rb = t * nq * d + hb * d;
             let q0 = Simd::<f32, 16>::from_slice(&q_c[qb..qb + 16]);
             let q1 = Simd::<f32, 16>::from_slice(&q_c[qb + 16..qb + 32]);
             let q2 = Simd::<f32, 16>::from_slice(&q_c[qb + 32..qb + 48]);
@@ -4214,16 +4533,8 @@ fn attn_prefill_pair_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
                 }
                 s += 1;
             }
-            let mut denom = 0.0f32;
-            let mut denom_b = 0.0f32;
-            s = 0;
-            while s <= pos {
-                probs[s] = (scores[s] - mx).exp();
-                denom += probs[s];
-                probs_b[s] = (scores_b[s] - mx_b).exp();
-                denom_b += probs_b[s];
-                s += 1;
-            }
+            let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+            let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
             guard_denom(denom);
             guard_denom(denom_b);
             s = 0;
@@ -4295,6 +4606,8 @@ fn attn_prefill_pair_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
             w5.copy_to_slice(&mut attn_c[rb + 80..rb + 96]);
             w6.copy_to_slice(&mut attn_c[rb + 96..rb + 112]);
             w7.copy_to_slice(&mut attn_c[rb + 112..rb + 128]);
+            p += 2;
+            }
             kv += 1;
         }
         t += 1;
@@ -4310,11 +4623,11 @@ fn attn_prefill_simd_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
                      chunk_start: usize, n: usize, scale: f32,
                      scores: &mut [f32], probs: &mut [f32],
                      scores_b: &mut [f32], probs_b: &mut [f32],
-                     scalar_dot: bool) {
-    if group == 2 {
-        attn_prefill_pair_f16(q_c, kcache, vcache, attn_c, li, nq, nkv,
+                     scalar_dot: bool, gqa: bool, vexp: bool) {
+    if group == 2 || (gqa && group > 2) {
+        attn_prefill_pair_f16(q_c, kcache, vcache, attn_c, li, nq, nkv, group,
                           cap, chunk_start, n, scale, scores, probs,
-                          scores_b, probs_b, scalar_dot);
+                          scores_b, probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -4328,7 +4641,632 @@ fn attn_prefill_simd_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
             let qb = t * nq * d + j * d;
             attn_head_prefill_simd_f16(&q_c[qb..qb + d], kcache, vcache,
                                    &mut attn_c[qb..qb + d], kbase, pos,
-                                   scale, scores, probs, scalar_dot);
+                                   scale, scores, probs, scalar_dot, vexp);
+            j += 1;
+        }
+        t += 1;
+    }
+}
+
+// ---- s778: q8_0 copies of the five attention fns above ----
+// Generated by transform.py from the v19-full text (s149
+// conversion); arithmetic/order identical, only the
+// cache element type and loads differ. Dispatched
+// from main when --kv q8. Lossy.
+/// Decode attention, d==128, group==2 (v17 pair_fused):
+/// attn_prefill_pair adapted to a single token -- per KV head
+/// kv, query heads 2*kv / 2*kv+1 share each K/V vector load.
+/// Per-head arithmetic identical to the attn_decode_simd
+/// per-head loop (4-acc dot, scalar softmax, 8-acc weighted-V);
+/// scalar_dot (--attn w) keeps exact dot order per head with
+/// the K element shared. Fused divide: no probs/=denom pass,
+/// probs[s]/denom (same f32 division) splatted in the V loop.
+/// Bit-identical to v15 decode; no FMA.
+fn attn_decode_pair_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
+                    attn: &mut [f32], li: usize, nkv: usize, group: usize,
+                    cap: usize, pos: usize, scale: f32,
+                    scores: &mut [f32], probs: &mut [f32],
+                    scores_b: &mut [f32], probs_b: &mut [f32],
+                    scalar_dot: bool, vexp: bool) {
+    let d = 128usize;
+    let mut kv = 0;
+    while kv < nkv {
+        let kbase = (li * nkv + kv) * cap * d;
+        // s784: pair-blocking over the GQA group (group==2 is the
+        // shipped pair; odd tail duplicates last head, same writes).
+        let mut p = 0;
+        while p < group {
+        let ha = kv * group + p;
+        let hb = if p + 1 < group { ha + 1 } else { ha };
+        let qb = ha * d;
+        let rb = hb * d;
+        let q0 = Simd::<f32, 16>::from_slice(&q[qb..qb + 16]);
+        let q1 = Simd::<f32, 16>::from_slice(&q[qb + 16..qb + 32]);
+        let q2 = Simd::<f32, 16>::from_slice(&q[qb + 32..qb + 48]);
+        let q3 = Simd::<f32, 16>::from_slice(&q[qb + 48..qb + 64]);
+        let q4 = Simd::<f32, 16>::from_slice(&q[qb + 64..qb + 80]);
+        let q5 = Simd::<f32, 16>::from_slice(&q[qb + 80..qb + 96]);
+        let q6 = Simd::<f32, 16>::from_slice(&q[qb + 96..qb + 112]);
+        let q7 = Simd::<f32, 16>::from_slice(&q[qb + 112..qb + 128]);
+        let r0 = Simd::<f32, 16>::from_slice(&q[rb..rb + 16]);
+        let r1 = Simd::<f32, 16>::from_slice(&q[rb + 16..rb + 32]);
+        let r2 = Simd::<f32, 16>::from_slice(&q[rb + 32..rb + 48]);
+        let r3 = Simd::<f32, 16>::from_slice(&q[rb + 48..rb + 64]);
+        let r4 = Simd::<f32, 16>::from_slice(&q[rb + 64..rb + 80]);
+        let r5 = Simd::<f32, 16>::from_slice(&q[rb + 80..rb + 96]);
+        let r6 = Simd::<f32, 16>::from_slice(&q[rb + 96..rb + 112]);
+        let r7 = Simd::<f32, 16>::from_slice(&q[rb + 112..rb + 128]);
+        let mut mx = -1000000.0f32;
+        let mut mx_b = -1000000.0f32;
+        let mut s = 0;
+        while s <= pos {
+            let kb = kbase + s * d;
+            if scalar_dot {
+                // Exact-order dots, K element shared.
+                let mut dot = 0.0f32;
+                let mut dot_b = 0.0f32;
+                let mut i = 0;
+                while i < d {
+                    let kval = kv8_elem(kcache, kb + i);
+                    dot += q[qb + i] * kval;
+                    dot_b += q[rb + i] * kval;
+                    i += 1;
+                }
+                scores[s] = dot * scale;
+                scores_b[s] = dot_b * scale;
+                if scores[s] > mx {
+                    mx = scores[s];
+                }
+                if scores_b[s] > mx_b {
+                    mx_b = scores_b[s];
+                }
+                s += 1;
+                continue;
+            }
+            let mut a0 = Simd::<f32, 16>::splat(0.0);
+            let mut a1 = Simd::<f32, 16>::splat(0.0);
+            let mut a2 = Simd::<f32, 16>::splat(0.0);
+            let mut a3 = Simd::<f32, 16>::splat(0.0);
+            let mut b0 = Simd::<f32, 16>::splat(0.0);
+            let mut b1 = Simd::<f32, 16>::splat(0.0);
+            let mut b2 = Simd::<f32, 16>::splat(0.0);
+            let mut b3 = Simd::<f32, 16>::splat(0.0);
+            let k0 = kv8_load(kcache, kb);
+            a0 += k0 * q0;
+            b0 += k0 * r0;
+            let k1 = kv8_load(kcache, kb + 16);
+            a0 += k1 * q1;
+            b0 += k1 * r1;
+            let k2 = kv8_load(kcache, kb + 32);
+            a1 += k2 * q2;
+            b1 += k2 * r2;
+            let k3 = kv8_load(kcache, kb + 48);
+            a1 += k3 * q3;
+            b1 += k3 * r3;
+            let k4 = kv8_load(kcache, kb + 64);
+            a2 += k4 * q4;
+            b2 += k4 * r4;
+            let k5 = kv8_load(kcache, kb + 80);
+            a2 += k5 * q5;
+            b2 += k5 * r5;
+            let k6 = kv8_load(kcache, kb + 96);
+            a3 += k6 * q6;
+            b3 += k6 * r6;
+            let k7 = kv8_load(kcache, kb + 112);
+            a3 += k7 * q7;
+            b3 += k7 * r7;
+            scores[s] = ((a0 + a1) + (a2 + a3)).reduce_sum() * scale;
+            scores_b[s] = ((b0 + b1) + (b2 + b3)).reduce_sum() * scale;
+            if scores[s] > mx {
+                mx = scores[s];
+            }
+            if scores_b[s] > mx_b {
+                mx_b = scores_b[s];
+            }
+            s += 1;
+        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+        let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
+        guard_denom(denom);
+        guard_denom(denom_b);
+        let mut o0 = Simd::<f32, 16>::splat(0.0);
+        let mut o1 = Simd::<f32, 16>::splat(0.0);
+        let mut o2 = Simd::<f32, 16>::splat(0.0);
+        let mut o3 = Simd::<f32, 16>::splat(0.0);
+        let mut o4 = Simd::<f32, 16>::splat(0.0);
+        let mut o5 = Simd::<f32, 16>::splat(0.0);
+        let mut o6 = Simd::<f32, 16>::splat(0.0);
+        let mut o7 = Simd::<f32, 16>::splat(0.0);
+        let mut w0 = Simd::<f32, 16>::splat(0.0);
+        let mut w1 = Simd::<f32, 16>::splat(0.0);
+        let mut w2 = Simd::<f32, 16>::splat(0.0);
+        let mut w3 = Simd::<f32, 16>::splat(0.0);
+        let mut w4 = Simd::<f32, 16>::splat(0.0);
+        let mut w5 = Simd::<f32, 16>::splat(0.0);
+        let mut w6 = Simd::<f32, 16>::splat(0.0);
+        let mut w7 = Simd::<f32, 16>::splat(0.0);
+        s = 0;
+        while s <= pos {
+            let vb = kbase + s * d;
+            let pa = Simd::<f32, 16>::splat(probs[s] / denom);
+            let pb = Simd::<f32, 16>::splat(probs_b[s] / denom_b);
+            let v0 = kv8_load(vcache, vb);
+            o0 += v0 * pa;
+            w0 += v0 * pb;
+            let v1 = kv8_load(vcache, vb + 16);
+            o1 += v1 * pa;
+            w1 += v1 * pb;
+            let v2 = kv8_load(vcache, vb + 32);
+            o2 += v2 * pa;
+            w2 += v2 * pb;
+            let v3 = kv8_load(vcache, vb + 48);
+            o3 += v3 * pa;
+            w3 += v3 * pb;
+            let v4 = kv8_load(vcache, vb + 64);
+            o4 += v4 * pa;
+            w4 += v4 * pb;
+            let v5 = kv8_load(vcache, vb + 80);
+            o5 += v5 * pa;
+            w5 += v5 * pb;
+            let v6 = kv8_load(vcache, vb + 96);
+            o6 += v6 * pa;
+            w6 += v6 * pb;
+            let v7 = kv8_load(vcache, vb + 112);
+            o7 += v7 * pa;
+            w7 += v7 * pb;
+            s += 1;
+        }
+        o0.copy_to_slice(&mut attn[qb..qb + 16]);
+        o1.copy_to_slice(&mut attn[qb + 16..qb + 32]);
+        o2.copy_to_slice(&mut attn[qb + 32..qb + 48]);
+        o3.copy_to_slice(&mut attn[qb + 48..qb + 64]);
+        o4.copy_to_slice(&mut attn[qb + 64..qb + 80]);
+        o5.copy_to_slice(&mut attn[qb + 80..qb + 96]);
+        o6.copy_to_slice(&mut attn[qb + 96..qb + 112]);
+        o7.copy_to_slice(&mut attn[qb + 112..qb + 128]);
+        w0.copy_to_slice(&mut attn[rb..rb + 16]);
+        w1.copy_to_slice(&mut attn[rb + 16..rb + 32]);
+        w2.copy_to_slice(&mut attn[rb + 32..rb + 48]);
+        w3.copy_to_slice(&mut attn[rb + 48..rb + 64]);
+        w4.copy_to_slice(&mut attn[rb + 64..rb + 80]);
+        w5.copy_to_slice(&mut attn[rb + 80..rb + 96]);
+        w6.copy_to_slice(&mut attn[rb + 96..rb + 112]);
+        w7.copy_to_slice(&mut attn[rb + 112..rb + 128]);
+        p += 2;
+        }
+        kv += 1;
+    }
+}
+
+/// SIMD f32 decode attention, d==128 (caller falls back to the
+/// exact-order scalar loop otherwise / under --attn exact). Dot: 4
+/// accumulators over 16-lane chunks + one reduce_sum; weighted V:
+/// 8 accumulators. Softmax exp/denom scalar, same formula.
+/// scalar_dot (--attn w): exact-order scalar dot, SIMD weighted-V
+/// (per-element s-order kept) => bit-identical to scalar attention.
+/// NOTE: full-SIMD f32 summation order differs from scalar (dot
+/// chunking, reduce_sum tree, probs pre-divided) => logits differ
+/// in low bits; gen ids are the acceptance check.
+fn attn_decode_simd_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
+                    attn: &mut [f32], li: usize, nq: usize,
+                    nkv: usize, group: usize, cap: usize, pos: usize,
+                    scale: f32, scores: &mut [f32],
+                    probs: &mut [f32], scores_b: &mut [f32],
+                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool, vexp: bool) {
+    if group == 2 || (gqa && group > 2) {
+        attn_decode_pair_q8(q, kcache, vcache, attn, li, nkv, group, cap,
+                         pos, scale, scores, probs, scores_b,
+                         probs_b, scalar_dot, vexp);
+        return;
+    }
+    let d = 128usize;
+    let mut j = 0;
+    while j < nq {
+        let kv = j / group;
+        let kbase = (li * nkv + kv) * cap * d;
+        let qb = j * d;
+        let q0 = Simd::<f32, 16>::from_slice(&q[qb..qb + 16]);
+        let q1 = Simd::<f32, 16>::from_slice(&q[qb + 16..qb + 32]);
+        let q2 = Simd::<f32, 16>::from_slice(&q[qb + 32..qb + 48]);
+        let q3 = Simd::<f32, 16>::from_slice(&q[qb + 48..qb + 64]);
+        let q4 = Simd::<f32, 16>::from_slice(&q[qb + 64..qb + 80]);
+        let q5 = Simd::<f32, 16>::from_slice(&q[qb + 80..qb + 96]);
+        let q6 = Simd::<f32, 16>::from_slice(&q[qb + 96..qb + 112]);
+        let q7 = Simd::<f32, 16>::from_slice(&q[qb + 112..qb + 128]);
+        let mut mx = -1000000.0f32;
+        let mut s = 0;
+        while s <= pos {
+            let kb = kbase + s * d;
+            if scalar_dot {
+                // Exact-order scalar dot (same i order/ops as the
+                // original loop); weighted-V below stays SIMD.
+                let mut dot = 0.0f32;
+                let mut i = 0;
+                while i < d {
+                    dot += q[qb + i] * kv8_elem(kcache, kb + i);
+                    i += 1;
+                }
+                scores[s] = dot * scale;
+                if scores[s] > mx {
+                    mx = scores[s];
+                }
+                s += 1;
+                continue;
+            }
+            let mut a0 = Simd::<f32, 16>::splat(0.0);
+            let mut a1 = Simd::<f32, 16>::splat(0.0);
+            let mut a2 = Simd::<f32, 16>::splat(0.0);
+            let mut a3 = Simd::<f32, 16>::splat(0.0);
+            a0 += kv8_load(kcache, kb) * q0;
+            a0 += kv8_load(kcache, kb + 16) * q1;
+            a1 += kv8_load(kcache, kb + 32) * q2;
+            a1 += kv8_load(kcache, kb + 48) * q3;
+            a2 += kv8_load(kcache, kb + 64) * q4;
+            a2 += kv8_load(kcache, kb + 80) * q5;
+            a3 += kv8_load(kcache, kb + 96) * q6;
+            a3 += kv8_load(kcache, kb + 112) * q7;
+            let dot = ((a0 + a1) + (a2 + a3)).reduce_sum();
+            scores[s] = dot * scale;
+            if scores[s] > mx {
+                mx = scores[s];
+            }
+            s += 1;
+        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+        guard_denom(denom);
+        s = 0;
+        while s <= pos {
+            probs[s] = probs[s] / denom;
+            s += 1;
+        }
+        let mut o0 = Simd::<f32, 16>::splat(0.0);
+        let mut o1 = Simd::<f32, 16>::splat(0.0);
+        let mut o2 = Simd::<f32, 16>::splat(0.0);
+        let mut o3 = Simd::<f32, 16>::splat(0.0);
+        let mut o4 = Simd::<f32, 16>::splat(0.0);
+        let mut o5 = Simd::<f32, 16>::splat(0.0);
+        let mut o6 = Simd::<f32, 16>::splat(0.0);
+        let mut o7 = Simd::<f32, 16>::splat(0.0);
+        s = 0;
+        while s <= pos {
+            let vb = kbase + s * d;
+            let p = Simd::<f32, 16>::splat(probs[s]);
+            o0 += kv8_load(vcache, vb) * p;
+            o1 += kv8_load(vcache, vb + 16) * p;
+            o2 += kv8_load(vcache, vb + 32) * p;
+            o3 += kv8_load(vcache, vb + 48) * p;
+            o4 += kv8_load(vcache, vb + 64) * p;
+            o5 += kv8_load(vcache, vb + 80) * p;
+            o6 += kv8_load(vcache, vb + 96) * p;
+            o7 += kv8_load(vcache, vb + 112) * p;
+            s += 1;
+        }
+        o0.copy_to_slice(&mut attn[qb..qb + 16]);
+        o1.copy_to_slice(&mut attn[qb + 16..qb + 32]);
+        o2.copy_to_slice(&mut attn[qb + 32..qb + 48]);
+        o3.copy_to_slice(&mut attn[qb + 48..qb + 64]);
+        o4.copy_to_slice(&mut attn[qb + 64..qb + 80]);
+        o5.copy_to_slice(&mut attn[qb + 80..qb + 96]);
+        o6.copy_to_slice(&mut attn[qb + 96..qb + 112]);
+        o7.copy_to_slice(&mut attn[qb + 112..qb + 128]);
+        j += 1;
+    }
+}
+
+
+// ---------- engine-v6 prefill attention kernels ----------
+
+/// One query head, d==128: SIMD dot (4 accumulators, same order
+/// as attn_decode_simd) + SIMD weighted-V over s<=pos in the KV
+/// cache at kbase. scalar_dot (--attn w): exact-order scalar dot
+/// + SIMD weighted-V => bit-identical to the scalar loop.
+fn attn_head_prefill_simd_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
+                          attn: &mut [f32], kbase: usize, pos: usize,
+                          scale: f32, scores: &mut [f32],
+                          probs: &mut [f32], scalar_dot: bool, vexp: bool) {
+    let d = 128usize;
+    let q0 = Simd::<f32, 16>::from_slice(&q[0..16]);
+    let q1 = Simd::<f32, 16>::from_slice(&q[16..32]);
+    let q2 = Simd::<f32, 16>::from_slice(&q[32..48]);
+    let q3 = Simd::<f32, 16>::from_slice(&q[48..64]);
+    let q4 = Simd::<f32, 16>::from_slice(&q[64..80]);
+    let q5 = Simd::<f32, 16>::from_slice(&q[80..96]);
+    let q6 = Simd::<f32, 16>::from_slice(&q[96..112]);
+    let q7 = Simd::<f32, 16>::from_slice(&q[112..128]);
+    let mut mx = -1000000.0f32;
+    let mut s = 0;
+    while s <= pos {
+        let kb = kbase + s * d;
+        if scalar_dot {
+            let mut dot = 0.0f32;
+            let mut i = 0;
+            while i < d {
+                dot += q[i] * kv8_elem(kcache, kb + i);
+                i += 1;
+            }
+            scores[s] = dot * scale;
+            if scores[s] > mx {
+                mx = scores[s];
+            }
+            s += 1;
+            continue;
+        }
+        let mut a0 = Simd::<f32, 16>::splat(0.0);
+        let mut a1 = Simd::<f32, 16>::splat(0.0);
+        let mut a2 = Simd::<f32, 16>::splat(0.0);
+        let mut a3 = Simd::<f32, 16>::splat(0.0);
+        a0 += kv8_load(kcache, kb) * q0;
+        a0 += kv8_load(kcache, kb + 16) * q1;
+        a1 += kv8_load(kcache, kb + 32) * q2;
+        a1 += kv8_load(kcache, kb + 48) * q3;
+        a2 += kv8_load(kcache, kb + 64) * q4;
+        a2 += kv8_load(kcache, kb + 80) * q5;
+        a3 += kv8_load(kcache, kb + 96) * q6;
+        a3 += kv8_load(kcache, kb + 112) * q7;
+        let dot = ((a0 + a1) + (a2 + a3)).reduce_sum();
+        scores[s] = dot * scale;
+        if scores[s] > mx {
+            mx = scores[s];
+        }
+        s += 1;
+    }
+    let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+    guard_denom(denom);
+    s = 0;
+    while s <= pos {
+        probs[s] = probs[s] / denom;
+        s += 1;
+    }
+    let mut o0 = Simd::<f32, 16>::splat(0.0);
+    let mut o1 = Simd::<f32, 16>::splat(0.0);
+    let mut o2 = Simd::<f32, 16>::splat(0.0);
+    let mut o3 = Simd::<f32, 16>::splat(0.0);
+    let mut o4 = Simd::<f32, 16>::splat(0.0);
+    let mut o5 = Simd::<f32, 16>::splat(0.0);
+    let mut o6 = Simd::<f32, 16>::splat(0.0);
+    let mut o7 = Simd::<f32, 16>::splat(0.0);
+    s = 0;
+    while s <= pos {
+        let vb = kbase + s * d;
+        let p = Simd::<f32, 16>::splat(probs[s]);
+        o0 += kv8_load(vcache, vb) * p;
+        o1 += kv8_load(vcache, vb + 16) * p;
+        o2 += kv8_load(vcache, vb + 32) * p;
+        o3 += kv8_load(vcache, vb + 48) * p;
+        o4 += kv8_load(vcache, vb + 64) * p;
+        o5 += kv8_load(vcache, vb + 80) * p;
+        o6 += kv8_load(vcache, vb + 96) * p;
+        o7 += kv8_load(vcache, vb + 112) * p;
+        s += 1;
+    }
+    o0.copy_to_slice(&mut attn[0..16]);
+    o1.copy_to_slice(&mut attn[16..32]);
+    o2.copy_to_slice(&mut attn[32..48]);
+    o3.copy_to_slice(&mut attn[48..64]);
+    o4.copy_to_slice(&mut attn[64..80]);
+    o5.copy_to_slice(&mut attn[80..96]);
+    o6.copy_to_slice(&mut attn[96..112]);
+    o7.copy_to_slice(&mut attn[112..128]);
+}
+
+/// Chunk prefill attention, d==128, group==2: per query token t
+/// and KV head kv, the two GQA query heads (2*kv, 2*kv+1) share
+/// each K/V vector load. Dot/weighted-V arithmetic per head is
+/// identical to attn_head_prefill_simd (4-acc dot, 8-acc V,
+/// scalar softmax); scalar_dot keeps exact dot order per head.
+fn attn_prefill_pair_q8(q_c: &[f32], kcache: &[u8], vcache: &[u8],
+                     attn_c: &mut [f32], li: usize, nq: usize,
+                     nkv: usize, group: usize, cap: usize, chunk_start: usize,
+                     n: usize, scale: f32, scores: &mut [f32],
+                     probs: &mut [f32], scores_b: &mut [f32],
+                     probs_b: &mut [f32], scalar_dot: bool, vexp: bool) {
+    let d = 128usize;
+    let mut t = 0;
+    while t < n {
+        let pos = chunk_start + t;
+        let mut kv = 0;
+        while kv < nkv {
+            let kbase = (li * nkv + kv) * cap * d;
+            let mut p = 0;
+            while p < group {
+            let ha = kv * group + p;
+            let hb = if p + 1 < group { ha + 1 } else { ha };
+            let qb = t * nq * d + ha * d;
+            let rb = t * nq * d + hb * d;
+            let q0 = Simd::<f32, 16>::from_slice(&q_c[qb..qb + 16]);
+            let q1 = Simd::<f32, 16>::from_slice(&q_c[qb + 16..qb + 32]);
+            let q2 = Simd::<f32, 16>::from_slice(&q_c[qb + 32..qb + 48]);
+            let q3 = Simd::<f32, 16>::from_slice(&q_c[qb + 48..qb + 64]);
+            let q4 = Simd::<f32, 16>::from_slice(&q_c[qb + 64..qb + 80]);
+            let q5 = Simd::<f32, 16>::from_slice(&q_c[qb + 80..qb + 96]);
+            let q6 = Simd::<f32, 16>::from_slice(&q_c[qb + 96..qb + 112]);
+            let q7 = Simd::<f32, 16>::from_slice(&q_c[qb + 112..qb + 128]);
+            let r0 = Simd::<f32, 16>::from_slice(&q_c[rb..rb + 16]);
+            let r1 = Simd::<f32, 16>::from_slice(&q_c[rb + 16..rb + 32]);
+            let r2 = Simd::<f32, 16>::from_slice(&q_c[rb + 32..rb + 48]);
+            let r3 = Simd::<f32, 16>::from_slice(&q_c[rb + 48..rb + 64]);
+            let r4 = Simd::<f32, 16>::from_slice(&q_c[rb + 64..rb + 80]);
+            let r5 = Simd::<f32, 16>::from_slice(&q_c[rb + 80..rb + 96]);
+            let r6 = Simd::<f32, 16>::from_slice(&q_c[rb + 96..rb + 112]);
+            let r7 = Simd::<f32, 16>::from_slice(&q_c[rb + 112..rb + 128]);
+            let mut mx = -1000000.0f32;
+            let mut mx_b = -1000000.0f32;
+            let mut s = 0;
+            while s <= pos {
+                let kb = kbase + s * d;
+                if scalar_dot {
+                    // Exact-order dots, K element shared.
+                    let mut dot = 0.0f32;
+                    let mut dot_b = 0.0f32;
+                    let mut i = 0;
+                    while i < d {
+                        let kval = kv8_elem(kcache, kb + i);
+                        dot += q_c[qb + i] * kval;
+                        dot_b += q_c[rb + i] * kval;
+                        i += 1;
+                    }
+                    scores[s] = dot * scale;
+                    scores_b[s] = dot_b * scale;
+                    if scores[s] > mx {
+                        mx = scores[s];
+                    }
+                    if scores_b[s] > mx_b {
+                        mx_b = scores_b[s];
+                    }
+                    s += 1;
+                    continue;
+                }
+                let mut a0 = Simd::<f32, 16>::splat(0.0);
+                let mut a1 = Simd::<f32, 16>::splat(0.0);
+                let mut a2 = Simd::<f32, 16>::splat(0.0);
+                let mut a3 = Simd::<f32, 16>::splat(0.0);
+                let mut b0 = Simd::<f32, 16>::splat(0.0);
+                let mut b1 = Simd::<f32, 16>::splat(0.0);
+                let mut b2 = Simd::<f32, 16>::splat(0.0);
+                let mut b3 = Simd::<f32, 16>::splat(0.0);
+                let k0 = kv8_load(kcache, kb);
+                a0 += k0 * q0;
+                b0 += k0 * r0;
+                let k1 = kv8_load(kcache, kb + 16);
+                a0 += k1 * q1;
+                b0 += k1 * r1;
+                let k2 = kv8_load(kcache, kb + 32);
+                a1 += k2 * q2;
+                b1 += k2 * r2;
+                let k3 = kv8_load(kcache, kb + 48);
+                a1 += k3 * q3;
+                b1 += k3 * r3;
+                let k4 = kv8_load(kcache, kb + 64);
+                a2 += k4 * q4;
+                b2 += k4 * r4;
+                let k5 = kv8_load(kcache, kb + 80);
+                a2 += k5 * q5;
+                b2 += k5 * r5;
+                let k6 = kv8_load(kcache, kb + 96);
+                a3 += k6 * q6;
+                b3 += k6 * r6;
+                let k7 = kv8_load(kcache, kb + 112);
+                a3 += k7 * q7;
+                b3 += k7 * r7;
+                scores[s] = ((a0 + a1) + (a2 + a3)).reduce_sum() * scale;
+                scores_b[s] = ((b0 + b1) + (b2 + b3)).reduce_sum() * scale;
+                if scores[s] > mx {
+                    mx = scores[s];
+                }
+                if scores_b[s] > mx_b {
+                    mx_b = scores_b[s];
+                }
+                s += 1;
+            }
+            let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+            let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
+            guard_denom(denom);
+            guard_denom(denom_b);
+            s = 0;
+            while s <= pos {
+                probs[s] = probs[s] / denom;
+                probs_b[s] = probs_b[s] / denom_b;
+                s += 1;
+            }
+            let mut o0 = Simd::<f32, 16>::splat(0.0);
+            let mut o1 = Simd::<f32, 16>::splat(0.0);
+            let mut o2 = Simd::<f32, 16>::splat(0.0);
+            let mut o3 = Simd::<f32, 16>::splat(0.0);
+            let mut o4 = Simd::<f32, 16>::splat(0.0);
+            let mut o5 = Simd::<f32, 16>::splat(0.0);
+            let mut o6 = Simd::<f32, 16>::splat(0.0);
+            let mut o7 = Simd::<f32, 16>::splat(0.0);
+            let mut w0 = Simd::<f32, 16>::splat(0.0);
+            let mut w1 = Simd::<f32, 16>::splat(0.0);
+            let mut w2 = Simd::<f32, 16>::splat(0.0);
+            let mut w3 = Simd::<f32, 16>::splat(0.0);
+            let mut w4 = Simd::<f32, 16>::splat(0.0);
+            let mut w5 = Simd::<f32, 16>::splat(0.0);
+            let mut w6 = Simd::<f32, 16>::splat(0.0);
+            let mut w7 = Simd::<f32, 16>::splat(0.0);
+            s = 0;
+            while s <= pos {
+                let vb = kbase + s * d;
+                let pa = Simd::<f32, 16>::splat(probs[s]);
+                let pb = Simd::<f32, 16>::splat(probs_b[s]);
+                let v0 = kv8_load(vcache, vb);
+                o0 += v0 * pa;
+                w0 += v0 * pb;
+                let v1 = kv8_load(vcache, vb + 16);
+                o1 += v1 * pa;
+                w1 += v1 * pb;
+                let v2 = kv8_load(vcache, vb + 32);
+                o2 += v2 * pa;
+                w2 += v2 * pb;
+                let v3 = kv8_load(vcache, vb + 48);
+                o3 += v3 * pa;
+                w3 += v3 * pb;
+                let v4 = kv8_load(vcache, vb + 64);
+                o4 += v4 * pa;
+                w4 += v4 * pb;
+                let v5 = kv8_load(vcache, vb + 80);
+                o5 += v5 * pa;
+                w5 += v5 * pb;
+                let v6 = kv8_load(vcache, vb + 96);
+                o6 += v6 * pa;
+                w6 += v6 * pb;
+                let v7 = kv8_load(vcache, vb + 112);
+                o7 += v7 * pa;
+                w7 += v7 * pb;
+                s += 1;
+            }
+            o0.copy_to_slice(&mut attn_c[qb..qb + 16]);
+            o1.copy_to_slice(&mut attn_c[qb + 16..qb + 32]);
+            o2.copy_to_slice(&mut attn_c[qb + 32..qb + 48]);
+            o3.copy_to_slice(&mut attn_c[qb + 48..qb + 64]);
+            o4.copy_to_slice(&mut attn_c[qb + 64..qb + 80]);
+            o5.copy_to_slice(&mut attn_c[qb + 80..qb + 96]);
+            o6.copy_to_slice(&mut attn_c[qb + 96..qb + 112]);
+            o7.copy_to_slice(&mut attn_c[qb + 112..qb + 128]);
+            w0.copy_to_slice(&mut attn_c[rb..rb + 16]);
+            w1.copy_to_slice(&mut attn_c[rb + 16..rb + 32]);
+            w2.copy_to_slice(&mut attn_c[rb + 32..rb + 48]);
+            w3.copy_to_slice(&mut attn_c[rb + 48..rb + 64]);
+            w4.copy_to_slice(&mut attn_c[rb + 64..rb + 80]);
+            w5.copy_to_slice(&mut attn_c[rb + 80..rb + 96]);
+            w6.copy_to_slice(&mut attn_c[rb + 96..rb + 112]);
+            w7.copy_to_slice(&mut attn_c[rb + 112..rb + 128]);
+            p += 2;
+            }
+            kv += 1;
+        }
+        t += 1;
+    }
+}
+
+/// Chunk prefill attention dispatch, d==128 (caller keeps the
+/// scalar loop for --attn exact / d!=128). Causal: query token t
+/// reads s <= chunk_start+t, incl. earlier chunks via KV cache.
+fn attn_prefill_simd_q8(q_c: &[f32], kcache: &[u8], vcache: &[u8],
+                     attn_c: &mut [f32], li: usize, nq: usize,
+                     nkv: usize, group: usize, cap: usize,
+                     chunk_start: usize, n: usize, scale: f32,
+                     scores: &mut [f32], probs: &mut [f32],
+                     scores_b: &mut [f32], probs_b: &mut [f32],
+                     scalar_dot: bool, gqa: bool, vexp: bool) {
+    if group == 2 || (gqa && group > 2) {
+        attn_prefill_pair_q8(q_c, kcache, vcache, attn_c, li, nq, nkv, group,
+                          cap, chunk_start, n, scale, scores, probs,
+                          scores_b, probs_b, scalar_dot, vexp);
+        return;
+    }
+    let d = 128usize;
+    let mut t = 0;
+    while t < n {
+        let pos = chunk_start + t;
+        let mut j = 0;
+        while j < nq {
+            let kv = j / group;
+            let kbase = (li * nkv + kv) * cap * d;
+            let qb = t * nq * d + j * d;
+            attn_head_prefill_simd_q8(&q_c[qb..qb + d], kcache, vcache,
+                                   &mut attn_c[qb..qb + d], kbase, pos,
+                                   scale, scores, probs, scalar_dot, vexp);
             j += 1;
         }
         t += 1;
@@ -6159,9 +7097,30 @@ fn matmat_rep_q6_n8(rep: &RepQ6, at: &ActsT, t_count: usize,
 fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
               fb: &[Vec<u8>], w: Weight, at: &ActsT,
               tm: &ActsTM, t_count: usize,
-              out: &mut [f32]) {
-    assert!(w.cols % 256 == 0 && t_count % 32 == 0);
+              out: &mut [f32], tiled_base: usize) {
+    // s856/s868: t_count%32!=0 only under --smallt exact, which
+    // requires vnni_pre_ok on every chunk weight; portable
+    // fallbacks below still assert %32==0.
+    assert!(w.cols % 256 == 0);
     assert!(out.len() >= w.rows * t_count);
+    // s864: --tiled packed-mmap arm (tiled_base = mmap +
+    // data_start, 0 = off). Bitwise vs repack (s855); rc!=0
+    // is a bug here (preconditions checked), fail loudly.
+    if tiled_base != 0 && vnni_pre_ok(w, t_count)
+        && tm.cols == w.cols && tm.t_count == t_count
+        && t_count <= 128 {
+        let rc = unsafe {
+            tiled_prefill_matmat_bs(
+                if w.type_id == GGML_Q4_K { 4 } else { 6 },
+                w.rows as i32, w.cols as i32,
+                (tiled_base + w.off) as *const u8,
+                tm.qs.as_ptr(), tm.ad.as_ptr(),
+                tm.bsums.as_ptr(), t_count as i32,
+                out.as_mut_ptr())
+        };
+        assert!(rc == 0);
+        return;
+    }
     if vnni_pre_ok(w, t_count) && tm.cols == w.cols
         && tm.t_count == t_count {
         // s675 diet: acts already token-major + bsums via
@@ -6213,6 +7172,7 @@ fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
             return;
         }
     }
+    assert!(t_count % 32 == 0);
     if arena.is_some() {
         matmat_q(arena_slice(arena.unwrap(), w), w, at, t_count, out);
     } else if w.rep_kind == 1 {
@@ -7424,6 +8384,226 @@ fn vnni_bench_decode(store: &RepStore, fb: &[Vec<u8>], w: Weight,
     (tu_ns, po_ns, sink)
 }
 
+/// s880: chunk forward extracted verbatim from the prefill chunk
+/// loop (prefill + PLD verify share it; arithmetic unchanged,
+/// q8-KV/tiled/smallt paths preserved). tokens[0..n] at positions
+/// chunk_start..; t_count>=n lanes (pad lanes zeroed); KV written
+/// for chunk positions before attention reads them, so PLD
+/// rejected-draft KV is safely overwritten by the next round.
+/// Final hidden in xc[t*h..].
+fn forward_chunk(tokens: &[usize], chunk_start: usize, n: usize,
+                 t_count: usize, h: usize, nq: usize, nkv: usize,
+                 d: usize, ffn: usize, group: usize, cap: usize,
+                 nlayers: usize, vocab: usize, eps: f32,
+                 attn_scale: f32, attn_mode: usize, vexp: bool, kv_f16: bool,
+                 kv_q8: bool, tiled_base: usize,
+                 arena_opt: Option<&[u8]>, store: &RepStore,
+                 fb: &[Vec<u8>], emb: Weight, layers: &[LayerWeights],
+                 rope_cos: &[f32], rope_sin: &[f32],
+                 kcache32: &mut [f32], vcache32: &mut [f32],
+                 kcache16: &mut [u16], vcache16: &mut [u16],
+                 kcache8: &mut [u8], vcache8: &mut [u8],
+                 at: &mut ActsT, tm: &mut ActsTM, xc: &mut [f32],
+                 hn_c: &mut [f32], q_c: &mut [f32], k_c: &mut [f32],
+                 v_c: &mut [f32], attn_c: &mut [f32],
+                 gate_c: &mut [f32], act_c: &mut [f32],
+                 out_c: &mut [f32], scores: &mut [f32],
+                 probs: &mut [f32], scores_b: &mut [f32],
+                 probs_b: &mut [f32], qstats: &mut QuantStats) {
+    let mut t = 0;
+    while t < t_count * h { xc[t] = 0.0; t += 1; }
+    t = 0;
+    while t < n {
+        let tok_c = tokens[t];
+        if tok_c >= vocab {
+            fail(format!("token {} >= vocab {}", tok_c, vocab));
+        }
+        embed_any(store, fb, emb, tok_c,
+                  &mut xc[t * h..(t + 1) * h]);
+        t += 1;
+    }
+    let mut li = 0usize;
+    while li < nlayers {
+        let lw = &layers[li];
+        t = 0;
+        while t < n {
+            rmsnorm_into(&xc[t * h..(t + 1) * h], &lw.attn_norm,
+                         &mut hn_c[t * h..(t + 1) * h], h, eps);
+            t += 1;
+        }
+        // s675: Q/K/V share one token-major quantize
+        // when all three take the TU; else ActsT.
+        if vnni_pre_ok(lw.wq, t_count)
+            && vnni_pre_ok(lw.wk, t_count)
+            && vnni_pre_ok(lw.wv, t_count) {
+            quantize_token_major(hn_c, n, t_count, h,
+                                 tm, qstats);
+        } else {
+            tm.cols = 0;
+            quantize_repack(hn_c, n, t_count, h, at, qstats);
+        }
+        matmat_any(arena_opt, store, fb, lw.wq, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, q_c, nq * d, t_count, n);
+        matmat_any(arena_opt, store, fb, lw.wk, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, k_c, nkv * d, t_count, n);
+        matmat_any(arena_opt, store, fb, lw.wv, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, v_c, nkv * d, t_count, n);
+        t = 0;
+        while t < n {
+            let pos_t = chunk_start + t;
+            qk_norm_rope_kv(
+                &mut q_c[t * nq * d..(t + 1) * nq * d],
+                &mut k_c[t * nkv * d..(t + 1) * nkv * d],
+                &v_c[t * nkv * d..(t + 1) * nkv * d],
+                &lw.q_norm, &lw.k_norm, rope_cos, rope_sin,
+                pos_t, nq, nkv, d, eps,
+                kcache32, vcache32,
+                kcache16, vcache16,
+                kv_f16,
+                kcache8, vcache8,
+                kv_q8, li, cap);
+            t += 1;
+        }
+        // v6: attention phase over the filled chunk KV.
+        if attn_mode != 2 && d == 128 {
+            if kv_q8 {
+                attn_prefill_simd_q8(q_c, kcache8, vcache8,
+                              attn_c, li, nq, nkv,
+                              group, cap, chunk_start, n,
+                              attn_scale, scores,
+                              probs, scores_b,
+                              probs_b, attn_mode == 1, attn_mode == 3, vexp);
+            } else if kv_f16 {
+                attn_prefill_simd_f16(q_c, kcache16, vcache16,
+                              attn_c, li, nq, nkv,
+                              group, cap, chunk_start, n,
+                              attn_scale, scores,
+                              probs, scores_b,
+                              probs_b, attn_mode == 1, attn_mode == 3, vexp);
+            } else {
+                attn_prefill_simd(q_c, kcache32, vcache32,
+                              attn_c, li, nq, nkv,
+                              group, cap, chunk_start, n,
+                              attn_scale, scores,
+                              probs, scores_b,
+                              probs_b, attn_mode == 1, attn_mode == 3, vexp);
+            }
+        } else {
+        t = 0;
+        while t < n {
+            let pos_t = chunk_start + t;
+            let mut j = 0;
+            while j < nq {
+                let kv = j / group; // GQA contiguous grouping
+                let kbase = (li * nkv + kv) * cap * d;
+                let mut mx = -1000000.0f32;
+                let mut s = 0;
+                while s <= pos_t { // causal, incl. earlier chunk tokens
+                    let mut dot = 0.0f32;
+                    let mut i = 0;
+                    while i < d {
+                        dot += q_c[t * nq * d + j * d + i]
+                            * if kv_q8 {
+                                kv8_elem(kcache8, kbase + s * d + i)
+ } else if kv_f16 {
+                                f16_to_f32(kcache16[kbase + s * d + i])
+                            } else {
+                                kcache32[kbase + s * d + i]
+                            };
+                        i += 1;
+                    }
+                    scores[s] = dot * attn_scale;
+                    if scores[s] > mx { mx = scores[s]; }
+                    s += 1;
+                }
+                let mut denom = 0.0f32;
+                s = 0;
+                while s <= pos_t {
+                    probs[s] = (scores[s] - mx).exp();
+                    denom += probs[s];
+                    s += 1;
+                }
+                guard_denom(denom);
+                let mut i = 0;
+                while i < d {
+                    attn_c[t * nq * d + j * d + i] = 0.0;
+                    i += 1;
+                }
+                s = 0;
+                while s <= pos_t {
+                    let ps = probs[s] / denom;
+                    i = 0;
+                    while i < d {
+                        attn_c[t * nq * d + j * d + i] +=
+                            ps * if kv_q8 {
+                                kv8_elem(vcache8, kbase + s * d + i)
+ } else if kv_f16 {
+                                f16_to_f32(vcache16[kbase + s * d + i])
+                            } else {
+                                vcache32[kbase + s * d + i]
+                            };
+                        i += 1;
+                    }
+                    s += 1;
+                }
+                j += 1;
+            }
+            t += 1;
+        }
+        }
+        if vnni_pre_ok(lw.wo, t_count) {
+            quantize_token_major(attn_c, n, t_count, nq * d,
+                                 tm, qstats);
+        } else {
+            tm.cols = 0;
+            quantize_repack(attn_c, n, t_count, nq * d, at, qstats);
+        }
+        matmat_any(arena_opt, store, fb, lw.wo, at, tm, t_count, out_c, tiled_base);
+        let mut i = 0; // reused by SiLU/down/last-chunk below
+        resid_add_rt(out_c, xc, h, t_count, n);
+        t = 0;
+        while t < n {
+            rmsnorm_into(&xc[t * h..(t + 1) * h], &lw.ffn_norm,
+                         &mut hn_c[t * h..(t + 1) * h], h, eps);
+            t += 1;
+        }
+        // s675+s601: gate/up share one quantize.
+        if vnni_pre_ok(lw.wgate, t_count)
+            && vnni_pre_ok(lw.wup, t_count) {
+            quantize_token_major(hn_c, n, t_count, h,
+                                 tm, qstats);
+        } else {
+            tm.cols = 0;
+            quantize_repack(hn_c, n, t_count, h, at, qstats);
+        }
+        matmat_any(arena_opt, store, fb, lw.wgate, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, gate_c, ffn, t_count, n);
+        matmat_any(arena_opt, store, fb, lw.wup, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, act_c, ffn, t_count, n);
+        t = 0;
+        while t < n {
+            i = 0;
+            while i < ffn {
+                let g = gate_c[t * ffn + i];
+                act_c[t * ffn + i] =
+                    (g / (1.0 + (-g).exp())) * act_c[t * ffn + i];
+                i += 1;
+            }
+            t += 1;
+        }
+        if vnni_pre_ok(lw.wdown, t_count) {
+            quantize_token_major(act_c, n, t_count, ffn,
+                                 tm, qstats);
+        } else {
+            tm.cols = 0;
+            quantize_repack(act_c, n, t_count, ffn, at, qstats);
+        }
+        matmat_any(arena_opt, store, fb, lw.wdown, at, tm, t_count, out_c, tiled_base);
+        resid_add_rt(out_c, xc, h, t_count, n);
+        li += 1;
+    }
+}
+
 fn main() {
     let mut argv: Vec<String> = Vec::new();
     let mut arg_it = std::env::args();
@@ -7439,8 +8619,8 @@ fn main() {
                    [--think] [--ids CSV] [--gen N] [--temp F] \
                    [--top-k N] [--seed N] \
                    [--prefill repack|orig-drop] \
-                   [--chunk 32|64|128] \
-                   [--attn simd|w|exact] [--kv f32|f16|auto] [--vnni auto|off|prefill|decode|all] [--debug] [--score] [prompt_csv] [gen]");
+                   [--chunk 32|64|128] [--smallt pad|exact] \
+                   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vnni auto|off|prefill|decode|all] [--tiled] [--vexp] [--pld on|off] [--pld-k 1|2|3|adapt] [--debug] [--score] [prompt_csv] [gen]");
         std::process::exit(2);
     }
     let path = argv[1].clone();
@@ -7462,10 +8642,17 @@ fn main() {
     let mut orig_drop = false;
     let mut kv_f16 = false; // s234: --kv f16
     let mut kv_auto = false; // s314: --kv auto, T=4096
+    let mut kv_q8 = false; // s778: --kv q8 (q8_0 K+V)
     // s416: 0 off, 1 auto, 2 prefill, 3 decode, 4 all
     let mut vnni_mode: usize = 1;
-    let mut attn_mode: usize = 0; // 0 simd, 1 w (exact dot), 2 exact; prefill+decode
+    let mut attn_mode: usize = 0; // 0 simd (default), 1 w, 2 exact, 3 gqa (s784), 4 online (s781 decode)
     let mut chunk_t: usize = 0; // v8: max prefill chunk, 0=auto
+    let mut smallt_exact = false; // s856/s868: exact t_count=n any chunk, no 32-pad
+    let mut tiled = false; // s864 opt-in packed-mmap prefill
+    let mut pld = false; // s880: adaptive prompt-lookup n=3, default off
+    let mut pld_k: usize = 3; // s880: draft width/search k<=3
+    let mut pld_adapt = true; // s873: --pld on = adaptive unless --pld-k pins 1|2|3
+    let mut vexp = false; // s874 opt-in vector-exp softmax, default off
     let mut debug = false; // top5 + checksum in the timed loop
     let mut score = false; // s83 teacher-forced NLL over prompt
     let mut load_threads: usize = 0; // s202: 0=auto min(avail,4)
@@ -7478,7 +8665,8 @@ fn main() {
             || arg == "--top-k" || arg == "--seed"
             || arg == "--prefill" || arg == "--attn" || arg == "--chunk"
             || arg == "--load-threads" || arg == "--kv"
-            || arg == "--vnni"
+            || arg == "--vnni" || arg == "--smallt" || arg == "--pld"
+            || arg == "--pld-k"
         {
             if ai + 1 >= argv.len() {
                 fail(format!("flag {} needs a value", arg));
@@ -7527,6 +8715,34 @@ fn main() {
                     fail(format!("bad --chunk \"{}\" (32|64|128)",
                                  val));
                 }
+            } else if arg == "--smallt" {
+                if val == "exact" {
+                    smallt_exact = true;
+                } else if val == "pad" {
+                    smallt_exact = false;
+                } else {
+                    fail(format!("bad --smallt \"{}\" (pad|exact)",
+                                 val));
+                }
+            } else if arg == "--pld" {
+                if val == "on" {
+                    pld = true;
+                } else if val == "off" {
+                    pld = false;
+                } else {
+                    fail(format!("bad --pld \"{}\" (on|off)", val));
+                }
+            } else if arg == "--pld-k" {
+                if val == "1" || val == "2" || val == "3" {
+                    pld_k = if val == "1" { 1 }
+                        else if val == "2" { 2 } else { 3 };
+                    pld_adapt = false;
+                } else if val == "adapt" {
+                    pld_adapt = true;
+                    pld_k = 3; // search width; chosen k truncates
+                } else {
+                    fail(format!("bad --pld-k \"{}\" (1|2|3|adapt)", val));
+                }
             } else if arg == "--attn" {
                 if val == "simd" {
                     attn_mode = 0;
@@ -7534,21 +8750,32 @@ fn main() {
                     attn_mode = 1;
                 } else if val == "exact" {
                     attn_mode = 2;
+                } else if val == "gqa" {
+                    attn_mode = 3; // s784 pair-blocked GQA group>2
+                } else if val == "online" {
+                    attn_mode = 4; // s781 decode-only spike (renumbered in merge; was 3)
                 } else {
-                    fail(format!("bad --attn \"{}\" (simd|w|exact)",
+                    fail(format!("bad --attn \"{}\" (simd|w|exact|gqa|online)",
                                  val));
                 }
             } else if arg == "--kv" {
                 if val == "f32" {
                     kv_f16 = false;
                     kv_auto = false;
+                    kv_q8 = false;
                 } else if val == "f16" {
                     kv_f16 = true;
                     kv_auto = false;
+                    kv_q8 = false;
+                } else if val == "q8" || val == "q8_0" {
+                    kv_f16 = false;
+                    kv_auto = false;
+                    kv_q8 = true;
                 } else if val == "auto" {
                     kv_auto = true;
+                    kv_q8 = false;
                 } else {
-                    fail(format!("bad --kv \"{}\" (f32|f16|auto)",
+                    fail(format!("bad --kv \"{}\" (f32|f16|q8|auto)",
                                  val));
                 }
             } else if arg == "--vnni" {
@@ -7587,6 +8814,10 @@ fn main() {
             raw = true;
         } else if arg == "--think" {
             think = true;
+        } else if arg == "--tiled" {
+            tiled = true;
+        } else if arg == "--vexp" {
+            vexp = true;
         } else if arg == "--debug" {
             debug = true;
         } else if arg == "--score" {
@@ -7768,7 +8999,7 @@ fn main() {
              prompt_source, prompt.len(), gen_count, temp, top_k, seed,
              if orig_drop { "orig-drop" } else { "repack" },
              if attn_mode == 0 { "simd" }
-             else if attn_mode == 1 { "w" } else { "exact" },
+             else if attn_mode == 1 { "w" } else if attn_mode == 3 { "gqa" } else if attn_mode == 4 { "online" } else { "exact" },
              debug);
     println!("prompt_ids {}", prompt_csv);
 
@@ -8027,6 +9258,26 @@ fn main() {
     if cfg.tied {
         emb = wout;
     }
+    // s864: --tiled mmaps the GGUF (file-backed packed bytes
+    // for prefill matmats; decode/embed keep repack). Needs
+    // prefill TU routing + zmm tier; else banner + fallback.
+    let mut tiled_base: usize = 0;
+    if tiled {
+        if use_pre && unsafe { tiled_prefill_supported() } != 0 {
+            let cpath = format!("{}\0", path);
+            let mut mlen: usize = 0;
+            let mp = unsafe {
+                tiled_mmap_file(cpath.as_ptr(),
+                                &mut mlen as *mut usize)
+            };
+            if !mp.is_null() && mlen == file_len as usize {
+                tiled_base = mp as usize + data_start;
+            }
+        }
+        println!("tiled requested=1 active={} mmap_bytes={}",
+                 if tiled_base != 0 { 1 } else { 0 },
+                 if tiled_base != 0 { file_len } else { 0 });
+    }
     let repack_s = t_repack.elapsed().as_nanos() as f64 / 1.0e9;
     let arena_bytes = if arena_vec.is_some() { data_len } else { 0 };
     println!("weights mode={} load_threads={} q4_tensors={} q6_tensors={} fallback={} \
@@ -8062,11 +9313,11 @@ fn main() {
         }
         rp += 1;
     }
-    println!("v19-kvauto attn={} debug={} chunk={} rope_table_bytes={} kv={} kv_auto={} kv_bytes_token={}",
+    println!("v19-kvauto attn={} vexp={} debug={} chunk={} rope_table_bytes={} kv={} kv_auto={} kv_bytes_token={}",
              if attn_mode == 0 { "simd" }
-             else if attn_mode == 1 { "w" } else { "exact" },
-             debug, chunk_t, cap * half * 8,
-             if kv_f16 { "f16" } else { "f32" },
+             else if attn_mode == 1 { "w" } else if attn_mode == 3 { "gqa" } else if attn_mode == 4 { "online" } else { "exact" },
+             vexp, debug, chunk_t, cap * half * 8,
+             if kv_q8 { "q8" } else if kv_f16 { "f16" } else { "f32" },
              if kv_auto {
                  if cap >= 4096 {
                      format!("cap{}>=T4096", cap)
@@ -8076,21 +9327,33 @@ fn main() {
              } else {
                  "off".to_string()
              },
-             cfg.layers * nkv * d
-                 * if kv_f16 { 4 } else { 8 });
+             if kv_q8 {
+                 cfg.layers * nkv * d / 32 * 34 * 2
+             } else {
+                 cfg.layers * nkv * d
+                     * if kv_f16 { 4 } else { 8 }
+             });
 
     // KV cache [L][NKV][cap][D], sized to this run (<= context).
     // s234: dual storage, only the --kv-selected pair is
     // allocated; the other pair is length 0.
     let kv_elems = cfg.layers * nkv * cap * d;
-    let mut kcache32 =
-        vec![0.0f32; if kv_f16 { 0 } else { kv_elems }];
-    let mut vcache32 =
-        vec![0.0f32; if kv_f16 { 0 } else { kv_elems }];
+    if kv_q8 && d % 32 != 0 {
+        fail(format!("--kv q8 needs head_dim % 32 == 0, got {}", d));
+    }
+    let mut kcache32 = vec![0.0f32;
+        if kv_f16 || kv_q8 { 0 } else { kv_elems }];
+    let mut vcache32 = vec![0.0f32;
+        if kv_f16 || kv_q8 { 0 } else { kv_elems }];
     let mut kcache16 =
         vec![0u16; if kv_f16 { kv_elems } else { 0 }];
     let mut vcache16 =
         vec![0u16; if kv_f16 { kv_elems } else { 0 }];
+    let kv8_bytes = kv_elems / 32 * 34;
+    let mut kcache8 =
+        vec![0u8; if kv_q8 { kv8_bytes } else { 0 }];
+    let mut vcache8 =
+        vec![0u8; if kv_q8 { kv8_bytes } else { 0 }];
 
     // Activation buffers, allocated once from runtime dims.
     let mut x = vec![0.0f32; h];
@@ -8156,7 +9419,14 @@ fn main() {
     // lanes <= v7 chunk-32). Matmat kernels loop c<t_count/32
     // with weight unpack/transpose outside; attention takes n.
     // Arithmetic per token unchanged => bit-identical ids.
+    if pld && (score || temp > 0.0 || debug || tiled
+               || attn_mode == 4) {
+        fail("--pld on requires greedy, no --debug/--score/--tiled/--attn online".to_string());
+    }
     let can_batch = !score && h % 256 == 0 && (nq * d) % 256 == 0 && ffn % 256 == 0;
+    if pld && !can_batch {
+        fail("--pld on requires batched-prefill dims (h/nq*d/ffn % 256 == 0)".to_string());
+    }
     let mut skip_loop = false;
     if can_batch {
         let arena_opt: Option<&[u8]> = match &arena_vec {
@@ -8193,186 +9463,46 @@ fn main() {
             let t_chunk = Instant::now();
             let mut n = prompt.len() - chunk_start;
             if n > chunk_t { n = chunk_t; }
-            let t_count = ((n + 31) / 32) * 32; // lanes this chunk
-            let mut t = 0;
-            while t < t_count * h { xc[t] = 0.0; t += 1; }
-            t = 0;
-            while t < n {
-                let tok_c = prompt[chunk_start + t];
-                if tok_c >= vocab {
-                    fail(format!("token {} >= vocab {}", tok_c, vocab));
+            // s856/s868: --smallt exact runs t_count=n (any
+            // chunk) when every layer weight can take the
+            // VNNI TU; else the shipped 32-pad. Exact cols
+            // are bitwise the padded cols 0..n (smallt-s856
+            // bench n=1..32; exactall-s868 e2e n>32).
+            // s871: no rung guard at n%32==31 — exact wins
+            // TU 1.06-1.21x there (rung-s871/README.md).
+            let mut t_count = ((n + 31) / 32) * 32; // lanes
+            if smallt_exact && t_count != n {
+                let mut ok = true;
+                let mut li2 = 0;
+                while li2 < cfg.layers {
+                    let lw2 = &layers[li2];
+                    if !vnni_pre_ok(lw2.wq, n)
+                        || !vnni_pre_ok(lw2.wk, n)
+                        || !vnni_pre_ok(lw2.wv, n)
+                        || !vnni_pre_ok(lw2.wo, n)
+                        || !vnni_pre_ok(lw2.wgate, n)
+                        || !vnni_pre_ok(lw2.wup, n)
+                        || !vnni_pre_ok(lw2.wdown, n) {
+                        ok = false;
+                    }
+                    li2 += 1;
                 }
-                embed_any(&store, &fb, emb, tok_c,
-                          &mut xc[t * h..(t + 1) * h]);
-                t += 1;
+                if ok { t_count = n; }
             }
-            li = 0;
-            while li < cfg.layers {
-                let lw = &layers[li];
-                t = 0;
-                while t < n {
-                    rmsnorm_into(&xc[t * h..(t + 1) * h], &lw.attn_norm,
-                                 &mut hn_c[t * h..(t + 1) * h], h, cfg.eps);
-                    t += 1;
-                }
-                // s675: Q/K/V share one token-major quantize
-                // when all three take the TU; else ActsT.
-                if vnni_pre_ok(lw.wq, t_count)
-                    && vnni_pre_ok(lw.wk, t_count)
-                    && vnni_pre_ok(lw.wv, t_count) {
-                    quantize_token_major(&hn_c, n, t_count, h,
-                                         &mut tm, &mut qstats);
-                } else {
-                    tm.cols = 0;
-                    quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
-                }
-                matmat_any(arena_opt, &store, &fb, lw.wq, &at, &tm, t_count, &mut out_c);
-                transpose_rt(&out_c, &mut q_c, nq * d, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wk, &at, &tm, t_count, &mut out_c);
-                transpose_rt(&out_c, &mut k_c, nkv * d, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wv, &at, &tm, t_count, &mut out_c);
-                transpose_rt(&out_c, &mut v_c, nkv * d, t_count, n);
-                t = 0;
-                while t < n {
-                    let pos_t = chunk_start + t;
-                    qk_norm_rope_kv(
-                        &mut q_c[t * nq * d..(t + 1) * nq * d],
-                        &mut k_c[t * nkv * d..(t + 1) * nkv * d],
-                        &v_c[t * nkv * d..(t + 1) * nkv * d],
-                        &lw.q_norm, &lw.k_norm, &rope_cos, &rope_sin,
-                        pos_t, nq, nkv, d, cfg.eps,
-                        &mut kcache32, &mut vcache32,
-                        &mut kcache16, &mut vcache16,
-                        kv_f16, li, cap);
-                    t += 1;
-                }
-                // v6: attention phase over the filled chunk KV.
-                if attn_mode != 2 && d == 128 {
-                    if kv_f16 {
-                        attn_prefill_simd_f16(&q_c, &kcache16, &vcache16,
-                                      &mut attn_c, li, nq, nkv,
-                                      group, cap, chunk_start, n,
-                                      attn_scale, &mut scores,
-                                      &mut probs, &mut scores_b,
-                                      &mut probs_b, attn_mode == 1);
-                    } else {
-                        attn_prefill_simd(&q_c, &kcache32, &vcache32,
-                                      &mut attn_c, li, nq, nkv,
-                                      group, cap, chunk_start, n,
-                                      attn_scale, &mut scores,
-                                      &mut probs, &mut scores_b,
-                                      &mut probs_b, attn_mode == 1);
-                    }
-                } else {
-                t = 0;
-                while t < n {
-                    let pos_t = chunk_start + t;
-                    let mut j = 0;
-                    while j < nq {
-                        let kv = j / group; // GQA contiguous grouping
-                        let kbase = (li * nkv + kv) * cap * d;
-                        let mut mx = -1000000.0f32;
-                        let mut s = 0;
-                        while s <= pos_t { // causal, incl. earlier chunk tokens
-                            let mut dot = 0.0f32;
-                            let mut i = 0;
-                            while i < d {
-                                dot += q_c[t * nq * d + j * d + i]
-                                    * if kv_f16 {
-                                        f16_to_f32(kcache16[kbase + s * d + i])
-                                    } else {
-                                        kcache32[kbase + s * d + i]
-                                    };
-                                i += 1;
-                            }
-                            scores[s] = dot * attn_scale;
-                            if scores[s] > mx { mx = scores[s]; }
-                            s += 1;
-                        }
-                        let mut denom = 0.0f32;
-                        s = 0;
-                        while s <= pos_t {
-                            probs[s] = (scores[s] - mx).exp();
-                            denom += probs[s];
-                            s += 1;
-                        }
-                        guard_denom(denom);
-                        let mut i = 0;
-                        while i < d {
-                            attn_c[t * nq * d + j * d + i] = 0.0;
-                            i += 1;
-                        }
-                        s = 0;
-                        while s <= pos_t {
-                            let ps = probs[s] / denom;
-                            i = 0;
-                            while i < d {
-                                attn_c[t * nq * d + j * d + i] +=
-                                    ps * if kv_f16 {
-                                        f16_to_f32(vcache16[kbase + s * d + i])
-                                    } else {
-                                        vcache32[kbase + s * d + i]
-                                    };
-                                i += 1;
-                            }
-                            s += 1;
-                        }
-                        j += 1;
-                    }
-                    t += 1;
-                }
-                }
-                if vnni_pre_ok(lw.wo, t_count) {
-                    quantize_token_major(&attn_c, n, t_count, nq * d,
-                                         &mut tm, &mut qstats);
-                } else {
-                    tm.cols = 0;
-                    quantize_repack(&attn_c, n, t_count, nq * d, &mut at, &mut qstats);
-                }
-                matmat_any(arena_opt, &store, &fb, lw.wo, &at, &tm, t_count, &mut out_c);
-                let mut i = 0; // reused by SiLU/down/last-chunk below
-                resid_add_rt(&out_c, &mut xc, h, t_count, n);
-                t = 0;
-                while t < n {
-                    rmsnorm_into(&xc[t * h..(t + 1) * h], &lw.ffn_norm,
-                                 &mut hn_c[t * h..(t + 1) * h], h, cfg.eps);
-                    t += 1;
-                }
-                // s675+s601: gate/up share one quantize.
-                if vnni_pre_ok(lw.wgate, t_count)
-                    && vnni_pre_ok(lw.wup, t_count) {
-                    quantize_token_major(&hn_c, n, t_count, h,
-                                         &mut tm, &mut qstats);
-                } else {
-                    tm.cols = 0;
-                    quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
-                }
-                matmat_any(arena_opt, &store, &fb, lw.wgate, &at, &tm, t_count, &mut out_c);
-                transpose_rt(&out_c, &mut gate_c, ffn, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wup, &at, &tm, t_count, &mut out_c);
-                transpose_rt(&out_c, &mut act_c, ffn, t_count, n);
-                t = 0;
-                while t < n {
-                    i = 0;
-                    while i < ffn {
-                        let g = gate_c[t * ffn + i];
-                        act_c[t * ffn + i] =
-                            (g / (1.0 + (-g).exp())) * act_c[t * ffn + i];
-                        i += 1;
-                    }
-                    t += 1;
-                }
-                if vnni_pre_ok(lw.wdown, t_count) {
-                    quantize_token_major(&act_c, n, t_count, ffn,
-                                         &mut tm, &mut qstats);
-                } else {
-                    tm.cols = 0;
-                    quantize_repack(&act_c, n, t_count, ffn, &mut at, &mut qstats);
-                }
-                matmat_any(arena_opt, &store, &fb, lw.wdown, &at, &tm, t_count, &mut out_c);
-                resid_add_rt(&out_c, &mut xc, h, t_count, n);
-                li += 1;
-            }
+            forward_chunk(&prompt[chunk_start..chunk_start + n],
+                          chunk_start, n, t_count, h, nq, nkv, d,
+                          ffn, group, cap, cfg.layers, vocab, cfg.eps,
+                          attn_scale, attn_mode, vexp, kv_f16, kv_q8,
+                          tiled_base, arena_opt, &store, &fb, emb,
+                          &layers, &rope_cos, &rope_sin,
+                          &mut kcache32, &mut vcache32,
+                          &mut kcache16, &mut vcache16,
+                          &mut kcache8, &mut vcache8, &mut at,
+                          &mut tm, &mut xc, &mut hn_c, &mut q_c,
+                          &mut k_c, &mut v_c, &mut attn_c, &mut gate_c,
+                          &mut act_c, &mut out_c, &mut scores,
+                          &mut probs, &mut scores_b, &mut probs_b,
+                          &mut qstats);
             let last_chunk = chunk_start + n >= prompt.len();
             let mut best = 0usize;
             if last_chunk {
@@ -8439,6 +9569,213 @@ fn main() {
                 }
             }
         }
+        // s880 PLD verify loop (s862/s865/s873 port; flag default
+        // off, --pld on = adaptive unless --pld-k pins fixed k).
+        if pld && !skip_loop {
+            if temp > 0.0 || debug || score || arena_opt.is_some()
+                || tiled_base != 0 {
+                fail("--pld on requires greedy, no --debug/--score/--tiled, vnni prefill".to_string());
+            }
+            let mut ok = vnni_pre_ok(wout, 4) && vnni_pre_ok(wout, 1);
+            let mut li2 = 0;
+            while li2 < cfg.layers {
+                let lw2 = &layers[li2];
+                if !vnni_pre_ok(lw2.wq, 4) || !vnni_pre_ok(lw2.wk, 4)
+                    || !vnni_pre_ok(lw2.wv, 4) || !vnni_pre_ok(lw2.wo, 4)
+                    || !vnni_pre_ok(lw2.wgate, 4)
+                    || !vnni_pre_ok(lw2.wup, 4)
+                    || !vnni_pre_ok(lw2.wdown, 4) {
+                    ok = false;
+                }
+                li2 += 1;
+            }
+            if !ok {
+                fail("--pld on requires vnni_pre_ok on all layer weights + head (exact t_count=m)".to_string());
+            }
+            let mut hist: Vec<usize> = Vec::new();
+            let mut hi = 0;
+            while hi < prompt.len() { hist.push(prompt[hi]); hi += 1; }
+            hi = 0;
+            while hi < generated.len() { hist.push(generated[hi]); hi += 1; }
+            let mut head_out = vec![0.0f32; vocab * 4];
+            let mut logits_c = vec![0.0f32; vocab * 4];
+            let mut rounds = 0usize;
+            let mut draft_rounds = 0usize;
+            let mut drafted = 0usize;
+            let mut accepted = 0usize;
+            let mut m1_ns: u128 = 0;
+            let mut m1_rounds = 0usize;
+            let mut mmax_ns: u128 = 0;
+            let mut mmax_rounds = 0usize;
+            // s873 adaptive-k: first-token EWMA (s776), beta=.05,
+            // init .45; costs c(k)=m1-relative [1,1.45,1.82,1.97].
+            let mut a_hat: f64 = 0.45;
+            let mut khist = [0usize; 4];
+            let mut first_hit = 0usize;
+            let mut first_n = 0usize;
+            let mut opp = 0usize;
+            let mut m_ns = [0u128; 5];
+            let mut m_cnt = [0usize; 5];
+            while generated.len() < gen_count {
+                let remaining = gen_count - generated.len();
+                // Draft: latest earlier occurrence of last 3 hist
+                // tokens with 3 following tokens inside hist.
+                let mut draft = [0usize; 3];
+                let mut draft_len = 0usize;
+                if hist.len() >= 3 + pld_k && remaining > 1 {
+                    let a = hist[hist.len() - 3];
+                    let b = hist[hist.len() - 2];
+                    let c = hist[hist.len() - 1];
+                    let mut st = hist.len() - 3 - pld_k;
+                    loop {
+                        if hist[st] == a && hist[st + 1] == b
+                            && hist[st + 2] == c {
+                            let mut di = 0;
+                            while di < pld_k {
+                                draft[di] = hist[st + 3 + di];
+                                di += 1;
+                            }
+                            draft_len = pld_k;
+                            break;
+                        }
+                        if st == 0 { break; }
+                        st -= 1;
+                    }
+                }
+                if pld_adapt && draft_len > 0 {
+                    // argmax_k E[emit|k,a_hat]/c(k), tie -> small k
+                    let costs = [1.0f64, 1.45, 1.82, 1.97];
+                    let mut bk = 0usize;
+                    let mut bv = 1.0f64;
+                    let mut e = 1.0f64;
+                    let mut pw = 1.0f64;
+                    let mut kk = 1usize;
+                    while kk <= 3 {
+                        pw *= a_hat;
+                        e += pw;
+                        let v = e / costs[kk];
+                        if v > bv + 1e-12 { bk = kk; bv = v; }
+                        kk += 1;
+                    }
+                    if bk == 0 && opp % 16 == 0 { bk = 1; } // probe
+                    opp += 1;
+                    khist[bk] += 1;
+                    draft_len = bk;
+                }
+                if draft_len > remaining - 1 {
+                    draft_len = remaining - 1;
+                }
+                let m = 1 + draft_len;
+                let mut tokens = [0usize; 4];
+                tokens[0] = tok_id;
+                let mut ti = 0;
+                while ti < draft_len {
+                    tokens[1 + ti] = draft[ti];
+                    ti += 1;
+                }
+                assert!(pos + m <= cap);
+                let t_round = Instant::now();
+                forward_chunk(&tokens[..m], pos, m, m, h, nq, nkv, d,
+                              ffn, group, cap, cfg.layers, vocab,
+                              cfg.eps, attn_scale, attn_mode, vexp, kv_f16,
+                              kv_q8, tiled_base, arena_opt, &store,
+                              &fb, emb, &layers, &rope_cos, &rope_sin,
+                              &mut kcache32, &mut vcache32,
+                              &mut kcache16, &mut vcache16,
+                              &mut kcache8, &mut vcache8, &mut at,
+                              &mut tm, &mut xc,
+                              &mut hn_c, &mut q_c, &mut k_c, &mut v_c,
+                              &mut attn_c, &mut gate_c, &mut act_c,
+                              &mut out_c, &mut scores, &mut probs,
+                              &mut scores_b, &mut probs_b, &mut qstats);
+                ti = 0;
+                while ti < m {
+                    rmsnorm_into(&xc[ti * h..(ti + 1) * h],
+                                 &output_norm,
+                                 &mut hn_c[ti * h..(ti + 1) * h],
+                                 h, cfg.eps);
+                    ti += 1;
+                }
+                quantize_token_major(&hn_c, m, m, h, &mut tm,
+                                     &mut qstats);
+                matmat_any(arena_opt, &store, &fb, wout, &at, &tm, m,
+                           &mut head_out, tiled_base);
+                transpose_rt(&head_out, &mut logits_c, vocab, m, m);
+                let mut am = [0usize; 4];
+                ti = 0;
+                while ti < m {
+                    am[ti] = argmax_masked_simd(
+                        &logits_c[ti * vocab..(ti + 1) * vocab],
+                        &mask_bias, vocab);
+                    ti += 1;
+                }
+                let mut j = 0usize;
+                while j < draft_len && am[j] == draft[j] { j += 1; }
+                let round_ns = t_round.elapsed().as_nanos();
+                rounds += 1;
+                if draft_len > 0 { draft_rounds += 1; }
+                drafted += draft_len;
+                accepted += j;
+                if pld_adapt && draft_len > 0 {
+                    first_n += 1;
+                    if j >= 1 { first_hit += 1; }
+                    a_hat += 0.05 * ((if j >= 1 { 1.0 } else { 0.0 }) - a_hat);
+                }
+                if m <= 4 { m_ns[m] += round_ns; m_cnt[m] += 1; }
+                if m == 1 { m1_ns += round_ns; m1_rounds += 1; }
+                if m == 1 + pld_k { mmax_ns += round_ns; mmax_rounds += 1; }
+                decode_ns += round_ns;
+                println!("pld_round pos={} m={} draft={} accepted={} ms={:.1}",
+                         pos, m, draft_len, j,
+                         round_ns as f64 / 1.0e6);
+                // Emit accepted drafts + target token am[j] (exact
+                // verify: only target argmax tokens are emitted).
+                let mut stop = false;
+                ti = 0;
+                while ti <= j {
+                    let emit = if ti < j { draft[ti] } else { am[j] };
+                    generated.push(emit);
+                    hist.push(emit);
+                    decode_steps += 1;
+                    if emit == stop_a || emit == stop_b {
+                        stop = true;
+                        break;
+                    }
+                    ti += 1;
+                }
+                pos += j + 1;
+                tok_id = generated[generated.len() - 1];
+                if stop { break; }
+            }
+            println!("pld k={} adapt={} rounds={} draft_rounds={} drafted={} accepted={} alpha={:.4} cover={:.4} emit_per_round={:.4} m1_ms={:.2} mmax_ms={:.2} a_hat={:.4} first_alpha={:.4} khist={},{},{},{} m_ms={:.2},{:.2},{:.2},{:.2}",
+                     pld_k, if pld_adapt { 1 } else { 0 },
+                     rounds, draft_rounds, drafted, accepted,
+                     if drafted > 0 {
+                         accepted as f64 / drafted as f64
+                     } else { 0.0 },
+                     if rounds > 0 {
+                         draft_rounds as f64 / rounds as f64
+                     } else { 0.0 },
+                     if rounds > 0 {
+                         decode_steps as f64 / rounds as f64
+                     } else { 0.0 },
+                     if m1_rounds > 0 {
+                         m1_ns as f64 / m1_rounds as f64 / 1.0e6
+                     } else { 0.0 },
+                     if mmax_rounds > 0 {
+                         mmax_ns as f64 / mmax_rounds as f64 / 1.0e6
+                     } else { 0.0 },
+                     a_hat,
+                     if first_n > 0 {
+                         first_hit as f64 / first_n as f64
+                     } else { 0.0 },
+                     khist[0], khist[1], khist[2], khist[3],
+                     if m_cnt[1] > 0 { m_ns[1] as f64 / m_cnt[1] as f64 / 1.0e6 } else { 0.0 },
+                     if m_cnt[2] > 0 { m_ns[2] as f64 / m_cnt[2] as f64 / 1.0e6 } else { 0.0 },
+                     if m_cnt[3] > 0 { m_ns[3] as f64 / m_cnt[3] as f64 / 1.0e6 } else { 0.0 },
+                     if m_cnt[4] > 0 { m_ns[4] as f64 / m_cnt[4] as f64 / 1.0e6 } else { 0.0 });
+            skip_loop = true;
+        }
     }
     // orig-drop: the arena's only job was the first prefill.
     if arena_vec.is_some() {
@@ -8471,24 +9808,37 @@ fn main() {
                             nq, nkv, d, cfg.eps,
                             &mut kcache32, &mut vcache32,
                             &mut kcache16, &mut vcache16,
-                            kv_f16, li, cap);
+                            kv_f16,
+                            &mut kcache8, &mut vcache8,
+                            kv_q8, li, cap);
             let mut j = 0; // scalar-attn fallback below reuses j
 
-            if attn_mode != 2 && d == 128 {
-                if kv_f16 {
+            if attn_mode == 4 && d == 128 && !kv_f16 && !kv_q8 && group == 2 {
+                attn_decode_pair_online(&q, &kcache32, &vcache32,
+                                 &mut attn, li, nkv, cap, pos,
+                                 attn_scale);
+            } else if attn_mode != 2 && d == 128 {
+                if kv_q8 {
+                    attn_decode_simd_q8(&q, &kcache8, &vcache8,
+                                 &mut attn, li,
+                                 nq, nkv, group, cap, pos, attn_scale,
+                                 &mut scores, &mut probs,
+                                 &mut scores_b, &mut probs_b,
+                                 attn_mode == 1, attn_mode == 3, vexp);
+                } else if kv_f16 {
                     attn_decode_simd_f16(&q, &kcache16, &vcache16,
                                  &mut attn, li,
                                  nq, nkv, group, cap, pos, attn_scale,
                                  &mut scores, &mut probs,
                                  &mut scores_b, &mut probs_b,
-                                 attn_mode == 1);
+                                 attn_mode == 1, attn_mode == 3, vexp);
                 } else {
                     attn_decode_simd(&q, &kcache32, &vcache32,
                                  &mut attn, li,
                                  nq, nkv, group, cap, pos, attn_scale,
                                  &mut scores, &mut probs,
                                  &mut scores_b, &mut probs_b,
-                                 attn_mode == 1);
+                                 attn_mode == 1, attn_mode == 3, vexp);
                 }
             } else {
             j = 0;
@@ -8501,7 +9851,9 @@ fn main() {
                     let mut dot = 0.0f32;
                     let mut i = 0;
                     while i < d {
-                        dot += q[j * d + i] * if kv_f16 {
+                        dot += q[j * d + i] * if kv_q8 {
+                            kv8_elem(&kcache8, kbase + s * d + i)
+ } else if kv_f16 {
                             f16_to_f32(kcache16[kbase + s * d + i])
                         } else {
                             kcache32[kbase + s * d + i]
@@ -8532,7 +9884,9 @@ fn main() {
                     let ps = probs[s] / denom;
                     i = 0;
                     while i < d {
-                        attn[j * d + i] += ps * if kv_f16 {
+                        attn[j * d + i] += ps * if kv_q8 {
+                            kv8_elem(&vcache8, kbase + s * d + i)
+ } else if kv_f16 {
                             f16_to_f32(vcache16[kbase + s * d + i])
                         } else {
                             vcache32[kbase + s * d + i]
