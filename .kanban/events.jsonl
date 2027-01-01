@@ -1671,6 +1671,8 @@
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "wave14 jewel/night-s865-pldk2"}
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "wave14 jewel/night-s866-q8res"}
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
+{"ts": "2027-01-01T07:08:00+02:00", "actor": "jewel", "event": "claim", "id": "s870", "detail": "jewel/night-s870-r4lazy hypotheses-first r4lazy-s870/README.md"}
+{"ts": "2027-01-01T07:40:00+02:00", "actor": "jewel", "event": "done", "id": "s870", "detail": "RATTLE_R4=lazy in-place transpose exact ALL PASS; RSS/pp/load =off paired, decode inconclusive contended; r4lazy-s870/README.md"}
 {"ts": "2027-01-01T07:09:06+02:00", "actor": "jewel", "event": "claim", "id": "s868", "detail": "wave exact-all jewel/night-s868-exactall hypotheses first"}
 {"ts": "2027-01-01T07:26:04+02:00", "actor": "jewel", "event": "done", "id": "s868", "detail": "done KEEP flag: exact-all t_count=n any chunk behind --smallt exact (default pad); paired e2e [VM t1 contended] median n33 1.8155 n48 1.2685 n65 1.3775 n100 1.2508 gate>=1.02 PASS all; gen ids identical 28/28 pairs, pp128 sha pad=exact=default, Paris; hypotheses checked exactall-s868/README.md+results.txt; caveat s867 TU n127 0.987 rung-guard follow-up; PR unmerged, no default flip"}
 {"ts": "2027-01-01T07:08:48+02:00", "actor": "jewel", "event": "claim", "id": "s869", "detail": "integer QK dot spike vs s778 f32-dequant q8 KV, paired ctx2048 [VM t1], gate>=1.02, hypotheses pre-registered intqk-s869/README.md"}
@@ -1682,3 +1684,8 @@
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s873", "detail": "wave16 jewel/night-s873-pldadapt"}
 {"ts": "2027-01-01T07:43:50+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "hypotheses first; candvexp vs f32vexp gate>=1.02 + KL bounds"}
 {"ts": "2027-01-01T07:49:17+02:00", "actor": "jewel", "event": "done", "id": "s875", "detail": "PASS vs f32vexp 1.93-2.20x KL 2.86e-05; write-path vectorize fence; intqeng-s875/README.md"}
+{"ts": "2027-01-01T07:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave notebook flags rule11 static $0"}
+{"ts": "2027-01-01T07:44:00+02:00", "actor": "jewel", "event": "done", "id": "s876", "detail": "FLAG_ARMS smallt/r4/regime/kv-q8, PLD copy-only; check_notebook+stub PASS, not Colab; PR unmerged"}
+{"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s874", "detail": "wave17 jewel/night-s874-vexpeng"}
+{"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "wave17 jewel/night-s875-intqeng"}
+{"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave17 jewel/night-s876-notebook"}
