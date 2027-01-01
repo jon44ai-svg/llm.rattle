@@ -1,0 +1,54 @@
+-- s853: bound lemmas for the Q8_0 block dot, adapted from
+-- crates/vnni-dot-proved/proofs/Sums.antt (signed x signed).
+-- Each product of two i8 values has positive part <= 128*128
+-- and negative part <= 128*127, so 32 terms fit i32 with the
+-- tight bound 524288.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.q8_dot_proved.specs use sum_of_products
+from RattleIntegers.Integer use
+    negative, negative_part, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌<ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use
+    negative_part-add, negative_part-mul, one_part_zero, positive_part-add, positive_part-mul
+from native.Nat use mul-le-mul
+from std.Path use ◌≡◌
+
+abbrev pub IsSmall : ℤ → Type 0
+IsSmall z = negative 128 ≤ℤ z × z <ℤ pos 128
+
+parts : (z : ℤ) → IsSmall z → (positive_part z ≤ 127) × (negative_part z ≤ 128)
+parts (pos m) small = omega small.1.by_parts
+parts (negsuc m) small = omega small.0.by_parts
+
+mod _ (w : ℕ → ℤ) (x : ℕ → ℤ) where
+  pub bounded : (n : ℕ)
+      → ((i : ℕ) → i < n → IsSmall (w i) × IsSmall (x i))
+      → (positive_part (sum_of_products w x n) ≤ 16384 * n)
+        × (negative_part (sum_of_products w x n) ≤ 16256 * n)
+  unfolding sum_of_products
+  bounded zero _ = omega
+  bounded (suc n) each =
+      let before = bounded n λ i is_in. each i omega in
+      let wp = parts (w n) (each n omega).0 in
+      let xp = parts (x n) (each n omega).1 in
+      let up1 : positive_part (w n) * positive_part (x n) ≤ 127 * 127 =
+        mul-le-mul wp.0 xp.0 in
+      let up2 : negative_part (w n) * negative_part (x n) ≤ 128 * 128 =
+        mul-le-mul wp.1 xp.1 in
+      let down1 : positive_part (w n) * negative_part (x n) ≤ 127 * 128 =
+        mul-le-mul wp.0 xp.1 in
+      let down2 : negative_part (w n) * positive_part (x n) ≤ 128 * 127 =
+        mul-le-mul wp.1 xp.0 in
+      let gain = positive_part-mul (w n) (x n) in
+      let loss = negative_part-mul (w n) (x n) in
+      (omega only (before, up1, up2, gain, loss, positive_part-add),
+        omega only (before, down1, down2, gain, loss, negative_part-add))
+
+  pub fits : (n : ℕ)
+      → n ≤ 32
+      → ((i : ℕ) → i < n → IsSmall (w i) × IsSmall (x i))
+      → negative (2 ^ 31) ≤ℤ sum_of_products w x n × sum_of_products w x n <ℤ pos (2 ^ 31)
+  fits n short each =
+      let bounds = bounded n each in
+      (record { by_parts = omega (bounds, one_part_zero (sum_of_products w x n)) },
+        record { by_parts = omega (bounds, one_part_zero (sum_of_products w x n)) })

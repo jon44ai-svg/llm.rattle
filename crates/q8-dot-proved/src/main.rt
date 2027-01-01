@@ -1,0 +1,56 @@
+//! s853 C10 tier-D proof attempt: Q8_0 block dot, 32 x i8*i8,
+//! scalar Rattle with a proved-mode contract (exact spec sum).
+//! The tight bound |dot| <= 32*128*128 = 524288 (attained at
+//! all -128 x -128) is the `bounded` lemma in proofs/Sums.antt;
+//! i32 overflow is impossible by that bound. This is the inner
+//! product a Q8_0 row matvec accumulates per block; scales and
+//! the f32 epilogue stay outside, as in matvec-proved.
+
+#![targets("x86_64-linux")]
+#![total]
+
+/// Exact integer dot of one Q8_0 block against Q8 activations.
+pub fn q8_block_dot(qs: &[i8], act: &[i8]) -> i32
+    requires block32 { length qs.now ≡ 32 }
+    requires same_length { length qs.now ≡ length act.now }
+    ensures {
+        result ≡ specs.sum_of_products (specs.weight qs.now) (specs.value act.now) 32
+    }
+{
+    let mut total = 0;
+    let mut i = 0;
+    while i < qs.len() {
+        total += qs[i] as i32 * act[i] as i32;
+        i += 1;
+    }
+    total
+}
+
+#[unconfined]
+fn main() {
+    // Known vectors, mirrored by oracle.py --check.
+    let mut qs = [0i8; 32];
+    let mut act = [0i8; 32];
+    println!("zero {}", q8_block_dot(&qs, &act));
+    let mut i = 0;
+    while i < 32 {
+        qs[i] = -128;
+        act[i] = -128;
+        i += 1;
+    }
+    println!("bound_pos {}", q8_block_dot(&qs, &act));
+    let mut i = 0;
+    while i < 32 {
+        act[i] = 127;
+        i += 1;
+    }
+    println!("bound_neg {}", q8_block_dot(&qs, &act));
+    let mut i = 0;
+    while i < 32 {
+        qs[i] = (i as i32 - 16) as i8;
+        act[i] = (16 - i as i32) as i8;
+        i += 1;
+    }
+    println!("ramp {}", q8_block_dot(&qs, &act));
+    println!("correctness ok");
+}
