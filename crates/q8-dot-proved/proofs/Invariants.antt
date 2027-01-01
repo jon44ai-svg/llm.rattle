@@ -1,0 +1,15 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ◌-◌, ◌≤◌
+from Rattle.q8_dot_proved.crate.given use q8_block_dot-given
+from Rattle.q8_dot_proved.specs use sum_of_products, value, weight
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub q8_block_dot {𝓁} : q8_block_dot-given {𝓁, _}
+q8_block_dot = record {
+  loop-i = λ now.
+      (now.i ≤ length now.qs.now)
+      × (now.total ≡ sum_of_products (weight now.qs.now) (value now.act.now) now.i);
+  loop-i-measure = λ now. length now.qs - now.i;
+}
