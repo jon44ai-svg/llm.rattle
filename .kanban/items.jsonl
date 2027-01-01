@@ -2301,3 +2301,6 @@
 {"id": "s880", "title": "PLD adaptive into shipped residue flag", "status": "doing", "owner": "jewel", "branch": "jewel/night-s880-pldship", "updated": "2027-01-01T08:16:06+02:00", "note": "filed+claimed jewel wave19"}
 {"id": "s881", "title": "gen_sha 78028ad vs 6f98677 investigate", "status": "doing", "owner": "jewel", "branch": "jewel/night-s881-gensha", "updated": "2027-01-01T08:16:06+02:00", "note": "filed+claimed jewel wave19"}
 {"id": "s882", "title": "board stale doing cleanup jewel rows", "status": "doing", "owner": "jewel", "branch": "jewel/night-s882-board", "updated": "2027-01-01T08:16:06+02:00", "note": "filed+claimed jewel wave19"}
+{"id": "s883", "title": "night summary refresh final", "status": "doing", "owner": "jewel", "branch": "jewel/night-s883-summary2", "updated": "2027-01-01T08:38:35+02:00", "note": "filed+claimed jewel wave20"}
+{"id": "s884", "title": "Jo decisions doc defaults/promotions", "status": "doing", "owner": "jewel", "branch": "jewel/night-s884-decisions", "updated": "2027-01-01T08:38:35+02:00", "note": "filed+claimed jewel wave20"}
+{"id": "s885", "title": "R4 lazy quiet decode rerun", "status": "doing", "owner": "jewel", "branch": "jewel/night-s885-r4quiet", "updated": "2027-01-01T08:38:35+02:00", "note": "filed+claimed jewel wave20"}
