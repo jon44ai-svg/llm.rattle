@@ -27,6 +27,18 @@ What it does, in order:
    `engine-v20-vnni` (built by the bench cell), interleaved rounds
    (default 5, order rotated), `taskset`-pinned, median tok/s,
    paired residue/rollback ratio, `gen_sha` checked on both.
+   Opt-in flag arms (s876): set `FLAG_ARMS` in parameters
+   (default `[]`) to add same-binary residue arms interleaved
+   in the same rounds — `smallt-exact` (`--smallt exact`
+   s856/s868, bitwise, identity-only at pp128), `r4`
+   (`RATTLE_R4=1` s848/s854, eager layout not lazy, bitwise),
+   `regime` (`RATTLE_VNNI_TIER=regime` s857, bitwise, forfeits
+   R4), `kv-f16` / `kv-q8` (`--kv f16|q8`, lossy, own gen_sha
+   pins `4a9dee8c4031` / `5fcd83d9c71b`; q8 s778 capacity only,
+   speed kill ctx2048). Each arm gated on its own pin; paired
+   arm/residue in-session is the claim. PLD (`--pld`, `--pld-k`)
+   is copy-only (`pld-s862/`/`pld-s865/`), not in shipped
+   residue and not a contender; `FLAG_ARMS=["pld"]` fails loud.
    Same-binary orig/repack modes are legacy opt-in
    (`BENCH_LEGACY_MODES = True`, off by default). If you set
    `LLAMA_BENCH` to a `llama-bench` binary built/downloaded **in the
@@ -130,7 +142,12 @@ Update the notebook **in the same PR** whenever any of these change:
       (`CANDIDATE_DIRS` comment list + verdicts, findings numbers)
 - [ ] Outputs cleared before commit (no baked-in results, no secrets)
 
-Last refresh: 2026-12-29 (s712) — OpenWebUI uv py3.12 venv
+Last refresh: 2027-01-01 (s876) — current opt-in flags
+(smallt/R4/regime/q8) as `FLAG_ARMS` paired arms, PLD copy-only
+note, per-arm gen_sha gates, findings through s868; 29 cells,
+35 specs, outputs cleared, static + stub validation only, not
+run in Colab (see `S876-NOTEBOOK-FLAGS.md`). Previous
+2026-12-29 (s712) — OpenWebUI uv py3.12 venv
 on Colab 3.13 kernel; previous (s694) — startup fix
 (fallback ports, proxy-bypassing health checks, log tails);
 previous (s693) — OpenWebUI side-by-side section 13

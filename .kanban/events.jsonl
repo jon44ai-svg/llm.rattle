@@ -1680,3 +1680,5 @@
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s871", "detail": "wave16 jewel/night-s871-rung"}
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s872", "detail": "wave16 jewel/night-s872-vexp"}
 {"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s873", "detail": "wave16 jewel/night-s873-pldadapt"}
+{"ts": "2027-01-01T07:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave notebook flags rule11 static $0"}
+{"ts": "2027-01-01T07:44:00+02:00", "actor": "jewel", "event": "done", "id": "s876", "detail": "FLAG_ARMS smallt/r4/regime/kv-q8, PLD copy-only; check_notebook+stub PASS, not Colab; PR unmerged"}
