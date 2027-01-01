@@ -1,0 +1,34 @@
+== check_longctx.py [VM AMD EPYC 9D64 t1 contended] ==
+needle ctx=8192 depth=10% block_rank=0 needle_score=8.136 best_distractor=6.526
+needle ctx=8192 depth=50% block_rank=0 needle_score=8.136 best_distractor=6.526
+needle ctx=8192 depth=90% block_rank=0 needle_score=8.136 best_distractor=6.526
+needle ctx=32768 depth=10% block_rank=0 needle_score=6.999 best_distractor=6.397
+needle ctx=32768 depth=50% block_rank=0 needle_score=6.999 best_distractor=6.397
+needle ctx=32768 depth=90% block_rank=0 needle_score=6.999 best_distractor=6.397
+needle ctx=131072 depth=10% block_rank=0 needle_score=8.481 best_distractor=7.246
+needle ctx=131072 depth=50% block_rank=0 needle_score=8.481 best_distractor=7.246
+needle ctx=131072 depth=90% block_rank=0 needle_score=8.481 best_distractor=7.246
+selection equivalence OK ctx=[8192, 32768, 131072] chunks=128/1000/1024/8192 selected<=2048+3; anti-needle@128k dropped (score 0.0)
+drift rel-err buckets: 8.38e-08 8.55e-08 8.49e-08 8.34e-08 8.58e-08 8.38e-08 8.44e-08 8.46e-08
+state norm buckets: 7.93 7.43 6.83 7.46 7.49 7.24 7.06 7.27
+checkpoint 4096 B scaled; restore continuation bitwise over 4096 steps
+exact-recall invariant OK (decay=1 beta=1: S^T k == v)
+mem ctx=8192: kv_f16=0.156 GiB idx_raw=0.039 pooled=0.010 delta_state=60.0 MiB conv=2.81 MiB total=0.266 GiB
+mem ctx=32768: kv_f16=0.625 GiB idx_raw=0.156 pooled=0.039 delta_state=60.0 MiB conv=2.81 MiB total=0.882 GiB
+mem ctx=131072: kv_f16=2.500 GiB idx_raw=0.625 pooled=0.156 delta_state=60.0 MiB conv=2.81 MiB total=3.343 GiB
+mem ctx=1048576: kv_f16=20.000 GiB idx_raw=5.000 pooled=1.250 delta_state=60.0 MiB conv=2.81 MiB total=26.311 GiB
+scaled pooled alloc 131072 B == formula exact (sha256[:12]=3b46aa1d069d)
+reject OK: ctx_exceeds_context_length: ctx=1048577 > 1048576
+reject OK: ctx_nonpositive: ctx=0
+reject OK: top_k_not_divisible_by_ratio: 2047%4
+reject OK: memory_budget_exceeded: ctx=131072 needs 3589079040 B (kv=2684354560 idx_raw=671088640 pooled=167772160 state=62914560) > cap 2147483648 B
+budget OK ctx=8192 total=286064640 B <= 2 GiB cap
+PASS s849 C6 synthetic gates (selection/needle/drift/memory/rejects)
+
+== bench_scaling.py ==
+[VM AMD EPYC 9D64 88-Core Processor t1 contended loadavg1=0.62] synthetic scaled widths idx 4x16 ratio=4 top_k=2048 delta nv=4 sd=16
+ctx=8192: select=6.7 ms attn_selected(2048)=5.01 ms
+ctx=32768: select=30.4 ms attn_selected(2048)=5.48 ms
+ctx=131072: select=126.6 ms attn_selected(2048)=5.29 ms
+delta-net 1000 steps=342.7 ms (0.3427 ms/step, ctx-independent)
+ratios 128k/8k: select=18.99x (16x ctx) attn=1.06x
