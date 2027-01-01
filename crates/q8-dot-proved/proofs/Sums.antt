@@ -41,8 +41,8 @@ mod _ (w : ℕ → ℤ) (x : ℕ → ℤ) where
         mul-le-mul wp.1 xp.0 in
       let gain = positive_part-mul (w n) (x n) in
       let loss = negative_part-mul (w n) (x n) in
-      (omega only (before, up1, up2, gain, loss, positive_part-add),
-        omega only (before, down1, down2, gain, loss, negative_part-add))
+      (omega only (before, up1, up2, down1, down2, gain, loss, positive_part-add, negative_part-add),
+        omega only (before, up1, up2, down1, down2, gain, loss, positive_part-add, negative_part-add))
 
   pub fits : (n : ℕ)
       → n ≤ 32
