@@ -1,0 +1,18 @@
+f32 224.0 KiB/token
+f16 112.0 KiB/token
+q8_0 59.5 KiB/token
+q4_0 31.5 KiB/token
+sink4-f16 extra vs all-q8_0: 210 KiB fixed
+  ctx128: overhead 2.757% of KV storage and per-token KV read bytes
+  ctx512: overhead 0.689% of KV storage and per-token KV read bytes
+  ctx2048: overhead 0.172% of KV storage and per-token KV read bytes
+  ctx4096: overhead 0.086% of KV storage and per-token KV read bytes
+  ctx8192: overhead 0.043% of KV storage and per-token KV read bytes
+  ctx32768: overhead 0.011% of KV storage and per-token KV read bytes
+sink4-f16 extra vs all-q4_0: 322 KiB fixed
+  ctx128: overhead 7.986% of KV storage and per-token KV read bytes
+  ctx512: overhead 1.997% of KV storage and per-token KV read bytes
+  ctx2048: overhead 0.499% of KV storage and per-token KV read bytes
+  ctx4096: overhead 0.250% of KV storage and per-token KV read bytes
+  ctx8192: overhead 0.125% of KV storage and per-token KV read bytes
+  ctx32768: overhead 0.031% of KV storage and per-token KV read bytes
