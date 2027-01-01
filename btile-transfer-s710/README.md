@@ -47,3 +47,40 @@ Host: [VM EPYC-9D25 t1], MemAvailable ~0.75GB at claim
   within MemAvailable via guard (4B TU ~4.03GB or
   portable ~2.82GB, never both), B-tile pp gain
   direction as s697. Recorded blocked, not claimed.
+
+## Results [VM EPYC-9D25 t1, contended]
+
+Build 1,088,816 B (/tmp/btile-s710/engine_btile).
+- check.py ALL PASS: gen_sha 6f9867799d6f all five
+  modes, f16 auto 4a9dee8c4031, Paris all modes,
+  tensors=197 bytes=648,509,440.
+- Auto Paris HWM 716,268KB, end RSS 659,272KB
+  (s686 vnni: 715-716MB; pre-drop 868MB). all-mode
+  HWM 706,244KB. Explicit prefill/decode modes keep
+  portable+TU (HWM ~1.147GB) — guard is auto-only,
+  as s686 designed.
+- Guard override 800MB: guard=portable-only,
+  tensors=0, Paris PASS, HWM 477,064KB
+  (guard-800mb.txt).
+- Harness manifest/result/raw, 3 rounds paired
+  auto/off pp128/gen128 [VM EPYC-9D25 t1 contended]:
+  pp paired median 2.7232x (auto med 63.96, off
+  21.93 tok/s, A/A 1.0274), tg paired 1.4678x
+  (18.45 vs 12.47, A/A 1.0080), identity_ok.
+  Absolutes unquotable (contention).
+- 1.7B/4B legs NOT run: GGUFs absent on disk
+  (only 0.6B sha256 ac2d9771...d524a), downloads
+  forbidden this lane. Remaining gate: with files
+  present (pins s167 b139949c..., s168 f6f85177...),
+  auto Paris within MemAvailable + paired pp/dec
+  [VM host t1] for 1.7B and 4B. Row stays doing.
+
+## Hypotheses checked
+
+- H1 held: check.py ALL PASS, gen_sha pins exact.
+- H2 held: auto HWM 716MB <= ~730MB; guard HWM
+  477MB <= ~500MB, portable-only Paris PASS.
+- H3 held: pp 2.72x >= 1.8, tg 1.47x >= 0.95,
+  A/A 1.027/1.008 inside 0.95-1.05.
+- H4 blocked as priced: 1.7B/4B files absent;
+  mechanism verified at 0.6B, big-model legs owed.
