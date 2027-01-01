@@ -1,0 +1,84 @@
+$ taskset -c 3 /tmp/s716-base/engine_residue /home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf --ids <ids> --gen 32 --kv f16
+config H=1024 L=28 NQ=16 NKV=8 D=128 I=3072 V=151936 tied=true bos=none eos=151645
+tokenizer vocab=151936 merges=151387 im_start=151644 im_end=151645 think=151667 think_end=151668 endoftext=151643 stops=151645,151643 build_s=0.286
+prompt source=ids prompt_len=128 gen_count=32 temp=0.000 top_k=0 seed=11400714819323198485 prefill_mode=repack attn=simd debug=false
+prompt_ids 151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948,198,2610,525,1207,16948,11,3465,553,54364,14817,13,1446,525,264,10950,17847,13,151645,198,151644,872,198,3838,374,279,6672,1948,12914,323,87457,30,151645,198,151644,77091,198,151667,271,151668,271,151644,8948
+vnni_bench wout_tu_ns=16166859 wout_port_ns=25775848 gate_tu_ns=1888942 gate_port_ns=4330383 bench_s=0.063 sink=7.5045 decode_choice=vnni
+vnni mode=auto decode=vnni prefill=vnni tensors=197 bytes=648509440 supported=1 vnni_s=1.972
+weights mode=repack load_threads=1 q4_tensors=0 q6_tensors=0 fallback=0 orig_bytes=0 repacked_bytes=0 fallback_bytes=0 arena_bytes=0 resident_bytes=648509440 repack_s=1.972 load_s=2.275
+rss stage=after_load rss_kb=645648 hwm_kb=867652
+v19-kvauto attn=simd debug=false chunk=128 rope_table_bytes=81920 kv=f16 kv_auto=off kv_bytes_token=114688
+chunk pos=0 n=128 t=128 phase=prefill ms=1299.0 next=198
+rss stage=after_prefill rss_kb=662880 hwm_kb=867652
+step pos=128 tok=198 phase=decode ms=28.6 next=32313
+step pos=129 tok=32313 phase=decode ms=27.7 next=11
+step pos=130 tok=11 phase=decode ms=26.8 next=279
+step pos=131 tok=279 phase=decode ms=26.6 next=1196
+step pos=132 tok=1196 phase=decode ms=26.5 next=374
+step pos=133 tok=374 phase=decode ms=26.6 next=10161
+step pos=134 tok=10161 phase=decode ms=26.8 next=911
+step pos=135 tok=911 phase=decode ms=26.7 next=279
+step pos=136 tok=279 phase=decode ms=26.3 next=6672
+step pos=137 tok=6672 phase=decode ms=27.5 next=1948
+step pos=138 tok=1948 phase=decode ms=27.4 next=12914
+step pos=139 tok=12914 phase=decode ms=26.9 next=323
+step pos=140 tok=323 phase=decode ms=26.8 next=87457
+step pos=141 tok=87457 phase=decode ms=27.0 next=13
+step pos=142 tok=13 phase=decode ms=27.0 next=6771
+step pos=143 tok=6771 phase=decode ms=27.9 next=752
+step pos=144 tok=752 phase=decode ms=28.1 next=1191
+step pos=145 tok=1191 phase=decode ms=27.4 next=553
+step pos=146 tok=553 phase=decode ms=27.2 next=88646
+step pos=147 tok=88646 phase=decode ms=26.8 next=1128
+step pos=148 tok=1128 phase=decode ms=27.4 next=358
+step pos=149 tok=358 phase=decode ms=27.4 next=1414
+step pos=150 tok=1414 phase=decode ms=27.2 next=13
+step pos=151 tok=13 phase=decode ms=26.9 next=12914
+step pos=152 tok=12914 phase=decode ms=27.2 next=374
+step pos=153 tok=374 phase=decode ms=27.5 next=264
+step pos=154 tok=264 phase=decode ms=27.4 next=15473
+step pos=155 tok=15473 phase=decode ms=26.9 next=4128
+step pos=156 tok=4128 phase=decode ms=27.4 next=429
+step pos=157 tok=429 phase=decode ms=27.4 next=8473
+step pos=158 tok=8473 phase=decode ms=27.1 next=389
+gen 0 198
+gen 1 32313
+gen 2 11
+gen 3 279
+gen 4 1196
+gen 5 374
+gen 6 10161
+gen 7 911
+gen 8 279
+gen 9 6672
+gen 10 1948
+gen 11 12914
+gen 12 323
+gen 13 87457
+gen 14 13
+gen 15 6771
+gen 16 752
+gen 17 1191
+gen 18 553
+gen 19 88646
+gen 20 1128
+gen 21 358
+gen 22 1414
+gen 23 13
+gen 24 12914
+gen 25 374
+gen 26 264
+gen 27 15473
+gen 28 4128
+gen 29 429
+gen 30 8473
+gen 31 389
+text_begin
+
+Okay, the user is asking about the difference between JavaScript and TypeScript. Let me start by recalling what I know. JavaScript is a programming language that runs on
+text_end
+checksum 0.0000000000
+timing prefill_tokens=128 prefill_s=1.299 prefill_tok_s=98.54 decode_steps=31 decode_s=0.843 decode_tok_s=36.79 total_s=2.144
+quant calls=17840 blocks=124784 total_ms=80.616 ns_per_block=646.0 ms_per_step=0.5070 share_of_step_pct=3.764
+rss stage=end rss_kb=664672 hwm_kb=867652
+done gen=32
