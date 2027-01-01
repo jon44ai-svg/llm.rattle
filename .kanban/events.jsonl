@@ -1611,6 +1611,8 @@
 {"ts": "2027-01-01T04:41:13+02:00", "actor": "jewel", "event": "claim", "id": "s757", "detail": "wave7 jewel/night-s757-int7"}
 {"ts": "2027-01-01T03:15:00+02:00", "actor": "quill", "event": "claim", "id": "s853", "detail": "Claimed C10 local legs only; hypotheses committed first in qwen4-c10-s853/README.md; pod/publish/promotion legs parked pending Jon."}
 {"ts": "2027-01-01T04:30:00+02:00", "actor": "quill", "event": "blocked", "id": "s853", "detail": "C10 local legs complete, q8-dot PROVED dispatch 53075170976; publish/promotion/phone/pod legs parked pending Jon, no spend taken."}
+{"ts": "2027-01-01T04:47:24+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "online-softmax decode attention spike/flag, hypotheses first"}
+{"ts": "2027-01-01T04:58:42+02:00", "actor": "jewel", "event": "done", "id": "s781", "detail": "kill gate fail 0.87/0.82 vs 1.02; hypotheses checked in online-softmax-s781/README.md"}
 {"ts": "2027-01-01T05:00:05.854836+02:00", "actor": "jewel", "event": "claim", "id": "s857", "detail": "claimed jewel/night-s857-regime; hypotheses in regime-tier-s857/README.md before bench"}
 {"ts": "2027-01-01T05:11:05.244577+02:00", "actor": "jewel", "event": "done", "id": "s857", "detail": "DONE keep opt-in flag: paired forced-tier x9 [VM EPYC-9D25 t1] ymm/zmm dec 1.0289 (>=1.02) pp 0.6984 exact gen_sha 6f9867799d6f/gen256 f4af38b3e0c9 Paris; RATTLE_VNNI_TIER=regime (decode ymm, prefill zmm, fallbacks, auto unchanged) regime/zmm x9 pp 1.0023 dec 1.0371. No default/promotion. regime-tier-s857/README.md hypotheses checked."}
 {"ts": "2027-01-01T03:00:15.737489+00:00", "actor": "jewel", "event": "claim", "id": "s856", "detail": "smallt-s856 hypotheses first"}
@@ -1629,3 +1631,30 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
 {"ts": "2027-01-01T05:23:47+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "q8_0 K+V KV behind --kv q8; hypotheses first in q8kv-s778/README.md"}
 {"ts": "2027-01-01T06:07:48+02:00", "actor": "jewel", "event": "done", "id": "s778", "detail": "q8 KV quality-clean, ctx2048 paired 0.666 <1.02 gate: kill as speed, opt-in capacity only; q8kv-s778/README.md"}
+{"ts": "2027-01-01T03:30:20.354703+00:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "spike only, hypotheses first in sink-f16-s780/README.md"}
+{"ts": "2027-01-01T03:41:59.362239+00:00", "actor": "jewel", "event": "done", "id": "s780", "detail": "sink-f16-s780/README.md hypotheses checked; gate verdict no-adopt for block-32"}
+{"ts": "2027-01-01T03:30:32.812888+00:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "residual+per-channel K quality spike vs q8; hypotheses pre-registered residual-s779/README.md"}
+{"ts": "2027-01-01T03:41:08.605746+00:00", "actor": "jewel", "event": "done", "id": "s779", "detail": "KL pos64..127 [VM EPYC-9D25 t1]: q8 0.0645, q8r32 0.0275 (0.43x, beats f16 0.0318 @1.07 vs 2.0 B/val@4k), pck32 0.0256 noise-level, H3 per-channel matched FAILED; adopt residual32 into s778, skip per-channel; residual-s779/README.md"}
+{"ts": "2027-01-01T05:29:46+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "blocks>64 decode split-cols, hypotheses first"}
+{"ts": "2027-01-01T05:37:02+02:00", "actor": "jewel", "event": "done", "id": "s859", "detail": "split-cols decode, cols16640 bitwise, gen_sha exact"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "wave11 jewel/night-s859-blocks"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "wave11 jewel/night-s779-residual"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "wave11 jewel/night-s780-sink"}
+{"ts": "2027-01-01T05:23:39.016651+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "orig-layout tiled vs repack price incl RSS, exact paired pp [VM t1], hypotheses first"}
+{"ts": "2027-01-01T05:26:57.937441+02:00", "actor": "jewel", "event": "done", "id": "s855", "detail": "tiled exact, pp median 1.05-1.07, RSS 0.563x; keep, PR open not merged"}
+{"ts": "2027-01-01T05:23:17+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "cliffs-s858 hypotheses committed before run; $0 [VM t1]"}
+{"ts": "2027-01-01T05:25:09+02:00", "actor": "jewel", "event": "done", "id": "s858", "detail": "census measured [VM t1]; blocks>64 only hard plausible cliff; s859-s861 filed"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "wave10 jewel/night-s778-q8kv"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
+{"ts": "2027-01-01T05:58:23+02:00", "actor": "jewel", "event": "claim", "id": "s862", "detail": "PLD n3k3 flag default off, live alpha paired gate>=1.02"}
+{"ts": "2027-01-01T06:06:53+02:00", "actor": "jewel", "event": "done", "id": "s862", "detail": "jsonl 1.7234 PASS, code 0.9999, prose implied ~1.01, exact; keep flag off"}
+{"ts": "2027-01-01T05:52:39+02:00", "actor": "jewel", "event": "claim", "id": "s863", "detail": "4K T0 prefetch matvec512 env-flag default off; hypotheses first"}
+{"ts": "2027-01-01T05:58:43+02:00", "actor": "jewel", "event": "done", "id": "s863", "detail": "KILL gate fail 0.9617<1.02; exact identity; reverted"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s862", "detail": "wave13 jewel/night-s862-pld"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s863", "detail": "wave13 jewel/night-s863-prefetchint"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s864", "detail": "wave13 jewel/night-s864-tiledeng"}
+{"ts": "2027-01-01T05:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s776", "detail": "adaptive-k simulation spike, hypotheses first, gate >=1.02 vs best fixed else kill"}
+{"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s776", "detail": "adaptive-k sim KEEP 1.084 vs best fixed >=1.02 gate; attempt-EWMA censoring trap documented; hypotheses checked"}
+{"ts": "2027-01-01T05:43:54+02:00", "actor": "jewel", "event": "claim", "id": "s753", "detail": "prefetch distance sweep decode kernel spike, exact paired [VM t1], gate>=1.02 else kill"}
+{"ts": "2027-01-01T05:46:02+02:00", "actor": "jewel", "event": "done", "id": "s753", "detail": "KEEP 4K T0 1.064x weighted paired [VM EPYC-9D25 t1], exact, gate>=1.02; T1 dead"}

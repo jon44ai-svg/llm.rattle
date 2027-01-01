@@ -1,0 +1,44 @@
+waiting for bench lock...
+loadavg 2.47 2.52 2.32 7/462 45072
+  code pld=off plen=346 dec=13.73 n=128 
+  code pld=on plen=346 dec=19.45 n=128 pld rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=49.76 m4_ms=106.31
+code round0 ratio 1.4166 ids_equal=1 loadavg 1.65
+  code pld=on plen=346 dec=20.76 n=128 pld rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=49.07 m4_ms=91.10
+  code pld=off plen=346 dec=20.51 n=128 
+code round1 ratio 1.0122 ids_equal=1 loadavg 1.16
+  code pld=off plen=346 dec=21.11 n=128 
+  code pld=on plen=346 dec=20.85 n=128 pld rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=48.69 m4_ms=91.46
+code round2 ratio 0.9877 ids_equal=1 loadavg 1.17
+  code pld=on plen=346 dec=19.33 n=128 pld rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=50.89 m4_ms=102.47
+  code pld=off plen=346 dec=23.94 n=128 
+code round3 ratio 0.8074 ids_equal=1 loadavg 1.61
+RESULT code paired_median 0.9999 range 0.8074-1.4166 ratios [1.4166, 1.0122, 0.9877, 0.8074] pld rounds=103 draft_rounds=25 drafted=74 accepted=24 alpha=0.3243 cover=0.2427 emit_per_round=1.2330 m1_ms=50.89 m4_ms=102.47
+  jsonl pld=off plen=541 dec=21.13 n=128 
+  jsonl pld=on plen=541 dec=36.05 n=128 pld rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=46.69 m4_ms=98.43
+jsonl round0 ratio 1.7061 ids_equal=1 loadavg 1.79
+  jsonl pld=on plen=541 dec=30.44 n=128 pld rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=60.15 m4_ms=115.33
+  jsonl pld=off plen=541 dec=17.83 n=128 
+jsonl round1 ratio 1.7072 ids_equal=1 loadavg 2.51
+  jsonl pld=off plen=541 dec=19.21 n=128 
+  jsonl pld=on plen=541 dec=34.43 n=128 pld rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=46.99 m4_ms=103.53
+jsonl round2 ratio 1.7923 ids_equal=1 loadavg 2.33
+  jsonl pld=on plen=541 dec=35.07 n=128 pld rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=54.38 m4_ms=99.57
+  jsonl pld=off plen=541 dec=20.16 n=128 
+jsonl round3 ratio 1.7396 ids_equal=1 loadavg 2.37
+RESULT jsonl paired_median 1.7234 range 1.7061-1.7923 ratios [1.7061, 1.7072, 1.7923, 1.7396] pld rounds=40 draft_rounds=32 drafted=96 accepted=87 alpha=0.9062 cover=0.8000 emit_per_round=3.1750 m1_ms=54.38 m4_ms=99.57
+waiting for bench lock...
+loadavg 1.07 0.59 0.23 2/475 2414
+  prose pld=off plen=269 dec=18.58 n=128 
+  prose pld=on plen=269 dec=22.72 n=128 pld rounds=119 draft_rounds=6 drafted=18 accepted=8 alpha=0.4444 cover=0.0504 emit_per_round=1.0672 m1_ms=44.40 m4_ms=95.37
+prose round0 ratio 1.2228 ids_equal=1 loadavg 0.99
+  prose pld=on plen=269 dec=23.18 n=128 pld rounds=119 draft_rounds=6 drafted=18 accepted=8 alpha=0.4444 cover=0.0504 emit_per_round=1.0672 m1_ms=43.61 m4_ms=92.00
+  prose pld=off plen=269 dec=22.46 n=128 
+prose round1 ratio 1.0321 ids_equal=1 loadavg 0.91
+  prose pld=off plen=269 dec=16.41 n=128 
+  prose pld=on plen=269 dec=22.63 n=128 pld rounds=119 draft_rounds=6 drafted=18 accepted=8 alpha=0.4444 cover=0.0504 emit_per_round=1.0672 m1_ms=44.42 m4_ms=98.76
+prose round2 ratio 1.3790 ids_equal=1 loadavg 0.72
+  prose pld=on plen=269 dec=22.96 n=128 pld rounds=119 draft_rounds=6 drafted=18 accepted=8 alpha=0.4444 cover=0.0504 emit_per_round=1.0672 m1_ms=44.08 m4_ms=91.70
+  prose pld=off plen=269 dec=24.02 n=128 
+prose round3 ratio 0.9559 ids_equal=1 loadavg 0.51
+RESULT prose paired_median 1.1274 range 0.9559-1.3790 ratios [1.2228, 1.0321, 1.379, 0.9559] pld rounds=119 draft_rounds=6 drafted=18 accepted=8 alpha=0.4444 cover=0.0504 emit_per_round=1.0672 m1_ms=44.08 m4_ms=91.70
+loadavg after 0.51 0.59 0.27 10/477 2594

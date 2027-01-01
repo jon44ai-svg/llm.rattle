@@ -190,25 +190,31 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
 }
 
 __attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
+/* s859 split-cols: one <=64-block slice [b0,b1); accumulator
+ * carried through out[] between slices (load, not zero, when
+ * b0>0) so f32 addition order is the exact sequential order
+ * for any blocks; blocks<=64 is one slice, bitwise unchanged. */
 static void matvec512(VnniMat *m, const int8_t *qs, const float *ad,
-                      float *out) {
+                      float *out, int b0, int b1) {
   const int J = m->type == 4 ? 8 : 16, C = m->type == 4 ? 8 : 4;
-  int bsum4[64][8], bsum6[64][16]; /* blocks<=64 enforced by caller */
-  for (int b = 0; b < m->blocks; b++) {
+  int bsum4[64][8], bsum6[64][16]; /* slice b1-b0<=64 */
+  for (int b = b0; b < b1; b++) {
     for (int j = 0; j < 16; j++) {
       int s = 0;
       for (int k = 0; k < 16; k++) s += qs[b * 256 + j * 16 + k];
-      bsum6[b][j] = s;
+      bsum6[b - b0][j] = s;
     }
-    for (int j = 0; j < 8; j++) bsum4[b][j] = bsum6[b][2 * j] + bsum6[b][2 * j + 1];
+    for (int j = 0; j < 8; j++)
+      bsum4[b - b0][j] = bsum6[b - b0][2 * j] + bsum6[b - b0][2 * j + 1];
     for (int gc = 0; gc < 64; gc++)
       for (int lane = 0; lane < 16; lane++)
-        memcpy(m->ab + ((size_t)b * 64 + gc) * 64 + lane * 4,
+        memcpy(m->ab + ((size_t)(b - b0) * 64 + gc) * 64 + lane * 4,
                qs + b * 256 + gc * 4, 4);
   }
   for (int g16 = 0; g16 < m->rows / 16; g16++) {
-    __m512 outv = _mm512_setzero_ps();
-    for (int b = 0; b < m->blocks; b++) {
+    __m512 outv = b0 ? _mm512_loadu_ps(out + g16 * 16)
+                     : _mm512_setzero_ps();
+    for (int b = b0; b < b1; b++) {
       size_t gb = (size_t)g16 * m->blocks + b;
       __m512i S = _mm512_setzero_si512(), M = _mm512_setzero_si512();
       for (int j = 0; j < J; j++) {
@@ -217,7 +223,7 @@ static void matvec512(VnniMat *m, const int8_t *qs, const float *ad,
           int gc = j * C + chunk;
           acc = _mm512_dpbusd_epi32(
               acc, _mm512_loadu_si512(m->w + (gb * 64 + gc) * 64),
-              _mm512_loadu_si512(m->ab + ((size_t)b * 64 + gc) * 64));
+              _mm512_loadu_si512(m->ab + ((size_t)(b - b0) * 64 + gc) * 64));
         }
         __m512i scale = m->type == 4
             ? _mm512_cvtepu8_epi32(_mm_loadu_si128(
@@ -229,11 +235,11 @@ static void matvec512(VnniMat *m, const int8_t *qs, const float *ad,
               (const __m128i *)(m->mn + (gb * 8 + j) * 16)));
           S = _mm512_add_epi32(S, _mm512_mullo_epi32(scale, acc));
           M = _mm512_add_epi32(M, _mm512_mullo_epi32(
-              minv, _mm512_set1_epi32(bsum4[b][j])));
+              minv, _mm512_set1_epi32(bsum4[b - b0][j])));
         } else {
           S = _mm512_add_epi32(S, _mm512_mullo_epi32(scale,
               _mm512_sub_epi32(acc,
-                  _mm512_set1_epi32(32 * bsum6[b][j]))));
+                  _mm512_set1_epi32(32 * bsum6[b - b0][j]))));
         }
       }
       __m512 dvec = _mm512_loadu_ps(m->d + gb * 16);
@@ -271,25 +277,29 @@ static void matvec512(VnniMat *m, const int8_t *qs, const float *ad,
                     _mm256_cvtepi32_ps(S)))
 
 TGT256 static void matvec256(VnniMat *m, const int8_t *qs,
-                             const float *ad, float *out) {
+                             const float *ad, float *out,
+                             int b0, int b1) { /* s859 slice, see matvec512 */
   const int J = m->type == 4 ? 8 : 16, C = m->type == 4 ? 8 : 4;
   int bsum4[64][8], bsum6[64][16];
-  for (int b = 0; b < m->blocks; b++) {
+  for (int b = b0; b < b1; b++) {
     for (int j = 0; j < 16; j++) {
       int sm = 0;
       for (int k = 0; k < 16; k++) sm += qs[b * 256 + j * 16 + k];
-      bsum6[b][j] = sm;
+      bsum6[b - b0][j] = sm;
     }
     for (int j = 0; j < 8; j++)
-      bsum4[b][j] = bsum6[b][2 * j] + bsum6[b][2 * j + 1];
+      bsum4[b - b0][j] = bsum6[b - b0][2 * j] + bsum6[b - b0][2 * j + 1];
     for (int gc = 0; gc < 64; gc++)
       for (int lane = 0; lane < 16; lane++)
-        memcpy(m->ab + ((size_t)b * 64 + gc) * 64 + lane * 4,
+        memcpy(m->ab + ((size_t)(b - b0) * 64 + gc) * 64 + lane * 4,
                qs + b * 256 + gc * 4, 4);
   }
   for (int g16 = 0; g16 < m->rows / 16; g16++) {
-    __m256 outv[2] = {_mm256_setzero_ps(), _mm256_setzero_ps()};
-    for (int b = 0; b < m->blocks; b++) {
+    __m256 outv[2] = {b0 ? _mm256_loadu_ps(out + g16 * 16)
+                         : _mm256_setzero_ps(),
+                      b0 ? _mm256_loadu_ps(out + g16 * 16 + 8)
+                         : _mm256_setzero_ps()};
+    for (int b = b0; b < b1; b++) {
       size_t gb = (size_t)g16 * m->blocks + b;
       __m256i S[2] = {_mm256_setzero_si256(), _mm256_setzero_si256()};
       __m256i M[2] = {_mm256_setzero_si256(), _mm256_setzero_si256()};
@@ -303,7 +313,7 @@ TGT256 static void matvec256(VnniMat *m, const int8_t *qs,
                 _mm256_loadu_si256((const __m256i *)(m->w +
                     (gb * 64 + gc) * 64 + h * 32)),
                 _mm256_loadu_si256((const __m256i *)(m->ab +
-                    ((size_t)b * 64 + gc) * 64 + h * 32)));
+                    ((size_t)(b - b0) * 64 + gc) * 64 + h * 32)));
         }
         for (int h = 0; h < 2; h++) {
           __m256i scale = SCALE256(m->sc + (gb * J + j) * 16 + h * 8);
@@ -313,11 +323,11 @@ TGT256 static void matvec256(VnniMat *m, const int8_t *qs,
             S[h] = _mm256_add_epi32(S[h],
                                     _mm256_mullo_epi32(scale, acc[h]));
             M[h] = _mm256_add_epi32(M[h], _mm256_mullo_epi32(
-                minv, _mm256_set1_epi32(bsum4[b][j])));
+                minv, _mm256_set1_epi32(bsum4[b - b0][j])));
           } else {
             S[h] = _mm256_add_epi32(S[h], _mm256_mullo_epi32(scale,
                 _mm256_sub_epi32(acc[h],
-                    _mm256_set1_epi32(32 * bsum6[b][j]))));
+                    _mm256_set1_epi32(32 * bsum6[b - b0][j]))));
           }
         }
       }
@@ -396,11 +406,14 @@ TGT256 static int matvec256_q8k(VnniMat *m, const VnniQ8k *acts,
 
 int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
                 float *out) {
-  if (!m || !qs || !ad || !out || m->blocks > 64) return -1;
+  if (!m || !qs || !ad || !out) return -1;
   for (int b = 0; b < m->blocks; b++)
     if (!isfinite(ad[b])) return -1;
-  if (vnni_tier() == 1) matvec256(m, qs, ad, out);
-  else matvec512(m, qs, ad, out);
+  for (int b0 = 0; b0 < m->blocks; b0 += 64) { /* s859 split-cols */
+    int b1 = b0 + 64 < m->blocks ? b0 + 64 : m->blocks;
+    if (vnni_tier() == 1) matvec256(m, qs, ad, out, b0, b1);
+    else matvec512(m, qs, ad, out, b0, b1);
+  }
   return 0;
 }
 
@@ -609,7 +622,9 @@ static int matvec512_q8k_r4(VnniMat *m, const VnniQ8k *acts,
 }
 
 static int q8k_args_ok(VnniMat *m, const VnniQ8k *acts) {
-  if (!m || !acts || m->blocks > 64) return 0;
+  /* s859: no blocks cap — q8k kernels (512/256/R4) read
+   * acts[b].bsums, no [64] stack array; sequential epilogue. */
+  if (!m || !acts) return 0;
   for (int b = 0; b < m->blocks; b++)
     if (!isfinite(acts[b].d)) return 0;
   return 1;
