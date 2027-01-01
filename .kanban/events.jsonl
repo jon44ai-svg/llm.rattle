@@ -1658,3 +1658,6 @@
 {"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s776", "detail": "adaptive-k sim KEEP 1.084 vs best fixed >=1.02 gate; attempt-EWMA censoring trap documented; hypotheses checked"}
 {"ts": "2027-01-01T05:43:54+02:00", "actor": "jewel", "event": "claim", "id": "s753", "detail": "prefetch distance sweep decode kernel spike, exact paired [VM t1], gate>=1.02 else kill"}
 {"ts": "2027-01-01T05:46:02+02:00", "actor": "jewel", "event": "done", "id": "s753", "detail": "KEEP 4K T0 1.064x weighted paired [VM EPYC-9D25 t1], exact, gate>=1.02; T1 dead"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "wave14 jewel/night-s865-pldk2"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "wave14 jewel/night-s866-q8res"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
