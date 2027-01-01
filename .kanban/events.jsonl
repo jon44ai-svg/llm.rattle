@@ -1525,6 +1525,8 @@
 {"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s738", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
 {"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s742", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
 {"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s730", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
+{"ts": "2027-01-01T02:00:00+02:00", "actor": "jewel", "event": "claim", "id": "s716", "detail": "night run cheap-guard candidate; hypotheses committed before bench"}
+{"ts": "2027-01-01T02:45:00+02:00", "actor": "jewel", "event": "progress", "id": "s716", "detail": "cheap-guard exact candidate + inconclusive-aa ctx4096; PR, no merge"}
 {"ts": "2027-01-01T02:00:00+02:00", "actor": "jewel", "event": "claim", "id": "s736", "detail": "night run claim; hypotheses trunk-qwen4-s736/README.md committed before experiments; llama b13368 restore per docs/LLAMA-RESTORE.md pin"}
 {"ts": "2027-01-01T02:20:00+02:00", "actor": "jewel", "event": "done", "id": "s736", "detail": "root cause RoPE NEOX pairing, fixed+verified trunk-qwen4-s736/README.md; teacher <=4.4e-5 pos0..10, greedy 16/16x2"}
 {"ts": "2027-01-01T01:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s686", "detail": "night wave1 claim jewel/night-s686-ram"}

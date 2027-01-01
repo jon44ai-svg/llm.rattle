@@ -1,0 +1,460 @@
+{
+  "schema": "bench-result/1",
+  "harness_version": "1.0.0",
+  "name": "s716-kvf16-cheapguard",
+  "machine": "[VM EPYC-9D25 t1]",
+  "machine_base": "[VM t1]",
+  "host": "EPYC-9D25",
+  "baseline": "shipped-f16",
+  "manifest": {
+    "schema": "bench-manifest/1",
+    "name": "s716-kvf16-cheapguard",
+    "machine": "[VM t1]",
+    "hypotheses": "s716-kvf16-cheapguard/README.md",
+    "rounds": 2,
+    "warmup": 0,
+    "timeout_s": 900.0,
+    "notes": "s716 cheap exact kv16 guard: shipped residue (origin/main engine.rt) vs candidate (this branch) --kv f16 ctx4096 decode gate >=1.05 paired, plus pp128 f16/f32 identity strata. Binaries built locally OUT=/tmp/s716-base|cand via engine-v20-residue/build.sh; source sha256 base/cand in README. Shared contended VM, MemAvailable <1.3GiB: f32 ctx4096 arm omitted (RSS 1.39GiB s420), f32 stratum at pp128 only.",
+    "promotion": {
+      "min_median_ratio": 1.05,
+      "aa_tolerance": 0.02
+    },
+    "identity": {
+      "require_equal_gen_sha": true
+    },
+    "shapes": [
+      {
+        "name": "ctx4096-tg",
+        "pp": 4096,
+        "tg": 32,
+        "depth": 0,
+        "threads": 1,
+        "metric": "tg",
+        "ids_file": "s420-longctx-kvf16/ids_ctx4096.txt"
+      },
+      {
+        "name": "pp128-tg",
+        "pp": 128,
+        "tg": 32,
+        "depth": 0,
+        "threads": 1,
+        "metric": "tg",
+        "ids_file": "engine-v20-residue/ids_pp128.txt",
+        "min_median_ratio": 0.98
+      }
+    ],
+    "baseline": "shipped-f16",
+    "targets": [
+      {
+        "name": "shipped-f16",
+        "adapter": "rattle-engine",
+        "command": [
+          "taskset",
+          "-c",
+          "3",
+          "/tmp/s716-base/engine_residue",
+          "{model}",
+          "--ids",
+          "{ids}",
+          "--gen",
+          "{tg}",
+          "--kv",
+          "f16"
+        ],
+        "binary": null,
+        "parse_regex": "(?:tok/s|t/s)[:= ]+(?P<value>[0-9]+(?:\\.[0-9]+)?)",
+        "parse_regex_by_metric": {
+          "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+          "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+        },
+        "verify_command": [
+          "/tmp/s716-base/engine_residue",
+          "{model}",
+          "--prompt",
+          "What is the capital of France?",
+          "--gen",
+          "32",
+          "--kv",
+          "f16"
+        ],
+        "gate": false,
+        "pins": {
+          "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+          "compiler": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb"
+        },
+        "identity": {
+          "gen_sha_from_gen_lines": true,
+          "output_contains": "Paris",
+          "require_gen_sha": true,
+          "gen_sha_regex": "gen_sha[:= ]+(?P<gen_sha>[0-9a-fA-F]+)"
+        }
+      },
+      {
+        "name": "cand-f16",
+        "adapter": "rattle-engine",
+        "command": [
+          "taskset",
+          "-c",
+          "3",
+          "/tmp/s716-cand/engine_residue",
+          "{model}",
+          "--ids",
+          "{ids}",
+          "--gen",
+          "{tg}",
+          "--kv",
+          "f16"
+        ],
+        "binary": null,
+        "parse_regex": "(?:tok/s|t/s)[:= ]+(?P<value>[0-9]+(?:\\.[0-9]+)?)",
+        "parse_regex_by_metric": {
+          "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+          "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+        },
+        "verify_command": [
+          "/tmp/s716-cand/engine_residue",
+          "{model}",
+          "--prompt",
+          "What is the capital of France?",
+          "--gen",
+          "32",
+          "--kv",
+          "f16"
+        ],
+        "gate": true,
+        "pins": {
+          "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a",
+          "compiler": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb"
+        },
+        "identity": {
+          "gen_sha_from_gen_lines": true,
+          "output_contains": "Paris",
+          "require_gen_sha": true,
+          "gen_sha_regex": "gen_sha[:= ]+(?P<gen_sha>[0-9a-fA-F]+)"
+        }
+      }
+    ],
+    "vars": {
+      "model": "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf"
+    },
+    "expect_host": null,
+    "allow_no_hypotheses": false,
+    "aa_control": true,
+    "rotate_rounds": true,
+    "parity_bands": []
+  },
+  "environment": {
+    "machine": "[VM t1]",
+    "label": "[VM EPYC-9D25 t1]",
+    "host": "EPYC-9D25",
+    "cpu": "AMD EPYC 9D25 126-Core Processor",
+    "os": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "timestamp_utc": "2027-01-01T00:42:18Z",
+    "host_after": "EPYC-9D25",
+    "host_changed": false
+  },
+  "pin_verification": {
+    "shipped-f16": {
+      "binary": null,
+      "class": "unverifiable"
+    },
+    "cand-f16": {
+      "binary": null,
+      "class": "unverifiable"
+    }
+  },
+  "verify": {
+    "shipped-f16": {
+      "gen_sha": "1b5d1aac0789",
+      "identity_problems": []
+    },
+    "cand-f16": {
+      "gen_sha": "1b5d1aac0789",
+      "identity_problems": []
+    }
+  },
+  "shapes": {
+    "ctx4096-tg": {
+      "shape": {
+        "name": "ctx4096-tg",
+        "pp": 4096,
+        "tg": 32,
+        "depth": 0,
+        "threads": 1,
+        "metric": "tg",
+        "ids_file": "s420-longctx-kvf16/ids_ctx4096.txt"
+      },
+      "order": [
+        "shipped-f16",
+        "cand-f16",
+        "shipped-f16__aa",
+        "cand-f16",
+        "shipped-f16__aa",
+        "shipped-f16"
+      ],
+      "targets": {
+        "shipped-f16": {
+          "n": 2,
+          "median": 7.12,
+          "min": 7.04,
+          "max": 7.2,
+          "values": [
+            7.2,
+            7.04
+          ],
+          "gen_shas": [
+            "d58d6e2e9553"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 7.2,
+              "gen_sha": "d58d6e2e9553",
+              "identity_problems": [],
+              "wall_s": 276.06,
+              "loadavg1": 1.2
+            },
+            {
+              "value": 7.04,
+              "gen_sha": "d58d6e2e9553",
+              "identity_problems": [],
+              "wall_s": 409.01,
+              "loadavg1": 1.3
+            }
+          ]
+        },
+        "cand-f16": {
+          "n": 2,
+          "median": 5.85,
+          "min": 3.91,
+          "max": 7.79,
+          "values": [
+            3.91,
+            7.79
+          ],
+          "gen_shas": [
+            "d58d6e2e9553"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 3.91,
+              "gen_sha": "d58d6e2e9553",
+              "identity_problems": [],
+              "wall_s": 291.99,
+              "loadavg1": 2.06
+            },
+            {
+              "value": 7.79,
+              "gen_sha": "d58d6e2e9553",
+              "identity_problems": [],
+              "wall_s": 251.59,
+              "loadavg1": 1.13
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              0.5430555555555555,
+              1.1065340909090908
+            ],
+            "median_ratio": 0.8247948232323232,
+            "min_ratio": 0.5430555555555555,
+            "max_ratio": 1.1065340909090908
+          }
+        },
+        "shipped-f16__aa": {
+          "n": 2,
+          "median": 4.875,
+          "min": 3.43,
+          "max": 6.32,
+          "values": [
+            6.32,
+            3.43
+          ],
+          "gen_shas": [
+            "d58d6e2e9553"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 6.32,
+              "gen_sha": "d58d6e2e9553",
+              "identity_problems": [],
+              "wall_s": 497.63,
+              "loadavg1": 1.83
+            },
+            {
+              "value": 3.43,
+              "gen_sha": "d58d6e2e9553",
+              "identity_problems": [],
+              "wall_s": 475.81,
+              "loadavg1": 3.18
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              0.8777777777777778,
+              0.4872159090909091
+            ],
+            "median_ratio": 0.6824968434343435,
+            "min_ratio": 0.4872159090909091,
+            "max_ratio": 0.8777777777777778
+          }
+        }
+      },
+      "identity_ok": true,
+      "aa_median_ratio": 0.6824968434343435,
+      "aa_ok": false,
+      "verdicts": {
+        "cand-f16": {
+          "median_ratio": 0.8247948232323232,
+          "min_median_ratio": 1.05,
+          "verdict": "inconclusive-aa"
+        }
+      },
+      "parity": []
+    },
+    "pp128-tg": {
+      "shape": {
+        "name": "pp128-tg",
+        "pp": 128,
+        "tg": 32,
+        "depth": 0,
+        "threads": 1,
+        "metric": "tg",
+        "ids_file": "engine-v20-residue/ids_pp128.txt",
+        "min_median_ratio": 0.98
+      },
+      "order": [
+        "shipped-f16",
+        "cand-f16",
+        "shipped-f16__aa",
+        "cand-f16",
+        "shipped-f16__aa",
+        "shipped-f16"
+      ],
+      "targets": {
+        "shipped-f16": {
+          "n": 2,
+          "median": 35.15,
+          "min": 32.82,
+          "max": 37.48,
+          "values": [
+            32.82,
+            37.48
+          ],
+          "gen_shas": [
+            "a9400605ca46"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 32.82,
+              "gen_sha": "a9400605ca46",
+              "identity_problems": [],
+              "wall_s": 5.07,
+              "loadavg1": 1.28
+            },
+            {
+              "value": 37.48,
+              "gen_sha": "a9400605ca46",
+              "identity_problems": [],
+              "wall_s": 4.16,
+              "loadavg1": 1.18
+            }
+          ]
+        },
+        "cand-f16": {
+          "n": 2,
+          "median": 35.875,
+          "min": 34.15,
+          "max": 37.6,
+          "values": [
+            34.15,
+            37.6
+          ],
+          "gen_shas": [
+            "a9400605ca46"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 34.15,
+              "gen_sha": "a9400605ca46",
+              "identity_problems": [],
+              "wall_s": 5.14,
+              "loadavg1": 1.23
+            },
+            {
+              "value": 37.6,
+              "gen_sha": "a9400605ca46",
+              "identity_problems": [],
+              "wall_s": 4.29,
+              "loadavg1": 1.21
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              1.0405240706886045,
+              1.0032017075773747
+            ],
+            "median_ratio": 1.0218628891329895,
+            "min_ratio": 1.0032017075773747,
+            "max_ratio": 1.0405240706886045
+          }
+        },
+        "shipped-f16__aa": {
+          "n": 2,
+          "median": 36.769999999999996,
+          "min": 36.75,
+          "max": 36.79,
+          "values": [
+            36.75,
+            36.79
+          ],
+          "gen_shas": [
+            "a9400605ca46"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 36.75,
+              "gen_sha": "a9400605ca46",
+              "identity_problems": [],
+              "wall_s": 4.51,
+              "loadavg1": 1.23
+            },
+            {
+              "value": 36.79,
+              "gen_sha": "a9400605ca46",
+              "identity_problems": [],
+              "wall_s": 4.47,
+              "loadavg1": 1.2
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              1.119744058500914,
+              0.9815901814300961
+            ],
+            "median_ratio": 1.050667119965505,
+            "min_ratio": 0.9815901814300961,
+            "max_ratio": 1.119744058500914
+          }
+        }
+      },
+      "identity_ok": true,
+      "aa_median_ratio": 1.050667119965505,
+      "aa_ok": false,
+      "verdicts": {
+        "cand-f16": {
+          "median_ratio": 1.0218628891329895,
+          "min_median_ratio": 0.98,
+          "verdict": "inconclusive-aa"
+        }
+      },
+      "parity": []
+    }
+  }
+}
