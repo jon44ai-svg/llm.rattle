@@ -17,6 +17,10 @@ struct VnniPfMat {
   int8_t *pad_qs; /* scratch: 8 padded act rows */
   float *pad_ad, *pad_out;
   size_t bytes;
+  /* s848 R4x16 decode buffers (vnni_decode.c owns/frees;
+   * unused here, appended to keep shared struct in sync). */
+  uint8_t *w4, *sc4, *mn4;
+  float *d4, *dmin4;
 };
 
 

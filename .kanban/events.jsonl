@@ -1589,3 +1589,12 @@
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s786", "detail": "wave6 jewel/night-s786-sdverify"}
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s771", "detail": "wave6 jewel/night-s771-mtp"}
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s769", "detail": "wave6 jewel/night-s769-eagle"}
+{"ts": "2027-01-01T03:25:57+02:00", "actor": "jewel", "event": "claim", "id": "s750", "detail": "wave5 bw ceiling in decode reports; branch jewel/night-s750-bw"}
+{"ts": "2027-01-01T03:26:37+02:00", "actor": "jewel", "event": "done", "id": "s750", "detail": "decode_bw_report.py + tests 4/4, harness 25/25, example [VM EPYC-9D25 t1] 43.8% of 22.0 GB/s ceiling; PR unmerged"}
+{"ts": "2027-01-01T03:26:00+02:00", "actor": "jewel", "event": "claim", "id": "s854", "detail": "wave5 s848 R4x16 integration; id collision with Quill s848, using s854; hypotheses in perf-r4int-s848/README.md"}
+{"ts": "2027-01-01T03:35:53+02:00", "actor": "jewel", "event": "done", "id": "s854", "detail": "R4x16 behind RATTLE_R4=1 default off; identity exact both; decode gate 1.0839 long-arm PASS; pp/load/RAM costs recorded; no promotion"}
+{"ts": "2027-01-01T03:26:00+02:00", "actor": "jewel", "event": "claim", "id": "s774", "detail": "wave5 jewel/night-s774-lookup; hypotheses first in lookup-s774/README.md"}
+{"ts": "2027-01-01T03:30:00+02:00", "actor": "jewel", "event": "done", "id": "s774", "detail": "KEEP code/repetitive: code est1.160 structured1.981 copy1.997 prose1.006 kill replicated; exact; lookup-s774/README.md"}
+{"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s848", "detail": "wave5 jewel/night-s848-r4int"}
+{"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s774", "detail": "wave5 jewel/night-s774-lookup"}
+{"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s750", "detail": "wave5 jewel/night-s750-bw"}
