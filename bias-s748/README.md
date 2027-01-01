@@ -72,3 +72,59 @@ Model Qwen3-0.6B-Q4_K_M.gguf sha256
   kill-record; no re-run to chase the gate under
   contention — if median in [1.01,1.02) with wide range,
   verdict is inconclusive/kill, not keep.
+
+## Amendment after H0, before build/bench
+
+H0 FAILED on [VM EPYC-9D25 t1]: plain `vpdpbusd` returned
+exact 40386 / -40386 (and 64770 / -65280 at 255x127 in a
+follow-up probe) — pairwise int16 saturation belongs to
+the saturating `vpdpbusds`, not `vpdpbusd`. Literal
+w+128 is therefore exact, and the candidate is amended
+to it before any build/bench: store `u+96 = w+128`,
+seed `acc = -128*bsum_j` (shift), embed `stored-128`.
+H1-H3 unchanged (same op delta; seed is a shift instead
+of -96 multiply). The B=96 bound above is superseded.
+
+## Results
+
+Identity [VM EPYC-9D25 t1 contended]: shipped check.py on
+candidate ALL PASS — gen_sha `6f9867799d6f` all `--vnni`
+modes (off/auto/prefill/decode/all), f16 auto
+`4a9dee8c4031`, Paris every mode, tensors=197. Exact
+claim holds; KL vs shipped = 0 by integer identity.
+Asm: `vpsubd` gone from candidate decode TU hot loop.
+
+Paired bench [VM EPYC-9D25 t1 contended, loadavg
+2.65->2.26, 9 AB/BA rounds, pp128/gen128 `--vnni all`,
+gen_sha asserted every run, results.json]: cand/ctl
+pp median **1.0065** (range 0.9527-1.0229, wins 5/9),
+decode median **0.9765** (range 0.9146-1.0649, wins
+2/9). Absolutes steal-affected (ctl med pp 56.30 /
+dec 19.21 tok/s), unquotable; paired medians are the
+claim and contention width exceeds the priced effect.
+
+## Hypotheses checked
+
+- H0 saturation: **FAILED** (see Amendment). Plain
+  vpdpbusd exact; literal w+128 adopted. Belief dropped:
+  no pairwise saturation outside vpdpbusds.
+- H1 identity: **HELD** (ALL PASS above).
+- H2 decode: **FAILED gate** — median 0.9765 vs pred
+  1.000-1.015 and keep >=1.02. Contention makes the
+  magnitude inconclusive, but wins 2/9 give no keep
+  case; plausible mechanism: seed broadcast sits on the
+  dpbusd chain head (latency), while the deleted sub
+  was off the critical path after the chain.
+- H3 prefill: **direction held, gate FAILED** — median
+  1.0065 in pred band, below 1.02 keep line.
+
+Verdict: **KILL as standalone** per pre-registered gate
+(no re-run to chase it under contention). Exact and
+tiny; only revisit bundled with a Q6 kernel restructure
+that hides seed latency (e.g. seed S-side or interleave
+subblocks), or on a quiet/Actions stratum if a future
+stack needs the op. Shipped engine untouched, no
+promotion, notebook unchanged (rule 11 not triggered).
+Reproduce: `python3 transform.py && python3 build.py &&
+ROUNDS=9 python3 bench_paired.py` in this dir
+(generated vnni_*.c not committed).

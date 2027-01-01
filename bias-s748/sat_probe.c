@@ -20,5 +20,5 @@ int main(void) {
   _mm512_storeu_si512(out, acc);
   printf("w128_pos=%d (exact 40386) b96_pos=%d (exact 32258) "
          "w128_neg=%d (exact -40386)\n", out[0], out[1], out[2]);
-  return !(out[0] == 32767 && out[1] == 32258 && out[2] == -32768);
+  return !(out[0] == 40386 && out[1] == 32258 && out[2] == -40386);
 }
