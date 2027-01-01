@@ -131,6 +131,10 @@ jobs:
       # (scaled widths, real ctx/ratio/top_k; pod leg parked).
       - name: Qwen4 C6 long context (s849, synthetic)
         run: python3 -I qwen4-c6-s849/check_longctx.py
+      # s850 C7 3450U prep: sizing vs C6 numbers, manifest,
+      # jon_run dry-run export, RSS-cap named rejects (synthetic).
+      - name: Qwen4 C7 3450U prep (s850, synthetic)
+        run: python3 -I qwen4-c7-s850/check_c7.py
       # s661: archive manifest verdict logic (synthetic fixture).
       - name: archive manifest tests
         run: python3 tools/test_archive_manifest.py
