@@ -1586,6 +1586,8 @@
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s775", "detail": "wave4 jewel/night-s775-suffix"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 jewel/night-s755-multirow"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s785", "detail": "wave4 jewel/night-s785-roofline"}
+{"ts": "2027-01-01T03:42:59+02:00", "actor": "jewel", "event": "claim", "id": "s769", "detail": "wave6: HF metadata-only EAGLE-3 head check for Qwen, hypotheses first, no downloads"}
+{"ts": "2027-01-01T07:22:36+02:00", "actor": "jewel", "event": "done", "id": "s769", "detail": "HF metadata-only: exact 0.6B EAGLE-3 head exists (Nicolassuez, 112MB apache); alpha-probe next row recommended, no training yet"}
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s786", "detail": "wave6 jewel/night-s786-sdverify"}
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s771", "detail": "wave6 jewel/night-s771-mtp"}
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s769", "detail": "wave6 jewel/night-s769-eagle"}
@@ -1660,6 +1662,10 @@
 {"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s776", "detail": "adaptive-k sim KEEP 1.084 vs best fixed >=1.02 gate; attempt-EWMA censoring trap documented; hypotheses checked"}
 {"ts": "2027-01-01T05:43:54+02:00", "actor": "jewel", "event": "claim", "id": "s753", "detail": "prefetch distance sweep decode kernel spike, exact paired [VM t1], gate>=1.02 else kill"}
 {"ts": "2027-01-01T05:46:02+02:00", "actor": "jewel", "event": "done", "id": "s753", "detail": "KEEP 4K T0 1.064x weighted paired [VM EPYC-9D25 t1], exact, gate>=1.02; T1 dead"}
+{"ts": "2027-01-01T06:30:28.599667+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "claimed jewel night; hypotheses committed before build/run"}
+{"ts": "2027-01-01T07:23:53.494904+02:00", "actor": "jewel", "event": "done", "id": "s866", "detail": "H2 held q8r32 KL 0.0116 ratio0.454 vs q8; adopt design, no speed claim; PR pending merge by Jo"}
+{"ts": "2027-01-01T06:28:49.747140+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "claimed; hypotheses committed before run"}
+{"ts": "2027-01-01T07:05:48.878521+02:00", "actor": "jewel", "event": "done", "id": "s867", "detail": "gate PASS recommend default flip; s868 filed exact-all"}
 {"ts": "2027-01-01T06:29:00+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "PLD k2 vs k3 copy of pld-s862, exact paired code/jsonl [VM t1], gate code>=1.02 else checkpoint; hypotheses first"}
 {"ts": "2027-01-01T06:53:59+02:00", "actor": "jewel", "event": "done", "id": "s865", "detail": "CHECKPOINT gate fail code k2/off 0.9739 (k2/k3 1.0232) jsonl k2/off 1.4867 k3/off 1.6909, exact [VM t1 contended]; flag default off"}
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "wave14 jewel/night-s865-pldk2"}
@@ -1667,3 +1673,12 @@
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
 {"ts": "2027-01-01T07:08:00+02:00", "actor": "jewel", "event": "claim", "id": "s870", "detail": "jewel/night-s870-r4lazy hypotheses-first r4lazy-s870/README.md"}
 {"ts": "2027-01-01T07:40:00+02:00", "actor": "jewel", "event": "done", "id": "s870", "detail": "RATTLE_R4=lazy in-place transpose exact ALL PASS; RSS/pp/load =off paired, decode inconclusive contended; r4lazy-s870/README.md"}
+{"ts": "2027-01-01T07:09:06+02:00", "actor": "jewel", "event": "claim", "id": "s868", "detail": "wave exact-all jewel/night-s868-exactall hypotheses first"}
+{"ts": "2027-01-01T07:26:04+02:00", "actor": "jewel", "event": "done", "id": "s868", "detail": "done KEEP flag: exact-all t_count=n any chunk behind --smallt exact (default pad); paired e2e [VM t1 contended] median n33 1.8155 n48 1.2685 n65 1.3775 n100 1.2508 gate>=1.02 PASS all; gen ids identical 28/28 pairs, pp128 sha pad=exact=default, Paris; hypotheses checked exactall-s868/README.md+results.txt; caveat s867 TU n127 0.987 rung-guard follow-up; PR unmerged, no default flip"}
+{"ts": "2027-01-01T07:08:48+02:00", "actor": "jewel", "event": "claim", "id": "s869", "detail": "integer QK dot spike vs s778 f32-dequant q8 KV, paired ctx2048 [VM t1], gate>=1.02, hypotheses pre-registered intqk-s869/README.md"}
+{"ts": "2027-01-01T07:11:51+02:00", "actor": "jewel", "event": "done", "id": "s869", "detail": "integer QK spike PASS vs s778 dequant q8 full-attn ctx2048 (int 1.07-1.10, repack 1.17-1.21), exact/KL clean; hypotheses checked intqk-s869/README.md; no engine edit"}
+{"ts": "2027-01-01T07:33:51+02:00", "actor": "jewel", "event": "claim", "id": "s872", "detail": "vector-exp + integer-V spike on s869 repack QK, paired ctx2048 [VM t1], gate>=1.02, hypotheses pre-registered vexp-s872/README.md"}
+{"ts": "2027-01-01T07:36:49+02:00", "actor": "jewel", "event": "done", "id": "s872", "detail": "vexp+intv spike PASS gate, gain is vector-exp alone (1.95x), integer V neutral/killed as designed; hypotheses checked vexp-s872/README.md; no engine edit"}
+{"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s871", "detail": "wave16 jewel/night-s871-rung"}
+{"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s872", "detail": "wave16 jewel/night-s872-vexp"}
+{"ts": "2027-01-01T07:32:00+02:00", "actor": "jewel", "event": "claim", "id": "s873", "detail": "wave16 jewel/night-s873-pldadapt"}

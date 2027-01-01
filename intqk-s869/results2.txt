@@ -1,0 +1,106 @@
+exact int dots: 3670016 checked, 0 mismatches
+int vs dequant: score RMS=0.005355 max=0.027686  KL mean=1.431e-05 max=2.552e-05 heads=448
+repack vs dequant: score RMS=0.005355 max=0.027686  KL mean=1.431e-05 max=2.552e-05 heads=448
+paired QK-only ctx2048 [t1]:
+  qk dequant/int round0 a=7.440ms b=5.956ms ratio=1.2492 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round1 a=7.472ms b=6.021ms ratio=1.2410 loadavg=3.09 2.71 2.58 6/475 22641
+  qk dequant/int round2 a=7.339ms b=39.349ms ratio=0.1865 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round3 a=7.317ms b=5.938ms ratio=1.2323 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round4 a=7.306ms b=6.001ms ratio=1.2174 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round5 a=7.755ms b=5.957ms ratio=1.3019 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round6 a=7.271ms b=5.965ms ratio=1.2190 loadavg=3.09 2.71 2.58 9/475 22641
+  qk dequant/int round7 a=7.350ms b=5.906ms ratio=1.2446 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round8 a=37.623ms b=5.902ms ratio=6.3742 loadavg=3.09 2.71 2.58 7/475 22641
+  qk dequant/int round9 a=7.265ms b=5.923ms ratio=1.2265 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round10 a=7.284ms b=5.888ms ratio=1.2370 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round11 a=7.346ms b=5.913ms ratio=1.2425 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round12 a=7.299ms b=5.942ms ratio=1.2285 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round13 a=7.426ms b=36.186ms ratio=0.2052 loadavg=3.09 2.71 2.58 6/475 22641
+  qk dequant/int round14 a=7.267ms b=6.219ms ratio=1.1686 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round15 a=7.814ms b=5.935ms ratio=1.3166 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round16 a=7.342ms b=5.982ms ratio=1.2273 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round17 a=7.368ms b=6.011ms ratio=1.2256 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round18 a=7.305ms b=32.260ms ratio=0.2264 loadavg=3.09 2.71 2.58 5/475 22641
+  qk dequant/int round19 a=7.630ms b=6.217ms ratio=1.2274 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/int round20 a=8.316ms b=5.976ms ratio=1.3915 loadavg=3.09 2.71 2.58 4/475 22641
+RESULT qk dequant/int median_ratio=1.2285 min=0.1865 max=6.3742 a_med=7.346ms b_med=5.965ms rounds=21
+  qk int/repack round0 a=6.011ms b=4.583ms ratio=1.3117 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round1 a=6.352ms b=5.144ms ratio=1.2348 loadavg=3.09 2.71 2.58 5/475 22641
+  qk int/repack round2 a=6.115ms b=4.442ms ratio=1.3768 loadavg=3.09 2.71 2.58 5/476 22641
+  qk int/repack round3 a=37.270ms b=4.400ms ratio=8.4714 loadavg=3.09 2.71 2.58 5/475 22641
+  qk int/repack round4 a=5.980ms b=4.782ms ratio=1.2505 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round5 a=6.188ms b=4.275ms ratio=1.4475 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round6 a=5.930ms b=4.168ms ratio=1.4227 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round7 a=6.094ms b=4.135ms ratio=1.4738 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round8 a=6.300ms b=4.274ms ratio=1.4742 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round9 a=38.172ms b=4.177ms ratio=9.1376 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round10 a=6.130ms b=4.234ms ratio=1.4476 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round11 a=5.926ms b=4.280ms ratio=1.3846 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round12 a=6.015ms b=4.522ms ratio=1.3301 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round13 a=5.908ms b=4.175ms ratio=1.4152 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round14 a=6.286ms b=4.351ms ratio=1.4448 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round15 a=6.160ms b=4.512ms ratio=1.3652 loadavg=3.09 2.71 2.58 6/475 22641
+  qk int/repack round16 a=6.008ms b=32.654ms ratio=0.1840 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round17 a=6.136ms b=4.498ms ratio=1.3643 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round18 a=5.999ms b=4.205ms ratio=1.4268 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round19 a=6.301ms b=4.159ms ratio=1.5151 loadavg=3.09 2.71 2.58 4/475 22641
+  qk int/repack round20 a=5.887ms b=4.189ms ratio=1.4052 loadavg=3.09 2.71 2.58 4/475 22641
+RESULT qk int/repack median_ratio=1.4152 min=0.1840 max=9.1376 a_med=6.115ms b_med=4.280ms rounds=21
+  qk dequant/dequant AA round0 a=7.287ms b=7.549ms ratio=0.9653 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/dequant AA round1 a=38.395ms b=7.580ms ratio=5.0651 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/dequant AA round2 a=7.783ms b=7.645ms ratio=1.0181 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/dequant AA round3 a=7.261ms b=7.237ms ratio=1.0032 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/dequant AA round4 a=7.827ms b=8.579ms ratio=0.9124 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/dequant AA round5 a=8.089ms b=7.382ms ratio=1.0957 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/dequant AA round6 a=38.756ms b=7.951ms ratio=4.8742 loadavg=3.09 2.71 2.58 5/475 22641
+  qk dequant/dequant AA round7 a=8.353ms b=7.525ms ratio=1.1101 loadavg=3.09 2.71 2.58 4/475 22641
+  qk dequant/dequant AA round8 a=7.639ms b=7.358ms ratio=1.0382 loadavg=3.09 2.71 2.58 4/474 22641
+  qk dequant/dequant AA round9 a=7.754ms b=7.331ms ratio=1.0577 loadavg=3.09 2.71 2.58 5/474 22641
+  qk dequant/dequant AA round10 a=7.803ms b=34.623ms ratio=0.2254 loadavg=3.09 2.71 2.58 4/473 22641
+RESULT qk dequant/dequant AA median_ratio=1.0382 min=0.2254 max=5.0651 a_med=7.803ms b_med=7.549ms rounds=11
+paired full-attn (QK+softmax+V) ctx2048 [t1]:
+  full dequant/int round0 a=24.205ms b=19.326ms ratio=1.2525 loadavg=3.09 2.71 2.58 4/473 22641
+  full dequant/int round1 a=53.319ms b=19.696ms ratio=2.7071 loadavg=3.09 2.71 2.58 10/474 22642
+  full dequant/int round2 a=21.824ms b=71.144ms ratio=0.3068 loadavg=3.09 2.71 2.58 4/473 22647
+  full dequant/int round3 a=21.484ms b=20.114ms ratio=1.0681 loadavg=3.09 2.71 2.58 4/473 22647
+  full dequant/int round4 a=52.943ms b=19.337ms ratio=2.7379 loadavg=3.09 2.71 2.58 4/473 22647
+  full dequant/int round5 a=20.613ms b=20.325ms ratio=1.0142 loadavg=3.09 2.71 2.58 1/473 22647
+  full dequant/int round6 a=51.229ms b=19.555ms ratio=2.6197 loadavg=3.09 2.71 2.58 4/473 22647
+  full dequant/int round7 a=55.326ms b=20.952ms ratio=2.6406 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/int round8 a=21.244ms b=27.334ms ratio=0.7772 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/int round9 a=20.630ms b=50.517ms ratio=0.4084 loadavg=2.84 2.67 2.56 5/473 22647
+  full dequant/int round10 a=21.368ms b=50.568ms ratio=0.4226 loadavg=2.84 2.67 2.56 6/473 22647
+  full dequant/int round11 a=20.826ms b=19.700ms ratio=1.0572 loadavg=2.84 2.67 2.56 6/473 22647
+  full dequant/int round12 a=20.395ms b=48.378ms ratio=0.4216 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/int round13 a=20.456ms b=19.237ms ratio=1.0633 loadavg=2.84 2.67 2.56 7/473 22647
+  full dequant/int round14 a=51.754ms b=20.027ms ratio=2.5841 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/int round15 a=52.217ms b=19.644ms ratio=2.6582 loadavg=2.84 2.67 2.56 6/473 22647
+  full dequant/int round16 a=22.735ms b=19.277ms ratio=1.1794 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/int round17 a=49.721ms b=19.362ms ratio=2.5680 loadavg=2.84 2.67 2.56 5/473 22647
+  full dequant/int round18 a=22.185ms b=19.180ms ratio=1.1567 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/int round19 a=21.307ms b=48.659ms ratio=0.4379 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/int round20 a=21.132ms b=20.822ms ratio=1.0149 loadavg=2.84 2.67 2.56 4/473 22647
+RESULT full dequant/int median_ratio=1.0681 min=0.3068 max=2.7379 a_med=21.824ms b_med=20.027ms rounds=21
+  full dequant/repack round0 a=50.060ms b=23.960ms ratio=2.0894 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/repack round1 a=60.812ms b=23.391ms ratio=2.5998 loadavg=2.84 2.67 2.56 4/473 22647
+  full dequant/repack round2 a=27.988ms b=53.204ms ratio=0.5260 loadavg=2.84 2.67 2.56 5/471 22647
+  full dequant/repack round3 a=20.371ms b=17.559ms ratio=1.1601 loadavg=2.84 2.67 2.56 4/470 22647
+  full dequant/repack round4 a=20.429ms b=45.536ms ratio=0.4486 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round5 a=20.250ms b=17.279ms ratio=1.1720 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round6 a=20.407ms b=47.569ms ratio=0.4290 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round7 a=20.368ms b=17.232ms ratio=1.1820 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round8 a=51.615ms b=17.225ms ratio=2.9964 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round9 a=20.342ms b=17.384ms ratio=1.1701 loadavg=2.84 2.67 2.56 5/468 22647
+  full dequant/repack round10 a=47.213ms b=17.690ms ratio=2.6689 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round11 a=20.498ms b=17.532ms ratio=1.1692 loadavg=2.84 2.67 2.56 7/468 22647
+  full dequant/repack round12 a=52.584ms b=17.646ms ratio=2.9800 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round13 a=50.582ms b=17.188ms ratio=2.9429 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round14 a=20.473ms b=17.623ms ratio=1.1617 loadavg=2.84 2.67 2.56 4/468 22647
+  full dequant/repack round15 a=49.056ms b=17.544ms ratio=2.7962 loadavg=2.84 2.67 2.56 7/469 22647
+  full dequant/repack round16 a=21.112ms b=17.722ms ratio=1.1913 loadavg=2.84 2.67 2.56 4/469 22647
+  full dequant/repack round17 a=51.783ms b=19.687ms ratio=2.6303 loadavg=2.84 2.67 2.56 6/472 22647
+  full dequant/repack round18 a=22.016ms b=62.847ms ratio=0.3503 loadavg=2.84 2.67 2.56 14/478 22653
+  full dequant/repack round19 a=20.465ms b=19.058ms ratio=1.0738 loadavg=2.84 2.67 2.56 6/473 22653
+  full dequant/repack round20 a=20.430ms b=52.729ms ratio=0.3874 loadavg=2.84 2.67 2.56 5/473 22653
+RESULT full dequant/repack median_ratio=1.1720 min=0.3503 max=2.9964 a_med=21.112ms b_med=17.690ms rounds=21
+sink=-867.332796

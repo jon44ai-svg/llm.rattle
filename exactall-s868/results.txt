@@ -1,0 +1,63 @@
+waiting for bench lock...
+loadavg before 3.61 2.78 2.60 1/470 22605
+n=33 round 0 pad_pp=15.24 exact_pp=36.45 ratio=2.3917 ids_equal=1 loadavg=2.86
+ pad chunk: ['chunk pos=0 n=33 t=64 phase=prefill ms=2165.0 next=3555']
+ exact chunk: ['chunk pos=0 n=33 t=33 phase=prefill ms=905.2 next=3555']
+n=33 round 1 pad_pp=19.75 exact_pp=33.61 ratio=1.7018 ids_equal=1 loadavg=2.71
+n=33 round 2 pad_pp=17.52 exact_pp=32.28 ratio=1.8425 ids_equal=1 loadavg=2.19
+n=33 round 3 pad_pp=22.41 exact_pp=38.33 ratio=1.7104 ids_equal=1 loadavg=2.36
+n=33 round 4 pad_pp=18.56 exact_pp=33.68 ratio=1.8147 ids_equal=1 loadavg=2.73
+n=33 round 5 pad_pp=20.70 exact_pp=37.58 ratio=1.8155 ids_equal=1 loadavg=3.44
+n=33 round 6 pad_pp=20.59 exact_pp=37.96 ratio=1.8436 ids_equal=1 loadavg=3.46
+n=33 median ratio 1.8155 range 1.7018-2.3917 ratios [2.3917, 1.7018, 1.8425, 1.7104, 1.8147, 1.8155, 1.8436]
+n=48 round 0 pad_pp=29.54 exact_pp=38.58 ratio=1.3060 ids_equal=1 loadavg=3.36
+ pad chunk: ['chunk pos=0 n=48 t=64 phase=prefill ms=1624.6 next=16948']
+ exact chunk: ['chunk pos=0 n=48 t=48 phase=prefill ms=1244.2 next=16948']
+n=48 round 1 pad_pp=30.49 exact_pp=37.55 ratio=1.2316 ids_equal=1 loadavg=3.35
+n=48 round 2 pad_pp=28.92 exact_pp=37.53 ratio=1.2977 ids_equal=1 loadavg=3.32
+n=48 round 3 pad_pp=30.59 exact_pp=36.58 ratio=1.1958 ids_equal=1 loadavg=3.72
+n=48 round 4 pad_pp=46.73 exact_pp=58.32 ratio=1.2480 ids_equal=1 loadavg=3.64
+n=48 round 5 pad_pp=44.85 exact_pp=56.89 ratio=1.2685 ids_equal=1 loadavg=3.27
+n=48 round 6 pad_pp=45.64 exact_pp=58.95 ratio=1.2916 ids_equal=1 loadavg=3.08
+n=48 median ratio 1.2685 range 1.1958-1.3060 ratios [1.306, 1.2316, 1.2977, 1.1958, 1.248, 1.2685, 1.2916]
+n=65 round 0 pad_pp=41.70 exact_pp=56.06 ratio=1.3444 ids_equal=1 loadavg=3.23
+ pad chunk: ['chunk pos=0 n=65 t=96 phase=prefill ms=1558.7 next=198']
+ exact chunk: ['chunk pos=0 n=65 t=65 phase=prefill ms=1159.5 next=198']
+n=65 round 1 pad_pp=41.92 exact_pp=53.39 ratio=1.2736 ids_equal=1 loadavg=2.96
+n=65 round 2 pad_pp=40.83 exact_pp=58.90 ratio=1.4426 ids_equal=1 loadavg=2.75
+n=65 round 3 pad_pp=42.31 exact_pp=58.28 ratio=1.3775 ids_equal=1 loadavg=2.92
+n=65 round 4 pad_pp=40.42 exact_pp=55.27 ratio=1.3674 ids_equal=1 loadavg=2.78
+n=65 round 5 pad_pp=38.05 exact_pp=55.33 ratio=1.4541 ids_equal=1 loadavg=2.68
+n=65 round 6 pad_pp=38.30 exact_pp=58.78 ratio=1.5347 ids_equal=1 loadavg=2.65
+n=65 median ratio 1.3775 range 1.2736-1.5347 ratios [1.3444, 1.2736, 1.4426, 1.3775, 1.3674, 1.4541, 1.5347]
+Traceback (most recent call last):
+  File "/home/hatch/workspace/llm.rattle-wt-night-s868-exactall/exactall-s868/bench_paired.py", line 32, in <module>
+    assert res["pad"][1] == res["exact"][1] and len(res["pad"][1]) == 8, (n, i)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (100, 0)
+--- rerun n=100 only (EOS stopped gen at 4 ids; bench assert fixed) ---
+waiting for bench lock...
+--- rerun after runtime restart killed lock wait ---
+waiting for bench lock...
+loadavg before 0.77 0.21 0.07 6/512 1837
+Traceback (most recent call last):
+  File "/home/hatch/workspace/llm.rattle-wt-night-s868-exactall/exactall-s868/bench_paired.py", line 31, in <module>
+    res = {a: run(n, a) for a in order}
+              ^^^^^^^^^
+  File "/home/hatch/workspace/llm.rattle-wt-night-s868-exactall/exactall-s868/bench_paired.py", line 17, in run
+    assert r.returncode == 0, (n, arm, r.stdout[-400:], r.stderr[-400:])
+           ^^^^^^^^^^^^^^^^^
+AssertionError: (100, 'pad', '', 'taskset: failed to execute /tmp/exactall-s868/engine_residue: No such file or directory\n')
+waiting for bench lock...
+loadavg before 3.74 1.30 0.47 3/498 2757
+n=100 round 0 pad_pp=63.55 exact_pp=55.74 ratio=0.8771 ids_equal=1 loadavg=4.20
+ pad chunk: ['chunk pos=0 n=100 t=128 phase=prefill ms=1573.7 next=10950']
+ exact chunk: ['chunk pos=0 n=100 t=100 phase=prefill ms=1793.9 next=10950']
+n=100 round 1 pad_pp=99.03 exact_pp=116.96 ratio=1.1811 ids_equal=1 loadavg=4.03
+n=100 round 2 pad_pp=85.97 exact_pp=107.53 ratio=1.2508 ids_equal=1 loadavg=3.56
+n=100 round 3 pad_pp=80.72 exact_pp=116.84 ratio=1.4475 ids_equal=1 loadavg=3.36
+n=100 round 4 pad_pp=81.46 exact_pp=104.02 ratio=1.2769 ids_equal=1 loadavg=3.29
+n=100 round 5 pad_pp=84.36 exact_pp=106.73 ratio=1.2652 ids_equal=1 loadavg=3.18
+n=100 round 6 pad_pp=86.80 exact_pp=106.40 ratio=1.2258 ids_equal=1 loadavg=2.92
+n=100 median ratio 1.2508 range 0.8771-1.4475 ratios [0.8771, 1.1811, 1.2508, 1.4475, 1.2769, 1.2652, 1.2258]
+loadavg after 2.92 1.63 0.65 3/494 3578
