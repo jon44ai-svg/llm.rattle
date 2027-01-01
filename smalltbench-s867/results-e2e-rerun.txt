@@ -1,0 +1,9 @@
+waiting lock
+host 	: AMD EPYC 9D25 126-Core Processor loadavg 2.15 2.36 2.49 4/449 19134 pairs 3
+n=29 pad=563.4ms exact=485.4ms ratio=1.171 ratios=[1.171, 1.183, 1.151] load=['2.20', '2.35', '2.48']
+n=30 pad=556.4ms exact=538.0ms ratio=1.048 ratios=[1.113, 1.048, 1.025] load=['2.38', '2.39', '2.49']
+n=31 pad=564.1ms exact=532.5ms ratio=1.060 ratios=[1.06, 1.081, 1.045] load=['2.88', '2.52', '2.53']
+n=32 pad=571.0ms exact=562.9ms ratio=1.014 ratios=[0.944, 1.061, 1.014] load=['2.83', '2.56', '2.55']
+n=33 pad=969.7ms exact=894.1ms ratio=1.034 ratios=[1.034, 1.539, 0.754] load=['2.34', '2.48', '2.52']
+n=100 pad=2164.0ms exact=2140.9ms ratio=1.008 ratios=[0.984, 1.008, 1.028] load=['2.16', '2.41', '2.49']
+loadavg end 2.16 2.41 2.49 2/456 19482
