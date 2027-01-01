@@ -1586,6 +1586,8 @@
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s775", "detail": "wave4 jewel/night-s775-suffix"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 jewel/night-s755-multirow"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s785", "detail": "wave4 jewel/night-s785-roofline"}
+{"ts": "2027-01-01T03:42:59+02:00", "actor": "jewel", "event": "claim", "id": "s769", "detail": "wave6: HF metadata-only EAGLE-3 head check for Qwen, hypotheses first, no downloads"}
+{"ts": "2027-01-01T07:22:36+02:00", "actor": "jewel", "event": "done", "id": "s769", "detail": "HF metadata-only: exact 0.6B EAGLE-3 head exists (Nicolassuez, 112MB apache); alpha-probe next row recommended, no training yet"}
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s786", "detail": "wave6 jewel/night-s786-sdverify"}
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s771", "detail": "wave6 jewel/night-s771-mtp"}
 {"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s769", "detail": "wave6 jewel/night-s769-eagle"}
