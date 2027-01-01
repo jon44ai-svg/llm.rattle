@@ -69,4 +69,36 @@ unquotable, paired ratios only, host labelled from
 
 ## Hypotheses checked
 
-PENDING
+[VM EPYC-9D25 t1] taskset cpu3, bench flock, 3 sessions x
+25 rotated rounds, loadavg 5.0->2.5: absolutes unquotable,
+paired medians only. Full numbers: results.txt. Reproduce:
+`clang -O3 -march=native -o /tmp/multirow_micro
+multirow_micro.c && taskset -c 3 /tmp/multirow_micro`.
+
+- H1 identity: **held.** Bitwise identical, all 5 arms x
+  4 shapes x 3 sessions (memcmp full outputs).
+- H2 Q4 G4 1.03-1.15 and >=0.98 of R4: **failed as stated,
+  shape-split.** 3-session means G4 1.045 (3072x1024),
+  1.029 (1024x3072) — matching/beating R4 (0.992/1.030) —
+  but 0.923 on 2048x1024 vs R4 0.996. Broadcast/chain
+  sharing helps some cache-resident shapes without repack;
+  strided-stream cost is shape-dependent (associativity/
+  prefetch), so no uniform Q4 win.
+- H3 head G4 1.00-1.10 but below R4: **direction held,
+  magnitude failed worse.** G4 head mean 0.914 (all sessions
+  <0.94), R4 1.055, g4_vs_r4 0.85-0.89. G2 head 0.755.
+  Interleaved single stream is the head mechanism; strided
+  multi-stream actively hurts DRAM/prefetch.
+- H4 sweep: **mostly held.** G8 worst Q4 (0.82-0.94, spills
+  as predicted), G2 < G4. G4S2 >= G4 **failed**: split-acc
+  slower than G4 on 3/4 shapes (weighted 0.940 vs 0.977) —
+  dpbusd chain was not the binding constraint.
+- H5 keep >=1.02: **failed => KILL.** Best no-repack G4
+  byte-weighted 0.977 vs shipped; R4 reference 1.019 at
+  this (lower) contention, its win concentrated in Q6 head
+  (1.055) with Q4 ~1.006 — s848's quiet >=1.02 engine gate
+  is genuinely at risk and must not assume s746 contended
+  Q4 magnitudes. s848 keeps the interleaved-layout plan;
+  no-repack shortcut is dead. No shipped file touched, no
+  integration/promotion; gen_sha follows from H1 only if a
+  future row integrates a variant unchanged (none should).
