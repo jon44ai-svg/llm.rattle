@@ -1,0 +1,19 @@
+run2 chunk-interleaved
+bitwise=exact ctx512
+round 0 A 0.2889s B 0.2918s C 0.3027s B/A 0.9902 C/A 0.9544
+round 1 A 0.1634s B 0.3728s C 0.3949s B/A 0.4385 C/A 0.4139
+round 2 A 0.3002s B 0.3012s C 0.4950s B/A 0.9967 C/A 0.6065
+round 3 A 0.3570s B 0.2279s C 0.2897s B/A 1.5663 C/A 1.2321
+round 4 A 0.2661s B 0.3164s C 0.2521s B/A 0.8411 C/A 1.0557
+round 5 A 0.2749s B 0.3582s C 0.4259s B/A 0.7676 C/A 0.6456
+round 6 A 0.2231s B 0.3772s C 0.2970s B/A 0.5913 C/A 0.7510
+RESULT ctx512 bitwise=exact B/A median=0.8411 min=0.4385 max=1.5663 C/A median=0.7510 min=0.4139 max=1.2321
+bitwise=exact ctx2048
+round 0 A 0.6281s B 0.5735s C 0.5738s B/A 1.0952 C/A 1.0946
+round 1 A 0.5911s B 0.6539s C 0.6691s B/A 0.9039 C/A 0.8833
+round 2 A 0.3893s B 0.3743s C 0.3939s B/A 1.0402 C/A 0.9883
+round 3 A 0.2746s B 0.2865s C 0.2899s B/A 0.9586 C/A 0.9474
+round 4 A 0.2697s B 0.2585s C 0.2801s B/A 1.0434 C/A 0.9628
+round 5 A 0.2809s B 0.2801s C 0.2968s B/A 1.0025 C/A 0.9463
+round 6 A 0.2958s B 0.3010s C 0.3150s B/A 0.9827 C/A 0.9389
+RESULT ctx2048 bitwise=exact B/A median=1.0025 min=0.9039 max=1.0952 C/A median=0.9474 min=0.8833 max=1.0946
