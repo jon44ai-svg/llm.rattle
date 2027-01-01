@@ -165,6 +165,13 @@ unsafe extern "C" {
                        bias: *const f32) -> i32;
     fn vnni_embed_row(m: *const u8, tok: i32,
                       out: *mut f32) -> i32;
+    fn vnni_mat_create_shell(type_id: i32, rows: i32,
+                             cols: i32) -> *mut u8;
+    fn vnni_mat_fill_rows(m: *mut u8, row0: i32, nrows: i32,
+                          u: *const u8, sc: *const u8,
+                          mn: *const u8, d: *const f32,
+                          dmin: *const f32) -> i32;
+    fn vnni_mat_free(m: *mut u8);
     fn vnni_mat_bytes(m: *const u8) -> usize;
     fn vnni_prefill_min_t() -> i32;
     fn vnni_prefill_matmat(m: *mut u8, qs: *const i8,
@@ -6858,10 +6865,60 @@ fn vnni_decode_rows(data: &[u8], w: Weight, row0: usize,
     }
 }
 
-/// s416: decode one tensor's GGUF blocks into TU scratch
-/// (u/sc/mn/d/dmin row-major, sc stride 16/block) and
-/// vnni_mat_create. Returns TU bytes, 0 = portable fallback
-/// (unsupported CPU/shape or TU reject; never fails load).
+/// s686: TU layout bytes estimate (mirrors vnni_mat_bytes)
+/// and portable repack bytes estimate, for the auto RAM
+/// guard. Fallback-shape tensors count portable in both.
+fn vnni_est_bytes(w: Weight) -> usize {
+    if w.cols % 256 != 0 || w.rows % 16 != 0
+        || (w.type_id != GGML_Q4_K && w.type_id != GGML_Q6_K) {
+        return 0;
+    }
+    let gb = (w.rows / 16) * (w.cols / 256);
+    w.rows * w.cols + gb * if w.type_id == GGML_Q4_K { 384 }
+                           else { 320 }
+}
+
+fn portable_est_bytes(w: Weight) -> usize {
+    let blocks = w.cols / 256;
+    if w.type_id == GGML_Q4_K && w.cols % 256 == 0
+        && w.rows % 64 == 0 {
+        w.rows * w.cols / 2 + w.rows * blocks * 16
+    } else if w.type_id == GGML_Q6_K && w.cols % 256 == 0
+        && w.rows % 32 == 0 {
+        w.rows * w.cols + w.rows * blocks * 20
+    } else {
+        w.byte_len
+    }
+}
+
+/// MemAvailable bytes (Linux /proc/meminfo), 0 = unknown
+/// (guard fails open). LLMRATTLE_MEMAVAIL_BYTES overrides
+/// for tests / cgroup budgets MemAvailable cannot see.
+fn mem_available_bytes() -> usize {
+    if let Ok(v) = std::env::var("LLMRATTLE_MEMAVAIL_BYTES") {
+        if let Ok(n) = v.parse::<usize>() {
+            return n;
+        }
+    }
+    if let Ok(text) = std::fs::read_to_string("/proc/meminfo") {
+        for line in text.lines() {
+            if line.starts_with("MemAvailable:") {
+                for tok in line.split_whitespace() {
+                    if let Ok(kb) = tok.parse::<usize>() {
+                        return kb * 1024;
+                    }
+                }
+            }
+        }
+    }
+    0
+}
+
+/// s416/s686: stream one tensor into the TU in 1024-row
+/// chunks (shell + fill_rows); scratch O(chunk), orig bytes
+/// read per chunk, never full-tensor. Returns TU bytes,
+/// 0 = portable fallback (unsupported CPU/shape or TU
+/// reject; never fails load).
 fn vnni_build_one(file: &File, data_start: usize, w: &mut Weight,
                   threads: usize)
     -> usize {
@@ -6872,62 +6929,78 @@ fn vnni_build_one(file: &File, data_start: usize, w: &mut Weight,
     if unsafe { vnni_decode_supported() } == 0 {
         return 0;
     }
-    let data = read_tensor_bytes(file, data_start, *w);
     let blocks = w.cols / 256;
-    let mut u = vec![0u8; w.rows * w.cols];
-    let mut sc = vec![0u8; w.rows * blocks * 16];
-    let mut mn = vec![0u8; w.rows * blocks * 8];
-    let mut d = vec![0.0f32; w.rows * blocks];
-    let mut dmin = vec![0.0f32; w.rows * blocks];
-    // s416 mem lane: parallel row decode (disjoint ranges).
-    let t = threads.min(w.rows / 16).max(1);
-    let wv = *w;
-    let u_base = u.as_mut_ptr() as usize;
-    let sc_base = sc.as_mut_ptr() as usize;
-    let mn_base = mn.as_mut_ptr() as usize;
-    let d_base = d.as_mut_ptr() as usize;
-    let dmin_base = dmin.as_mut_ptr() as usize;
-    let data_ref: &[u8] = &data;
-    if t == 1 {
-        vnni_decode_rows(data_ref, wv, 0, w.rows, u_base,
-                         sc_base, mn_base, d_base, dmin_base);
-    } else {
-        thread::scope(|scope| {
-            let mut handles = Vec::new();
-            let mut i = 1;
-            while i < t {
-                let (a, b) = group_range(w.rows / 16, t, i);
-                let (r0, r1) = (a * 16, b * 16);
-                handles.push(scope.spawn(move || {
-                    vnni_decode_rows(
-                        data_ref, wv, r0, r1,
-                        u_base + r0 * wv.cols,
-                        sc_base + r0 * blocks * 16,
-                        mn_base + r0 * blocks * 8,
-                        d_base + r0 * blocks * 4,
-                        dmin_base + r0 * blocks * 4)
-                }));
-                i += 1;
-            }
-            let (a, b) = group_range(w.rows / 16, t, 0);
-            vnni_decode_rows(data_ref, wv, a * 16, b * 16,
-                             u_base, sc_base, mn_base,
-                             d_base, dmin_base);
-            for h in handles { h.join().unwrap(); }
-        });
-    }
     let is_q4 = w.type_id == GGML_Q4_K;
+    let row_bytes = blocks * if is_q4 { 144 } else { 210 };
     let m = unsafe {
-        vnni_mat_create(
-            if is_q4 { 4 } else { 6 },
-            w.rows as i32, w.cols as i32, u.as_ptr(),
-            sc.as_ptr(),
-            if is_q4 { mn.as_ptr() } else { 0 as *const u8 },
-            d.as_ptr(),
-            if is_q4 { dmin.as_ptr() } else { 0 as *const f32 })
+        vnni_mat_create_shell(if is_q4 { 4 } else { 6 },
+                              w.rows as i32, w.cols as i32)
     };
     if m.is_null() {
         return 0;
+    }
+    let mut row0 = 0usize;
+    while row0 < w.rows {
+        let nrows = 1024.min(w.rows - row0);
+        let mut sub = *w;
+        sub.off = w.off + row0 * row_bytes;
+        sub.byte_len = nrows * row_bytes;
+        sub.rows = nrows;
+        let data = read_tensor_bytes(file, data_start, sub);
+        let mut u = vec![0u8; nrows * w.cols];
+        let mut sc = vec![0u8; nrows * blocks * 16];
+        let mut mn = vec![0u8; nrows * blocks * 8];
+        let mut d = vec![0.0f32; nrows * blocks];
+        let mut dmin = vec![0.0f32; nrows * blocks];
+        let t = threads.min(nrows / 16).max(1);
+        let wv = *w;
+        let u_base = u.as_mut_ptr() as usize;
+        let sc_base = sc.as_mut_ptr() as usize;
+        let mn_base = mn.as_mut_ptr() as usize;
+        let d_base = d.as_mut_ptr() as usize;
+        let dmin_base = dmin.as_mut_ptr() as usize;
+        let data_ref: &[u8] = &data;
+        if t == 1 {
+            vnni_decode_rows(data_ref, wv, 0, nrows, u_base,
+                             sc_base, mn_base, d_base, dmin_base);
+        } else {
+            thread::scope(|scope| {
+                let mut handles = Vec::new();
+                let mut i = 1;
+                while i < t {
+                    let (a, b) = group_range(nrows / 16, t, i);
+                    let (r0, r1) = (a * 16, b * 16);
+                    handles.push(scope.spawn(move || {
+                        vnni_decode_rows(
+                            data_ref, wv, r0, r1,
+                            u_base + r0 * wv.cols,
+                            sc_base + r0 * blocks * 16,
+                            mn_base + r0 * blocks * 8,
+                            d_base + r0 * blocks * 4,
+                            dmin_base + r0 * blocks * 4)
+                    }));
+                    i += 1;
+                }
+                let (a, b) = group_range(nrows / 16, t, 0);
+                vnni_decode_rows(data_ref, wv, a * 16, b * 16,
+                                 u_base, sc_base, mn_base,
+                                 d_base, dmin_base);
+                for h in handles { h.join().unwrap(); }
+            });
+        }
+        let rc = unsafe {
+            vnni_mat_fill_rows(
+                m, row0 as i32, nrows as i32, u.as_ptr(),
+                sc.as_ptr(),
+                if is_q4 { mn.as_ptr() } else { 0 as *const u8 },
+                d.as_ptr(),
+                if is_q4 { dmin.as_ptr() } else { 0 as *const f32 })
+        };
+        if rc != 0 {
+            unsafe { vnni_mat_free(m) };
+            return 0;
+        }
+        row0 += nrows;
     }
     w.vnni = m as usize;
     unsafe { vnni_mat_bytes(m) }
@@ -7832,73 +7905,165 @@ fn main() {
     let t_vnni = Instant::now();
     let mut vnni_tensors = 0usize;
     let mut vnni_bytes = 0usize;
-    if vnni_auto {
-        let n = vnni_build_one(&file, data_start, &mut wout, load_threads);
-        if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-        if !cfg.tied {
-            let n = vnni_build_one(&file, data_start, &mut emb, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-        }
-        li = 0;
-        while li < cfg.layers {
-            let lw = &mut layers[li];
-            let n = vnni_build_one(&file, data_start, &mut lw.wq, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wk, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wv, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wo, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wgate, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wup, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            let n = vnni_build_one(&file, data_start, &mut lw.wdown, load_threads);
-            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
-            li += 1;
-        }
+    // s686 auto RAM guard: estimate TU vs portable resident
+    // bytes from shapes; auto must not OOM when one store
+    // fits MemAvailable. Margin covers KV/acts/tokenizer/
+    // chunk scratch. Explicit modes (off/prefill/decode/all)
+    // are never overridden; unknown MemAvailable fails open.
+    let mut tu_est = vnni_est_bytes(wout);
+    let mut po_est = portable_est_bytes(wout);
+    if !cfg.tied {
+        tu_est += vnni_est_bytes(emb);
+        po_est += portable_est_bytes(emb);
     }
-    // s416 measured dispatch: auto benches decode TU vs
-    // portable on wout (Q6, largest) + layer0 gate (Q4),
-    // bounded interleaved reps; prefill VNNI on in auto.
-    // Representative portable copies are dropped if TU
-    // wins (RSS ~all); portable win keeps both stores.
+    li = 0;
+    while li < cfg.layers {
+        let lw = &layers[li];
+        tu_est += vnni_est_bytes(lw.wq) + vnni_est_bytes(lw.wk)
+            + vnni_est_bytes(lw.wv) + vnni_est_bytes(lw.wo)
+            + vnni_est_bytes(lw.wgate) + vnni_est_bytes(lw.wup)
+            + vnni_est_bytes(lw.wdown);
+        po_est += portable_est_bytes(lw.wq)
+            + portable_est_bytes(lw.wk) + portable_est_bytes(lw.wv)
+            + portable_est_bytes(lw.wo)
+            + portable_est_bytes(lw.wgate)
+            + portable_est_bytes(lw.wup)
+            + portable_est_bytes(lw.wdown);
+        li += 1;
+    }
+    let mem_avail = mem_available_bytes();
+    let ram_margin = 256 * 1024 * 1024usize;
+    let ram_portable_only = vnni_mode == 1 && mem_avail > 0
+        && tu_est + ram_margin > mem_avail
+        && po_est + ram_margin <= mem_avail;
+    let ram_force_tu = vnni_mode == 1 && mem_avail > 0
+        && !ram_portable_only
+        && tu_est + ram_margin <= mem_avail
+        && tu_est + po_est + ram_margin > mem_avail;
+    if vnni_mode == 1 {
+        println!("vnni_ram tu_est={} portable_est={} \
+                  mem_available={} margin={} guard={}",
+                 tu_est, po_est, mem_avail, ram_margin,
+                 if ram_portable_only { "portable-only" }
+                 else if ram_force_tu { "tu-only-if-bench-portable" }
+                 else { "none" });
+    }
+    let build_tu = vnni_auto && !ram_portable_only;
+    // s416 measured dispatch, s686 order: auto builds the
+    // representative TU tensors (wout Q6 + gate0 Q4) and
+    // their portable copies FIRST, benches, drops the
+    // portable copies on a TU win, then builds the rest of
+    // the TU -- peak is TU-total + reps-before-rest, never
+    // TU-total + representative portable store.
     let mut use_dec = vnni_mode == 3 || vnni_mode == 4;
     let mut use_pre = vnni_mode == 1 || vnni_mode == 2
         || vnni_mode == 4;
     let mut wout_done = false;
     let mut gate_done = false;
-    if vnni_mode == 1 && vnni_tensors > 0 && wout.vnni != 0
-        && layers[0].wgate.vnni != 0 {
-        repack_stream(&path, data_start, &mut wout,
-                      &mut store, &mut fb, &mut rst, load_threads);
-        wout_done = true;
-        repack_stream(&path, data_start, &mut layers[0].wgate,
-                      &mut store, &mut fb, &mut rst, load_threads);
-        gate_done = true;
-        let t_bench = Instant::now();
-        let (tu1, po1, sink1) =
-            vnni_bench_decode(&store, &fb, wout, 3);
-        let (tu2, po2, sink2) =
-            vnni_bench_decode(&store, &fb, layers[0].wgate, 24);
-        use_dec = tu1 + tu2 < po1 + po2;
-        println!("vnni_bench wout_tu_ns={} wout_port_ns={} \
-                  gate_tu_ns={} gate_port_ns={} bench_s={:.3} \
-                  sink={:.4} decode_choice={}",
-                 tu1, po1, tu2, po2,
-                 t_bench.elapsed().as_nanos() as f64 / 1.0e9,
-                 sink1 + sink2,
-                 if use_dec { "vnni" } else { "portable" });
-        if use_dec {
-            store = RepStore { q4: Vec::new(), q6: Vec::new() };
-            fb = Vec::new();
-            rst = RepStats {
-                q4_tensors: 0, q6_tensors: 0, fallback: 0,
-                orig_bytes: 0, rep_bytes: 0, fb_bytes: 0,
-            };
-            wout.rep_kind = 0;
-            layers[0].wgate.rep_kind = 0;
+    if vnni_mode == 1 && build_tu {
+        let n = vnni_build_one(&file, data_start, &mut wout,
+                               load_threads);
+        if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+        let n = vnni_build_one(&file, data_start,
+                               &mut layers[0].wgate, load_threads);
+        if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+        if wout.vnni != 0 && layers[0].wgate.vnni != 0 {
+            repack_stream(&path, data_start, &mut wout,
+                          &mut store, &mut fb, &mut rst,
+                          load_threads);
+            wout_done = true;
+            repack_stream(&path, data_start,
+                          &mut layers[0].wgate,
+                          &mut store, &mut fb, &mut rst,
+                          load_threads);
+            gate_done = true;
+            let t_bench = Instant::now();
+            let (tu1, po1, sink1) =
+                vnni_bench_decode(&store, &fb, wout, 3);
+            let (tu2, po2, sink2) =
+                vnni_bench_decode(&store, &fb,
+                                  layers[0].wgate, 24);
+            use_dec = tu1 + tu2 < po1 + po2;
+            println!("vnni_bench wout_tu_ns={} wout_port_ns={} \
+                      gate_tu_ns={} gate_port_ns={} bench_s={:.3} \
+                      sink={:.4} decode_choice={}",
+                     tu1, po1, tu2, po2,
+                     t_bench.elapsed().as_nanos() as f64 / 1.0e9,
+                     sink1 + sink2,
+                     if use_dec { "vnni" } else { "portable" });
+            if !use_dec && ram_force_tu {
+                // Both stores together exceed MemAvailable:
+                // TU decode+prefill alone fits, hybrid does
+                // not. RAM wins over the bench preference.
+                use_dec = true;
+                println!("vnni_ram guard=tu-only \
+                          bench_choice=portable overridden");
+            }
+            if use_dec {
+                store = RepStore { q4: Vec::new(),
+                                   q6: Vec::new() };
+                fb = Vec::new();
+                rst = RepStats {
+                    q4_tensors: 0, q6_tensors: 0, fallback: 0,
+                    orig_bytes: 0, rep_bytes: 0, fb_bytes: 0,
+                };
+                wout.rep_kind = 0;
+                layers[0].wgate.rep_kind = 0;
+            }
+        }
+    }
+    if build_tu {
+        if wout.vnni == 0 && vnni_mode != 1 {
+            let n = vnni_build_one(&file, data_start, &mut wout,
+                                   load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+        }
+        if !cfg.tied {
+            let n = vnni_build_one(&file, data_start, &mut emb,
+                                   load_threads);
+            if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+        }
+        li = 0;
+        while li < cfg.layers {
+            let lw = &mut layers[li];
+            if lw.wq.vnni == 0 {
+                let n = vnni_build_one(&file, data_start,
+                                       &mut lw.wq, load_threads);
+                if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            }
+            if lw.wk.vnni == 0 {
+                let n = vnni_build_one(&file, data_start,
+                                       &mut lw.wk, load_threads);
+                if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            }
+            if lw.wv.vnni == 0 {
+                let n = vnni_build_one(&file, data_start,
+                                       &mut lw.wv, load_threads);
+                if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            }
+            if lw.wo.vnni == 0 {
+                let n = vnni_build_one(&file, data_start,
+                                       &mut lw.wo, load_threads);
+                if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            }
+            if lw.wgate.vnni == 0 && !(vnni_mode == 1 && li == 0) {
+                let n = vnni_build_one(&file, data_start,
+                                       &mut lw.wgate,
+                                       load_threads);
+                if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            }
+            if lw.wup.vnni == 0 {
+                let n = vnni_build_one(&file, data_start,
+                                       &mut lw.wup, load_threads);
+                if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            }
+            if lw.wdown.vnni == 0 {
+                let n = vnni_build_one(&file, data_start,
+                                       &mut lw.wdown,
+                                       load_threads);
+                if n > 0 { vnni_tensors += 1; vnni_bytes += n; }
+            }
+            li += 1;
         }
     }
     if vnni_tensors == 0 {

@@ -1,0 +1,10 @@
+**s710-btile-transfer-auto-vs-off** [VM EPYC-9D25 t1] (baseline `off`)
+
+| shape | target | median | paired ratio | verdict |
+|---|---|---:|---:|---|
+| pp128-pp | off | 21.93 | — | — |
+| pp128-pp | auto | 63.96 | 2.7232x | pass |
+| pp128-pp | off__aa | 23.62 | 1.0274x | — |
+| pp128-tg | off | 12.47 | — | — |
+| pp128-tg | auto | 18.45 | 1.4678x | pass |
+| pp128-tg | off__aa | 12.57 | 1.0080x | — |
