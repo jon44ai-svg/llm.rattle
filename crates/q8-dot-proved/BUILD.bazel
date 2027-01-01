@@ -1,0 +1,11 @@
+# s853 C10: proved Q8_0 block dot (32 x i8*i8), scalar Rattle.
+# Stage into openrattle tree as examples/q8-dot-proved like the
+# other proved crates; target name q8_dot_proved gives module
+# Rattle.q8_dot_proved.* used by specs/proofs.
+load("//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "q8_dot_proved",
+    deps = ["//library/std"],
+    o3 = True,
+)

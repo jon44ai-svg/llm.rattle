@@ -1,0 +1,24 @@
+-- s853 C10: Q8_0 block dot spec. The exact integer sum over the
+-- integers (no overflow, no rounding) of qs[i] * act[i] for i
+-- below n, plus the tight bound vocabulary. Shape copied from
+-- crates/vnni-dot-proved/specs/Lib.antt (signed x signed here:
+-- Q8_0 weights and Q8 activations are both i8).
+
+from Prim.Native.Nat use suc, zero, ℕ
+from RattleIntegers.Integer use negative, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from native.List use get_or
+from std.List use List
+
+unfoldable pub sum_of_products : (w : ℕ → ℤ) (x : ℕ → ℤ) (n : ℕ) → ℤ
+sum_of_products w x zero = pos 0
+sum_of_products w x (suc n) = sum_of_products w x n +ℤ w n *ℤ x n
+
+abbrev pub weight : List ℤ → ℕ → ℤ
+weight weights i = get_or weights i (pos 0)
+
+abbrev pub value : List ℤ → ℕ → ℤ
+value values i = get_or values i (pos 0)
+
+-- |z| <= n, for bound statements (q4k-block vocabulary).
+abbrev pub Within : ℤ → ℕ → Type 0
+Within z n = (negative n ≤ℤ z) × (z ≤ℤ pos n)
