@@ -71,6 +71,61 @@ park speculative, keep prefix cache only.
 
 (Filled after the runs; never edit Hypotheses above.)
 
+- H1 HELD: snapshot round-trip byte-identical; restore and
+  longest-prefix hit (16/24) + remainder prefill give logits
+  bitwise identical to full prefill and identical continuation
+  ids; LRU eviction bounded by byte budget; named rejects
+  `corrupt_snapshot`, `cache_model_mismatch`,
+  `snapshot_exceeds_cache_budget` all fire. `check_c9.py` 76/76.
+- H2 HELD on identity, FAILED on the >=2x byte-amortization
+  expectation at real widths: grouped expert matmat is bitwise
+  identical to single-stream for batch 1/2/4/8 in score and gen,
+  and mate-invariant. But expert dedup alone at real widths
+  (256 experts, top-8, uniform routing) amortizes only 1.06x at
+  b=4 / 1.13x at b=8 (56.7 unique of 64 draws) — draws are far
+  from saturating 256 experts. Batching bytes win comes from
+  dense/shared weights read once: with dense = 8 expert-units
+  per step, total amortization 1.68x b=4 / 1.98x b=8; dense=16
+  gives 2.08x/2.64x. Routing skew (unmeasured, real model) helps
+  dedup beyond uniform. Synthetic wall [VM EPYC-9D64 t1,
+  contended] grouped ~= serial (~980-1010 tok/s aggregate at
+  every batch; Python loops have no weight-byte bottleneck) —
+  direction-only, as predicted; the byte model is the shape.
+  Plan's "aggregate 2-5x at batch 4-8" needs dense fraction +
+  skew + matmat efficiency to all break right; not a given.
+- H3 HELD: speculative verify exact — ids identical to
+  target-only greedy for n-gram, small-draft, controlled-alpha
+  and oracle drafts, gamma 2/4/8, 3 corpora (36/36 exact checks).
+- H4 FAILED as stated for the synthetic trunk, and that is the
+  finding: the random-weight trunk has no copy ability, so
+  n-gram draft acceptance on greedy generation is ~0-0.30 raw
+  (tok/step 1.02-1.03) and the small truncated draft is
+  0.02-0.09 raw (tok/step 1.17); modelled net speedup <1.0 for
+  both at every gamma (verify-position cost dominates). By the
+  plan kill line (<40% acceptance -> park speculative) synthetic
+  evidence says park; it says nothing about real Qwen4, where
+  draft quality is the unknown. Controlled-alpha sweep (the
+  transferable part): tokens/step tracks the iid formula
+  (1-alpha^5)/(1-alpha) within noise at alpha 0.2-0.9; net
+  speedup at gamma=4 crosses 1.0 between alpha 0.4 and 0.6 for
+  draft_ratio 0.15 (0.85 -> 1.16), and at alpha 0.4 already for
+  draft_ratio 0.05 (1.06). So the pod leg needs exactly one
+  number per draft: conditional per-token acceptance alpha;
+  alpha >= ~0.55 with a 0.15-cost draft (or >= ~0.4 with a
+  0.05-cost draft) is the build line, gross of draft cost.
+  Raw accepted/proposed understates alpha (post-reject proposals
+  are wasted); report conditional alpha on the pod.
+- H5 HELD: named rejects `unknown_model`,
+  `sampling_unsupported_greedy_only`, `streaming_unsupported`,
+  `invalid_prompt_ids`, `max_tokens_out_of_bounds`,
+  `ctx_overflow`, `batch_too_large`, `queue_full_backpressure`;
+  identical requests byte-identical with cache hit (full-prefix
+  hit len reported), miss, and in batch. CLI `serve.py`
+  (--check / --request / JSON-lines) smoke-tested.
+
+Evidence: `check_c9.py` 76/76 PASS (~18 s local), `bench_c9.py`
+output in `results.txt` [VM EPYC-9D64 t1 contended].
+
 ## Parked (Jon)
 
 Pod leg, no spend taken: real prefix-cache hit rate + latency
