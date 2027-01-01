@@ -1627,3 +1627,4 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "wave8 jewel/night-s781-softmax"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
+{"ts": "2027-01-01T05:23:39.016651+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "orig-layout tiled vs repack price incl RSS, exact paired pp [VM t1], hypotheses first"}
