@@ -127,6 +127,10 @@ jobs:
         run: |
           python3 -I qwen4-c5-s848/check_tokenizer.py
           python3 -I qwen4-c5-s848/check_kl_determinism.py
+      # s849 C6 local legs: QSA/delta-net long-ctx synthetic gates
+      # (scaled widths, real ctx/ratio/top_k; pod leg parked).
+      - name: Qwen4 C6 long context (s849, synthetic)
+        run: python3 -I qwen4-c6-s849/check_longctx.py
       # s661: archive manifest verdict logic (synthetic fixture).
       - name: archive manifest tests
         run: python3 tools/test_archive_manifest.py
