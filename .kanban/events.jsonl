@@ -1690,3 +1690,4 @@
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "wave17 jewel/night-s875-intqeng"}
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave17 jewel/night-s876-notebook"}
 {"ts": "2027-01-01T07:54:00+02:00", "actor": "jewel", "event": "claim", "id": "s877", "detail": "jewel/night-s877-engcopy copy-only intQK+vexp flag, hypotheses first"}
+{"ts": "2027-01-01T08:31:00+02:00", "actor": "jewel", "event": "done", "id": "s877", "detail": "speed PASS 1.421x f32 ctx2048 decode, KL tail fence; see intqkeng-s877/README.md results.json"}
