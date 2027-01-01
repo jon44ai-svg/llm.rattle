@@ -1629,6 +1629,8 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "wave8 jewel/night-s781-softmax"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
+{"ts": "2027-01-01T05:23:17+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "cliffs-s858 hypotheses committed before run; $0 [VM t1]"}
+{"ts": "2027-01-01T05:25:09+02:00", "actor": "jewel", "event": "done", "id": "s858", "detail": "census measured [VM t1]; blocks>64 only hard plausible cliff; s859-s861 filed"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "wave10 jewel/night-s778-q8kv"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
