@@ -8,7 +8,7 @@
 -- (q6k-block) and the centered Q6 dot. Bounds are tight; see
 -- ../README.md for derivations and witnesses.
 
-from Prim.Native.Nat use ℕ, suc, zero, ◌<◌, ◌≤◌
+from Prim.Native.Nat use ℕ, suc, zero, ◌+◌, ◌<◌, ◌≤◌
 from RattleIntegers.Integer use negative, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
 from native.List use get_or, length
 from std.List use List, [], ◌∷◌
