@@ -1,0 +1,25 @@
+# [Runpod] balance check only (s743): NO pod, NO spend.
+name: runpod-balance
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: RunPod clientBalance (no spend)
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          python3 - <<'PYEOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os, urllib.request
+          q = json.dumps({"query": "query { myself { clientBalance } }"}).encode()
+          req = urllib.request.Request(
+              "https://api.runpod.io/graphql?api_key=" + os.environ["RUNPOD_API_KEY"],
+              data=q, headers={"Content-Type": "application/json"})
+          with urllib.request.urlopen(req, timeout=30) as r:
+              bal = json.load(r)["data"]["myself"]["clientBalance"]
+          print(f"- RunPod clientBalance: ${bal}")
+          PYEOF
