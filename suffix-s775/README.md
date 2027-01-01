@@ -34,3 +34,42 @@ Exactness: emitted stream must equal target continuation token-for-token
   blocker — acceptance is.
 - Keep/kill: keep only if est. speedup >= 1.02 (row gate); else kill for
   prose, note repetitive/agentic workloads remain untested here.
+
+## Results [VM EPYC-9D25 t1, taskset -c 0]
+`python3 suffix-s775/spike.py` — selftest OK (300 random SAM==brute-force
+drafts; repetitive synthetic alpha=1.000, est. speedup 2.608, so the
+mechanism works where text actually repeats). Corpus: 1110 target tokens.
+
+| m | draft passes | alpha | emit/draft | est. speedup |
+|---|---:|---:|---:|---:|
+| 2 | 120 (11.2%) | 0.106 | 1.32 | 0.977 |
+| 3 | 34 (3.1%) | 0.196 | 1.59 | 1.002 |
+| 4 | 11 (1.0%) | 0.394 | 2.18 | 1.006 |
+| 5 | 6 (0.5%) | 0.556 | 2.67 | 1.006 |
+
+Sensitivity: latest-occurrence instead of earliest gives 0.981/0.998/
+1.001/1.001 for m=2..5 — occurrence choice is not the lever. Per-text at
+m=3 only tale-of-two-cities exceeds 1.02 (1.054, its famous parallel
+opening); hamlet/moby-dick never draft. Draft cost ~0.21-0.30 ms/pass
+(Python, full SAM rebuild each pass) — negligible vs a decode step, and
+incremental SAM would be cheaper still.
+
+Caveat: teacher-forced corpus continuation bounds acceptance only for
+copy-like generation; a live model repeating its prompt (code editing,
+agentic/tool text, quoted context) could accept more. That workload is
+not in the existing corpora, so it is untested, not disproved.
+
+## Hypotheses checked
+- H1 alpha: held-ish — alpha 0.11-0.56 rising with m, but draft coverage
+  collapses (11% -> 0.5%); emit/draft 1.32-2.67.
+- H2 gate: held — best est. speedup 1.006 < 1.02 keep-line at every m.
+- H3 exactness: held — emitted == target asserted all texts/m; verify
+  semantics unchanged target tokens.
+- H4 draft cost: held — ~0.2-0.3 ms/pass Python rebuild [VM EPYC-9D25 t1].
+
+## Verdict: KILL (prose/general decode)
+SAM drafter is exact and CPU-cheap but acceptance on existing corpora
+cannot clear 1.02 at c(3)=1.534 — coverage, not alpha-at-high-m, is the
+wall. Do not wire into engine. Revisit only with a repetitive/agentic
+workload fixture (prompt-copy) showing draft coverage >>3% at m>=3;
+s774 prompt-lookup would face the same coverage question there.

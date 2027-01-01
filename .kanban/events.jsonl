@@ -1576,3 +1576,4 @@
 {"ts": "2027-01-01T03:05:00+02:00", "actor": "quill", "event": "claim", "id": "s852", "detail": "Claimed C9 local/synthetic legs only; hypotheses committed first in qwen4-c9-s852/README.md; pod leg parked pending Jon cap."}
 {"ts": "2027-01-01T03:12:00+02:00", "actor": "quill", "event": "blocked", "id": "s852", "detail": "C9 local legs complete PR483 check_c9 76/76; pod leg parked pending Jon cap ~$0.60-1.20, no spend taken."}
 {"ts": "2027-01-01T03:16:00+02:00", "actor": "jewel", "event": "claim", "id": "s775", "detail": "SAM drafter spike, hypotheses in suffix-s775/README.md"}
+{"ts": "2027-01-01T03:20:00+02:00", "actor": "jewel", "event": "done", "id": "s775", "detail": "KILL: est speedup 1.006 max <1.02 gate; exact; suffix-s775/README.md"}
