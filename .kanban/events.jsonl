@@ -1628,3 +1628,4 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
 {"ts": "2027-01-01T05:23:39.016651+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "orig-layout tiled vs repack price incl RSS, exact paired pp [VM t1], hypotheses first"}
+{"ts": "2027-01-01T05:26:57.937441+02:00", "actor": "jewel", "event": "done", "id": "s855", "detail": "tiled exact, pp median 1.05-1.07, RSS 0.563x; keep, PR open not merged"}
