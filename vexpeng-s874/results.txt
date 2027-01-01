@@ -1,0 +1,43 @@
+waiting flock
+loadavg 1.23 1.34 1.65 2/477 31797
+  ctx512 vexp=0 pp=70.59 dec=27.28 sha=d58d6e2e9553 n=18
+  ctx512 vexp=1 pp=73.34 dec=14.37 sha=d58d6e2e9553 n=18
+ctx512 round0 pp_ratio 1.0390 dec_ratio 0.5268 loadavg 1.46 1.38 1.66 7/479 32372
+  ctx512 vexp=1 pp=78.88 dec=18.89 sha=d58d6e2e9553 n=18
+  ctx512 vexp=0 pp=87.51 dec=29.21 sha=d58d6e2e9553 n=18
+ctx512 round1 pp_ratio 0.9014 dec_ratio 0.6467 loadavg 1.91 1.50 1.69 1/487 32697
+  ctx512 vexp=0 pp=92.46 dec=28.96 sha=d58d6e2e9553 n=18
+  ctx512 vexp=1 pp=95.37 dec=29.59 sha=d58d6e2e9553 n=18
+ctx512 round2 pp_ratio 1.0315 dec_ratio 1.0218 loadavg 1.93 1.52 1.70 1/462 32717
+  ctx512 vexp=1 pp=94.89 dec=29.39 sha=d58d6e2e9553 n=18
+  ctx512 vexp=0 pp=90.79 dec=28.93 sha=d58d6e2e9553 n=18
+ctx512 round3 pp_ratio 1.0452 dec_ratio 1.0159 loadavg 1.95 1.55 1.70 1/459 32737
+  ctx512 vexp=0 pp=92.61 dec=29.24 sha=d58d6e2e9553 n=18
+  ctx512 vexp=1 pp=95.86 dec=29.33 sha=d58d6e2e9553 n=18
+ctx512 round4 pp_ratio 1.0351 dec_ratio 1.0031 loadavg 2.09 1.61 1.72 4/460 32763
+  ctx512 vexp=1 pp=95.92 dec=30.29 sha=d58d6e2e9553 n=18
+  ctx512 vexp=0 pp=93.99 dec=29.79 sha=d58d6e2e9553 n=18
+ctx512 round5 pp_ratio 1.0205 dec_ratio 1.0168 loadavg 1.99 1.61 1.72 2/464 32801
+  ctx512 vexp=0 pp=82.50 dec=27.00 sha=d58d6e2e9553 n=18
+  ctx512 vexp=1 pp=83.98 dec=28.15 sha=d58d6e2e9553 n=18
+ctx512 round6 pp_ratio 1.0179 dec_ratio 1.0426 loadavg 1.84 1.60 1.72 1/466 33079
+ctx512 pp paired median 1.0315 range 0.9014-1.0452 ratios [1.039, 0.9014, 1.0315, 1.0452, 1.0351, 1.0205, 1.0179]
+ctx512 dec paired median 1.0159 range 0.5268-1.0426 ratios [0.5268, 0.6467, 1.0218, 1.0159, 1.0031, 1.0168, 1.0426]
+  ctx2048 vexp=0 pp=49.67 dec=18.36 sha=d58d6e2e9553 n=18
+  ctx2048 vexp=1 pp=55.58 dec=19.57 sha=d58d6e2e9553 n=18
+ctx2048 round0 pp_ratio 1.1190 dec_ratio 1.0659 loadavg 1.29 1.49 1.67 1/456 33456
+  ctx2048 vexp=1 pp=54.79 dec=18.14 sha=d58d6e2e9553 n=18
+  ctx2048 vexp=0 pp=52.60 dec=16.69 sha=d58d6e2e9553 n=18
+ctx2048 round1 pp_ratio 1.0416 dec_ratio 1.0869 loadavg 1.18 1.40 1.62 2/454 33567
+  ctx2048 vexp=0 pp=52.71 dec=18.73 sha=d58d6e2e9553 n=18
+  ctx2048 vexp=1 pp=54.72 dec=19.04 sha=d58d6e2e9553 n=18
+ctx2048 round2 pp_ratio 1.0381 dec_ratio 1.0166 loadavg 1.41 1.41 1.60 1/454 33714
+  ctx2048 vexp=1 pp=54.47 dec=18.34 sha=d58d6e2e9553 n=18
+  ctx2048 vexp=0 pp=40.40 dec=17.01 sha=d58d6e2e9553 n=18
+ctx2048 round3 pp_ratio 1.3483 dec_ratio 1.0782 loadavg 3.23 1.98 1.79 1/472 35029
+  ctx2048 vexp=0 pp=31.45 dec=12.08 sha=d58d6e2e9553 n=18
+  ctx2048 vexp=1 pp=53.35 dec=16.39 sha=d58d6e2e9553 n=18
+ctx2048 round4 pp_ratio 1.6963 dec_ratio 1.3568 loadavg 9.37 4.18 2.59 2/462 35971
+ctx2048 pp paired median 1.1190 range 1.0381-1.6963 ratios [1.119, 1.0416, 1.0381, 1.3483, 1.6963]
+ctx2048 dec paired median 1.0782 range 1.0166-1.3568 ratios [1.0659, 1.0869, 1.0166, 1.0782, 1.3568]
+loadavg after 9.37 4.18 2.59 2/462 35971
