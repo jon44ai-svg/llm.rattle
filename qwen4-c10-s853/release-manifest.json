@@ -1,0 +1,248 @@
+{
+ "schema": "qwen4-c10-release-prep/1",
+ "status": "PREPARE ONLY - publish is Jon decision, no release created",
+ "base_main": "98df7550a1da83d5406657bfb567e8000865f3fe8a6e9c06984f18fa56a2523e",
+ "branch": "quill/qwen4-c10-s853",
+ "compiler_pin": "f7dca19eebf4b7552fce66cf3fc13e86b7353dfb",
+ "vendored_assets": {
+  "release": "openrattle-vendor-2027-01-01",
+  "proved_tar": "openrattle-f7dca19-proved.tar.gz",
+  "proved_sha256": "50a45e173733ebf8bcbc1b6bad59516ff15eb258c41b3b0ec271df403a43a27a",
+  "library_tar": "openrattle-f7dca19-library.tar.gz",
+  "library_sha256": "414b0af6fd45c9389109f3b0d5e679c486eecb28ee451c14a554678d8b9610b5",
+  "compiler_zip_sha256": "0c3edb1f5ad166ee91f61259c4a0402b739f9278fe1e67f439f23f16e677f089",
+  "compiler_bin_sha256": "680a05129b9535e0a71407317dc286086079c952e94710550fd55dba609840d5"
+ },
+ "promotion": "none - shipped engine untouched, candidate only",
+ "files": [
+  {
+   "path": "crates/q8-dot-proved/BUILD.bazel",
+   "size": 370
+  },
+  {
+   "path": "crates/q8-dot-proved/README.md",
+   "size": 775
+  },
+  {
+   "path": "crates/q8-dot-proved/oracle.py",
+   "size": 1254
+  },
+  {
+   "path": "crates/q8-dot-proved/proofs/Invariants.antt",
+   "size": 606
+  },
+  {
+   "path": "crates/q8-dot-proved/proofs/Lib.antt",
+   "size": 3039
+  },
+  {
+   "path": "crates/q8-dot-proved/proofs/Sums.antt",
+   "size": 3800
+  },
+  {
+   "path": "crates/q8-dot-proved/specs/Lib.antt",
+   "size": 1009
+  },
+  {
+   "path": "crates/q8-dot-proved/src/main.rt",
+   "size": 1664
+  },
+  {
+   "path": "docs/qwen4-tier-c5-c10-plan.md",
+   "size": 22937
+  },
+  {
+   "path": "engine-qwen4/.gitignore",
+   "size": 20
+  },
+  {
+   "path": "engine-qwen4/README.md",
+   "size": 22506
+  },
+  {
+   "path": "engine-qwen4/bench_c3.py",
+   "size": 5237
+  },
+  {
+   "path": "engine-qwen4/bench_c4.py",
+   "size": 8713
+  },
+  {
+   "path": "engine-qwen4/bench_simd.py",
+   "size": 4690
+  },
+  {
+   "path": "engine-qwen4/bench_threads.py",
+   "size": 4462
+  },
+  {
+   "path": "engine-qwen4/build.sh",
+   "size": 802
+  },
+  {
+   "path": "engine-qwen4/check.py",
+   "size": 8498
+  },
+  {
+   "path": "engine-qwen4/check_residency.py",
+   "size": 15800
+  },
+  {
+   "path": "engine-qwen4/engine_qwen4.rt",
+   "size": 214452
+  },
+  {
+   "path": "engine-qwen4/gen_fixture.py",
+   "size": 16453
+  },
+  {
+   "path": "engine-qwen4/oracle.py",
+   "size": 25591
+  },
+  {
+   "path": "engine-qwen4/results-residency.txt",
+   "size": 3779
+  },
+  {
+   "path": "engine-qwen4/results.txt",
+   "size": 2510
+  },
+  {
+   "path": "qwen4-c10-s853/README.md",
+   "size": 6656
+  },
+  {
+   "path": "qwen4-c10-s853/arm_spike.py",
+   "size": 2349
+  },
+  {
+   "path": "qwen4-c10-s853/check_c10.py",
+   "size": 3838
+  },
+  {
+   "path": "qwen4-c10-s853/release_prep.py",
+   "size": 2356
+  },
+  {
+   "path": "qwen4-c10-s853/results.txt",
+   "size": 1657
+  },
+  {
+   "path": "qwen4-c10-s853/termux_build.sh",
+   "size": 1161
+  },
+  {
+   "path": "qwen4-c5-s848/README.md",
+   "size": 3849
+  },
+  {
+   "path": "qwen4-c5-s848/check_kl_determinism.py",
+   "size": 4817
+  },
+  {
+   "path": "qwen4-c5-s848/check_tokenizer.py",
+   "size": 5133
+  },
+  {
+   "path": "qwen4-c6-s849/README.md",
+   "size": 7521
+  },
+  {
+   "path": "qwen4-c6-s849/bench_scaling.py",
+   "size": 2746
+  },
+  {
+   "path": "qwen4-c6-s849/check_longctx.py",
+   "size": 7915
+  },
+  {
+   "path": "qwen4-c6-s849/longctx.py",
+   "size": 9089
+  },
+  {
+   "path": "qwen4-c6-s849/results.txt",
+   "size": 2560
+  },
+  {
+   "path": "qwen4-c7-s850/README.md",
+   "size": 6486
+  },
+  {
+   "path": "qwen4-c7-s850/check_c7.py",
+   "size": 3408
+  },
+  {
+   "path": "qwen4-c7-s850/jon_run.py",
+   "size": 24225
+  },
+  {
+   "path": "qwen4-c7-s850/model-manifest.json",
+   "size": 885
+  },
+  {
+   "path": "qwen4-c7-s850/results.txt",
+   "size": 1613
+  },
+  {
+   "path": "qwen4-c7-s850/sizing.py",
+   "size": 4379
+  },
+  {
+   "path": "qwen4-c8-s851/README.md",
+   "size": 4445
+  },
+  {
+   "path": "qwen4-c8-s851/check_c8.py",
+   "size": 4082
+  },
+  {
+   "path": "qwen4-c8-s851/grids.py",
+   "size": 28759
+  },
+  {
+   "path": "qwen4-c8-s851/iq_kernels.py",
+   "size": 7269
+  },
+  {
+   "path": "qwen4-c8-s851/manifests.json",
+   "size": 3493
+  },
+  {
+   "path": "qwen4-c8-s851/qwen35.py",
+   "size": 6596
+  },
+  {
+   "path": "qwen4-c8-s851/requant_probe.py",
+   "size": 3117
+  },
+  {
+   "path": "qwen4-c8-s851/results.txt",
+   "size": 660
+  },
+  {
+   "path": "qwen4-c9-s852/README.md",
+   "size": 7735
+  },
+  {
+   "path": "qwen4-c9-s852/bench_c9.py",
+   "size": 4072
+  },
+  {
+   "path": "qwen4-c9-s852/check_c9.py",
+   "size": 8483
+  },
+  {
+   "path": "qwen4-c9-s852/results.txt",
+   "size": 2121
+  },
+  {
+   "path": "qwen4-c9-s852/serve.py",
+   "size": 1509
+  },
+  {
+   "path": "qwen4-c9-s852/serving.py",
+   "size": 17882
+  }
+ ],
+ "total_bytes": 571833
+}
