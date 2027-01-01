@@ -211,3 +211,15 @@ faster decode, prefill VNNI always on in auto.
 - Build 1,048,352 B, same 3 simplify notes. Actions
   rerun owed: auto should pick portable decode there
   (dec ~0.84x decode2 prior), keeping pp VNNI.
+
+## Auto RAM lane (s686)
+
+Streamed TU build (1024-row chunks, shell+fill_rows ABI),
+representative dispatch bench before remaining TU build
+(portable reps dropped on TU win), auto RAM guard vs
+MemAvailable (portable-only when TU doesn't fit; TU-only
+when both stores together don't fit). Evidence +
+hypotheses checked: `auto-ram-s686/README.md` — check.py
+ALL PASS gen_sha `6f9867799d6f`, auto HWM ~716MB (was
+868MB) [VM EPYC-9D25 t1 contended]; 4B Paris/ggml gate
+still owed (4B GGUF not on disk that night).
