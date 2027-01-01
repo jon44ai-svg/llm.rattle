@@ -1,0 +1,23 @@
+waiting lock
+host 	: AMD EPYC 9D25 126-Core Processor loadavg 2.24 2.78 2.65 6/455 17271 pairs 2
+n=1 pad=523.2ms exact=55.5ms ratio=9.424 ratios=[8.966, 9.883] load=['2.38', '2.77', '2.65']
+n=2 pad=468.0ms exact=60.9ms ratio=7.771 ratios=[8.769, 6.773] load=['2.68', '2.81', '2.66']
+n=3 pad=467.5ms exact=96.8ms ratio=4.891 ratios=[4.289, 5.493] load=['2.38', '2.73', '2.64']
+n=4 pad=450.5ms exact=78.3ms ratio=5.767 ratios=[5.506, 6.027] load=['2.27', '2.67', '2.62']
+n=8 pad=478.7ms exact=126.3ms ratio=3.789 ratios=[3.851, 3.728] load=['2.28', '2.65', '2.61']
+n=16 pad=509.9ms exact=280.2ms ratio=1.820 ratios=[1.8, 1.84] load=['2.25', '2.61', '2.60']
+n=24 pad=511.5ms exact=412.6ms ratio=1.241 ratios=[1.288, 1.193] load=['2.15', '2.55', '2.58']
+n=29 pad=529.7ms exact=492.6ms ratio=1.078 ratios=[1.03, 1.125] load=['2.11', '2.51', '2.57']
+n=30 pad=547.4ms exact=483.3ms ratio=1.133 ratios=[1.146, 1.119] load=['2.07', '2.47', '2.55']
+n=31 pad=536.7ms exact=542.2ms ratio=0.993 ratios=[1.051, 0.935] load=['2.50', '2.55', '2.58']
+n=32 pad=402.7ms exact=540.0ms ratio=0.744 ratios=[0.99, 0.498] load=['2.61', '2.57', '2.58']
+n=33 pad=762.3ms exact=962.9ms ratio=0.794 ratios=[0.574, 1.013] load=['2.50', '2.55', '2.57']
+n=48 pad=1049.8ms exact=1039.1ms ratio=1.010 ratios=[0.996, 1.024] load=['2.53', '2.55', '2.57']
+n=63 pad=1104.6ms exact=1098.9ms ratio=1.005 ratios=[1.014, 0.996] load=['2.35', '2.51', '2.56']
+n=64 pad=1158.6ms exact=1132.0ms ratio=1.023 ratios=[1.017, 1.029] load=['2.44', '2.52', '2.56']
+n=65 pad=1563.7ms exact=1605.8ms ratio=0.975 ratios=[0.935, 1.014] load=['2.42', '2.51', '2.55']
+n=96 pad=1790.7ms exact=1760.7ms ratio=1.018 ratios=[0.976, 1.06] load=['2.27', '2.46', '2.54']
+n=100 pad=2166.3ms exact=1689.0ms ratio=1.488 ratios=[0.94, 2.036] load=['2.18', '2.43', '2.52']
+n=127 pad=1906.3ms exact=1994.9ms ratio=0.950 ratios=[0.914, 0.985] load=['2.06', '2.37', '2.50']
+n=128 pad=2280.8ms exact=2316.4ms ratio=0.985 ratios=[0.99, 0.979] load=['2.25', '2.39', '2.50']
+loadavg end 2.25 2.39 2.50 2/449 19125
