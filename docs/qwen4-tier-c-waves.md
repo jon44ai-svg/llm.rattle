@@ -652,3 +652,27 @@ amended ($0.95 remaining). Sequence per pod_final.py: download+sha
 per-question projection, nested 100/75/50) -> ggml MMLU same subset
 -> paired speed pp128/tg32 interleaved x5 t1+t8 + tg128 anchor,
 A/A IQR >3% inconclusive. Labels [runpod-cpu3g-16 <CPU> tN].
+
+## Fresh final pod result (run 53057834595) — FAILED pre-bench
+
+Hypotheses checked: **untested again**. Pod cpu3g-16 EU-RO-1
+$0.64/hr created 2026-12-31T23:49:34Z, host AMD EPYC 9655P
+AVX-512+VNNI, download+sha256 all 3 shards ok in 249.2 s, then
+`build_candidate` failed: `git fetch origin 01736db1...` from
+openrattleorg/rattle prompted for username. Verified after:
+upstream repo is **empty** (API 409 "Git Repository is empty",
+main branch 404) — it was wiped/emptied after the Paris pods.
+This also puts CI's compiler-pin checkout at risk. Pod lifetime
+~5 min, spend ~$0.055 est; total final-pod spend ~$0.10 of
+$1.00 cap; deletion verified (delete step + cleanup job success).
+Evidence: `qwen4-final-s742/runpod-2027-01-01-fresh/`.
+Fix before any retry (Jon decision): vendor OpenRattle stdlib +
+compiler or a sha-pinned prebuilt candidate binary in an
+llm.rattle release asset; local tree survives at
+~/workspace/openrattle-01736db1. No bench/MMLU numbers exist.
+
+Update 2027-01-01: fix landed — PR #465 (codeload tarball +
+balance pre/post, Jewel) then PR #467 (vendored sha-pinned
+release assets supersede codeload; docs/OPENRATTLE-VENDOR-S743.md).
+Final bench retry remains Jon/Jewel call (additional $1 per
+PR #465); no quill pod spend.
