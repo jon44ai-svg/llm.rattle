@@ -18,7 +18,8 @@ struct VnniPfMat {
   float *pad_ad, *pad_out;
   size_t bytes;
   /* s848 R4x16 decode buffers (vnni_decode.c owns/frees;
-   * unused here, appended to keep shared struct in sync). */
+   * s870 lazy may leave w/sc/mn/d/dmin NULL with R4 resident
+   * -- matmat rebuilds shipped via vnni_r4_to_shipped). */
   uint8_t *w4, *sc4, *mn4;
   float *d4, *dmin4;
 };
@@ -356,12 +357,16 @@ static int pad_rung(int r) { /* s395: pad only {3,5,6,7} */
   return 0;
 }
 
+/* s870: defined in vnni_decode.c (shared struct layout). */
+int vnni_r4_to_shipped(VnniPfMat *m);
+
 int vnni_prefill_matmat_bs(VnniPfMat *m, const int8_t *qs,
                            const float *ad,
                            const int16_t *bsums, int T,
                            float *out) {
   if (!m || !qs || !ad || !out || T < 1 || m->blocks > 64)
     return -1;
+  if (!m->w && vnni_r4_to_shipped(m)) return -1; /* s870 */
   for (size_t i = 0; i < (size_t)T * m->blocks; i++)
     if (!isfinite(ad[i])) return -1;
   int tb = 0;
@@ -411,7 +416,9 @@ void vnni_prefill_free(VnniPfMat *m) {
   free(m->w); free(m->sc); free(m->mn); free(m->d);
   free(m->dmin); free(m->ab); free(m->pad_qs);
   free(m->pad_ad);
-  free(m->pad_out); free(m);
+  free(m->pad_out);
+  free(m->w4); free(m->sc4); free(m->mn4); /* s870 */
+  free(m->d4); free(m->dmin4); free(m);
 }
 
 /* ---- s864 tiled arm (from tiled-s855/bench.c, T generalised) ---- */
