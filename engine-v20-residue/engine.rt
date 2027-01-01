@@ -134,7 +134,8 @@
 //   --no-system] [--date TEXT] [--raw] [--think] [--ids CSV]
 //   [--gen N] [--temp F] [--top-k N] [--seed N]
 //   [--prefill repack|orig-drop] [--chunk 32|64|128]
-//   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--debug] [--score]
+//   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto]
+//   [--pld on|off] [--pld-k 1|2|3|adapt] [--debug] [--score]  (s880: --pld default off, on=adaptive)
 //   [prompt_csv] [gen_count]
 // Default prompt: ChatML "What is the capital of France?" with
 // the Qwen system prompt + empty-think prefill, gen 20, greedy.
@@ -8402,6 +8403,226 @@ fn vnni_bench_decode(store: &RepStore, fb: &[Vec<u8>], w: Weight,
     (tu_ns, po_ns, sink)
 }
 
+/// s880: chunk forward extracted verbatim from the prefill chunk
+/// loop (prefill + PLD verify share it; arithmetic unchanged,
+/// q8-KV/tiled/smallt paths preserved). tokens[0..n] at positions
+/// chunk_start..; t_count>=n lanes (pad lanes zeroed); KV written
+/// for chunk positions before attention reads them, so PLD
+/// rejected-draft KV is safely overwritten by the next round.
+/// Final hidden in xc[t*h..].
+fn forward_chunk(tokens: &[usize], chunk_start: usize, n: usize,
+                 t_count: usize, h: usize, nq: usize, nkv: usize,
+                 d: usize, ffn: usize, group: usize, cap: usize,
+                 nlayers: usize, vocab: usize, eps: f32,
+                 attn_scale: f32, attn_mode: usize, kv_f16: bool,
+                 kv_q8: bool, tiled_base: usize,
+                 arena_opt: Option<&[u8]>, store: &RepStore,
+                 fb: &[Vec<u8>], emb: Weight, layers: &[LayerWeights],
+                 rope_cos: &[f32], rope_sin: &[f32],
+                 kcache32: &mut [f32], vcache32: &mut [f32],
+                 kcache16: &mut [u16], vcache16: &mut [u16],
+                 kcache8: &mut [u8], vcache8: &mut [u8],
+                 at: &mut ActsT, tm: &mut ActsTM, xc: &mut [f32],
+                 hn_c: &mut [f32], q_c: &mut [f32], k_c: &mut [f32],
+                 v_c: &mut [f32], attn_c: &mut [f32],
+                 gate_c: &mut [f32], act_c: &mut [f32],
+                 out_c: &mut [f32], scores: &mut [f32],
+                 probs: &mut [f32], scores_b: &mut [f32],
+                 probs_b: &mut [f32], qstats: &mut QuantStats) {
+    let mut t = 0;
+    while t < t_count * h { xc[t] = 0.0; t += 1; }
+    t = 0;
+    while t < n {
+        let tok_c = tokens[t];
+        if tok_c >= vocab {
+            fail(format!("token {} >= vocab {}", tok_c, vocab));
+        }
+        embed_any(store, fb, emb, tok_c,
+                  &mut xc[t * h..(t + 1) * h]);
+        t += 1;
+    }
+    let mut li = 0usize;
+    while li < nlayers {
+        let lw = &layers[li];
+        t = 0;
+        while t < n {
+            rmsnorm_into(&xc[t * h..(t + 1) * h], &lw.attn_norm,
+                         &mut hn_c[t * h..(t + 1) * h], h, eps);
+            t += 1;
+        }
+        // s675: Q/K/V share one token-major quantize
+        // when all three take the TU; else ActsT.
+        if vnni_pre_ok(lw.wq, t_count)
+            && vnni_pre_ok(lw.wk, t_count)
+            && vnni_pre_ok(lw.wv, t_count) {
+            quantize_token_major(hn_c, n, t_count, h,
+                                 tm, qstats);
+        } else {
+            tm.cols = 0;
+            quantize_repack(hn_c, n, t_count, h, at, qstats);
+        }
+        matmat_any(arena_opt, store, fb, lw.wq, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, q_c, nq * d, t_count, n);
+        matmat_any(arena_opt, store, fb, lw.wk, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, k_c, nkv * d, t_count, n);
+        matmat_any(arena_opt, store, fb, lw.wv, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, v_c, nkv * d, t_count, n);
+        t = 0;
+        while t < n {
+            let pos_t = chunk_start + t;
+            qk_norm_rope_kv(
+                &mut q_c[t * nq * d..(t + 1) * nq * d],
+                &mut k_c[t * nkv * d..(t + 1) * nkv * d],
+                &v_c[t * nkv * d..(t + 1) * nkv * d],
+                &lw.q_norm, &lw.k_norm, rope_cos, rope_sin,
+                pos_t, nq, nkv, d, eps,
+                kcache32, vcache32,
+                kcache16, vcache16,
+                kv_f16,
+                kcache8, vcache8,
+                kv_q8, li, cap);
+            t += 1;
+        }
+        // v6: attention phase over the filled chunk KV.
+        if attn_mode != 2 && d == 128 {
+            if kv_q8 {
+                attn_prefill_simd_q8(q_c, kcache8, vcache8,
+                              attn_c, li, nq, nkv,
+                              group, cap, chunk_start, n,
+                              attn_scale, scores,
+                              probs, scores_b,
+                              probs_b, attn_mode == 1, attn_mode == 3);
+            } else if kv_f16 {
+                attn_prefill_simd_f16(q_c, kcache16, vcache16,
+                              attn_c, li, nq, nkv,
+                              group, cap, chunk_start, n,
+                              attn_scale, scores,
+                              probs, scores_b,
+                              probs_b, attn_mode == 1, attn_mode == 3);
+            } else {
+                attn_prefill_simd(q_c, kcache32, vcache32,
+                              attn_c, li, nq, nkv,
+                              group, cap, chunk_start, n,
+                              attn_scale, scores,
+                              probs, scores_b,
+                              probs_b, attn_mode == 1, attn_mode == 3);
+            }
+        } else {
+        t = 0;
+        while t < n {
+            let pos_t = chunk_start + t;
+            let mut j = 0;
+            while j < nq {
+                let kv = j / group; // GQA contiguous grouping
+                let kbase = (li * nkv + kv) * cap * d;
+                let mut mx = -1000000.0f32;
+                let mut s = 0;
+                while s <= pos_t { // causal, incl. earlier chunk tokens
+                    let mut dot = 0.0f32;
+                    let mut i = 0;
+                    while i < d {
+                        dot += q_c[t * nq * d + j * d + i]
+                            * if kv_q8 {
+                                kv8_elem(kcache8, kbase + s * d + i)
+ } else if kv_f16 {
+                                f16_to_f32(kcache16[kbase + s * d + i])
+                            } else {
+                                kcache32[kbase + s * d + i]
+                            };
+                        i += 1;
+                    }
+                    scores[s] = dot * attn_scale;
+                    if scores[s] > mx { mx = scores[s]; }
+                    s += 1;
+                }
+                let mut denom = 0.0f32;
+                s = 0;
+                while s <= pos_t {
+                    probs[s] = (scores[s] - mx).exp();
+                    denom += probs[s];
+                    s += 1;
+                }
+                guard_denom(denom);
+                let mut i = 0;
+                while i < d {
+                    attn_c[t * nq * d + j * d + i] = 0.0;
+                    i += 1;
+                }
+                s = 0;
+                while s <= pos_t {
+                    let ps = probs[s] / denom;
+                    i = 0;
+                    while i < d {
+                        attn_c[t * nq * d + j * d + i] +=
+                            ps * if kv_q8 {
+                                kv8_elem(vcache8, kbase + s * d + i)
+ } else if kv_f16 {
+                                f16_to_f32(vcache16[kbase + s * d + i])
+                            } else {
+                                vcache32[kbase + s * d + i]
+                            };
+                        i += 1;
+                    }
+                    s += 1;
+                }
+                j += 1;
+            }
+            t += 1;
+        }
+        }
+        if vnni_pre_ok(lw.wo, t_count) {
+            quantize_token_major(attn_c, n, t_count, nq * d,
+                                 tm, qstats);
+        } else {
+            tm.cols = 0;
+            quantize_repack(attn_c, n, t_count, nq * d, at, qstats);
+        }
+        matmat_any(arena_opt, store, fb, lw.wo, at, tm, t_count, out_c, tiled_base);
+        let mut i = 0; // reused by SiLU/down/last-chunk below
+        resid_add_rt(out_c, xc, h, t_count, n);
+        t = 0;
+        while t < n {
+            rmsnorm_into(&xc[t * h..(t + 1) * h], &lw.ffn_norm,
+                         &mut hn_c[t * h..(t + 1) * h], h, eps);
+            t += 1;
+        }
+        // s675+s601: gate/up share one quantize.
+        if vnni_pre_ok(lw.wgate, t_count)
+            && vnni_pre_ok(lw.wup, t_count) {
+            quantize_token_major(hn_c, n, t_count, h,
+                                 tm, qstats);
+        } else {
+            tm.cols = 0;
+            quantize_repack(hn_c, n, t_count, h, at, qstats);
+        }
+        matmat_any(arena_opt, store, fb, lw.wgate, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, gate_c, ffn, t_count, n);
+        matmat_any(arena_opt, store, fb, lw.wup, at, tm, t_count, out_c, tiled_base);
+        transpose_rt(out_c, act_c, ffn, t_count, n);
+        t = 0;
+        while t < n {
+            i = 0;
+            while i < ffn {
+                let g = gate_c[t * ffn + i];
+                act_c[t * ffn + i] =
+                    (g / (1.0 + (-g).exp())) * act_c[t * ffn + i];
+                i += 1;
+            }
+            t += 1;
+        }
+        if vnni_pre_ok(lw.wdown, t_count) {
+            quantize_token_major(act_c, n, t_count, ffn,
+                                 tm, qstats);
+        } else {
+            tm.cols = 0;
+            quantize_repack(act_c, n, t_count, ffn, at, qstats);
+        }
+        matmat_any(arena_opt, store, fb, lw.wdown, at, tm, t_count, out_c, tiled_base);
+        resid_add_rt(out_c, xc, h, t_count, n);
+        li += 1;
+    }
+}
+
 fn main() {
     let mut argv: Vec<String> = Vec::new();
     let mut arg_it = std::env::args();
@@ -8418,7 +8639,7 @@ fn main() {
                    [--top-k N] [--seed N] \
                    [--prefill repack|orig-drop] \
                    [--chunk 32|64|128] [--smallt pad|exact] \
-                   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vnni auto|off|prefill|decode|all] [--tiled] [--debug] [--score] [prompt_csv] [gen]");
+                   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vnni auto|off|prefill|decode|all] [--tiled] [--pld on|off] [--pld-k 1|2|3|adapt] [--debug] [--score] [prompt_csv] [gen]");
         std::process::exit(2);
     }
     let path = argv[1].clone();
@@ -8447,6 +8668,9 @@ fn main() {
     let mut chunk_t: usize = 0; // v8: max prefill chunk, 0=auto
     let mut smallt_exact = false; // s856/s868: exact t_count=n any chunk, no 32-pad
     let mut tiled = false; // s864 opt-in packed-mmap prefill
+    let mut pld = false; // s880: adaptive prompt-lookup n=3, default off
+    let mut pld_k: usize = 3; // s880: draft width/search k<=3
+    let mut pld_adapt = true; // s873: --pld on = adaptive unless --pld-k pins 1|2|3
     let mut debug = false; // top5 + checksum in the timed loop
     let mut score = false; // s83 teacher-forced NLL over prompt
     let mut load_threads: usize = 0; // s202: 0=auto min(avail,4)
@@ -8459,7 +8683,8 @@ fn main() {
             || arg == "--top-k" || arg == "--seed"
             || arg == "--prefill" || arg == "--attn" || arg == "--chunk"
             || arg == "--load-threads" || arg == "--kv"
-            || arg == "--vnni" || arg == "--smallt"
+            || arg == "--vnni" || arg == "--smallt" || arg == "--pld"
+            || arg == "--pld-k"
         {
             if ai + 1 >= argv.len() {
                 fail(format!("flag {} needs a value", arg));
@@ -8516,6 +8741,25 @@ fn main() {
                 } else {
                     fail(format!("bad --smallt \"{}\" (pad|exact)",
                                  val));
+                }
+            } else if arg == "--pld" {
+                if val == "on" {
+                    pld = true;
+                } else if val == "off" {
+                    pld = false;
+                } else {
+                    fail(format!("bad --pld \"{}\" (on|off)", val));
+                }
+            } else if arg == "--pld-k" {
+                if val == "1" || val == "2" || val == "3" {
+                    pld_k = if val == "1" { 1 }
+                        else if val == "2" { 2 } else { 3 };
+                    pld_adapt = false;
+                } else if val == "adapt" {
+                    pld_adapt = true;
+                    pld_k = 3; // search width; chosen k truncates
+                } else {
+                    fail(format!("bad --pld-k \"{}\" (1|2|3|adapt)", val));
                 }
             } else if arg == "--attn" {
                 if val == "simd" {
@@ -9191,7 +9435,14 @@ fn main() {
     // lanes <= v7 chunk-32). Matmat kernels loop c<t_count/32
     // with weight unpack/transpose outside; attention takes n.
     // Arithmetic per token unchanged => bit-identical ids.
+    if pld && (score || temp > 0.0 || debug || tiled
+               || attn_mode == 4) {
+        fail("--pld on requires greedy, no --debug/--score/--tiled/--attn online".to_string());
+    }
     let can_batch = !score && h % 256 == 0 && (nq * d) % 256 == 0 && ffn % 256 == 0;
+    if pld && !can_batch {
+        fail("--pld on requires batched-prefill dims (h/nq*d/ffn % 256 == 0)".to_string());
+    }
     let mut skip_loop = false;
     if can_batch {
         let arena_opt: Option<&[u8]> = match &arena_vec {
@@ -9252,198 +9503,20 @@ fn main() {
                 }
                 if ok { t_count = n; }
             }
-            let mut t = 0;
-            while t < t_count * h { xc[t] = 0.0; t += 1; }
-            t = 0;
-            while t < n {
-                let tok_c = prompt[chunk_start + t];
-                if tok_c >= vocab {
-                    fail(format!("token {} >= vocab {}", tok_c, vocab));
-                }
-                embed_any(&store, &fb, emb, tok_c,
-                          &mut xc[t * h..(t + 1) * h]);
-                t += 1;
-            }
-            li = 0;
-            while li < cfg.layers {
-                let lw = &layers[li];
-                t = 0;
-                while t < n {
-                    rmsnorm_into(&xc[t * h..(t + 1) * h], &lw.attn_norm,
-                                 &mut hn_c[t * h..(t + 1) * h], h, cfg.eps);
-                    t += 1;
-                }
-                // s675: Q/K/V share one token-major quantize
-                // when all three take the TU; else ActsT.
-                if vnni_pre_ok(lw.wq, t_count)
-                    && vnni_pre_ok(lw.wk, t_count)
-                    && vnni_pre_ok(lw.wv, t_count) {
-                    quantize_token_major(&hn_c, n, t_count, h,
-                                         &mut tm, &mut qstats);
-                } else {
-                    tm.cols = 0;
-                    quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
-                }
-                matmat_any(arena_opt, &store, &fb, lw.wq, &at, &tm, t_count, &mut out_c, tiled_base);
-                transpose_rt(&out_c, &mut q_c, nq * d, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wk, &at, &tm, t_count, &mut out_c, tiled_base);
-                transpose_rt(&out_c, &mut k_c, nkv * d, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wv, &at, &tm, t_count, &mut out_c, tiled_base);
-                transpose_rt(&out_c, &mut v_c, nkv * d, t_count, n);
-                t = 0;
-                while t < n {
-                    let pos_t = chunk_start + t;
-                    qk_norm_rope_kv(
-                        &mut q_c[t * nq * d..(t + 1) * nq * d],
-                        &mut k_c[t * nkv * d..(t + 1) * nkv * d],
-                        &v_c[t * nkv * d..(t + 1) * nkv * d],
-                        &lw.q_norm, &lw.k_norm, &rope_cos, &rope_sin,
-                        pos_t, nq, nkv, d, cfg.eps,
-                        &mut kcache32, &mut vcache32,
-                        &mut kcache16, &mut vcache16,
-                        kv_f16,
-                        &mut kcache8, &mut vcache8,
-                        kv_q8, li, cap);
-                    t += 1;
-                }
-                // v6: attention phase over the filled chunk KV.
-                if attn_mode != 2 && d == 128 {
-                    if kv_q8 {
-                        attn_prefill_simd_q8(&q_c, &kcache8, &vcache8,
-                                      &mut attn_c, li, nq, nkv,
-                                      group, cap, chunk_start, n,
-                                      attn_scale, &mut scores,
-                                      &mut probs, &mut scores_b,
-                                      &mut probs_b, attn_mode == 1, attn_mode == 3);
-                    } else if kv_f16 {
-                        attn_prefill_simd_f16(&q_c, &kcache16, &vcache16,
-                                      &mut attn_c, li, nq, nkv,
-                                      group, cap, chunk_start, n,
-                                      attn_scale, &mut scores,
-                                      &mut probs, &mut scores_b,
-                                      &mut probs_b, attn_mode == 1, attn_mode == 3);
-                    } else {
-                        attn_prefill_simd(&q_c, &kcache32, &vcache32,
-                                      &mut attn_c, li, nq, nkv,
-                                      group, cap, chunk_start, n,
-                                      attn_scale, &mut scores,
-                                      &mut probs, &mut scores_b,
-                                      &mut probs_b, attn_mode == 1, attn_mode == 3);
-                    }
-                } else {
-                t = 0;
-                while t < n {
-                    let pos_t = chunk_start + t;
-                    let mut j = 0;
-                    while j < nq {
-                        let kv = j / group; // GQA contiguous grouping
-                        let kbase = (li * nkv + kv) * cap * d;
-                        let mut mx = -1000000.0f32;
-                        let mut s = 0;
-                        while s <= pos_t { // causal, incl. earlier chunk tokens
-                            let mut dot = 0.0f32;
-                            let mut i = 0;
-                            while i < d {
-                                dot += q_c[t * nq * d + j * d + i]
-                                    * if kv_q8 {
-                                        kv8_elem(&kcache8, kbase + s * d + i)
- } else if kv_f16 {
-                                        f16_to_f32(kcache16[kbase + s * d + i])
-                                    } else {
-                                        kcache32[kbase + s * d + i]
-                                    };
-                                i += 1;
-                            }
-                            scores[s] = dot * attn_scale;
-                            if scores[s] > mx { mx = scores[s]; }
-                            s += 1;
-                        }
-                        let mut denom = 0.0f32;
-                        s = 0;
-                        while s <= pos_t {
-                            probs[s] = (scores[s] - mx).exp();
-                            denom += probs[s];
-                            s += 1;
-                        }
-                        guard_denom(denom);
-                        let mut i = 0;
-                        while i < d {
-                            attn_c[t * nq * d + j * d + i] = 0.0;
-                            i += 1;
-                        }
-                        s = 0;
-                        while s <= pos_t {
-                            let ps = probs[s] / denom;
-                            i = 0;
-                            while i < d {
-                                attn_c[t * nq * d + j * d + i] +=
-                                    ps * if kv_q8 {
-                                        kv8_elem(&vcache8, kbase + s * d + i)
- } else if kv_f16 {
-                                        f16_to_f32(vcache16[kbase + s * d + i])
-                                    } else {
-                                        vcache32[kbase + s * d + i]
-                                    };
-                                i += 1;
-                            }
-                            s += 1;
-                        }
-                        j += 1;
-                    }
-                    t += 1;
-                }
-                }
-                if vnni_pre_ok(lw.wo, t_count) {
-                    quantize_token_major(&attn_c, n, t_count, nq * d,
-                                         &mut tm, &mut qstats);
-                } else {
-                    tm.cols = 0;
-                    quantize_repack(&attn_c, n, t_count, nq * d, &mut at, &mut qstats);
-                }
-                matmat_any(arena_opt, &store, &fb, lw.wo, &at, &tm, t_count, &mut out_c, tiled_base);
-                let mut i = 0; // reused by SiLU/down/last-chunk below
-                resid_add_rt(&out_c, &mut xc, h, t_count, n);
-                t = 0;
-                while t < n {
-                    rmsnorm_into(&xc[t * h..(t + 1) * h], &lw.ffn_norm,
-                                 &mut hn_c[t * h..(t + 1) * h], h, cfg.eps);
-                    t += 1;
-                }
-                // s675+s601: gate/up share one quantize.
-                if vnni_pre_ok(lw.wgate, t_count)
-                    && vnni_pre_ok(lw.wup, t_count) {
-                    quantize_token_major(&hn_c, n, t_count, h,
-                                         &mut tm, &mut qstats);
-                } else {
-                    tm.cols = 0;
-                    quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
-                }
-                matmat_any(arena_opt, &store, &fb, lw.wgate, &at, &tm, t_count, &mut out_c, tiled_base);
-                transpose_rt(&out_c, &mut gate_c, ffn, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wup, &at, &tm, t_count, &mut out_c, tiled_base);
-                transpose_rt(&out_c, &mut act_c, ffn, t_count, n);
-                t = 0;
-                while t < n {
-                    i = 0;
-                    while i < ffn {
-                        let g = gate_c[t * ffn + i];
-                        act_c[t * ffn + i] =
-                            (g / (1.0 + (-g).exp())) * act_c[t * ffn + i];
-                        i += 1;
-                    }
-                    t += 1;
-                }
-                if vnni_pre_ok(lw.wdown, t_count) {
-                    quantize_token_major(&act_c, n, t_count, ffn,
-                                         &mut tm, &mut qstats);
-                } else {
-                    tm.cols = 0;
-                    quantize_repack(&act_c, n, t_count, ffn, &mut at, &mut qstats);
-                }
-                matmat_any(arena_opt, &store, &fb, lw.wdown, &at, &tm, t_count, &mut out_c, tiled_base);
-                resid_add_rt(&out_c, &mut xc, h, t_count, n);
-                li += 1;
-            }
+            forward_chunk(&prompt[chunk_start..chunk_start + n],
+                          chunk_start, n, t_count, h, nq, nkv, d,
+                          ffn, group, cap, cfg.layers, vocab, cfg.eps,
+                          attn_scale, attn_mode, kv_f16, kv_q8,
+                          tiled_base, arena_opt, &store, &fb, emb,
+                          &layers, &rope_cos, &rope_sin,
+                          &mut kcache32, &mut vcache32,
+                          &mut kcache16, &mut vcache16,
+                          &mut kcache8, &mut vcache8, &mut at,
+                          &mut tm, &mut xc, &mut hn_c, &mut q_c,
+                          &mut k_c, &mut v_c, &mut attn_c, &mut gate_c,
+                          &mut act_c, &mut out_c, &mut scores,
+                          &mut probs, &mut scores_b, &mut probs_b,
+                          &mut qstats);
             let last_chunk = chunk_start + n >= prompt.len();
             let mut best = 0usize;
             if last_chunk {
@@ -9509,6 +9582,213 @@ fn main() {
                     skip_loop = true;
                 }
             }
+        }
+        // s880 PLD verify loop (s862/s865/s873 port; flag default
+        // off, --pld on = adaptive unless --pld-k pins fixed k).
+        if pld && !skip_loop {
+            if temp > 0.0 || debug || score || arena_opt.is_some()
+                || tiled_base != 0 {
+                fail("--pld on requires greedy, no --debug/--score/--tiled, vnni prefill".to_string());
+            }
+            let mut ok = vnni_pre_ok(wout, 4) && vnni_pre_ok(wout, 1);
+            let mut li2 = 0;
+            while li2 < cfg.layers {
+                let lw2 = &layers[li2];
+                if !vnni_pre_ok(lw2.wq, 4) || !vnni_pre_ok(lw2.wk, 4)
+                    || !vnni_pre_ok(lw2.wv, 4) || !vnni_pre_ok(lw2.wo, 4)
+                    || !vnni_pre_ok(lw2.wgate, 4)
+                    || !vnni_pre_ok(lw2.wup, 4)
+                    || !vnni_pre_ok(lw2.wdown, 4) {
+                    ok = false;
+                }
+                li2 += 1;
+            }
+            if !ok {
+                fail("--pld on requires vnni_pre_ok on all layer weights + head (exact t_count=m)".to_string());
+            }
+            let mut hist: Vec<usize> = Vec::new();
+            let mut hi = 0;
+            while hi < prompt.len() { hist.push(prompt[hi]); hi += 1; }
+            hi = 0;
+            while hi < generated.len() { hist.push(generated[hi]); hi += 1; }
+            let mut head_out = vec![0.0f32; vocab * 4];
+            let mut logits_c = vec![0.0f32; vocab * 4];
+            let mut rounds = 0usize;
+            let mut draft_rounds = 0usize;
+            let mut drafted = 0usize;
+            let mut accepted = 0usize;
+            let mut m1_ns: u128 = 0;
+            let mut m1_rounds = 0usize;
+            let mut mmax_ns: u128 = 0;
+            let mut mmax_rounds = 0usize;
+            // s873 adaptive-k: first-token EWMA (s776), beta=.05,
+            // init .45; costs c(k)=m1-relative [1,1.45,1.82,1.97].
+            let mut a_hat: f64 = 0.45;
+            let mut khist = [0usize; 4];
+            let mut first_hit = 0usize;
+            let mut first_n = 0usize;
+            let mut opp = 0usize;
+            let mut m_ns = [0u128; 5];
+            let mut m_cnt = [0usize; 5];
+            while generated.len() < gen_count {
+                let remaining = gen_count - generated.len();
+                // Draft: latest earlier occurrence of last 3 hist
+                // tokens with 3 following tokens inside hist.
+                let mut draft = [0usize; 3];
+                let mut draft_len = 0usize;
+                if hist.len() >= 3 + pld_k && remaining > 1 {
+                    let a = hist[hist.len() - 3];
+                    let b = hist[hist.len() - 2];
+                    let c = hist[hist.len() - 1];
+                    let mut st = hist.len() - 3 - pld_k;
+                    loop {
+                        if hist[st] == a && hist[st + 1] == b
+                            && hist[st + 2] == c {
+                            let mut di = 0;
+                            while di < pld_k {
+                                draft[di] = hist[st + 3 + di];
+                                di += 1;
+                            }
+                            draft_len = pld_k;
+                            break;
+                        }
+                        if st == 0 { break; }
+                        st -= 1;
+                    }
+                }
+                if pld_adapt && draft_len > 0 {
+                    // argmax_k E[emit|k,a_hat]/c(k), tie -> small k
+                    let costs = [1.0f64, 1.45, 1.82, 1.97];
+                    let mut bk = 0usize;
+                    let mut bv = 1.0f64;
+                    let mut e = 1.0f64;
+                    let mut pw = 1.0f64;
+                    let mut kk = 1usize;
+                    while kk <= 3 {
+                        pw *= a_hat;
+                        e += pw;
+                        let v = e / costs[kk];
+                        if v > bv + 1e-12 { bk = kk; bv = v; }
+                        kk += 1;
+                    }
+                    if bk == 0 && opp % 16 == 0 { bk = 1; } // probe
+                    opp += 1;
+                    khist[bk] += 1;
+                    draft_len = bk;
+                }
+                if draft_len > remaining - 1 {
+                    draft_len = remaining - 1;
+                }
+                let m = 1 + draft_len;
+                let mut tokens = [0usize; 4];
+                tokens[0] = tok_id;
+                let mut ti = 0;
+                while ti < draft_len {
+                    tokens[1 + ti] = draft[ti];
+                    ti += 1;
+                }
+                assert!(pos + m <= cap);
+                let t_round = Instant::now();
+                forward_chunk(&tokens[..m], pos, m, m, h, nq, nkv, d,
+                              ffn, group, cap, cfg.layers, vocab,
+                              cfg.eps, attn_scale, attn_mode, kv_f16,
+                              kv_q8, tiled_base, arena_opt, &store,
+                              &fb, emb, &layers, &rope_cos, &rope_sin,
+                              &mut kcache32, &mut vcache32,
+                              &mut kcache16, &mut vcache16,
+                              &mut kcache8, &mut vcache8, &mut at,
+                              &mut tm, &mut xc,
+                              &mut hn_c, &mut q_c, &mut k_c, &mut v_c,
+                              &mut attn_c, &mut gate_c, &mut act_c,
+                              &mut out_c, &mut scores, &mut probs,
+                              &mut scores_b, &mut probs_b, &mut qstats);
+                ti = 0;
+                while ti < m {
+                    rmsnorm_into(&xc[ti * h..(ti + 1) * h],
+                                 &output_norm,
+                                 &mut hn_c[ti * h..(ti + 1) * h],
+                                 h, cfg.eps);
+                    ti += 1;
+                }
+                quantize_token_major(&hn_c, m, m, h, &mut tm,
+                                     &mut qstats);
+                matmat_any(arena_opt, &store, &fb, wout, &at, &tm, m,
+                           &mut head_out, tiled_base);
+                transpose_rt(&head_out, &mut logits_c, vocab, m, m);
+                let mut am = [0usize; 4];
+                ti = 0;
+                while ti < m {
+                    am[ti] = argmax_masked_simd(
+                        &logits_c[ti * vocab..(ti + 1) * vocab],
+                        &mask_bias, vocab);
+                    ti += 1;
+                }
+                let mut j = 0usize;
+                while j < draft_len && am[j] == draft[j] { j += 1; }
+                let round_ns = t_round.elapsed().as_nanos();
+                rounds += 1;
+                if draft_len > 0 { draft_rounds += 1; }
+                drafted += draft_len;
+                accepted += j;
+                if pld_adapt && draft_len > 0 {
+                    first_n += 1;
+                    if j >= 1 { first_hit += 1; }
+                    a_hat += 0.05 * ((if j >= 1 { 1.0 } else { 0.0 }) - a_hat);
+                }
+                if m <= 4 { m_ns[m] += round_ns; m_cnt[m] += 1; }
+                if m == 1 { m1_ns += round_ns; m1_rounds += 1; }
+                if m == 1 + pld_k { mmax_ns += round_ns; mmax_rounds += 1; }
+                decode_ns += round_ns;
+                println!("pld_round pos={} m={} draft={} accepted={} ms={:.1}",
+                         pos, m, draft_len, j,
+                         round_ns as f64 / 1.0e6);
+                // Emit accepted drafts + target token am[j] (exact
+                // verify: only target argmax tokens are emitted).
+                let mut stop = false;
+                ti = 0;
+                while ti <= j {
+                    let emit = if ti < j { draft[ti] } else { am[j] };
+                    generated.push(emit);
+                    hist.push(emit);
+                    decode_steps += 1;
+                    if emit == stop_a || emit == stop_b {
+                        stop = true;
+                        break;
+                    }
+                    ti += 1;
+                }
+                pos += j + 1;
+                tok_id = generated[generated.len() - 1];
+                if stop { break; }
+            }
+            println!("pld k={} adapt={} rounds={} draft_rounds={} drafted={} accepted={} alpha={:.4} cover={:.4} emit_per_round={:.4} m1_ms={:.2} mmax_ms={:.2} a_hat={:.4} first_alpha={:.4} khist={},{},{},{} m_ms={:.2},{:.2},{:.2},{:.2}",
+                     pld_k, if pld_adapt { 1 } else { 0 },
+                     rounds, draft_rounds, drafted, accepted,
+                     if drafted > 0 {
+                         accepted as f64 / drafted as f64
+                     } else { 0.0 },
+                     if rounds > 0 {
+                         draft_rounds as f64 / rounds as f64
+                     } else { 0.0 },
+                     if rounds > 0 {
+                         decode_steps as f64 / rounds as f64
+                     } else { 0.0 },
+                     if m1_rounds > 0 {
+                         m1_ns as f64 / m1_rounds as f64 / 1.0e6
+                     } else { 0.0 },
+                     if mmax_rounds > 0 {
+                         mmax_ns as f64 / mmax_rounds as f64 / 1.0e6
+                     } else { 0.0 },
+                     a_hat,
+                     if first_n > 0 {
+                         first_hit as f64 / first_n as f64
+                     } else { 0.0 },
+                     khist[0], khist[1], khist[2], khist[3],
+                     if m_cnt[1] > 0 { m_ns[1] as f64 / m_cnt[1] as f64 / 1.0e6 } else { 0.0 },
+                     if m_cnt[2] > 0 { m_ns[2] as f64 / m_cnt[2] as f64 / 1.0e6 } else { 0.0 },
+                     if m_cnt[3] > 0 { m_ns[3] as f64 / m_cnt[3] as f64 / 1.0e6 } else { 0.0 },
+                     if m_cnt[4] > 0 { m_ns[4] as f64 / m_cnt[4] as f64 / 1.0e6 } else { 0.0 });
+            skip_loop = true;
         }
     }
     // orig-drop: the arena's only job was the first prefill.

@@ -36,9 +36,11 @@ What it does, in order:
    R4), `kv-f16` / `kv-q8` (`--kv f16|q8`, lossy, own gen_sha
    pins `4a9dee8c4031` / `5fcd83d9c71b`; q8 s778 capacity only,
    speed kill ctx2048). Each arm gated on its own pin; paired
-   arm/residue in-session is the claim. PLD (`--pld`, `--pld-k`)
-   is copy-only (`pld-s862/`/`pld-s865/`), not in shipped
-   residue and not a contender; `FLAG_ARMS=["pld"]` fails loud.
+   arm/residue in-session is the claim. PLD (`--pld on|off`
+   default off, `--pld-k 1|2|3|adapt`, on=adaptive s873) is
+   in shipped residue since s880 (exact verify, bitwise);
+   `FLAG_ARMS=["pld"]` prices it (fails loud without
+   vnni_pre_ok host).
    Same-binary orig/repack modes are legacy opt-in
    (`BENCH_LEGACY_MODES = True`, off by default). If you set
    `LLAMA_BENCH` to a `llama-bench` binary built/downloaded **in the
