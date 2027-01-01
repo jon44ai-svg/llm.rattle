@@ -65,3 +65,54 @@ per s869); fail = record which section killed it. No
 promotion/default change either way. Known fence if intv
 lands: transposed V makes the KV write path a 128-line scatter
 per token/kv-head (vs 136 B contiguous), unpriced here.
+
+## Results [VM EPYC-9D25 t1, taskset core0, quota-throttled]
+
+`run.sh` (gcc 13.3 -O3 AVX512+VNNI), two runs, `results.txt` /
+`results2.txt`. Single passes were bimodal (~12 vs ~80 ms,
+cgroup quota throttling) and corrupted paired medians, so each
+timed pass repeats the arm 8x (throttle hits both arms
+proportionally; absolute ms/pass below are quota-inflated,
+ratios are the evidence). Paired AB/BA medians, 15 rounds
+(A/A 9). Synthetic N(0,1) Q/K/V as s869.
+
+Bounds: vexp max rel err vs exp 7.1e-08 on [-80,0] grid;
+KL(p_base||p_vexp) mean 1.96e-09, max 2.32e-06 over 448
+heads. Integer V: 1,835,008 dots vs int64 reference, 0
+mismatches; output rel-RMS 1.180% vs base (max abs 0.00269,
+base RMS 0.0364); both-arm output error identical (exp error
+negligible next to pq quantization).
+
+Full attention ctx2048, base ~24.8-25.9 ms/pass (inflated):
+vexp ratio 1.945-1.958 (b ~13.2-13.3 ms), intv ratio
+1.029-1.039 (b ~24.5-25.8 ms), both ratio 1.927-1.987
+(b ~12.5-13.5 ms). A/A median 0.95-1.01. Scalar expf was
+~half of base attention, not the ~quarter assumed.
+
+## Hypotheses checked
+
+- H1 FAILED upward: vexp 1.95x, above 1.10-1.35. glibc scalar
+  expf costs ~12 ms/pass here; vector exp removes nearly all
+  of it. The exp section, not V, was s869's dominant remainder.
+- H2 FAILED: intv 1.03-1.04x, below 1.15-1.45 (above 1.02
+  only because exp still dominates its base). On top of vexp
+  it is ~neutral (both ~= vexp): 2x V-byte traffic + dpbusd
+  accumulate chains + pq quantization cost as much as the
+  dequant FMA path it replaces.
+- H3 HELD in direction, above range: both 1.93-1.99x >= 1.02
+  gate, but the gain is vector-exp's alone; both does not
+  beat vexp-only beyond noise.
+- H4 HELD: KL mean/max ~500x/4x inside bounds; intv rel-RMS
+  1.18% inside 1.5%; dots exact. (Sharper real attention
+  would raise pq error; moot if intv is not adopted.)
+
+Verdict: spike PASS on gate (both >= 1.02, bounds held), with
+the recommendation split: adopt vector exp in an engine row
+(no layout change, KL ~2e-9, ~1.95x attention at ctx2048 on
+top of s869 repack QK); do NOT adopt integer V as designed —
+neutral vs V-dequant once exp is vectorized, at the price of
+a transposed-V write scatter and 1.18% output rel-RMS. Next
+row if Jo wants it: engine opt-in vector-exp (+ s869 repack
+int-QK), paired decode vs f32 KV ctx2048 gate >=1.02 +
+ppl/KL gate; still not proof q8+int beats f32 KV end-to-end.
+No engine edit, no promotion in this spike.
