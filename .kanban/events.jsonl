@@ -1629,6 +1629,8 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "wave8 jewel/night-s781-softmax"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
+{"ts": "2027-01-01T05:23:47+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "q8_0 K+V KV behind --kv q8; hypotheses first in q8kv-s778/README.md"}
+{"ts": "2027-01-01T06:07:48+02:00", "actor": "jewel", "event": "done", "id": "s778", "detail": "q8 KV quality-clean, ctx2048 paired 0.666 <1.02 gate: kill as speed, opt-in capacity only; q8kv-s778/README.md"}
 {"ts": "2027-01-01T03:30:20.354703+00:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "spike only, hypotheses first in sink-f16-s780/README.md"}
 {"ts": "2027-01-01T03:41:59.362239+00:00", "actor": "jewel", "event": "done", "id": "s780", "detail": "sink-f16-s780/README.md hypotheses checked; gate verdict no-adopt for block-32"}
 {"ts": "2027-01-01T03:30:32.812888+00:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "residual+per-channel K quality spike vs q8; hypotheses pre-registered residual-s779/README.md"}
@@ -1660,3 +1662,12 @@
 {"ts": "2027-01-01T05:46:02+02:00", "actor": "jewel", "event": "done", "id": "s753", "detail": "KEEP 4K T0 1.064x weighted paired [VM EPYC-9D25 t1], exact, gate>=1.02; T1 dead"}
 {"ts": "2027-01-01T06:30:28.599667+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "claimed jewel night; hypotheses committed before build/run"}
 {"ts": "2027-01-01T07:23:53.494904+02:00", "actor": "jewel", "event": "done", "id": "s866", "detail": "H2 held q8r32 KL 0.0116 ratio0.454 vs q8; adopt design, no speed claim; PR pending merge by Jo"}
+{"ts": "2027-01-01T06:28:49.747140+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "claimed; hypotheses committed before run"}
+{"ts": "2027-01-01T07:05:48.878521+02:00", "actor": "jewel", "event": "done", "id": "s867", "detail": "gate PASS recommend default flip; s868 filed exact-all"}
+{"ts": "2027-01-01T06:29:00+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "PLD k2 vs k3 copy of pld-s862, exact paired code/jsonl [VM t1], gate code>=1.02 else checkpoint; hypotheses first"}
+{"ts": "2027-01-01T06:53:59+02:00", "actor": "jewel", "event": "done", "id": "s865", "detail": "CHECKPOINT gate fail code k2/off 0.9739 (k2/k3 1.0232) jsonl k2/off 1.4867 k3/off 1.6909, exact [VM t1 contended]; flag default off"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "wave14 jewel/night-s865-pldk2"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "wave14 jewel/night-s866-q8res"}
+{"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
+{"ts": "2027-01-01T07:08:48+02:00", "actor": "jewel", "event": "claim", "id": "s869", "detail": "integer QK dot spike vs s778 f32-dequant q8 KV, paired ctx2048 [VM t1], gate>=1.02, hypotheses pre-registered intqk-s869/README.md"}
+{"ts": "2027-01-01T07:11:51+02:00", "actor": "jewel", "event": "done", "id": "s869", "detail": "integer QK spike PASS vs s778 dequant q8 full-attn ctx2048 (int 1.07-1.10, repack 1.17-1.21), exact/KL clean; hypotheses checked intqk-s869/README.md; no engine edit"}
