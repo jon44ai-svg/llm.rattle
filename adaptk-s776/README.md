@@ -53,3 +53,57 @@ Ref: PEARL arXiv:2408.11850 (adaptive draft length).
   bound >=1.02 not required; point >=1.02 and CI excluding 1.0). Else KILL:
   ship fixed k at prototype time, revisit only if live alpha heterogeneity
   is measured larger than modelled here.
+
+## Results [simulation, paired CRN, 200k rounds x 8 seeds/scenario]
+`python3 adaptk-s776/sim.py` (~70s VM host t1); full table results.txt/json.
+Throughput = emitted tokens / verify cost, plain decode = 1.0.
+
+| scenario | best fixed | oracle | adapt b=.05 | ratio vs best fixed |
+|---|---:|---:|---:|---:|
+| primary dwell100 a{.1,.4,.8} | k2 1.253 | 1.439 | 1.359 | **1.084 +-0.001** |
+| homogeneous a=.45 | k1 1.230 | 1.230 | 1.224 | 0.995 |
+| fast dwell5 | k2 1.255 | 1.441 | 1.244 | 0.991 |
+| slow dwell1000 | k2 1.238 | 1.425 | 1.404 | 1.134 |
+| sens draft .05/tok | k2 1.167 | 1.365 | 1.280 | 1.096 |
+| sens linear c(k), k<=8 | k2 1.253 | 1.478 | 1.383 | 1.104 |
+| sens milder a{.25,.45,.65} | k2 1.237 | 1.296 | 1.264 | 1.021 |
+
+Beta sweep primary: .02->1.064, .05->1.084, .1->1.091, .2->1.085;
+but homogeneous cost grows with beta (.05:-0.5%, .1:-1.8%, .2:-6.9%),
+so beta=0.05 is the compromise, not the primary-scenario argmax.
+
+### Estimator trap found (v1, kept in sim as adapt_attempt0.05)
+Naive EWMA over every attempted token is BIASED DOWN under prefix
+censoring — the rejecting attempt is always observed, accepts after it
+are censored, E[accepts]/E[attempts] < alpha — alpha-hat collapses,
+k->0, and k=0 is absorbing (no attempts, no new data): ratio 0.80
+primary, i.e. speculation silently switches itself off. Fix used for
+all numbers above: EWMA over the FIRST draft token only (always
+attempted when k>=1, Bernoulli(alpha), unbiased) + forced k=1 probe
+every 16 rounds when k=0 is chosen. Any in-engine implementation must
+use an unbiased-under-censoring estimator (first-token, or per-position
+conditional rates) plus a probe/exploration floor.
+
+## Hypotheses checked
+- H1 primary ratio [1.03,1.09]: HELD, 1.084 +-0.001 (beta=.05 predeclared).
+- H2 homogeneous [0.99,1.005]: HELD, 0.995 — no gain without
+  heterogeneity, small noise cost; sim not obviously buggy.
+- H3 fast dwell5 <=1.01: HELD 0.991 (adaptive slightly WORSE than fixed
+  when regimes switch faster than the estimator tracks). Slow dwell1000
+  >= primary: HELD 1.134, near oracle 1.151.
+- H4 oracle>=adaptive: HELD everywhere. Oracle/best-fixed <=1.12: FAILED,
+  1.148 primary — pre-run arithmetic averaged per-regime ratios instead
+  of aggregate tokens/cost; the headroom is larger than predicted.
+- H5 analytic validation: HELD, sim vs sum(alpha^i)/c(k) within 0.05%.
+
+## Verdict: KEEP (design, for first SD prototype) — gate cleared in sim
+Adaptive k beats best fixed by 1.084x primary (>=1.02), 1.021x even under
+milder heterogeneity, at -0.5% homogeneous / -0.9% fast-switch cost.
+Conditions before trusting in engine: (1) alpha heterogeneity + dwell in
+LIVE decode are assumed, not measured — instrument first-token acceptance
+in the SD prototype and re-check dwell >> estimator time constant
+(~1/beta=20 rounds); if live alpha is homogeneous, fixed k wins and this
+should be switched off. (2) c(1)/c(2) are interpolated, only c(3)/c(4)
+measured [VM t1 s671]; re-measure c(k) quiet before wiring thresholds.
+(3) Use first-token estimator + probe floor, never attempt-EWMA (trap
+above). Exactness unchanged: KL=0 for any k under exact verify.
