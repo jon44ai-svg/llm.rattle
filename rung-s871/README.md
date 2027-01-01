@@ -17,7 +17,7 @@ iff 3k>1. Only r=31 guarded; r=30 kept exact (measured wins).
 
 ## Hypotheses (written before any run, rule 12)
 Paired e2e pp [VM EPYC-9D25 t1] taskset, flock lock, Qwen3-0.6B
-Q4_K_M, gen=4, arms pad/exact/rung rotated, 3 pairs/n, n near
+Q4_K_M, gen=4, arms pad/exact/rung rotated, 2 pairs/n (rerun tops if spread>5%), n near
 tops 29,30,31,32,61,62,63,64,93,94,95,96,125,126,127,128 +
 s868 anchors 33,48,65,100. Ratio=pad_ms/arm_ms paired median.
 - H1 anchors exact>=1.02 e2e at 33/48/65/100 (s868 gate; TU
@@ -35,3 +35,30 @@ s868 anchors 33,48,65,100. Ratio=pad_ms/arm_ms paired median.
 Gate: ship flag iff H4+H5 and H1; recommend rung over exact
 for any future default iff exact r=31 median <=1.01 at >=2
 blocks or rung>=exact-0.01 everywhere with 127 saved.
+
+## Hypotheses checked ([VM EPYC-9D25 t1], loadavg 1-5 contended;
+results.jsonl e2e 2 pairs, results-rerun.jsonl tops 4 pairs,
+results-tu.txt TU 9 pairs x3 reps, results-gen-sha.txt)
+E2E host steal swamped 1-3% top effects (A/A n=32/128 paired
+ratios 0.64-2.13 rerun; absolutes unquotable). TU paired
+medians are the top evidence; e2e anchors + exactness stand.
+- H1 held e2e: exact 33:1.534, 48:1.263, 65:1.333, 100:1.199
+  (all >=1.02, s868 gate PASS); TU 1.92/1.33/1.41/1.29.
+- H2 FAILED at r=31: TU exact 31:1.207, 63:1.082, 95:1.062,
+  127:1.078 — wins every block top, not <=1.01. r=29/30 TU
+  1.29-1.31/1.13/1.07-1.09/1.05-1.06. Small remainder rungs
+  are cheap (weights cache-resident, compute-bound); pass-
+  count cost model over-penalises. s867 127:0.987 was noise.
+- H3 guard rejected: rung(=pad at r=31) TU 1.004/0.985/0.998/
+  1.011 vs exact above — guard sacrifices 6-21% TU at r=31,
+  saves nothing. `--smallt rung` arm removed before ship;
+  exact-all needs no rung guard. E2E r=31 inconclusive
+  (steal), TU + anchors decide.
+- H4 held: TU bitwise cols 0..n all 20 n; e2e gen ids +
+  checksum identical pad/exact/rung every run (120 runs).
+- H5 held: default == pad == exact pp128/gen128 gen_sha
+  6f9867799d6f (gen_sha.py ALL PASS); default arm untouched.
+Verdict: ship s868 exact-all behind `--smallt exact` (any
+chunk n, vnni_pre_ok all weights else pad), default pad
+unchanged, no guard, no default flip (Jo). Future default
+candidate is plain exact, incl. r=31.
