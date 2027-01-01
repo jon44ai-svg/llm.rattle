@@ -126,3 +126,75 @@ direction-only. Full logs: results.txt.
   and quiet pp magnitude owe the gates above
   (quiet/Actions fair suite s648, KL parity, notebook
   sync to Colab worker).
+
+## s880 adaptive PLD ported in (flag default off)
+
+Port of s873 (pld-s873/, PASS code adapt/off 1.0457) into
+shipped residue: `--pld on|off` default **off**; `--pld on`
+= adaptive-k (first-token EWMA beta=.05 init .45, costs
+[1,1.45,1.82,1.97], probe k1 every 16th opp, n=3 lookup,
+k<=3) unless `--pld-k 1|2|3` pins fixed k (`adapt` explicit
+also accepted). No default/promotion change (Jo's call).
+Residue prefill chunk extracted verbatim as `forward_chunk`
+(q8-KV/tiled/smallt paths preserved; PLD verify shares it,
+t_count=m exact, rejected-draft KV overwritten next round).
+Guards fail loud: greedy only, no --debug/--score/--tiled/
+--attn online, vnni_pre_ok all layers+head, can_batch dims.
+
+### Hypotheses (pre-registered before build/bench, s880)
+Paired interleaved rotating off/k1/k2/k3/adapt ROUNDS=6,
+code=lookup-s774/spike.py[:1200],
+jsonl=.kanban/items.jsonl[:1200], gen128 greedy raw,
+[VM t1 taskset -c 3], flock, ids equal all arms/round.
+Gate: exactness hard; ship-flag PASS iff code adapt/off
+paired median >=1.02 (s873 gate) — else CHECKPOINT note,
+flag still default off, no promotion either way.
+- H1 exact: ids off==k1==k2==k3==adapt==(--pld on default)
+  code+jsonl; pp128/gen128 sha 6f9867799d6f all arms;
+  Paris adapt; default-off sha unchanged (extraction is
+  arithmetic-verbatim). adapt stats replicate s873 shape
+  (code khist k1-dominant a_hat~0.57; jsonl k1->k3 ~0.89)
+  modulo prompt drift (items.jsonl grew since s873).
+- H2 code adapt/off [0.97,1.10] [VM t1]: s873 1.0457 on
+  older base; residue decode/prefill deltas since (q8/tiled
+  default-off, smallt default pad) should not move PLD
+  verify economics materially.
+- H3 jsonl adapt/off [1.45,1.85], adapt/k3 [0.90,1.0]:
+  s873 1.7385/0.9662; jsonl head changed as board grew,
+  alpha may shift either way.
+- H4 m2/m1 [1.2,1.6], m4/m1 [1.8,2.2] [VM t1] (s873
+  1.32/~2.0); if m2/m1>=1.8 adapt cannot win code.
+
+### Results [VM t1 taskset -c 3, ROUNDS=6 rotating, flock]
+check.py ALL PASS (all --vnni modes + f16 + PLD
+off/adapt/default-on/k1/k3 sha 6f9867799d6f, Paris adapt).
+Bench ids equal all arms every round, code+jsonl
+(pld-s880-results.txt). Contended: loadavg 9.37 at start,
+code rounds 4.2-8.5, jsonl 2.5-4.1; absolutes unquotable,
+paired medians are the claim. Stats replicate s873
+exactly (code adapt rounds=114 drafted=21 accepted=13
+khist=15,21,0,0 a_hat=0.5730; jsonl 44/85/83
+khist=0,11,0,25 a_hat=0.8938) — port is behaviour-identical.
+- code: k1/off 1.0879, k2/off 0.9231, k3/off 0.9466,
+  **adapt/off 1.0256 GATE >=1.02 PASS** (range
+  1.0064-1.6739, all 6 rounds >1.0; round5 off arm hit
+  contention dec 20.21 inflating every ratio that round —
+  rounds0-4 adapt median 1.0142, so gate margin is thin
+  and contention-dependent), adapt/k3 1.1113,
+  adapt/bestfixed 0.9930.
+- jsonl: k1/off 1.3434, k2/off 1.4641, k3/off 1.6488,
+  adapt/off 1.6154, adapt/k3 0.9761.
+- Verify costs: m2/m1 ~1.31-1.32, m4/m1 1.82 code /
+  2.11 jsonl (last-round m_ms; contended).
+
+### Hypotheses checked (s880)
+- H1 exact/stats replication: HELD (sha all arms, ids
+  equal, s873 stats byte-identical).
+- H2 code adapt/off [0.97,1.10]: HELD 1.0256, gate pass
+  (thin margin, see round5 caveat; quiet rerun advised
+  before any default-on discussion — Jo's call).
+- H3 jsonl adapt/off [1.45,1.85]=1.6154, adapt/k3
+  [0.90,1.0]=0.9761: HELD.
+- H4 m2/m1 [1.2,1.6]~1.32, m4/m1 [1.8,2.2]=1.82-2.11: HELD.
+Verdict: PASS — adaptive PLD shipped in residue behind
+`--pld` default off; no promotion/default change.
