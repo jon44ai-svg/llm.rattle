@@ -1,16 +1,15 @@
 # [GH Actions] CI for llm.rattle. Evaluation + operating notes:
 # docs/GITHUB-ACTIONS.md. No secrets anywhere in this file: the only
-# token used is the workflow's own GITHUB_TOKEN (contents:read +
-# actions:read on this repo).
+# token used is the workflow's own GITHUB_TOKEN (contents:read).
+# Compiler/library are vendored sha-pinned llm.rattle release assets
+# (s743, upstream wiped empty; tools/fetch_openrattle.sh).
 #
 # Jobs:
 #   python   - required gate, every push/PR. No model, no compiler.
 #   unproved - required gate since 2026-12-27 (green push
 #              52024579885 + dispatches; flip per ci-audit).
-#              (The cross-repo compiler-artifact download with
-#              GITHUB_TOKEN alone is already proven: push run
-#              52024579885 downloaded + sha-verified + cached it, and
-#              dispatch run 52024642733 restored that cache.)
+#              (Vendored-asset fetch replaced the cross-repo
+#              compiler-artifact download in s743.)
 #   proved   - gate, workflow_dispatch/schedule only (never on
 #              push; cold 11m41s, warm ~1-4 min measured).
 name: ci
@@ -21,8 +20,7 @@ on:
   pull_request:
   schedule:
     # Weekly: keeps the compiler/Bazel caches inside their 7-day
-    # no-access eviction window and re-checks the pinned compiler
-    # artifact before it expires (2027-03-29).
+    # no-access eviction window and re-checks the vendored assets.
     - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
@@ -43,16 +41,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Open Rattle compiler pin. Provenance: openrattleorg/rattle
-  # bootstrap.yml run 52413661487 uploaded artifact
-  # rattle-f7dca19eebf4b7552fce66cf3fc13e86b7353dfb (47,372,122 B zip,
-  # expires 2027-03-29); the binary inside is the one verified on the
-  # VM (~/workspace/tools/openrattle-ci-f7dca19, two downloads
-  # byte-identical). Bump all three values together, and only to a
-  # compiler whose sha256 has been verified the same way.
+  # Open Rattle compiler pin f7dca19 (Jon approved 2026-12-30).
+  # s743: upstream wiped empty, so compiler zip + library/proved
+  # tarballs are vendored sha-pinned on llm.rattle release
+  # openrattle-vendor-2027-01-01 (tools/fetch_openrattle.sh holds
+  # the asset pins; docs/OPENRATTLE-VENDOR-S743.md).
   OPENRATTLE_COMMIT: f7dca19eebf4b7552fce66cf3fc13e86b7353dfb
-  OPENRATTLE_TARBALL_SHA256: d6130206f133d78c759ea5a500692dfb76452e8c8f5ea98f8f7b4e175b1ef699 # codeload tarball, measured 2027-01-01 (s743)
-  COMPILER_RUN_ID: "52413661487"
   COMPILER_SHA256: 680a05129b9535e0a71407317dc286086079c952e94710550fd55dba609840d5
 
 jobs:
@@ -123,6 +117,10 @@ jobs:
       # s294: relative markdown links resolve (docs rot gate).
       - name: docs link audit
         run: python3 tools/check_links.py
+      # s743: no upstream OpenRattle fetch references (wiped empty);
+      # vendored release-asset pins agree across fetch/pod scripts.
+      - name: openrattle vendor gate (s743)
+        run: python3 tools/check_openrattle_vendor.py
       # s661: archive manifest verdict logic (synthetic fixture).
       - name: archive manifest tests
         run: python3 tools/test_archive_manifest.py
@@ -259,22 +257,10 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Public repo, pinned commit: source of the Rattle stdlib the
-      # unproved builds compile against. Tarball, not checkout:
-      # fetch-by-SHA against openrattleorg/rattle prompts for auth
-      # since 2027-01-01 (s743; broke main CI + Quill final pod).
-      - name: Fetch Open Rattle stdlib tarball (pinned, sha256)
-        run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/openrattle.tar.gz" \
-            "https://codeload.github.com/openrattleorg/rattle/tar.gz/$OPENRATTLE_COMMIT"
-          echo "$OPENRATTLE_TARBALL_SHA256  $RUNNER_TEMP/openrattle.tar.gz" | sha256sum -c -
-          mkdir -p openrattle
-          tar xzf "$RUNNER_TEMP/openrattle.tar.gz" -C openrattle --strip-components=1
       # 3.12 exactly, same reason as the python job (unicodedata
       # tables in the tokenizer diff). numpy is needed by exactly one
       # check: engine-synth/oracle.py (the f64 reference); the runner's
@@ -298,46 +284,18 @@ jobs:
         id: compiler-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ci/rattle
-          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
-      # Proven 2026-12-26 (push run 52024579885): GITHUB_TOKEN scoped
-      # to llm.rattle CAN download this workflow artifact from the
-      # public openrattleorg/rattle, despite download-artifact docs
-      # suggesting a PAT with actions:read on the target repo. No PAT
-      # secret or release-asset mirror needed; the cache below means
-      # this only runs on a cache miss (compiler bump / eviction).
-      - name: Download pinned compiler artifact (cross-repo, GITHUB_TOKEN only)
-        id: compiler-download
-        if: steps.compiler-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: rattle-${{ env.OPENRATTLE_COMMIT }}
-          path: .ci
-          repository: openrattleorg/rattle
-          run-id: ${{ env.COMPILER_RUN_ID }}
-          github-token: ${{ github.token }}
-      - name: Verify compiler sha256 + install into the checkout
-        env:
-          CACHE_HIT: ${{ steps.compiler-cache.outputs.cache-hit }}
-          DOWNLOAD: ${{ steps.compiler-download.outcome }}
-        run: |
-          if [ "$CACHE_HIT" != "true" ] && [ "$DOWNLOAD" != "success" ]; then
-            echo "::error::compiler artifact download failed (cache-hit=$CACHE_HIT download=$DOWNLOAD); GITHUB_TOKEN alone may not read another repo's artifacts - see docs/GITHUB-ACTIONS.md"
-            echo "## unproved: compiler download FAILED (GITHUB_TOKEN cross-repo)" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          echo "$COMPILER_SHA256  .ci/rattle" | sha256sum -c -
-          mkdir -p openrattle/rattle/build
-          cp .ci/rattle openrattle/rattle/build/rattle
-          chmod +x openrattle/rattle/build/rattle
-          echo "## unproved: compiler ok (cache-hit=$CACHE_HIT)" >> "$GITHUB_STEP_SUMMARY"
+          path: openrattle/rattle/build/rattle
+          key: rattle-compiler-vendor-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      # s743 vendored fetch: library tarball always (1 MB), compiler
+      # zip only on cache miss (fetch script sha-checks both).
+      - name: Fetch vendored OpenRattle (s743, sha-pinned release assets)
+        run: bash tools/fetch_openrattle.sh "$OPENRATTLE_COMMIT" openrattle library
       - name: Save compiler to cache
         if: steps.compiler-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ci/rattle
-          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+          path: openrattle/rattle/build/rattle
+          key: rattle-compiler-vendor-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
       # Same build shape as the local build.sh files, but repo-relative
       # (the local ones hardcode ~/workspace paths). Every program
       # here is self-checking against a Python oracle/reference and
@@ -436,16 +394,9 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: openrattleorg/rattle
-          ref: ${{ env.OPENRATTLE_COMMIT }}
-          path: openrattle
           persist-credentials: false
       - name: Runner shape + AVX2 + disk room
         run: |
@@ -457,39 +408,16 @@ jobs:
         id: compiler-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ci/rattle
-          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
-      - name: Download pinned compiler artifact (cross-repo, GITHUB_TOKEN only)
-        id: compiler-download
-        if: steps.compiler-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: rattle-${{ env.OPENRATTLE_COMMIT }}
-          path: .ci
-          repository: openrattleorg/rattle
-          run-id: ${{ env.COMPILER_RUN_ID }}
-          github-token: ${{ github.token }}
-      - name: Verify compiler sha256 + install into the checkout
-        env:
-          CACHE_HIT: ${{ steps.compiler-cache.outputs.cache-hit }}
-          DOWNLOAD: ${{ steps.compiler-download.outcome }}
-        run: |
-          if [ "$CACHE_HIT" != "true" ] && [ "$DOWNLOAD" != "success" ]; then
-            echo "::error::compiler artifact download failed (cache-hit=$CACHE_HIT download=$DOWNLOAD); see docs/GITHUB-ACTIONS.md"
-            echo "## proved: compiler download FAILED (GITHUB_TOKEN cross-repo)" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-          echo "$COMPILER_SHA256  .ci/rattle" | sha256sum -c -
-          mkdir -p openrattle/rattle/build
-          cp .ci/rattle openrattle/rattle/build/rattle
-          chmod +x openrattle/rattle/build/rattle
+          path: openrattle/rattle/build/rattle
+          key: rattle-compiler-vendor-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      - name: Fetch vendored OpenRattle (s743, sha-pinned release assets)
+        run: bash tools/fetch_openrattle.sh "$OPENRATTLE_COMMIT" openrattle proved
       - name: Save compiler to cache
         if: steps.compiler-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ci/rattle
-          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+          path: openrattle/rattle/build/rattle
+          key: rattle-compiler-vendor-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
       - uses: bazelbuild/setup-bazelisk@b39c379c82683a5f25d34f0d062761f62693e0b2 # v3.0.0
       # Bazel disk + repository caches, keyed by compiler commit and
       # crate contents; restore-keys falls back to the newest cache
