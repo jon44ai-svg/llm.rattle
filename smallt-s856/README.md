@@ -30,3 +30,32 @@ some T in 1..32 else kill.
 - H3: n=32 ratio =1.00+-0.02 (identical dispatch, A/A check).
 - H4: exactness holds bitwise all n (same lane kernels,
   integer S/M, same epilogue association; pad lanes zero).
+
+## Hypotheses checked ([VM t1] EPYC-9D25, contended, results.txt)
+
+Paired ABBA, 9 pairs x 30 reps, median ratio shipped/candidate.
+Note: shipped pad act rows nonzero in bench (per-token
+independence => cols 0..n unaffected, same kernels/timing);
+engine zeroes them. n=32 exact/ratio rerun after bench
+out-buffer bug fix: results-n32.txt; weakest n=29 rerun
+results-n29.txt.
+
+- H1 held, stronger: n=1 25.2x, n=2 26.2x, n=4 6.92x,
+  n=8 5.17x, n=16 2.26x. B=16 lane is compute-bound, so
+  pad lanes cost ~full price, not just weight streaming.
+- H2 held: n=17 1.59x, n=24 1.39x, n=29 1.08x (rerun 1.15x),
+  n=31 1.15x. Every n=1..31 median >=1.075 > 1.02 gate;
+  no crossover below gate; weakest 29-31 (16+8+4+1 etc).
+- H3 held: n=32 ratio 0.993, exact.
+- H4 held: bitwise exact all n=1..32.
+
+Gate PASS (>=1.02 at some T; in fact all T<32). Shipped as
+flag, default unchanged: `--smallt exact` (pad default).
+Exact only when n<32 and every layer weight vnni_pre_ok;
+else shipped pad. Portable fallbacks keep %32 assert.
+
+Engine e2e [VM t1] Qwen3-0.6B Q4_K_M, gen8, ids identical
+pad vs exact: n=1 prefill 309.5->32.8ms, n=3 312.0->45.6ms;
+n=40 (auto chunk 64, no exact) ids identical, ~equal ms.
+Promotion to default is Jo's call; tail-chunk exact
+(prompt>chunk, tail<32) already covered by same n<32 branch.
