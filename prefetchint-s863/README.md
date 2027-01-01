@@ -30,3 +30,20 @@ per dpbusd load, bounds-checked against the weight allocation.
   untouched; pp128 ratio ~1.00). Any pp move = contention.
 - Load: loadavg ~2 at start; paired ratios only, absolutes
   unquotable; bench flock serializes.
+
+## Hypotheses checked
+
+- H1 held: gen_sha `6f9867799d6f` every run (18/18) and Paris
+  both arms [VM t1]; `prefetcht0` present in binary (16 sites).
+- H2 gate FAILED => KILL: paired decode median **0.9617x**
+  (range 0.5075–1.5676, 9 AB/BA rounds) < 1.02 keep gate.
+  Magnitude inconclusive: loadavg 4.1→2.0, pp absolutes swung
+  49–119 tok/s (steal regimes); fast-regime rounds 4–6 printed
+  1.026–1.068, so a quiet rerun is the reopen condition, not
+  a keep. DEAD #5 stands.
+- H3 inconclusive: pp paired median 1.0465x despite prefill
+  untouched — contention drift exceeds the gate width; absolutes
+  unquotable.
+- Verdict: integration reverted from shipped TU; patch kept as
+  `integration.patch`, evidence `paired.py`/`paired.log`.
+  No promotion, flag does not ship.

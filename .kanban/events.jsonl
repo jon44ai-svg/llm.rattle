@@ -1646,3 +1646,4 @@
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
 {"ts": "2027-01-01T05:52:39+02:00", "actor": "jewel", "event": "claim", "id": "s863", "detail": "4K T0 prefetch matvec512 env-flag default off; hypotheses first"}
+{"ts": "2027-01-01T05:58:43+02:00", "actor": "jewel", "event": "done", "id": "s863", "detail": "KILL gate fail 0.9617<1.02; exact identity; reverted"}
