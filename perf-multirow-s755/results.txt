@@ -1,0 +1,39 @@
+s755 multi-row accumulators shipped-layout [VM EPYC-9D25 t1]
+taskset cpu3, bench flock, clang -O3 -march=native
+multirow_micro.c. 25 rotated-order rounds/session, reps
+400/400/600 Q4, 6 Q6; paired per-round ratio vs shipped,
+median. Loadavg 5.0->2.5 across 3 sessions (other night
+lanes, 4 vCPU): absolutes unquotable, paired medians only.
+exact=1 bitwise on every shape/session/arm.
+v1 (gb arithmetic in chunk loop) discarded as handicapped;
+v2 hoists base pointers per group. Hypotheses committed
+c7f0772 before any bench.
+
+Session medians ratio vs shipped
+(shape order 3072x1024 / 1024x3072 / 2048x1024 / Q6 head):
+s1 load~5.0: g2 .9346/.9966/.9444/.7539
+             g4 1.0381/1.0390/.8985/.9317
+             g8 .9740/.8204/.8132/.8705
+             g4s2 .9470/1.0467/.9109/.9012
+             r4 .9972/1.0322/1.0018/1.0931
+s2 load~3.9: g2 .9480/.9881/.9400/.7546
+             g4 1.0473/1.0560/.9219/.9089
+             g8 .9674/.8218/.8114/.8311
+             g4s2 .9368/1.0369/.9383/.8679
+             r4 .9865/1.0289/.9880/1.0440
+s3 load~2.9: g2 .9447/.9847/.9448/.7554
+             g4 1.0497/.9928/.9470/.9012
+             g8 .8762/.8281/.8260/.8272
+             g4s2 .9160/.9915/.9325/.8642
+             r4 .9916/1.0301/.9971/1.0266
+g4_vs_r4 speed medians: Q4 1.04-1.07 / 0.97-1.03 / 0.90-0.96,
+head 0.85-0.89. Shipped median 39.6-43.0 GB/s Q4,
+28.4-31.1 GB/s head (far less contended than s746 arms).
+
+3-session mean, byte-weighted 0.74 Q4avg + 0.26 head:
+g2 0.9054, g4 0.9768, g8 0.8554, g4s2 0.9400, r4 1.0186.
+Best no-repack (g4) < 1.02 keep gate => KILL no-repack
+multi-row as s848 alternative. R4x16 win at this contention
+level concentrates in Q6 head (1.055) not Q4 (1.006).
+No shipped file touched; gen_sha unchanged by construction
+(H1 bitwise); no integration, no promotion.
