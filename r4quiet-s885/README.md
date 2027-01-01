@@ -44,4 +44,50 @@ binary, pp128/gen256 (241 gen ids).
 
 ## Hypotheses checked
 
-Pending rerun.
+[VM EPYC-9D25 t1] taskset cpu3, flock, 9 rotated rounds
+pp128/gen256, fresh build `/tmp/r4quiet-s885` from
+`ef02c66` (origin/main at claim), script unmodified;
+full log `results.txt`. Loadavg 1-min 3.41 -> 1.59 across
+rounds (other night lanes; not fully quiet, see H4).
+Medians: off pp 112.98 dec 34.42, eager pp 112.97 dec
+33.44, lazy pp 114.62 dec 33.20 tok/s.
+
+- H1 identity: **held.** gen_sha `6f9867799d6f` + 241 ids
+  asserted all 27 runs; bytes lazy = off = 648,509,440,
+  eager = 1,297,018,880 every round.
+- H2 decode gate >=1.02: **failed.** lazy/off paired
+  median **0.9841** [0.8249..1.0166; rounds
+  0.8249/0.9038/1.0144/1.0166/0.9808/0.9822/0.9841/
+  0.9988/0.9972]. No round reached the 1.05-1.11
+  expectation. Control arm says this is not a lazy-only
+  defect: eager/off median **0.9722** [0.8997..1.0749]
+  same session — the R4 kernel itself no longer beats
+  shipped layout on current main in this session, vs
+  eager 1.0839 (s848) / 1.1166 (s870 contended). Either
+  shipped decode improved since (merged lanes) or host
+  state changed; this rerun cannot separate those, and
+  does not need to: the gate as pre-registered fails.
+- H3 pp/load/RSS: **mixed.** pp lazy/off median 0.9840
+  (just under 0.99 band), load_s 1.1577 (over 1.05;
+  rounds 0-1 lazy load 3.74/3.53s under loadavg >3,
+  later rounds ~off), rss_end 1.0003, HWM 1.0001,
+  rss_pp 1.0001 (all held, exact s870 reproduction);
+  lazy/eager rss_end 0.5357.
+- H4 session quality: **not triggered** by the
+  pre-registered rule (loadavg >3 only rounds 0-1, no
+  arm dec <15; dec stable 28.60-36.33). Honest caveat:
+  loadavg 1.59-3.41 is not "quiet" in absolute terms, so
+  a truly idle-host rerun could shift the median — but
+  eager control <1 too, and rounds 2-8 (loadavg
+  2.78->1.59) lazy/off median is still ~0.984. Quoting
+  only quiet rounds would not pass either.
+
+Verdict: **gate FAIL, flag stays off, no promotion.**
+`RATTLE_R4=lazy` still removes every eager cost
+(RSS/HWM/bytes = flag-off, s870), but on current main
+there is no decode win to promote: lazy 0.9841x, eager
+0.9722x paired [VM EPYC-9D25 t1]. Next R4 work should
+first explain the eager-control regression vs s848
+(shipped-path improvement vs host drift) before any new
+layout work; do not re-run this gate hoping for noise.
+No notebook change (defaults unchanged), $0 spent.

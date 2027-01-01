@@ -1736,3 +1736,4 @@
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s881", "detail": "wave19 jewel/night-s881-gensha"}
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s882", "detail": "wave19 jewel/night-s882-board"}
 {"actor": "jewel", "detail": "claim s885 exact s870 rerun gate>=1.02 hypotheses first r4quiet-s885/README.md", "event": "claim", "id": "s885", "ts": "2027-01-01T08:40:00+02:00"}
+{"actor": "jewel", "detail": "done s885 gate fail lazy/off dec 0.9841 eager 0.9722 [VM EPYC-9D25 t1] r4quiet-s885/", "event": "done", "id": "s885", "ts": "2027-01-01T08:57:48+02:00"}
