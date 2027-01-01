@@ -1,0 +1,7 @@
+ 02:42:52 up 16 min,  0 user,  load average: 2.03, 0.87, 0.46
+identity OK: shipped==xor==scalar, 8192 rows, checksum 13336
+conv identity OK: psubb==xor+LUT, 8388608 nibbles
+dot [t1] shipped 0.154 ms/call xor 0.173 ms/call paired speedup xor/shipped median 0.8941x min 0.6830x max 0.9333x
+conv [t1] paired speedup xor+LUT/psubb median 0.9614x min 0.8993x max 1.0397x
+gate >=1.02: KILL
+ 02:42:54 up 16 min,  0 user,  load average: 2.03, 0.89, 0.47

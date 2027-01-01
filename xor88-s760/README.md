@@ -62,3 +62,37 @@ forms (identical), integer out per row.
 - Gate: keep only if H1 exact AND H2 >=1.02x; else
   record kill. Loadavg recorded; absolutes unquotable
   under parallel night lanes, paired median only.
+
+## Hypotheses checked
+
+[VM EPYC-9D25 t1], taskset cpu3, bench flock, loadavg
+~2.0 (parallel night lanes; absolutes swung 0.15-0.46
+ms/call between sessions, paired medians only). 11
+rounds AB/BA x300 calls/arm per session, 3 sessions;
+raw last session in `results.txt`, build
+`gcc -O3 -march=native spike.c`.
+
+- H1 identity: **held.** Shipped == XOR == scalar
+  bit-identical int32, 8192 rows; conv psubb == XOR+LUT,
+  8,388,608 nibbles; exhaustive nibble table exact.
+- H2 speed: **kill, magnitude failed.** Paired median
+  xor/shipped **0.881x / 0.959x / 0.894x** — below the
+  1.02 keep gate in all 3 sessions, but above predicted
+  0.55-0.85x: maddubs+madd throughput on Zen5 is high
+  enough that the form is near stream-bound parity, not
+  3x-instruction-bound. Still no win: shipped correction
+  is already amortized to 1 sub per subblock, and XOR
+  adds a corr-vector load+sub plus 2 extra dot ops/64
+  elems for zero byte savings (weights stay 1 B/elem;
+  packed-nibble storage would be a different row).
+- H3 conversion: **held.** XOR+LUT/psubb paired median
+  0.866x / 0.977x / 0.961x, never >1.0; and the LUT
+  indexed by raw `u` needs no XOR at all — the one-op
+  claim is redundant on this ISA.
+
+Verdict: **KILL s760.** No engine change. Reopen only
+if a target gains signedxsigned byte dot (AVX-VNNI-INT8
+`vpdpbssd`) *and* packed-nibble weight streaming (half
+the bytes) is on the table — then XOR 0x88 at repack is
+free and the comparison is vs unpack, not vs shipped
+correction.
