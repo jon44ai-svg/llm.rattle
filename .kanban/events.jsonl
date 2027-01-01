@@ -1732,3 +1732,6 @@
 {"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s878", "detail": "s882 cleanup re-append done: merged PR #541 origin/main 07d6cc7; prior done evidence preserved in items note; no Quill/claude rows touched"}
 {"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s879", "detail": "s882 cleanup re-append done: merged PR #542 origin/main 6d08ae9; prior done evidence preserved in items note; no Quill/claude rows touched"}
 {"ts": "2027-01-01T08:17:16+02:00", "actor": "jewel", "event": "done", "id": "s882", "detail": "board cleanup: 34 jewel stale doing re-closed with merged-PR evidence; 4 merged-but-open + 6 unmerged left doing; Quill/claude untouched"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s880", "detail": "wave19 jewel/night-s880-pldship"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s881", "detail": "wave19 jewel/night-s881-gensha"}
+{"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s882", "detail": "wave19 jewel/night-s882-board"}
