@@ -1665,3 +1665,4 @@
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s865", "detail": "wave14 jewel/night-s865-pldk2"}
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "wave14 jewel/night-s866-q8res"}
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
+{"ts": "2027-01-01T07:09:06+02:00", "actor": "jewel", "event": "claim", "id": "s868", "detail": "wave exact-all jewel/night-s868-exactall hypotheses first"}
