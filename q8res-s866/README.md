@@ -96,3 +96,53 @@ prose, ~2100 tokens at measured 3.9 chars/tok), --raw
 --prompt --score; hook verified active in prompt-score mode
 (769-token probe: f32/q8/q8r32 mean_nll 4.3314/4.3391/
 4.3298 differ). Same arms, window, hypotheses, gate.
+
+## Hypotheses checked (`harness.log`, `results.json`) [VM EPYC-9D25 t1]
+
+KL(f32||arm) pos1984..2047, DEAD-ENDS prose (2496 tok),
+paired decode from run 1 (loadavg 2.4-2.7, contended):
+
+| arm | KL mean | median | max | flips | NLL |
+|---|---:|---:|---:|---:|---:|
+| f16 | 0.0139 | 0.0080 | 0.1347 | 5/64 | 3.6666 |
+| q8 | 0.0257 | 0.0183 | 0.1953 | 3/64 | 3.6982 |
+| q8r16 | 0.0212 | 0.0118 | 0.2575 | 3/64 | 3.6790 |
+| q8r32 | 0.0116 | 0.0083 | 0.0894 | 3/64 | 3.6733 |
+
+f32 NLL 3.7179. Paired KL: q8r32-q8 -0.0140+-0.0038SE
+(wins 54/64, ratio 0.454); q8r32-f16 -0.0023+-0.0015
+(35/64, ratio 0.838); q8r32-q8r16 -0.0095+-0.0037
+(46/64, ratio 0.550). Paired decode ctx2048 AB/BA
+q8r32-emulation/f32 median 0.950 (rounds 0.980/0.882/
+0.950, f32 ~9.1-9.4 tok/s contended) — hook cost only.
+
+- H1 FAILED (favourably): q8 KL 0.0257 below 0.05..0.25
+  range; >= f16 held (1.85x). No KL growth vs s779 ctx128
+  (0.0645) on this corpus — corpus/window variance (top4
+  share 0.30) dominates any ctx trend; do not claim q8
+  improves with ctx.
+- H2 HELD: q8r32/q8 = 0.454 <= 0.60, q8r32/f16 = 0.838
+  <= 1.5. Residual rescue persists at ctx2048 and beats
+  f16 KL at 1.077 vs 2.0 B/val.
+- H3 HELD strongly: r32/r16 = 0.550 (r16 max KL worse
+  than plain q8: one outlier pos2010). r32 over r16.
+- H4 PARTLY FAILED: flips 3/64 <= q8 and <= 16 held;
+  |dNLL| = 0.045 > 0.02, direction favourable (noise,
+  window NLL variance huge: pos2045 nll 11.3).
+- H5 FAILED/inconclusive: paired median 0.950 below
+  0.97..1.03 under sibling contention (loadavg ~2.5 on
+  4 cores); hook cost <= ~5% cannot be separated from
+  contention here. Not a real-storage speed number.
+- H6 HELD: gen_sha 6f9867799d6f exact.
+
+Verdict per gate: ADOPT q8+residual-32 as the quality/
+capacity design for s778's opt-in q8 mode if Jo keeps it
+(H2 held; +1.4% bytes over plain q8 @2048, KL 0.45x q8,
+0.84x f16, footprint 26.9% of f32 / 53.9% of f16).
+Per-channel K stays skipped (s779 H3). Speed: unchanged
+kill — s778 real q8 0.67x f32 @ctx2048, residual touches
+1.6% of attended tokens, cannot reach >=1.02; integer QK
+dot is the only speed path. Fences: one corpus/model,
+64-pos window, emulation not real storage, paired timing
+contended; implementation (ring + split attention) is a
+follow-up row on top of s778/PR #524, not this spike.

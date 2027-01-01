@@ -1659,3 +1659,4 @@
 {"ts": "2027-01-01T05:43:54+02:00", "actor": "jewel", "event": "claim", "id": "s753", "detail": "prefetch distance sweep decode kernel spike, exact paired [VM t1], gate>=1.02 else kill"}
 {"ts": "2027-01-01T05:46:02+02:00", "actor": "jewel", "event": "done", "id": "s753", "detail": "KEEP 4K T0 1.064x weighted paired [VM EPYC-9D25 t1], exact, gate>=1.02; T1 dead"}
 {"ts": "2027-01-01T06:30:28.599667+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "claimed jewel night; hypotheses committed before build/run"}
+{"ts": "2027-01-01T07:23:53.494904+02:00", "actor": "jewel", "event": "done", "id": "s866", "detail": "H2 held q8r32 KL 0.0116 ratio0.454 vs q8; adopt design, no speed claim; PR pending merge by Jo"}
