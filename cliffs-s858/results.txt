@@ -1,0 +1,38 @@
+[VM t1] model name	: AMD EPYC 9D25 126-Core Processor loadavg 2.70 1.03 1.08 2027-01-01T03:23:42+00:00
+supported=1 RATTLE_R4=(unset) RATTLE_VNNI_TIER=(unset)
+probe Q4 rows=1024 cols=1024 blocks=4 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=nib64 r4_elig=1
+probe Q4 rows=1008 cols=1024 blocks=4 rows%64=48 %32=16 %16=0 create=ok dec_rc=0 pre_rc=0 portable=fallback(Q4 rows%64) r4_elig=0
+probe Q4 rows=1000 cols=1024 blocks=4 rows%64=40 %32=8 %16=8 create=NULL dec_rc=-99 pre_rc=-99 portable=fallback(Q4 rows%64) r4_elig=0
+probe Q6 rows=1008 cols=1024 blocks=4 rows%64=48 %32=16 %16=0 create=ok dec_rc=0 pre_rc=0 portable=fallback(Q6 rows%32) r4_elig=0
+probe Q6 rows=1024 cols=1024 blocks=4 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=r32 r4_elig=1
+probe Q4 rows=1024 cols=1000 blocks=3 rows%64=0 %32=0 %16=0 create=NULL dec_rc=-99 pre_rc=-99 portable=fallback(cols%256) r4_elig=0
+probe Q4 rows=1024 cols=16384 blocks=64 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=nib64 r4_elig=1
+probe Q4 rows=1024 cols=16640 blocks=65 rows%64=0 %32=0 %16=0 create=ok dec_rc=-1 pre_rc=-1 portable=nib64 r4_elig=1
+probe Q6 rows=1024 cols=16640 blocks=65 rows%64=0 %32=0 %16=0 create=ok dec_rc=-1 pre_rc=-1 portable=r32 r4_elig=1
+probe Q4 rows=5120 cols=17408 blocks=68 rows%64=0 %32=0 %16=0 create=ok dec_rc=-1 pre_rc=-1 portable=nib64 r4_elig=1
+probe Q4 rows=5120 cols=25600 blocks=100 rows%64=0 %32=0 %16=0 create=ok dec_rc=-1 pre_rc=-1 portable=nib64 r4_elig=1
+probe Q4 rows=17408 cols=5120 blocks=20 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=nib64 r4_elig=1
+probe Q4 rows=25600 cols=5120 blocks=20 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=nib64 r4_elig=1
+probe Q4 rows=9728 cols=2560 blocks=10 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=nib64 r4_elig=1
+probe Q4 rows=2560 cols=9728 blocks=38 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=nib64 r4_elig=1
+probe Q6 rows=151936 cols=256 blocks=1 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=r32 r4_elig=1
+probe Q4 rows=248320 cols=256 blocks=1 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=nib64 r4_elig=1
+probe Q4 rows=512 cols=1024 blocks=4 rows%64=0 %32=0 %16=0 create=ok dec_rc=0 pre_rc=0 portable=nib64 r4_elig=1
+timed Q rows cols dec_ns/elem_med [min..max] preT32_ns/elem_med [min..max] sink=618.884
+timed Q4 1024 1024 0.0304 [0.0260..0.1596] 0.0215 [0.0189..0.0766]
+timed Q4 1008 1024 0.0340 [0.0244..0.1443] 0.0280 [0.0188..0.0990]
+timed Q4 2048 1024 0.0310 [0.0248..0.0888] 0.0489 [0.0186..0.0695]
+timed Q4 2032 1024 0.0287 [0.0254..0.0977] 0.0224 [0.0186..0.0522]
+timed Q4 1024 3072 0.0565 [0.0256..0.0652] 0.0378 [0.0195..0.0494]
+timed Q4 1008 3072 0.0266 [0.0261..0.0651] 0.0385 [0.0183..0.0475]
+timed Q4 3072 1024 0.0317 [0.0252..0.0672] 0.0371 [0.0188..0.0402]
+timed Q4 3056 1024 0.0527 [0.0258..0.0687] 0.0212 [0.0192..0.0456]
+timed Q6 1024 1024 0.0253 [0.0243..0.1294] 0.0186 [0.0174..0.0746]
+timed Q6 1008 1024 0.0251 [0.0235..0.1514] 0.0186 [0.0173..0.0756]
+timed Q4 1024 16384 0.0325 [0.0274..0.0859] 0.0500 [0.0247..0.0642]
+timed Q4 5120 5120 0.0587 [0.0310..0.0726] 0.0354 [0.0191..0.0603]
+timed Q4 5104 5120 0.0586 [0.0323..0.1287] 0.0384 [0.0210..0.0637]
+--- R4=1
+supported=1 RATTLE_R4=1 RATTLE_VNNI_TIER=(unset)
+timed Q4 2048 1024 0.0281 [0.0239..0.0640] 0.0198 [0.0186..0.0461]
+timed Q4 2032 1024 0.0270 [0.0257..0.0697] 0.0195 [0.0187..0.0440]
