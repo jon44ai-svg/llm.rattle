@@ -1614,3 +1614,10 @@
 {"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s783", "detail": "wave9 jewel/night-s783-fa"}
 {"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s856", "detail": "wave9 jewel/night-s856-smallt"}
 {"ts": "2027-01-01T04:59:18+02:00", "actor": "jewel", "event": "claim", "id": "s857", "detail": "wave9 jewel/night-s857-regime"}
+{"ts": "2027-01-01T04:47:13+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "jewel/night-s744-dispatch; hypotheses-first audit vs local ggml-cpu source"}
+{"ts": "2027-01-01T04:48:16+02:00", "actor": "jewel", "event": "done", "id": "s744", "detail": "gap table + s855-s858; hypotheses checked in dispatch-ggml-s744/README.md"}
+{"ts": "2027-01-01T04:47:09+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "KV bytes/token budget 4k/8k/32k f32/f16/q8 from s785 roofline; doc+tool+test, hypotheses first, no engine change"}
+{"ts": "2027-01-01T04:47:47+02:00", "actor": "jewel", "event": "done", "id": "s777", "detail": "KV budget doc+roofline q8+test; hypotheses checked H1-H4 held H5 partly failed; PR open, not merged"}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "wave8 jewel/night-s781-softmax"}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
+{"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
