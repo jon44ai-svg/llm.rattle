@@ -1,0 +1,64 @@
+KL(p_f32||p_candvexp) mean=2.864e-05 max=4.521e-05 heads=448
+KL(p_f32||p_f32vexp) mean=-8.935e-08
+candvexp out vs f32: relRMS=0.00936 maxabs=0.001938 f32RMS=0.036380
+RESULT writepath f32_med=5.39us cand_med=1216.85us ratio=225.896 per token all layers
+paired full-attn ctx2048 [t1]:
+  full f32/candvexp round0 a=85.528ms b=27.147ms ratio=3.1506 loadavg=1.66 1.93 1.68 18/479 18097
+  full f32/candvexp round1 a=76.030ms b=25.442ms ratio=2.9883 loadavg=1.66 1.93 1.68 9/477 18106
+  full f32/candvexp round2 a=69.795ms b=16.466ms ratio=4.2387 loadavg=1.66 1.93 1.68 7/479 18108
+  full f32/candvexp round3 a=88.761ms b=34.482ms ratio=2.5741 loadavg=1.66 1.93 1.68 8/481 18112
+  full f32/candvexp round4 a=100.274ms b=34.719ms ratio=2.8881 loadavg=1.66 1.93 1.68 8/481 18120
+  full f32/candvexp round5 a=85.775ms b=27.397ms ratio=3.1308 loadavg=1.52 1.90 1.67 10/480 18135
+  full f32/candvexp round6 a=100.485ms b=24.856ms ratio=4.0427 loadavg=1.52 1.90 1.67 4/479 18150
+  full f32/candvexp round7 a=64.801ms b=23.949ms ratio=2.7058 loadavg=1.52 1.90 1.67 3/479 18150
+  full f32/candvexp round8 a=62.405ms b=23.261ms ratio=2.6828 loadavg=1.52 1.90 1.67 3/479 18150
+  full f32/candvexp round9 a=70.365ms b=16.208ms ratio=4.3415 loadavg=1.52 1.90 1.67 10/482 18154
+  full f32/candvexp round10 a=66.498ms b=23.303ms ratio=2.8537 loadavg=1.52 1.90 1.67 5/479 18154
+  full f32/candvexp round11 a=54.460ms b=22.889ms ratio=2.3793 loadavg=1.52 1.90 1.67 6/479 18154
+  full f32/candvexp round12 a=59.611ms b=23.250ms ratio=2.5639 loadavg=1.40 1.87 1.66 7/479 18154
+  full f32/candvexp round13 a=84.730ms b=27.720ms ratio=3.0566 loadavg=1.40 1.87 1.66 9/477 18161
+  full f32/candvexp round14 a=63.408ms b=16.251ms ratio=3.9017 loadavg=1.40 1.87 1.66 6/473 18166
+RESULT full f32/candvexp median_ratio=2.9883 min=2.3793 max=4.3415 a_med=70.365ms b_med=23.949ms rounds=15
+  full f32vexp/candvexp round0 a=46.102ms b=15.833ms ratio=2.9117 loadavg=1.40 1.87 1.66 5/470 18166
+  full f32vexp/candvexp round1 a=49.058ms b=23.557ms ratio=2.0825 loadavg=1.40 1.87 1.66 3/470 18169
+  full f32vexp/candvexp round2 a=40.305ms b=33.702ms ratio=1.1959 loadavg=1.40 1.87 1.66 9/470 18169
+  full f32vexp/candvexp round3 a=41.562ms b=24.781ms ratio=1.6771 loadavg=1.40 1.87 1.66 1/472 18177
+  full f32vexp/candvexp round4 a=58.470ms b=24.849ms ratio=2.3530 loadavg=1.40 1.87 1.66 8/475 18189
+  full f32vexp/candvexp round5 a=52.545ms b=25.386ms ratio=2.0698 loadavg=1.29 1.84 1.65 5/473 18193
+  full f32vexp/candvexp round6 a=50.799ms b=24.397ms ratio=2.0822 loadavg=1.29 1.84 1.65 5/473 18211
+  full f32vexp/candvexp round7 a=59.536ms b=23.984ms ratio=2.4823 loadavg=1.29 1.84 1.65 6/474 18218
+  full f32vexp/candvexp round8 a=51.376ms b=26.679ms ratio=1.9257 loadavg=1.29 1.84 1.65 6/473 18231
+  full f32vexp/candvexp round9 a=50.653ms b=36.097ms ratio=1.4033 loadavg=1.29 1.84 1.65 6/473 18248
+  full f32vexp/candvexp round10 a=60.171ms b=28.705ms ratio=2.0962 loadavg=1.29 1.84 1.65 3/471 18267
+  full f32vexp/candvexp round11 a=45.820ms b=26.218ms ratio=1.7476 loadavg=1.29 1.84 1.65 5/471 18275
+  full f32vexp/candvexp round12 a=41.248ms b=33.255ms ratio=1.2403 loadavg=1.29 1.84 1.65 11/471 18278
+  full f32vexp/candvexp round13 a=41.183ms b=24.771ms ratio=1.6626 loadavg=1.19 1.81 1.64 6/471 18280
+  full f32vexp/candvexp round14 a=48.254ms b=27.022ms ratio=1.7857 loadavg=1.19 1.81 1.64 6/472 18301
+RESULT full f32vexp/candvexp median_ratio=1.9257 min=1.1959 max=2.9117 a_med=49.058ms b_med=25.386ms rounds=15
+  full f32/cand round0 a=83.718ms b=41.543ms ratio=2.0152 loadavg=1.19 1.81 1.64 6/472 18318
+  full f32/cand round1 a=76.626ms b=46.270ms ratio=1.6561 loadavg=1.19 1.81 1.64 4/472 18333
+  full f32/cand round2 a=65.676ms b=32.677ms ratio=2.0099 loadavg=1.19 1.81 1.64 2/473 18341
+  full f32/cand round3 a=59.984ms b=28.844ms ratio=2.0796 loadavg=1.19 1.81 1.64 4/473 18341
+  full f32/cand round4 a=73.431ms b=54.285ms ratio=1.3527 loadavg=1.09 1.78 1.63 3/474 18355
+  full f32/cand round5 a=85.035ms b=60.962ms ratio=1.3949 loadavg=1.09 1.78 1.63 5/473 18380
+  full f32/cand round6 a=90.185ms b=72.328ms ratio=1.2469 loadavg=1.09 1.78 1.63 7/474 18399
+  full f32/cand round7 a=88.331ms b=51.705ms ratio=1.7083 loadavg=1.09 1.78 1.63 6/472 18421
+  full f32/cand round8 a=84.288ms b=39.513ms ratio=2.1332 loadavg=1.00 1.75 1.62 4/472 18427
+  full f32/cand round9 a=74.846ms b=37.806ms ratio=1.9798 loadavg=1.00 1.75 1.62 5/473 18440
+  full f32/cand round10 a=84.926ms b=41.640ms ratio=2.0395 loadavg=1.00 1.75 1.62 7/473 18449
+  full f32/cand round11 a=74.640ms b=51.028ms ratio=1.4627 loadavg=1.00 1.75 1.62 6/474 18449
+  full f32/cand round12 a=70.490ms b=40.613ms ratio=1.7357 loadavg=1.00 1.75 1.62 10/474 18462
+  full f32/cand round13 a=67.361ms b=71.698ms ratio=0.9395 loadavg=1.00 1.75 1.62 3/473 18468
+  full f32/cand round14 a=72.659ms b=52.185ms ratio=1.3923 loadavg=0.92 1.72 1.62 1/474 18481
+RESULT full f32/cand median_ratio=1.7083 min=0.9395 max=2.1332 a_med=74.846ms b_med=46.270ms rounds=15
+  full f32/f32 AA round0 a=85.764ms b=64.304ms ratio=1.3337 loadavg=0.92 1.72 1.62 5/473 18487
+  full f32/f32 AA round1 a=75.445ms b=61.787ms ratio=1.2210 loadavg=0.92 1.72 1.62 5/474 18496
+  full f32/f32 AA round2 a=75.328ms b=72.903ms ratio=1.0333 loadavg=0.92 1.72 1.62 6/473 18502
+  full f32/f32 AA round3 a=71.716ms b=64.032ms ratio=1.1200 loadavg=0.85 1.69 1.61 4/473 18502
+  full f32/f32 AA round4 a=73.758ms b=78.487ms ratio=0.9398 loadavg=0.85 1.69 1.61 3/473 18521
+  full f32/f32 AA round5 a=72.347ms b=63.234ms ratio=1.1441 loadavg=0.85 1.69 1.61 12/473 18521
+  full f32/f32 AA round6 a=62.548ms b=74.273ms ratio=0.8421 loadavg=0.85 1.69 1.61 8/472 18521
+  full f32/f32 AA round7 a=64.209ms b=66.704ms ratio=0.9626 loadavg=0.85 1.69 1.61 2/475 18521
+  full f32/f32 AA round8 a=68.851ms b=66.680ms ratio=1.0326 loadavg=0.86 1.68 1.60 5/475 18527
+RESULT full f32/f32 AA median_ratio=1.0333 min=0.8421 max=1.3337 a_med=72.347ms b_med=66.680ms rounds=9
+sink=4468016.456048
