@@ -131,6 +131,19 @@ jobs:
       # (scaled widths, real ctx/ratio/top_k; pod leg parked).
       - name: Qwen4 C6 long context (s849, synthetic)
         run: python3 -I qwen4-c6-s849/check_longctx.py
+      # s850 C7 3450U prep: sizing vs C6 numbers, manifest,
+      # jon_run dry-run export, RSS-cap named rejects (synthetic).
+      - name: Qwen4 C7 3450U prep (s850, synthetic)
+        run: python3 -I qwen4-c7-s850/check_c7.py
+      # s851 C8 local legs: IQ dequant/matvec known-answer vs ggml
+      # oracle, requant KL probe, qwen35 validator, manifests.
+      - name: Qwen4 C8 quants + qwen35 (s851, synthetic)
+        run: python3 -I qwen4-c8-s851/check_c8.py
+      # s852 C9 local legs: prefix-cache bitwise, grouped batching
+      # identity, speculative exact verify + acceptance, serving
+      # named rejects/determinism (synthetic; pod leg parked).
+      - name: Qwen4 C9 serving/speculative (s852, synthetic)
+        run: python3 -I qwen4-c9-s852/check_c9.py
       # s661: archive manifest verdict logic (synthetic fixture).
       - name: archive manifest tests
         run: python3 tools/test_archive_manifest.py

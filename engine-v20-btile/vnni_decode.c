@@ -32,30 +32,12 @@ static void *xalloc(size_t n) {
   return aligned_alloc(64, (n + 63) & ~(size_t)63);
 }
 
-VnniMat *vnni_mat_create(int type, int rows, int cols,
-                         const uint8_t *u, const uint8_t *sc,
-                         const uint8_t *mn, const float *d,
-                         const float *dmin) {
+VnniMat *vnni_mat_create_shell(int type, int rows, int cols) {
   if (!vnni_decode_supported()) return NULL;
   if ((type != 4 && type != 6) || rows <= 0 || cols <= 0 ||
-      rows % 16 || cols % 256 || !u || !sc || !d ||
-      (type == 4 && (!mn || !dmin)))
+      rows % 16 || cols % 256)
     return NULL;
   int blocks = cols / 256, J = type == 4 ? 8 : 16;
-  uint8_t umax = type == 4 ? 15 : 63;
-  for (size_t i = 0; i < (size_t)rows * cols; i++)
-    if (u[i] > umax) return NULL;
-  if (type == 4) {
-    for (int r = 0; r < rows; r++)
-      for (int b = 0; b < blocks; b++)
-        for (int j = 0; j < 8; j++)
-          if (sc[((size_t)r * blocks + b) * 16 + j] > 63) return NULL;
-    for (size_t i = 0; i < (size_t)rows * blocks * 8; i++)
-      if (mn[i] > 63) return NULL;
-  }
-  for (size_t i = 0; i < (size_t)rows * blocks; i++)
-    if (!isfinite(d[i]) || (type == 4 && !isfinite(dmin[i])))
-      return NULL;
   VnniMat *m = calloc(1, sizeof *m);
   if (!m) return NULL;
   m->type = type; m->rows = rows; m->cols = cols; m->blocks = blocks;
@@ -77,31 +59,70 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
   }
   m->bytes = (size_t)rows * cols + gb * (J * 16 + (type == 4 ? 8 * 16 : 0) +
                                          64 + (type == 4 ? 64 : 0));
-  for (int g16 = 0; g16 < rows / 16; g16++)
+  return m;
+}
+
+int vnni_mat_fill_rows(VnniMat *m, int row0, int nrows,
+                       const uint8_t *u, const uint8_t *sc,
+                       const uint8_t *mn, const float *d,
+                       const float *dmin) {
+  if (!m || !u || !sc || !d || (m->type == 4 && (!mn || !dmin)) ||
+      row0 < 0 || nrows <= 0 || row0 % 16 || nrows % 16 ||
+      row0 + nrows > m->rows)
+    return -1;
+  int blocks = m->blocks, J = m->type == 4 ? 8 : 16;
+  uint8_t umax = m->type == 4 ? 15 : 63;
+  for (size_t i = 0; i < (size_t)nrows * m->cols; i++)
+    if (u[i] > umax) return -1;
+  if (m->type == 4) {
+    for (int r = 0; r < nrows; r++)
+      for (int b = 0; b < blocks; b++)
+        for (int j = 0; j < 8; j++)
+          if (sc[((size_t)r * blocks + b) * 16 + j] > 63) return -1;
+    for (size_t i = 0; i < (size_t)nrows * blocks * 8; i++)
+      if (mn[i] > 63) return -1;
+  }
+  for (size_t i = 0; i < (size_t)nrows * blocks; i++)
+    if (!isfinite(d[i]) || (m->type == 4 && !isfinite(dmin[i])))
+      return -1;
+  for (int g16 = row0 / 16; g16 < (row0 + nrows) / 16; g16++)
     for (int b = 0; b < blocks; b++) {
       size_t gbb = (size_t)g16 * blocks + b;
+      int lr0 = g16 * 16 - row0; /* chunk-local first row */
       for (int gc = 0; gc < 64; gc++)
-        for (int lane = 0; lane < 16; lane++) {
-          int row = g16 * 16 + lane;
+        for (int lane = 0; lane < 16; lane++)
           memcpy(m->w + (gbb * 64 + gc) * 64 + lane * 4,
-                 u + (size_t)row * cols + b * 256 + gc * 4, 4);
-        }
+                 u + (size_t)(lr0 + lane) * m->cols + b * 256 + gc * 4, 4);
       for (int j = 0; j < J; j++)
         for (int lane = 0; lane < 16; lane++) {
-          int row = g16 * 16 + lane;
           m->sc[(gbb * J + j) * 16 + lane] =
-              sc[((size_t)row * blocks + b) * 16 + j];
-          if (type == 4)
+              sc[((size_t)(lr0 + lane) * blocks + b) * 16 + j];
+          if (m->type == 4)
             m->mn[(gbb * 8 + j) * 16 + lane] =
-                mn[((size_t)row * blocks + b) * 8 + j];
+                mn[((size_t)(lr0 + lane) * blocks + b) * 8 + j];
         }
       for (int lane = 0; lane < 16; lane++) {
-        int row = g16 * 16 + lane;
-        m->d[gbb * 16 + lane] = d[(size_t)row * blocks + b];
-        if (type == 4)
-          m->dmin[gbb * 16 + lane] = dmin[(size_t)row * blocks + b];
+        m->d[gbb * 16 + lane] = d[(size_t)(lr0 + lane) * blocks + b];
+        if (m->type == 4)
+          m->dmin[gbb * 16 + lane] =
+              dmin[(size_t)(lr0 + lane) * blocks + b];
       }
     }
+  return 0;
+}
+
+VnniMat *vnni_mat_create(int type, int rows, int cols,
+                         const uint8_t *u, const uint8_t *sc,
+                         const uint8_t *mn, const float *d,
+                         const float *dmin) {
+  if (!u || !sc || !d || (type == 4 && (!mn || !dmin)))
+    return NULL;
+  VnniMat *m = vnni_mat_create_shell(type, rows, cols);
+  if (!m) return NULL;
+  if (vnni_mat_fill_rows(m, 0, rows, u, sc, mn, d, dmin) != 0) {
+    vnni_mat_free(m);
+    return NULL;
+  }
   return m;
 }
 

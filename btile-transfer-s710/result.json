@@ -1,0 +1,523 @@
+{
+  "schema": "bench-result/1",
+  "harness_version": "1.0.0",
+  "name": "s710-btile-transfer-auto-vs-off",
+  "machine": "[VM EPYC-9D25 t1]",
+  "machine_base": "[VM EPYC-9D25 t1]",
+  "host": "EPYC-9D25",
+  "baseline": "off",
+  "manifest": {
+    "schema": "bench-manifest/1",
+    "name": "s710-btile-transfer-auto-vs-off",
+    "machine": "[VM EPYC-9D25 t1]",
+    "hypotheses": "btile-transfer-s710/README.md",
+    "rounds": 3,
+    "warmup": 0,
+    "timeout_s": 900.0,
+    "notes": "s710 paired auto/off 0.6B pp128/gen128 [VM EPYC-9D25 t1 contended, absolutes unquotable, paired ratios only]. btile candidate + s686 RAM drop; 1.7B/4B GGUF not on disk, no downloads, those legs not run. Identity gen_sha pin both arms; no promotion.",
+    "shapes": [
+      {
+        "name": "pp128-pp",
+        "pp": 128,
+        "tg": 128,
+        "depth": 0,
+        "threads": 1,
+        "metric": "pp",
+        "ids_file": "engine-v20-btile/ids_pp128.txt"
+      },
+      {
+        "name": "pp128-tg",
+        "pp": 128,
+        "tg": 128,
+        "depth": 0,
+        "threads": 1,
+        "metric": "tg",
+        "ids_file": "engine-v20-btile/ids_pp128.txt"
+      }
+    ],
+    "baseline": "off",
+    "targets": [
+      {
+        "name": "off",
+        "adapter": "rattle-engine",
+        "command": [
+          "taskset",
+          "-c",
+          "3",
+          "{engine}",
+          "{model}",
+          "--ids",
+          "{ids}",
+          "--gen",
+          "{tg}",
+          "--vnni",
+          "off"
+        ],
+        "binary": null,
+        "parse_regex": "(?:tok/s|t/s)[:= ]+(?P<value>[0-9]+(?:\\.[0-9]+)?)",
+        "parse_regex_by_metric": {
+          "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+          "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+        },
+        "verify_command": [
+          "{engine}",
+          "{model}",
+          "--vnni",
+          "off"
+        ],
+        "gate": false,
+        "pins": {
+          "source_file": "engine-v20-vnni/engine.rt",
+          "source_sha256": "f96afc3c09ce742f72e8a5c7068a9e7beea44c5abd8024a7072ad8c7f080fe6a",
+          "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+        },
+        "identity": {
+          "gen_sha_from_gen_lines": true,
+          "output_contains": "Paris",
+          "require_gen_sha": true,
+          "expect_gen_sha_shapes": {
+            "pp128-pp": "6f9867799d6f",
+            "pp128-tg": "6f9867799d6f"
+          },
+          "gen_sha_regex": "gen_sha[:= ]+(?P<gen_sha>[0-9a-fA-F]+)"
+        }
+      },
+      {
+        "name": "auto",
+        "adapter": "rattle-engine",
+        "command": [
+          "taskset",
+          "-c",
+          "3",
+          "{engine}",
+          "{model}",
+          "--ids",
+          "{ids}",
+          "--gen",
+          "{tg}",
+          "--vnni",
+          "auto"
+        ],
+        "binary": null,
+        "parse_regex": "(?:tok/s|t/s)[:= ]+(?P<value>[0-9]+(?:\\.[0-9]+)?)",
+        "parse_regex_by_metric": {
+          "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+          "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+        },
+        "verify_command": [
+          "{engine}",
+          "{model}",
+          "--vnni",
+          "auto"
+        ],
+        "gate": true,
+        "pins": {
+          "source_file": "engine-v20-vnni/engine.rt",
+          "source_sha256": "f96afc3c09ce742f72e8a5c7068a9e7beea44c5abd8024a7072ad8c7f080fe6a",
+          "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+        },
+        "identity": {
+          "gen_sha_from_gen_lines": true,
+          "output_contains": "Paris",
+          "require_gen_sha": true,
+          "expect_gen_sha_shapes": {
+            "pp128-pp": "6f9867799d6f",
+            "pp128-tg": "6f9867799d6f"
+          },
+          "gen_sha_regex": "gen_sha[:= ]+(?P<gen_sha>[0-9a-fA-F]+)"
+        }
+      }
+    ],
+    "identity": {
+      "require_equal_gen_sha": true
+    },
+    "promotion": {
+      "min_median_ratio": null,
+      "aa_tolerance": 0.05
+    },
+    "vars": {
+      "model": "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+      "engine": "/tmp/btile-s710/engine_btile"
+    },
+    "expect_host": null,
+    "allow_no_hypotheses": false,
+    "aa_control": true,
+    "rotate_rounds": true,
+    "parity_bands": []
+  },
+  "environment": {
+    "machine": "[VM EPYC-9D25 t1]",
+    "label": "[VM EPYC-9D25 t1]",
+    "host": "EPYC-9D25",
+    "cpu": "AMD EPYC 9D25 126-Core Processor",
+    "os": "Linux-7.0.0-58-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "timestamp_utc": "2027-01-01T01:03:43Z",
+    "host_after": "EPYC-9D25",
+    "host_changed": false
+  },
+  "pin_verification": {
+    "off": {
+      "binary": null,
+      "class": "unverifiable",
+      "source_sha256": "f96afc3c09ce742f72e8a5c7068a9e7beea44c5abd8024a7072ad8c7f080fe6a",
+      "source_ok": true
+    },
+    "auto": {
+      "binary": null,
+      "class": "unverifiable",
+      "source_sha256": "f96afc3c09ce742f72e8a5c7068a9e7beea44c5abd8024a7072ad8c7f080fe6a",
+      "source_ok": true
+    }
+  },
+  "verify": {
+    "off": {
+      "gen_sha": "1b5d1aac0789",
+      "identity_problems": []
+    },
+    "auto": {
+      "gen_sha": "1b5d1aac0789",
+      "identity_problems": []
+    }
+  },
+  "shapes": {
+    "pp128-pp": {
+      "shape": {
+        "name": "pp128-pp",
+        "pp": 128,
+        "tg": 128,
+        "depth": 0,
+        "threads": 1,
+        "metric": "pp",
+        "ids_file": "engine-v20-btile/ids_pp128.txt"
+      },
+      "order": [
+        "off",
+        "auto",
+        "off__aa",
+        "auto",
+        "off__aa",
+        "off",
+        "off__aa",
+        "off",
+        "auto"
+      ],
+      "targets": {
+        "off": {
+          "n": 3,
+          "median": 21.93,
+          "min": 15.09,
+          "max": 24.13,
+          "values": [
+            15.09,
+            21.93,
+            24.13
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 15.09,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 29.22,
+              "loadavg1": 2.57
+            },
+            {
+              "value": 21.93,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 20.42,
+              "loadavg1": 2.3
+            },
+            {
+              "value": 24.13,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.79,
+              "loadavg1": 2.33
+            }
+          ]
+        },
+        "auto": {
+          "n": 3,
+          "median": 63.96,
+          "min": 16.05,
+          "max": 65.71,
+          "values": [
+            16.05,
+            63.96,
+            65.71
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 16.05,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 29.17,
+              "loadavg1": 2.74
+            },
+            {
+              "value": 63.96,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 17.5,
+              "loadavg1": 1.88
+            },
+            {
+              "value": 65.71,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 13.77,
+              "loadavg1": 2.28
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              1.0636182902584495,
+              2.9165526675786593,
+              2.7231661831744716
+            ],
+            "median_ratio": 2.7231661831744716,
+            "min_ratio": 1.0636182902584495,
+            "max_ratio": 2.9165526675786593
+          }
+        },
+        "off__aa": {
+          "n": 3,
+          "median": 23.62,
+          "min": 16.34,
+          "max": 24.79,
+          "values": [
+            23.62,
+            16.34,
+            24.79
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 23.62,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 21.64,
+              "loadavg1": 2.43
+            },
+            {
+              "value": 16.34,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 27.44,
+              "loadavg1": 2.33
+            },
+            {
+              "value": 24.79,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.28,
+              "loadavg1": 2.29
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              1.565275016567263,
+              0.7450980392156863,
+              1.0273518441773726
+            ],
+            "median_ratio": 1.0273518441773726,
+            "min_ratio": 0.7450980392156863,
+            "max_ratio": 1.565275016567263
+          }
+        }
+      },
+      "identity_ok": true,
+      "aa_median_ratio": 1.0273518441773726,
+      "aa_ok": true,
+      "verdicts": {
+        "auto": {
+          "median_ratio": 2.7231661831744716,
+          "min_median_ratio": null,
+          "verdict": "pass"
+        }
+      },
+      "parity": []
+    },
+    "pp128-tg": {
+      "shape": {
+        "name": "pp128-tg",
+        "pp": 128,
+        "tg": 128,
+        "depth": 0,
+        "threads": 1,
+        "metric": "tg",
+        "ids_file": "engine-v20-btile/ids_pp128.txt"
+      },
+      "order": [
+        "off",
+        "auto",
+        "off__aa",
+        "auto",
+        "off__aa",
+        "off",
+        "off__aa",
+        "off",
+        "auto"
+      ],
+      "targets": {
+        "off": {
+          "n": 3,
+          "median": 12.47,
+          "min": 12.44,
+          "max": 12.57,
+          "values": [
+            12.44,
+            12.57,
+            12.47
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 12.44,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.63,
+              "loadavg1": 2.2
+            },
+            {
+              "value": 12.57,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.94,
+              "loadavg1": 2.31
+            },
+            {
+              "value": 12.47,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.61,
+              "loadavg1": 2.64
+            }
+          ]
+        },
+        "auto": {
+          "n": 3,
+          "median": 18.45,
+          "min": 12.68,
+          "max": 18.86,
+          "values": [
+            18.86,
+            18.45,
+            12.68
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 18.86,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 13.04,
+              "loadavg1": 2.15
+            },
+            {
+              "value": 18.45,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 13.84,
+              "loadavg1": 2.32
+            },
+            {
+              "value": 12.68,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.75,
+              "loadavg1": 2.52
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              1.5160771704180065,
+              1.467780429594272,
+              1.0168404170008019
+            ],
+            "median_ratio": 1.467780429594272,
+            "min_ratio": 1.0168404170008019,
+            "max_ratio": 1.5160771704180065
+          }
+        },
+        "off__aa": {
+          "n": 3,
+          "median": 12.57,
+          "min": 12.49,
+          "max": 12.61,
+          "values": [
+            12.61,
+            12.49,
+            12.57
+          ],
+          "gen_shas": [
+            "6f9867799d6f"
+          ],
+          "identity_problems": [],
+          "rounds_detail": [
+            {
+              "value": 12.61,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.63,
+              "loadavg1": 2.41
+            },
+            {
+              "value": 12.49,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.8,
+              "loadavg1": 2.43
+            },
+            {
+              "value": 12.57,
+              "gen_sha": "6f9867799d6f",
+              "identity_problems": [],
+              "wall_s": 18.94,
+              "loadavg1": 2.53
+            }
+          ],
+          "paired_vs_baseline": {
+            "ratios": [
+              1.0136655948553055,
+              0.9936356404136834,
+              1.008019246190858
+            ],
+            "median_ratio": 1.008019246190858,
+            "min_ratio": 0.9936356404136834,
+            "max_ratio": 1.0136655948553055
+          }
+        }
+      },
+      "identity_ok": true,
+      "aa_median_ratio": 1.008019246190858,
+      "aa_ok": true,
+      "verdicts": {
+        "auto": {
+          "median_ratio": 1.467780429594272,
+          "min_median_ratio": null,
+          "verdict": "pass"
+        }
+      },
+      "parity": []
+    }
+  }
+}

@@ -23,6 +23,17 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
                          const uint8_t *mn, const float *d,
                          const float *dmin);
 
+/* s686 streamed build: shell allocates the layout, then
+ * fill_rows transposes/validates row chunks [row0,row0+nrows)
+ * (both %16==0) from chunk-local u/sc/mn/d/dmin in the same
+ * layout as create. Scratch is O(chunk), never O(tensor).
+ * Returns 0 ok, -1 violation (caller frees, falls back). */
+VnniMat *vnni_mat_create_shell(int type, int rows, int cols);
+int vnni_mat_fill_rows(VnniMat *m, int row0, int nrows,
+                       const uint8_t *u, const uint8_t *sc,
+                       const uint8_t *mn, const float *d,
+                       const float *dmin);
+
 /* One decode token: qs[cols] int8 activations (Q8K per 256-block),
  * ad[blocks] activation scales (finite, checked), out[rows].
  * Returns 0 ok, -1 bad argument. Bitwise = engine-v17 epilogue. */
