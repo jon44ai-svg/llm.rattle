@@ -35,3 +35,16 @@
   median 0.99-1.01x (group2: same code, A/A). Gate: keep flag iff
   H2 group4 ctx2048 >= 1.02 AND H1 exact AND H3 >= 0.99; else
   kill-record (revert engine change, keep this dir).
+
+## Hypotheses checked
+| H | predicted | measured [VM EPYC-9D25 t1] | verdict |
+|---|---|---|---|
+| H1 | sha 6f9867799d6f + Paris, both modes | exact in all 10 paired runs + Paris simd/gqa | held |
+| H2 | g4 ctx2048 >=1.10, g8 >=1.15, g4 ctx128 1.00-1.08 | synthetic paired median g4/ctx2048 1.688 (rerun 1.725, min 1.549), g8/ctx2048 1.687, g5/ctx2048 1.473, g4/ctx128 1.423 (min 0.933, contended load~2); bitwise exact all | held, ctx128 above range (load-halving wins even cached; variance high) |
+| H3 | real gqa/simd dec 0.99-1.01 | paired 5 AB/BA pp128/gen128 pp median 1.0048, dec median 1.0026 | held |
+
+Gate PASS (>=1.02 synthetic group4 ctx2048, exact, no real
+regression): keep `--attn gqa` behind flag, default unchanged.
+Not promoted/default-flipped: no group>2 real model on VM to
+validate e2e; flip decision owed when 4B+ lands. Bench:
+bench_gqa.c (gcc -O3 -mavx512f -ffp-contract=off), run_paired.py.
