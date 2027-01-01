@@ -56,3 +56,24 @@ register-broadcast acts) for Q4 (rows 4096, cols 1024) and Q6
 (rows 8192, cols 1024), variants A/B/C, interleaved paired timing
 [VM t1], scalar-reference check per variant's own math, synthetic
 quality (Gaussian / Laplace / outlier-mix acts, 256-blocks).
+
+## Hypotheses checked
+
+| H | Predicted | Measured [VM t1] | Verdict |
+|---|---|---|---|
+| H1 B/A speed | 1.00±0.01 | medians of 3 runs: Q4 0.996/1.005/0.988, Q6 1.003/1.018/1.041 (paired, wide ranges, shared VM) | held (~1.00, no ≥1.02) |
+| H2 C/A ceiling | ≤1.03 | Q4 1.086/1.053/0.959, Q6 1.074/1.041/1.025 | failed/inconclusive: bsums correction costs a few % in-kernel, but C is wrong math, not a candidate |
+| H3 quality ratio | 1.9–2.1 | 2.015 gauss, 2.016 laplace, 2.014 outlier-mix (int7 relRMS 1.15%/2.02%/3.91% vs int8 0.57%/1.00%/1.94%) | held |
+| H4 exactness | B≠A everywhere | Q4 4096/4096 rows differ (relRMS 2.37% synthetic), Q6 8192/8192 (4.97%); each variant exact vs its own scalar ref (≤2.2e-6) | held |
+
+## Verdict: KILL
+
+No activation sign correction exists in shipped kernel to drop
+(dpbusd already unsigned-weights × signed-acts); bsums terms are
+weight-affine and survive int7. B buys no speed (~1.00 paired),
+doubles quant RMS, and breaks gen_sha/Paris exactness by
+construction. Row gate (≥1.02 AND exact) fails on both legs.
+Reopen only if a future kernel needs unsigned×unsigned or signed
+weights (then reprice), or Jo accepts a non-exact quality trade —
+neither is this row. C's few-% shows bsums correction is real cost;
+folding it elsewhere (precomputed row terms) is a different row.
