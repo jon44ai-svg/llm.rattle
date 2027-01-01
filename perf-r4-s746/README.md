@@ -68,4 +68,37 @@ paired ratios only).
 
 ## Hypotheses checked
 
-(pending bench)
+[VM EPYC-9D25 t1] taskset cpu3, bench flock, loadavg 2.7-3.2
+(other night lanes on 4 vCPU): absolutes unquotable, paired
+interleaved AB/BA medians only. Full numbers: results.txt.
+Reproduce: `clang -O3 -march=native -o /tmp/r4_micro r4_micro.c
+&& taskset -c 3 /tmp/r4_micro`.
+
+- H1 identity: **held.** Bitwise identical on all 4 shapes,
+  every session (memcmp of full output vectors).
+- H2 Q4 shapes 1.03-1.10x: **direction held, magnitude
+  inconclusive.** Long-arm medians 1.1338/1.1859/1.1822,
+  above the predicted band, but steal ranges span 1.0 and
+  contended shipped throughput (10-12 GB/s) is ~half the
+  least-contended arms (18-21 GB/s) — contention plausibly
+  amplifies the win (fewer activation re-reads / streams to
+  evict). Quiet magnitude still owed.
+- H3 Q6 head 0.99-1.03x: **failed (upside).** Long-arm
+  median 1.2581 [1.0208..1.6719], short-arm medians
+  1.1511/1.1856/1.2169 — consistently >1.03, so the head
+  kernel was not purely DRAM-bound as assumed; broadcast
+  sharing / chain parallelism matter even at 155MB. Same
+  contention caveat on magnitude.
+- H4 weighted >=1.02 keep: **held as direction, magnitude
+  unproven.** All 16 shape-session medians >1.01, 15/16
+  >=1.03; byte-weighted long-arm ~1.17x contended. Verdict:
+  KEEP candidate (do not kill); integration is follow-up
+  s848, gated on quiet/Actions paired engine decode
+  >=1.02 vs shipped with exact gen_sha — this row does not
+  integrate or promote, and vnni_decode.c stays untouched
+  for the s748 bias lane.
+- H5 shipped identity: **held.** Fresh build of unmodified
+  engine-v20-residue, gen_sha `6f9867799d6f` pp128/gen128
+  --vnni auto, Paris correct, tensors=197, model sha256 as
+  predicted. Candidate gen_sha follows from H1 if s848
+  integrates the kernel unchanged.
