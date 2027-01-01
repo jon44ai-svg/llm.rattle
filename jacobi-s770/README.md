@@ -58,3 +58,47 @@ unknown, labelled as such.
 - H4 exactness: emitted == target every corpus/arm/n (asserted).
 - H5 draft cost: pool+Jacobi Python loop <0.5 ms/pass [VM EPYC-9D25
   t1]; not the blocker vs a decode step.
+
+## Results [VM EPYC-9D25 t1, python3 jacobi-s770/spike.py]
+Selftest OK (200x5 arms exact; repetitive jacobi alpha=1.000).
+Est. speedup, conservative / optimistic (s786 costs); n=3 shown,
+n=2 same ordering everywhere (full table in spike output):
+
+| corpus | single | pool4 | pool8 | jacobi3/5 | emit/draft single->pool8 | mean m pool8 |
+|---|---:|---:|---:|---:|---:|---:|
+| prose (1110) | 0.995/1.010 | 0.987/1.005 | 0.984/1.004 | 0.994/1.010 | 1.64->1.64 | 4.8 |
+| code (30372) | **1.083/1.219** | 0.904/1.089 | 0.831/1.033 | 1.056/1.198 | 2.19->2.35 | 7.6 |
+| jsonl (89047) | **1.711/2.209** | 1.187/1.691 | 0.849/1.311 | 1.607/2.101 | 3.40->3.70 | 9.9 |
+
+Pool acceptance gains are real but small (+7-9% emit/draft code/jsonl
+pool8) while verify batch m roughly doubles-triples: at s786 costs
+(0.45/row conservative, 0.235 optimistic past m=5) widening loses
+under BOTH cost models on every corpus. Jacobi proxy: seed guess is
+already (near) a fixed point of the n-gram predictor — collapse ~100%
+of draft passes, pool adds ~0.3 trie nodes, emit/draft +<=0.01 vs
+single, speedup slightly below single. Draft loop <=0.09 ms/pass.
+
+## Hypotheses checked
+- H1 pool acceptance up, prose flat: held (alpha code .396->.451,
+  jsonl .800->.901 pool8 n=3; prose unchanged).
+- H2 gate: FAILED for pool/jacobi arms — none beats single under
+  either cost model; code pool8 0.831 cons, jacobi 1.056 < single
+  1.083; jsonl jacobi 1.607 < 1.711. (Single itself clears 1.02
+  conservative on code+jsonl, confirming s774 keep under s786 costs;
+  prose <=1.01 kill replicated.)
+- H3 jacobi >= pool at smaller m: m held (4.3 vs 7.6-9.9) but via
+  the falsifier — collapse ~100%, trajectory adds almost nothing.
+- H4 exactness: held, asserted all arms/corpora/n; KL=0.
+- H5 draft cost <0.5ms/pass: held, <=0.09 ms/pass Python.
+
+## Verdict: KILL (n-gram pool widening + n-gram Jacobi proxy)
+Do not wire pool/Jacobi widening; s774 single-candidate PLD (n=3,k=3)
+remains the drafter and clears >=1.02 even at s786-conservative cost
+(code 1.083, jsonl 1.711; prose killed). Caveat: real lookahead
+Jacobi uses the target model's predictions, not an n-gram predictor
+whose seed is self-consistent by construction — model-Jacobi is
+untested, not disproved; it would need engine wiring and a live
+paired bench [VM t1] as its own row, justified only if PLD live
+alpha disappoints. Pool widening could revisit only if verify cost
+per extra row falls well below s786 optimistic (emit gain ~8% needs
+c(m~8)/c(4) < ~1.08, vs measured-model 1.31/1.81).
