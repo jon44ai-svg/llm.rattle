@@ -1632,3 +1632,10 @@
 {"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "wave11 jewel/night-s859-blocks"}
 {"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "wave11 jewel/night-s779-residual"}
 {"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "wave11 jewel/night-s780-sink"}
+{"ts": "2027-01-01T05:23:39.016651+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "orig-layout tiled vs repack price incl RSS, exact paired pp [VM t1], hypotheses first"}
+{"ts": "2027-01-01T05:26:57.937441+02:00", "actor": "jewel", "event": "done", "id": "s855", "detail": "tiled exact, pp median 1.05-1.07, RSS 0.563x; keep, PR open not merged"}
+{"ts": "2027-01-01T05:23:17+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "cliffs-s858 hypotheses committed before run; $0 [VM t1]"}
+{"ts": "2027-01-01T05:25:09+02:00", "actor": "jewel", "event": "done", "id": "s858", "detail": "census measured [VM t1]; blocks>64 only hard plausible cliff; s859-s861 filed"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "wave10 jewel/night-s778-q8kv"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
+{"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}

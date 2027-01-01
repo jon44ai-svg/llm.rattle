@@ -1,0 +1,34 @@
+packed_bytes=9658368 repack_bytes=17154048 ratio=0.5630 workspace=4864
+exact type4 2048x1024 BITWISE cksum=fb87f11147a08440
+exact type4 1024x1024 BITWISE cksum=4b307702ad0622c5
+exact type4 1024x1024 BITWISE cksum=2328b222a91b1e00
+exact type4 1024x2048 BITWISE cksum=3efbdc86e8febf87
+exact type4 3072x1024 BITWISE cksum=3577cbbc0bf3b8f7
+exact type4 3072x1024 BITWISE cksum=2d39744efed80bd2
+exact type6 1024x3072 BITWISE cksum=189829d31f6dab75
+pair 0 repack_s=0.1239,0.1253 tiled_s=0.1207,0.1265 pp_ratio=1.0081 aa=1.0112
+pair 1 repack_s=0.1258,0.1299 tiled_s=0.1234,0.1125 pp_ratio=1.0837 aa=1.0329
+pair 2 repack_s=0.1251,0.1252 tiled_s=0.1188,0.1150 pp_ratio=1.0703 aa=1.0008
+pair 3 repack_s=0.1213,0.1249 tiled_s=0.1135,0.1139 pp_ratio=1.0819 aa=1.0298
+pair 4 repack_s=0.1191,0.1241 tiled_s=0.1134,0.1106 pp_ratio=1.0857 aa=1.0415
+pair 5 repack_s=0.1262,0.1246 tiled_s=0.1140,0.1097 pp_ratio=1.1210 aa=0.9877
+pair 6 repack_s=0.1191,0.1208 tiled_s=0.1146,0.1135 pp_ratio=1.0518 aa=1.0141
+pair 7 repack_s=0.1205,0.1208 tiled_s=0.1144,0.1142 pp_ratio=1.0555 aa=1.0024
+pair 8 repack_s=0.1345,0.1242 tiled_s=0.1118,0.1138 pp_ratio=1.1471 aa=0.9232
+pair 9 repack_s=0.1252,0.1236 tiled_s=0.1142,0.1268 pp_ratio=1.0323 aa=0.9869
+pair 10 repack_s=0.1189,0.1259 tiled_s=0.1137,0.1139 pp_ratio=1.0759 aa=1.0589
+pair 11 repack_s=0.1209,0.1213 tiled_s=0.1137,0.1136 pp_ratio=1.0656 aa=1.0031
+pair 12 repack_s=0.1619,0.1908 tiled_s=0.1607,0.1707 pp_ratio=1.0643 aa=1.1781
+pair 13 repack_s=0.1538,0.1171 tiled_s=0.1148,0.1157 pp_ratio=1.1751 aa=0.7610
+pair 14 repack_s=0.1189,0.1346 tiled_s=0.1202,0.1300 pp_ratio=1.0130 aa=1.1321
+pair 15 repack_s=0.1837,0.1164 tiled_s=0.1273,0.1152 pp_ratio=1.2372 aa=0.6337
+pair 16 repack_s=0.1189,0.1184 tiled_s=0.1214,0.1152 pp_ratio=1.0029 aa=0.9954
+pair 17 repack_s=0.1172,0.1215 tiled_s=0.1112,0.1142 pp_ratio=1.0590 aa=1.0359
+pair 18 repack_s=0.1474,0.1463 tiled_s=0.1482,0.1426 pp_ratio=1.0101 aa=0.9923
+pair 19 repack_s=0.1168,0.1470 tiled_s=0.1144,0.1713 pp_ratio=0.9233 aa=1.2588
+pair 20 repack_s=0.1812,0.1186 tiled_s=0.2265,0.1732 pp_ratio=0.7500 aa=0.6543
+pair 21 repack_s=0.1153,0.1181 tiled_s=0.1133,0.1136 pp_ratio=1.0289 aa=1.0241
+pair 22 repack_s=0.1183,0.1157 tiled_s=0.1136,0.1136 pp_ratio=1.0300 aa=0.9788
+pair 23 repack_s=0.1183,0.1177 tiled_s=0.1137,0.1126 pp_ratio=1.0433 aa=0.9956
+pair 24 repack_s=0.1186,0.1167 tiled_s=0.1143,0.1138 pp_ratio=1.0321 aa=0.9842
+pp_ratio_median=1.0555 range=0.7500-1.2372 aa_median=1.0024 minleg_repack=0.1153 minleg_tiled=0.1097 min_pp_ratio=1.0513
