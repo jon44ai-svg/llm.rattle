@@ -1646,3 +1646,4 @@
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
 {"ts": "2027-01-01T05:52:38+02:00", "actor": "jewel", "event": "claim", "id": "s864", "detail": "opt-in --tiled packed-mmap e2e; hypotheses in tiledeng-s864/README.md"}
+{"ts": "2027-01-01T06:12:09+02:00", "actor": "jewel", "event": "done", "id": "s864", "detail": "checkpoint gate fail pp0.8033 exact; tiledeng-s864/README.md"}

@@ -413,3 +413,211 @@ void vnni_prefill_free(VnniPfMat *m) {
   free(m->pad_ad);
   free(m->pad_out); free(m);
 }
+
+/* ---- s864 tiled arm (from tiled-s855/bench.c, T generalised) ---- */
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+void *tiled_mmap_file(const char *path, size_t *len_out) {
+  if (!path || !len_out) return NULL;
+  int fd = open(path, O_RDONLY);
+  if (fd < 0) return NULL;
+  struct stat st;
+  if (fstat(fd, &st) || st.st_size <= 0) { close(fd); return NULL; }
+  void *p = mmap(NULL, (size_t)st.st_size, PROT_READ,
+                 MAP_PRIVATE, fd, 0);
+  close(fd);
+  if (p == MAP_FAILED) return NULL;
+  /* s864 iter2: prefault at load (symmetric with repack
+   * materialising at load; cold-mmap faults inside prefill
+   * cost pp ratio 0.66-0.84, results-cold.txt). Cost lands
+   * in load_s, reported by bench. */
+  madvise(p, (size_t)st.st_size, MADV_WILLNEED);
+  volatile const uint8_t *vp = p;
+  uint8_t sink = 0;
+  for (size_t i = 0; i < (size_t)st.st_size; i += 4096)
+    sink ^= vp[i];
+  (void)sink;
+  *len_out = (size_t)st.st_size;
+  return p;
+}
+
+int tiled_prefill_supported(void) { return vnni_tier() == 2; }
+
+static float tiled_f16f(uint16_t h) { /* exact, incl subnormal */
+  uint32_t sign = (uint32_t)(h & 0x8000) << 16;
+  int exp = (h >> 10) & 31, frac = h & 1023;
+  uint32_t bits;
+  if (exp == 31) bits = sign | 0x7f800000u | (frac << 13);
+  else if (exp == 0) {
+    if (!frac) bits = sign;
+    else {
+      int e = -14;
+      while (!(frac & 0x400)) { frac <<= 1; e--; }
+      bits = sign | ((uint32_t)(e + 127) << 23) |
+             ((uint32_t)(frac & 0x3ff) << 13);
+    }
+  } else bits = sign | ((uint32_t)(exp + 112) << 23) |
+                ((uint32_t)frac << 13);
+  float f; memcpy(&f, &bits, 4); return f;
+}
+static void tiled_scale_min(const uint8_t *p, int j, int *sc,
+                            int *mn) {
+  if (j < 4) { *sc = p[j] & 63; *mn = p[j + 4] & 63; }
+  else {
+    *sc = (p[j + 4] & 0x0f) | ((p[j - 4] >> 6) << 4);
+    *mn = (p[j + 4] >> 4) | ((p[j] >> 6) << 4);
+  }
+}
+typedef struct { /* 4,864 B bounded workspace (s855) */
+  uint8_t w[64 * 64]; /* [gc64][lane16][4k] */
+  uint8_t sc[16 * 16], mn[8 * 16];
+  float d[16], dmin[16];
+  uint8_t rowbuf[256];
+} TiledTile;
+
+__attribute__((target("avx2"))) static void tiled_unpack(
+    TiledTile *tile, int type, int blocks, const uint8_t *packed,
+    int g, int blk_i) {
+  int bpb = type == 4 ? 144 : 210;
+  for (int lane = 0; lane < 16; lane++) {
+    const uint8_t *blk =
+        packed + ((size_t)(g * 16 + lane) * blocks + blk_i) * bpb;
+    uint8_t *rb = tile->rowbuf;
+    if (type == 4) {
+      uint16_t h; memcpy(&h, blk, 2); tile->d[lane] = tiled_f16f(h);
+      memcpy(&h, blk + 2, 2); tile->dmin[lane] = tiled_f16f(h);
+      for (int j = 0; j < 8; j++) {
+        int a, m; tiled_scale_min(blk + 4, j, &a, &m);
+        tile->sc[j * 16 + lane] = a; tile->mn[j * 16 + lane] = m;
+      }
+      const __m256i mask = _mm256_set1_epi8(15);
+      for (int p = 0; p < 4; p++) {
+        __m256i v = _mm256_loadu_si256((const __m256i *)(blk + 16 + 32 * p));
+        _mm256_storeu_si256((__m256i *)(rb + 64 * p),
+                            _mm256_and_si256(v, mask));
+        _mm256_storeu_si256((__m256i *)(rb + 64 * p + 32),
+                            _mm256_and_si256(_mm256_srli_epi16(v, 4), mask));
+      }
+    } else {
+      uint16_t h; memcpy(&h, blk + 208, 2);
+      tile->d[lane] = tiled_f16f(h);
+      for (int j = 0; j < 16; j++)
+        tile->sc[j * 16 + lane] = blk[192 + j];
+      const __m256i m15 = _mm256_set1_epi8(15), m3 = _mm256_set1_epi8(3);
+      for (int half = 0; half < 2; half++) {
+        __m256i ql0 = _mm256_loadu_si256((const __m256i *)(blk + 64 * half));
+        __m256i ql1 = _mm256_loadu_si256((const __m256i *)(blk + 64 * half + 32));
+        __m256i qh = _mm256_loadu_si256((const __m256i *)(blk + 128 + 32 * half));
+        __m256i q[4] = {ql0, ql1, ql0, ql1};
+        for (int quad = 0; quad < 4; quad++) {
+          __m256i low = quad < 2 ? _mm256_and_si256(q[quad], m15)
+                        : _mm256_and_si256(_mm256_srli_epi16(q[quad], 4), m15);
+          __m256i hi = _mm256_and_si256(
+              _mm256_srli_epi16(qh, 2 * quad), m3);
+          _mm256_storeu_si256(
+              (__m256i *)(rb + 128 * half + 32 * quad),
+              _mm256_or_si256(low, _mm256_slli_epi16(hi, 4)));
+        }
+      }
+    }
+    for (int gc = 0; gc < 64; gc++)
+      memcpy(tile->w + gc * 64 + lane * 4, rb + gc * 4, 4);
+  }
+}
+
+__attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
+static void tiled_kernel(int type, int rows, int cols,
+                         const uint8_t *packed, const int8_t *qs,
+                         const float *ad, const int16_t *bsums,
+                         int T, float *out) {
+  const int blocks = cols / 256;
+  const int J = type == 4 ? 8 : 16, C = type == 4 ? 8 : 4;
+  TiledTile tile;
+  for (int g = 0; g < rows / 16; g++) {
+    float accmem[128][16];
+    memset(accmem, 0, (size_t)T * 16 * 4);
+    for (int blk = 0; blk < blocks; blk++) {
+      tiled_unpack(&tile, type, blocks, packed, g, blk);
+      for (int tb = 0; tb < T; tb += 16) {
+        int blim = T - tb < 16 ? T - tb : 16;
+        __m512i S[16], M[16];
+        for (int b = 0; b < 16; b++) {
+          S[b] = _mm512_setzero_si512(); M[b] = _mm512_setzero_si512();
+        }
+        for (int j = 0; j < J; j++) {
+          __m512i acc[16];
+          for (int b = 0; b < 16; b++) acc[b] = _mm512_setzero_si512();
+          for (int chunk = 0; chunk < C; chunk++) {
+            int gc = j * C + chunk;
+            __m512i w = _mm512_loadu_si512(tile.w + gc * 64);
+            for (int b = 0; b < blim; b++) {
+              int32_t qc;
+              memcpy(&qc, qs + (size_t)(tb + b) * cols +
+                              blk * 256 + gc * 4, 4);
+              acc[b] = _mm512_dpbusd_epi32(acc[b], w,
+                                           _mm512_set1_epi32(qc));
+            }
+          }
+          if (type == 4) {
+            __m512i scale = _mm512_cvtepu8_epi32(
+                _mm_loadu_si128((const __m128i *)(tile.sc + j * 16)));
+            __m512i minv = _mm512_cvtepu8_epi32(
+                _mm_loadu_si128((const __m128i *)(tile.mn + j * 16)));
+            for (int b = 0; b < blim; b++) {
+              int bs = bsums[((size_t)(tb + b) * blocks + blk) * 16 + 2 * j]
+                     + bsums[((size_t)(tb + b) * blocks + blk) * 16 + 2 * j + 1];
+              S[b] = _mm512_add_epi32(S[b], _mm512_mullo_epi32(scale, acc[b]));
+              M[b] = _mm512_add_epi32(
+                  M[b], _mm512_mullo_epi32(minv, _mm512_set1_epi32(bs)));
+            }
+          } else {
+            __m512i scale = _mm512_cvtepi8_epi32(
+                _mm_loadu_si128((const __m128i *)(tile.sc + j * 16)));
+            for (int b = 0; b < blim; b++) {
+              int bs = bsums[((size_t)(tb + b) * blocks + blk) * 16 + j];
+              S[b] = _mm512_add_epi32(
+                  S[b], _mm512_mullo_epi32(
+                            scale, _mm512_sub_epi32(
+                                       acc[b], _mm512_set1_epi32(32 * bs))));
+            }
+          }
+        }
+        __m512 dvec = _mm512_loadu_ps(tile.d);
+        __m512 dmvec = _mm512_loadu_ps(tile.dmin);
+        for (int b = 0; b < blim; b++) {
+          __m512 adv = _mm512_set1_ps(ad[(size_t)(tb + b) * blocks + blk]);
+          __m512 term = type == 4
+              ? _mm512_mul_ps(adv, _mm512_sub_ps(
+                    _mm512_mul_ps(dvec, _mm512_cvtepi32_ps(S[b])),
+                    _mm512_mul_ps(dmvec, _mm512_cvtepi32_ps(M[b]))))
+              : _mm512_mul_ps(_mm512_mul_ps(adv, dvec),
+                              _mm512_cvtepi32_ps(S[b]));
+          _mm512_storeu_ps(accmem[tb + b],
+              _mm512_add_ps(_mm512_loadu_ps(accmem[tb + b]), term));
+        }
+      }
+    }
+    for (int t = 0; t < T; t++)
+      for (int lane = 0; lane < 16; lane++)
+        out[(size_t)(g * 16 + lane) * T + t] = accmem[t][lane];
+  }
+}
+
+int tiled_prefill_matmat_bs(int type, int rows, int cols,
+                            const uint8_t *packed,
+                            const int8_t *qs, const float *ad,
+                            const int16_t *bsums, int T,
+                            float *out) {
+  if (!packed || !qs || !ad || !bsums || !out) return -1;
+  if ((type != 4 && type != 6) || rows <= 0 || rows % 16 ||
+      cols <= 0 || cols % 256 || cols / 256 > 64 ||
+      T < 1 || T > 128 || !tiled_prefill_supported())
+    return -1;
+  for (size_t i = 0; i < (size_t)T * (cols / 256); i++)
+    if (!isfinite(ad[i])) return -1;
+  tiled_kernel(type, rows, cols, packed, qs, ad, bsums, T, out);
+  return 0;
+}
