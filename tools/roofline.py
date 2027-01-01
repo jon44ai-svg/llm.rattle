@@ -11,11 +11,13 @@ weight_bytes: every tensor in the GGUF, except token_embd counted once
 (it is the tied output head, read fully per token; the embedding row
 lookup is negligible). Norms/biases included (tiny, but exact).
 kv_bytes(ctx) = ctx * layers * kv_heads * head_dim * 2 (K and V)
-                * bytes_per_elem   (f32 = 4 shipped default, f16 = 2)
+                * bytes_per_elem   (f32 = 4 shipped default, f16 = 2,
+                q8 = q8_0 blocks, 34 B per 32 elems = 1.0625 B/elem;
+                budget only, s777 -- no q8 KV in the engine yet)
 
 Usage:
   roofline.py MODEL.gguf [--bw-gbs X] [--ctx 128,512,1024]
-              [--kv f32|f16] [--tok-s name=22.17 ...]
+              [--kv f32|f16|q8] [--tok-s name=22.17 ...]
 Prints bytes/token, roof tok/s at --bw-gbs, and for each --tok-s the
 effective GB/s and % of roof. BW and tok/s MUST be same machine+threads;
 this tool cannot check that — labels are the caller's job (CLAUDE rule 14).
@@ -82,12 +84,21 @@ def arch(meta):
         head_dim = g("embedding_length") // g("attention.head_count")
     return p, layers, kv_heads, head_dim
 
+def kv_bytes_per_ctx_token(layers, kv_heads, head_dim, kv):
+    """Exact KV bytes read per decode token, per token of context."""
+    elems = layers * kv_heads * head_dim * 2  # K and V
+    if kv == "q8":  # q8_0: 34 B block (f16 scale + 32 int8) per 32 elems
+        if elems % 32:
+            sys.exit(f"q8_0 KV needs elems % 32 == 0, got {elems}")
+        return elems // 32 * 34
+    return elems * (4 if kv == "f32" else 2)
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("model")
     ap.add_argument("--bw-gbs", type=float, help="measured BW, same machine+threads")
     ap.add_argument("--ctx", default="128,512,1024,4096")
-    ap.add_argument("--kv", choices=["f32", "f16"], default="f32")
+    ap.add_argument("--kv", choices=["f32", "f16", "q8"], default="f32")
     ap.add_argument("--tok-s", action="append", default=[],
                     metavar="NAME=TOK/S", help="repeatable; ctx = first --ctx")
     a = ap.parse_args()
@@ -104,8 +115,7 @@ def main():
         print(f"  {TYPE_NAMES.get(t, t):8s} {b:>14,} B")
     print(f"weight bytes/token (all tensors, tied head once): {weight:,} B "
           f"= {weight/1e6:.1f} MB")
-    kv_elem = 4 if a.kv == "f32" else 2
-    per_ctx = layers * kv_heads * head_dim * 2 * kv_elem
+    per_ctx = kv_bytes_per_ctx_token(layers, kv_heads, head_dim, a.kv)
     print(f"KV bytes/token: {per_ctx:,} B per ctx token ({a.kv})")
     ctxs = [int(c) for c in a.ctx.split(",")]
     for ctx in ctxs:
