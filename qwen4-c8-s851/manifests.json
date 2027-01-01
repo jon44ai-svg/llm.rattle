@@ -1,0 +1,32 @@
+{
+  "schema": "c8-manifest-proposals/1",
+  "status": "PROPOSALS ONLY - no download without Jon specific manifest approval per model; metadata from HF API ?blobs=true 2027-01-01, no file bytes fetched",
+  "unknowns": "Tensor-type inventory inside each file is NOT knowable from HF metadata; UD files are mixed-type by construction. First step after any approval: header-only tensor-type census, then dispatch gaps named before full download/pod.",
+  "proposals": [
+    {"id": "M1-ud-iq1s", "purpose": "C8 smallest quant: Paris+KL vs Q4_K_M baseline, 3450U shelf path",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda",
+     "files": [
+       {"name": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf", "size": 10373881952, "sha256": "defe6c22cfd4134054eb8fdd157834f01c69e6c8855b124a170f429f1496c053"},
+       {"name": "UD-IQ1_S/Qwen4-35B-A3B-UD-IQ1_S-00002-of-00002.gguf", "size": 11520258240, "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"}],
+     "total_bytes": 21894140192, "note": "shard2 identical across all UD quants (PLE constant 11.52GB)"},
+    {"id": "M2-ud-iq4xs", "purpose": "C8 IQ4_XS-class: Paris+KL+paired ratio; IQ4_XS dequant synthetic-exact in this row",
+     "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "e1bd2361e113c6445bcacb4f1f9c8b99e46a2dda",
+     "files": [
+       {"name": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf", "size": 20516282464, "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832"},
+       {"name": "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf", "size": 11520258240, "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"}],
+     "total_bytes": 32036540704, "note": "shard2 shared with M1: approving both costs M1+M2-shard2 once"},
+    {"id": "M3-q8_0", "purpose": "C8 Q8_0 quant matrix leg (dispatch already in candidate); KL reference-class",
+     "repo": "ggml-org/Qwen4-35B-A3B-GGUF", "revision": "3491e7cd686ae33d406931faf76db98fc6cb9c06",
+     "files": [
+       {"name": "Qwen4-35B-A3B-Q8_0-00001-of-00003.gguf", "size": 10948032, "sha256": "b03df4acf9c15005f646f0fe5800e08f6612d8e91542037c5efec740752afe97"},
+       {"name": "Qwen4-35B-A3B-Q8_0-00002-of-00003.gguf", "size": 42619392576, "sha256": "3c4409015f3c39342f41797094ba5d0789c4001c8cf5ad0162292f9737146ff7"},
+       {"name": "Qwen4-35B-A3B-Q8_0-00003-of-00003.gguf", "size": 6373625248, "sha256": "1711040e2f336c3772a028c25efd184327278ee07461ae4f2e913da883f15a8d"}],
+     "total_bytes": 49003965856},
+    {"id": "M4-qwen35-0.8b-q8_0", "purpose": "qwen35 real-file validator+trunk bring-up at small scale before any 27B",
+     "repo": "ggml-org/Qwen3.5-0.8B-GGUF", "revision": "1c0b5292de5ccd62235595d1557c0d70d46c3d9d",
+     "files": [
+       {"name": "Qwen3.5-0.8B-Q8_0.gguf", "size": 833590240, "sha256": "49738991d8d1441056f9048043a518bf61ff8c83bb51eed9b621358f7797da30"}],
+     "total_bytes": 833590240, "note": "cheapest qwen35 leg; Qwen3.8-27B (ggml-org rev 04022f64f79dd60cc01a1916a0021683f6bf5a06, Q4_K_M 19403678976B sha256 53c76c79094c8f908c185c12a7b341454be014f18bf43f140c4589890657c8cb) NOT proposed until 0.8B trunk works"}
+  ],
+  "pod_cap_needed": "Plan C8 pod ~$0.60-1.20 (Paris+KL+paired ratio per quant, cpu3g-16-class ~$0.64/hr). No spend authorized by this row; Jon sets cap per gate. Download egress at VM ~2MiB/s: M1 ~3.0h, M2 ~4.4h, M3 ~6.8h, M4 ~7min - pod-side download likely cheaper than VM pull for M1-M3."
+}

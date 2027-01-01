@@ -135,6 +135,10 @@ jobs:
       # jon_run dry-run export, RSS-cap named rejects (synthetic).
       - name: Qwen4 C7 3450U prep (s850, synthetic)
         run: python3 -I qwen4-c7-s850/check_c7.py
+      # s851 C8 local legs: IQ dequant/matvec known-answer vs ggml
+      # oracle, requant KL probe, qwen35 validator, manifests.
+      - name: Qwen4 C8 quants + qwen35 (s851, synthetic)
+        run: python3 -I qwen4-c8-s851/check_c8.py
       # s661: archive manifest verdict logic (synthetic fixture).
       - name: archive manifest tests
         run: python3 tools/test_archive_manifest.py
