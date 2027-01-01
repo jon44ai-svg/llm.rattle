@@ -1636,3 +1636,4 @@
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "wave10 jewel/night-s778-q8kv"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
+{"ts": "2027-01-01T05:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s776", "detail": "adaptive-k simulation spike, hypotheses first, gate >=1.02 vs best fixed else kill"}
