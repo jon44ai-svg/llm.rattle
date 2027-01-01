@@ -63,8 +63,9 @@ rows in the flat stream at ne[0]=64, engine-synth precedent):
   update, RMSNorm(ssm_norm) * **sigmoid(z)** output gate (not
   Qwen3.5 SiLU), ssm_out.
 - Full attention: doubled Q|gate per head, Q/K RMSNorm, partial
-  interleaved M-RoPE (text t=h=w=pos; first rope_dim entries,
-  interleaved pairs, tail untouched), GQA, softmax over kept cells
+  M-RoPE (text t=h=w=pos; first rope_dim entries, NEOX half-split
+  pairs as ggml MROPE/IMROPE applies, tail untouched; s736 fixed
+  interleaved pairing, the pos>=1 llama diff), GQA, softmax over kept cells
   scaled 1/sqrt(head_dim), sigmoid(gate) on attention output, wo.
 - QSA indexer (compress_ratio > 0): raw indexer keys cached per
   token; a block of ratio consecutive tokens scored by one pooled
