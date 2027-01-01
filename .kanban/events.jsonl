@@ -1666,3 +1666,4 @@
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "wave14 jewel/night-s866-q8res"}
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
 {"ts": "2027-01-01T07:08:00+02:00", "actor": "jewel", "event": "claim", "id": "s870", "detail": "jewel/night-s870-r4lazy hypotheses-first r4lazy-s870/README.md"}
+{"ts": "2027-01-01T07:40:00+02:00", "actor": "jewel", "event": "done", "id": "s870", "detail": "RATTLE_R4=lazy in-place transpose exact ALL PASS; RSS/pp/load =off paired, decode inconclusive contended; r4lazy-s870/README.md"}

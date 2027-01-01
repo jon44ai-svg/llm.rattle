@@ -51,3 +51,59 @@ gen_sha asserted every run.
   freed tensor-by-tensor so peak < eager steady 2x).
 - H5 load [VM t1]: paired load_s lazy/off **0.95-1.05**
   (vs eager ~1.48). Why: create path = off.
+
+## Hypotheses checked
+
+[VM EPYC-9D25 t1] taskset cpu3, flock, 9 rotated rounds
+pp128/gen256, gen_sha asserted every run; loadavg 1.3-4.7
+(other night lanes; steal rounds visible in results.txt).
+First implementation allocated fresh R4 buffers + freed
+shipped: conversion page faults priced ~1s into decode,
+lazy dec <= off (sessions 1-2, superseded). Final: layouts
+are byte-size-identical, so conversion is an IN-PLACE
+per-64-row-segment transpose reusing the shipped buffers
+(one segment scratch, pointers alias) -- no alloc/faults.
+Reproduce: `OUT=/tmp/r4lazy-s870 python3
+engine-v20-residue/build.py`, harness `cc -O3
+-march=x86-64-v2 -ffp-contract=off r4lazy-s870/
+test_convert.c engine-v20-residue/vnni_decode.c
+engine-v20-residue/vnni_prefill.c -lm` under each
+RATTLE_R4 value, bench `r4lazy-s870/bench_paired.py`.
+
+- H1 identity: **held.** check.py ALL PASS flag lazy:
+  gen_sha `6f9867799d6f` all --vnni modes + Paris, f16
+  auto `4a9dee8c4031`, banner bytes 648,509,440. Harness
+  hash identical off/eager/lazy (`607d5db894f33fa3` Q4,
+  `cb0188e8cb7c0848` Q6) across embed->q8k->argmax->
+  embed(R4)->matvec(rebuild)->prefill->q8k(re-lazy)->
+  embed; bytes lazy==off, eager 2x.
+- H2 prefill >=0.99: **held (median).** lazy/off pp paired
+  median **0.9908** [0.9059..1.2500 steal range]; eager/off
+  0.9860 same session. Med pp lazy 109.58 vs off 110.60.
+- H3 decode >=1.02: **inconclusive this session.** lazy/off
+  paired median **0.9911**, but rounds 6-8 lazy arms ate
+  steal (dec 24.07/12.49/11.11, loadavg to 4.67) while
+  quieter rounds 2-4 gave 1.1003/1.0546/1.0913; eager/off
+  median 1.1166 same session (s848 quiet 1.0839). In-place
+  conversion removed the alloc-version penalty (dec<=off
+  consistently -> ~eager in clean rounds); a quiet-session
+  re-run is the remaining gate evidence. Flag stays off.
+- H4 RSS/bytes: **held, stronger than predicted.** bytes
+  lazy=off=648,509,440, eager 1,297,018,880. Paired medians
+  lazy/off: rss after_prefill **1.0001**, rss end **1.0002**
+  (731,268 vs 731,096 KiB med), HWM **1.0000** (867,636 vs
+  867,600; in-place => no transient 2x, H4 HWM sub-predict
+  failed in our favour). lazy/eager rss_end **0.5356**
+  (eager med 1,365,256 KiB). Outlier rounds (rss_pp
+  1,126k in one off + two lazy runs) = engine load-time
+  store-choice race under steal, arm-independent.
+- H5 load: **held.** lazy/off load_s paired median
+  **0.9824** (med 2.20 vs 2.22s); eager/off 1.3674
+  (med 3.31s).
+
+Verdict: KEEP `RATTLE_R4=lazy` default off. It removes
+every s848 eager cost (pp/load/RSS/HWM all = flag-off,
+bytes 1x) while keeping the R4 decode kernel; decode
+magnitude needs one quiet paired session to quote vs the
+>=1.02 gate. No promotion (Jo), no notebook change
+(defaults unchanged).

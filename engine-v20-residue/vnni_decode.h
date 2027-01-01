@@ -45,7 +45,10 @@ typedef struct VnniQ8k {
 } VnniQ8k;
 /* s848: RATTLE_R4=1 at create additionally builds the R4x16
  * interleaved decode layout (zmm tier, rows%64==0; else shipped
- * path) and q8k matvec/argmax use it, bitwise. Default off. */
+ * path) and q8k matvec/argmax use it, bitwise. Default off.
+ * s870: RATTLE_R4=lazy builds it at first q8k decode instead
+ * and frees the shipped copy (1x steady state; embed from
+ * R4; prefill/non-q8k rebuild shipped from R4, reversible). */
 int vnni_matvec_q8k(VnniMat *m, const VnniQ8k *acts, float *out);
 
 /* s674 fused greedy argmax over the head matvec: tracks
