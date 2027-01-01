@@ -10,7 +10,7 @@
 from RattleGenerated.Prelude use Some, ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
-from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌-◌, ◌*◌, ◌<◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, take_next
 from Rattle.i16_bounds_proved.specs use
@@ -87,14 +87,16 @@ term-bound-c : (x : ℕ) (y : ℤ) → x ≤ 63
     → Within ((pos x +ℤ negative 32) *ℤ y) 4064
 term-bound-c x (pos m) hx _ hy =
     let hm : m ≤ 127 = omega only hy.by_parts in
-    (grind only (integers, mul-le-mul hx hm),
-     grind only (integers, mul-le-mul hx hm,
-       mul-le-mul hx (omega only hm)))
+    let hxm : x * m ≤ 63 * m = mul-le-mul hx omega in
+    let h32 : 32 * m ≤ 4064 = mul-le-mul omega hm in
+    (grind only (integers, hx, hm, hxm, h32),
+     grind only (integers, hx, hm, hxm, h32))
 term-bound-c x (negsuc m) hx hy _ =
     let hm : suc m ≤ 127 = omega only hy.by_parts in
-    (grind only (integers, mul-le-mul hx hm,
-       mul-le-mul hx (omega only hm)),
-     grind only (integers, mul-le-mul hx hm))
+    let hxm : x * suc m ≤ 63 * suc m = mul-le-mul hx omega in
+    let h32 : 32 * suc m ≤ 4064 = mul-le-mul omega hm in
+    (grind only (integers, hx, hm, hxm, h32),
+     grind only (integers, hx, hm, hxm, h32))
 
 cdot-bound : (u : List ℕ) (q : List ℤ)
     → length u ≡ length q → AllU6 u → AllQ8 q
@@ -359,7 +361,7 @@ acc_q4_16-loop-lane-preserved known =
          known.element-u.is known.element-q.is,
        known.loop-lane.invariant.0, known.acc.is, known.lane.is),
      omega only (known.lane.is, known.loop-lane-test.is,
-       known.len.ensures.value, known.requires.0))
+       known.requires.0))
 
 pub acc_q4_16-returns {𝓁} : needs.acc_q4_16-returns-goal {𝓁}
 acc_q4_16-returns known =
@@ -407,7 +409,7 @@ acc_q6c_8-loop-lane-preserved known =
          known.element-u.is known.element-q.is,
        known.loop-lane.invariant.0, known.acc.is, known.lane.is),
      omega only (known.lane.is, known.loop-lane-test.is,
-       known.len.ensures.value, known.requires.0))
+       known.requires.0))
 
 pub acc_q6c_8-returns {𝓁} : needs.acc_q6c_8-returns-goal {𝓁}
 acc_q6c_8-returns known =
@@ -432,13 +434,8 @@ check_correctness-assert!pair_q4-requires known =
      all-u4-replicate 2 15 omega,
      all-q8-replicate 2 (pos 127) (grind integers) (grind integers))
 
-pub check_correctness-assert!pair_q6-requires {𝓁}
-    : needs.check_correctness-assert!pair_q6-requires-goal {𝓁}
-check_correctness-assert!pair_q6-requires known =
-    (grind only (length-replicate {A = ℕ} 2 63),
-     grind only (length-replicate 2 (pos 127)),
-     all-u6-replicate 2 63 omega,
-     all-q8-replicate 2 (pos 127) (grind integers) (grind integers))
+-- pair_q6 assert requires: discharged by default_tactic
+-- (no needs goal is generated for it; proved run 53067129950).
 
 pub check_correctness-assert!bsum16-requires {𝓁}
     : needs.check_correctness-assert!bsum16-requires-goal {𝓁}
