@@ -1,0 +1,24 @@
+[pod_paris +    0.0s] machine: ok in 0.0s
+[pod_paris +    0.7s] downloaded Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+[pod_paris +  231.6s] downloaded Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+[pod_paris +  231.6s] downloaded Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+[pod_paris +  231.6s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+[pod_paris +  246.6s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf
+[pod_paris +  249.2s] sha256 ok Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf
+[pod_paris +  249.2s] download_sha: ok in 249.2s
+[pod_paris +  251.0s] build_candidate: FAILED git -C /root/w/openrattle fetch -q --depth 1 origin 01736db1beb1a38876fbae7bb98eecb1c5528c08: fatal: could not read Username for 'https://github.com': No such device or address
+
+Traceback (most recent call last):
+  File "/root/llm.rattle/qwen4-final-s742/pod_final.py", line 464, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/root/llm.rattle/qwen4-final-s742/pod_final.py", line 422, in main
+    cand = pp.step("build_candidate", pp.build_candidate, fatal=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/llm.rattle/qwen4-paris-s684/pod_paris.py", line 94, in step
+    val = fn()
+          ^^^^
+  File "/root/llm.rattle/qwen4-paris-s684/pod_paris.py", line 208, in build_candidate
+    raise RuntimeError(f"{' '.join(c)}: {r.stderr[-300:]}")
+RuntimeError: git -C /root/w/openrattle fetch -q --depth 1 origin 01736db1beb1a38876fbae7bb98eecb1c5528c08: fatal: could not read Username for 'https://github.com': No such device or address
+
