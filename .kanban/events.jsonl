@@ -1595,3 +1595,4 @@
 {"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s848", "detail": "wave5 jewel/night-s848-r4int"}
 {"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s774", "detail": "wave5 jewel/night-s774-lookup"}
 {"ts": "2027-01-01T03:25:01+02:00", "actor": "jewel", "event": "claim", "id": "s750", "detail": "wave5 jewel/night-s750-bw"}
+{"ts": "2027-01-01T03:52:36+02:00", "actor": "jewel", "event": "claim", "id": "s786", "detail": "SD verify batching cost model/spike exact [VM t1], keep/kill gate"}
