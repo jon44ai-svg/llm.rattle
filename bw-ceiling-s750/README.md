@@ -74,3 +74,35 @@ Mean ctx for a shape = depth + pp + tg/2 (KV grows during decode;
 s785's pp128/gen128 ⇒ ctx192 convention). Bytes/token =
 weight + kv_per_ctx × mean_ctx, per-target KV override for arms with
 different KV dtype (ours f32 vs ggml f16).
+
+## Example [VM EPYC-9D25 t1] (s785 numbers as arithmetic inputs)
+
+Synthetic bench-result/1, pp128-tg128, medians 22.17 / 20.35 tok/s
+(s785 s648 medians, used only to check arithmetic — not a claim
+about this host), ceiling 22.0 GB/s measured s785 same host:
+
+```
+bw-ceiling [VM EPYC-9D25 t1] shape=pp128-tg128 target=shipped ctx~192 bytes/token=434,793,472 (434.8 MB) median=22.17 tok/s eff=9.64 GB/s ceiling=22.00 GB/s measured (s785 2GiB read best-of-7 [VM EPYC-9D25 t1]) roof=50.60 tok/s pct_of_ceiling=43.8%
+bw-ceiling [VM EPYC-9D25 t1] shape=pp128-tg128 target=ggml ctx~192 bytes/token=412,773,376 (412.8 MB) median=20.35 tok/s eff=8.40 GB/s ceiling=22.00 GB/s measured (s785 2GiB read best-of-7 [VM EPYC-9D25 t1]) roof=53.30 tok/s pct_of_ceiling=38.2%
+```
+
+Eff GB/s 9.64 / 8.40 match s785's table exactly; ggml's f16-KV
+bytes/token is lower, so its roof tok/s is higher — credited, not
+hidden. No cross-machine ratio anywhere: % only vs same-host BW.
+
+## Hypotheses checked
+
+- H1 HELD: `roofline` block survives `normalize_manifest` unchanged
+  (test_h1); vendored harness untouched.
+- H2 HELD exactly: 434,793,472 B/token, roof 50.60 tok/s, eff
+  9.64 GB/s, 43.8% of ceiling [VM EPYC-9D25 t1] (test_h2 + example).
+- H3 HELD: cross-host BW and missing BW both print bytes/token +
+  eff GB/s with explicit refusal, no %/roof (test_h3).
+- H4 HELD: pp-only shape and `__aa` arm produce no line; missing
+  roofline inputs / no decode shape exit loud (test_h4).
+- Tests: `tools/test_decode_bw_report.py` 4/4; vendored harness
+  suite 25/25 OK re-run (untouched). No engine change, no perf claim.
+- Remaining for full "every report" coverage: manifests add the
+  `roofline` block (one-time, values from s785 `tools/roofline.py`)
+  and BW is measured per bench host in-session; until then reports
+  on unmeasured hosts carry the explicit refusal line by design.
