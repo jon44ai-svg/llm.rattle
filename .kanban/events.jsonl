@@ -1563,3 +1563,4 @@
 {"ts": "2027-01-01T03:10:00+02:00", "actor": "quill", "event": "blocked", "id": "s849", "detail": "Local legs merged PR476 CI green; blocked on pod leg cap ~$0.60-1.50 Jon decision (no spend authorized). Next C7 s850 local prep can proceed."}
 {"ts": "2027-01-01T02:43:28+02:00", "actor": "jewel", "event": "done", "id": "s743", "detail": "pod retry success est $0.32"}
 {"ts": "2027-01-01T00:54:10+00:00", "actor": "jewel", "event": "claim", "id": "s752", "detail": "wave3 ymm tier; hypotheses first in ymm-vnni-s752/README.md"}
+{"ts": "2027-01-01T01:04:45+00:00", "actor": "jewel", "event": "done", "id": "s752", "detail": "keep ymm tier; ymm/off pp1.587 dec1.444 [VM EPYC-9D25 t1] paired x7, gen_sha exact"}

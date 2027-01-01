@@ -8,7 +8,8 @@
 
 typedef struct VnniMat VnniMat;
 
-/* 1 if CPU+OS support AVX512F/BW/VL/VNNI, else 0. */
+/* s752: 1 if a VNNI tier is usable (AVX512-VNNI zmm preferred,
+ * else AVX-VNNI ymm; RATTLE_VNNI_TIER=ymm|zmm forces), else 0. */
 int vnni_decode_supported(void);
 
 /* Repack decoded source into lane=row VNNI layout.
