@@ -58,3 +58,41 @@ ac2d97712095a558.
   **0.99-1.01x** (decode TU untouched; sanity only,
   contention may widen the range).
 - Load gate: loadavg >= 2 => paired ratios only.
+
+## Hypotheses checked
+
+Identity: `check.py` on cand ALL PASS [VM EPYC-9D25 t1] —
+gen_sha `6f9867799d6f` all five `--vnni` modes, f16 auto
+`4a9dee8c4031`, Paris every mode, tensors=197.
+Bench: paired AB/BA pp128/gen128 `--vnni auto`, gen_sha
+asserted every run, bench flock. Session 1: 7/9 rounds
+(loadavg 2.45->1.45, run SIGTERM'd by exec cap; ratios from
+stdout) pp median **0.9908x**. Session 2 after /tmp wipe +
+rebuild: 7 rounds, loadavg 1.00->1.19, pp median
+**0.9745x** (range 0.8816-1.1262, wins 2/7), ctl med pp
+112.54 / cand 109.52 tok/s; `results.json` = session 2.
+Pooled 14 rounds pp median **0.9855x**.
+
+- H1 identity: **held.** Bitwise as constructed.
+- H2 prefill: **failed / kill.** Predicted 1.00-1.08x,
+  measured 0.9908 / 0.9745, pooled 0.9855 — below the 1.02
+  keep line in both sessions. lane16 is not weight-stream
+  bound at T=128 on this host; the shipped order's L1-hot
+  activation slice is worth at least as much as the 8x
+  weight re-stream it costs. Belief update: ik PR #525's
+  gain comes from requantized interleaved layout + kernel
+  shape, not from batch-level weight reuse alone; exact-
+  numerics loop order cannot harvest it. Next pp lever
+  stays instruction mix inside lane16 (broadcast/dpbusd),
+  not operand streaming order.
+- H3 decode: **failed as stated, noise.** Session 2 decode
+  median 1.0480x despite byte-identical decode TU — steal
+  variance on this VM exceeds the 0.99-1.01 band; treat
+  decode as unchanged-by-construction, magnitude unclaimed.
+  Same noise floor applies to H2's exact value, but H2's
+  kill only needs <1.02, which both sessions satisfy.
+
+Verdict: **KILL, do not adopt.** Shipped engine untouched;
+this dir is the kill record (archive move per rule 13 owed
+at merge, matching bias-s748 precedent of landing the
+record first). No promotion, notebook untouched.
