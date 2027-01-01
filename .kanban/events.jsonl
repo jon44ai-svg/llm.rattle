@@ -1628,3 +1628,4 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
 {"ts": "2027-01-01T05:23:47+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "q8_0 K+V KV behind --kv q8; hypotheses first in q8kv-s778/README.md"}
+{"ts": "2027-01-01T06:07:48+02:00", "actor": "jewel", "event": "done", "id": "s778", "detail": "q8 KV quality-clean, ctx2048 paired 0.666 <1.02 gate: kill as speed, opt-in capacity only; q8kv-s778/README.md"}
