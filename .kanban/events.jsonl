@@ -1529,3 +1529,4 @@
 {"ts": "2027-01-01T01:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s716", "detail": "night wave1 claim jewel/night-s716-kvf16"}
 {"ts": "2027-01-01T01:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s736", "detail": "night wave1 claim jewel/night-s736-pos1"}
 {"ts": "2027-01-01T01:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s622", "detail": "night wave1 claim jewel/night-s622-q8k"}
+{"ts": "2027-01-01T02:02:59+02:00", "actor": "jewel", "event": "claim", "id": "s743", "detail": "night $1 retry fix jewel/night-runpod-fix"}
