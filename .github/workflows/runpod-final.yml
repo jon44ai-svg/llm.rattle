@@ -81,6 +81,26 @@ jobs:
             echo "- hypotheses: docs/qwen4-tier-c-waves.md H-C4 + final pod in ${GITHUB_SHA}"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: RunPod balance preflight (no spend, s743)
+        if: always()
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          python3 - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os, urllib.request
+          q = json.dumps({"query": "query { myself { clientBalance } }"}).encode()
+          req = urllib.request.Request(
+              "https://api.runpod.io/graphql", data=q,
+              headers={"Authorization": "Bearer " + os.environ["RUNPOD_API_KEY"],
+                       "Content-Type": "application/json"})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  bal = json.load(r)["data"]["myself"]["clientBalance"]
+              print(f"- RunPod clientBalance preflight: ${bal}")
+          except Exception as e:
+              print(f"- RunPod clientBalance preflight: unreadable ({e})")
+          EOF
+
       - name: Create pod (starts billing)
         id: create
         env:
@@ -147,6 +167,26 @@ jobs:
             python3 -I -c 'import sys; s=int(sys.argv[2])-int(sys.argv[1]); c=float(sys.argv[3]); print(f"- pod lifetime ~{s/60:.1f} min at ${c}/hr = ~${c*s/3600:.3f} (estimate, excl. disk)")' \
               "$CREATED_AT" "$END" "$COST" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: RunPod balance postflight (no spend, s743)
+        if: always()
+        env:
+          RUNPOD_API_KEY: ${{ secrets.RUNPOD_API_KEY }}
+        run: |
+          python3 - <<'EOF' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os, urllib.request
+          q = json.dumps({"query": "query { myself { clientBalance } }"}).encode()
+          req = urllib.request.Request(
+              "https://api.runpod.io/graphql", data=q,
+              headers={"Authorization": "Bearer " + os.environ["RUNPOD_API_KEY"],
+                       "Content-Type": "application/json"})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  bal = json.load(r)["data"]["myself"]["clientBalance"]
+              print(f"- RunPod clientBalance postflight: ${bal}")
+          except Exception as e:
+              print(f"- RunPod clientBalance postflight: unreadable ({e})")
+          EOF
 
       - name: Summarize results
         if: always()
