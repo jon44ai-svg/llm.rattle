@@ -1,0 +1,55 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- s622: spec vocabulary for the proved integer tail of Q8_K
+-- quantize_block (crates/q8k-quantize, s445). AllQ8 / BsumsOf /
+-- qsum_from / Within are identical to crates/q4k-block/specs so
+-- the ensures here are exactly what the proved consumers require.
+-- The f32 head (max/iscale/nearest_int) is NOT specified here: its
+-- whole obligation on the tail is AllGeNeg127 below (s174 Thm 1:
+-- |p_j| < 127.5 under HypothesisH, so nearest_int(p_j) >= -127;
+-- the missing lower clamp makes that bound load-bearing).
+
+from Prim.Native.Nat use ℕ, suc, zero, ◌<◌, ◌≤◌, ◌-◌, ◌*◌, ◌+◌
+from RattleIntegers.Integer use negative, negsuc, pos, ℤ, ◌+ℤ◌, ◌≤ℤ◌
+from native.List use get_or, length
+from std.List use List, [], ◌∷◌
+from std.Path use ◌≡◌
+
+abbrev pub at_q : List ℤ → (index : ℕ) → ℤ
+at_q all i = get_or all i (pos 0)
+
+-- |x| <= n, for ensures bounds.
+abbrev pub Within : ℤ → ℕ → Type 0
+Within x n = (negative n ≤ℤ x) × (x ≤ℤ pos n)
+
+-- Every Q8_K activation is in [-127, 127] (never -128).
+abbrev pub AllQ8 : List ℤ → Type 0
+AllQ8 q =
+    (i : ℕ) → i < length q
+    → (negative 127 ≤ℤ at_q q i) × (at_q q i ≤ℤ pos 127)
+
+-- The f32 head's obligation: every rounded value v_j >= -127.
+-- No upper bound: v_j = 128 (nearest_int(127.5)) and beyond is
+-- exactly what the tail's upper clamp exists for.
+abbrev pub AllGeNeg127 : List ℤ → Type 0
+AllGeNeg127 v =
+    (i : ℕ) → i < length v → negative 127 ≤ℤ at_q v i
+
+-- min(127, x), branchlessly: truncated nat subtraction gives
+-- 127 - (127 - n) = n for n <= 127 and 127 above it; negatives
+-- pass through (the engine has no lower clamp).
+abbrev pub clamp127 : ℤ → ℤ
+clamp127 (pos n) = pos (127 - (127 - n))
+clamp127 (negsuc n) = negsuc n
+
+-- Sum of the n activations starting at position i.
+abbrev pub qsum_from : List ℤ → ℕ → ℕ → ℤ
+qsum_from _ _ zero = pos 0
+qsum_from q i (suc n) = at_q q i +ℤ qsum_from q (i + 1) n
+
+-- Q8_K bsums really are the 16-wide activation sums.
+abbrev pub BsumsOf : List ℤ → List ℤ → Type 0
+BsumsOf q bsums =
+    (length bsums ≡ 16)
+    × ((j : ℕ) → j < 16 → at_q bsums j ≡ qsum_from q (16 * j) 16)

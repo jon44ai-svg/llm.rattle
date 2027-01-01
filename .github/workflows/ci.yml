@@ -382,6 +382,12 @@ jobs:
           build q8k_quantize "$SRC/crates/q8k-quantize/src/main.rt" /tmp/ci-bin/q8k_quantize ""
           /tmp/ci-bin/q8k_quantize > /tmp/q8k.out
           python3 -I crates/q8k-quantize/harness.py --check < /tmp/q8k.out
+          # s622: proved integer tail of quantize_block (clamp+bsums);
+          # unproved build here for exact oracle diff, proved build
+          # in the proved job below (S622.md).
+          build q8k_tail_proved "$SRC/crates/q8k-tail-proved/src/main.rt" /tmp/ci-bin/q8k_tail_proved ""
+          /tmp/ci-bin/q8k_tail_proved > /tmp/q8k-tail.out
+          python3 -I crates/q8k-tail-proved/oracle.py --check < /tmp/q8k-tail.out
           build engine "$SRC/engine-synth/engine.rt" "$SRC/engine-synth/engine" mapped \
             mapped=library/mapped/src/lib.rt,core
           python3 engine-synth/check.py
@@ -521,7 +527,7 @@ jobs:
           # exist - that failed run 52024642733 at target parsing.
           # Stage this repo's copy over whatever the checkout has, so
           # CI proves llm.rattle's crates, not a stale sync.
-          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved vnni-dot-proved vnni-bench; do
+          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved vnni-dot-proved vnni-bench q8k-tail-proved; do
             rm -rf "openrattle/rattle/examples/$c"
             mkdir -p "openrattle/rattle/examples/$c"
             cp -r "crates/$c/BUILD.bazel" "crates/$c/src" \
@@ -550,7 +556,8 @@ jobs:
             //examples/matvec-proved:matvec_proved \
             //examples/matvec-q6-proved:matvec_q6_proved \
             //examples/vnni-dot-proved:vnni_dot \
-            //examples/vnni-bench:vnni_bench > /tmp/proved-build.log 2>&1; then
+            //examples/vnni-bench:vnni_bench \
+            //examples/q8k-tail-proved:q8k_tail_proved > /tmp/proved-build.log 2>&1; then
             tail -n 200 /tmp/proved-build.log
             python3 -c "import pathlib; t=pathlib.Path('/tmp/proved-build.log').read_text(errors='replace')[-3000:]; print('::error::'+t.replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'))"
             { echo '## proved: bazel build FAILED (tail)'; echo '```'; tail -n 100 /tmp/proved-build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -578,6 +585,8 @@ jobs:
           python3 crates/matvec-proved/oracle.py --check < /tmp/matvec-proved.out
           "$BIN/matvec-q6-proved/matvec_q6_proved" > /tmp/matvec-q6-proved.out
           python3 crates/matvec-q6-proved/oracle.py --check < /tmp/matvec-q6-proved.out
+          "$BIN/q8k-tail-proved/q8k_tail_proved" > /tmp/q8k-tail-proved.out
+          python3 crates/q8k-tail-proved/oracle.py --check < /tmp/q8k-tail-proved.out
           echo "## proved: binaries + oracle checks passed" >> "$GITHUB_STEP_SUMMARY"
 
       - name: s285 vnni bench proved vs C twins [GH Actions t1]

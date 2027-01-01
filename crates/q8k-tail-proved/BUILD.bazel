@@ -1,0 +1,14 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_binary")
+
+# s622: proved integer tail of Q8_K quantize_block (clamp + bsums),
+# staged into the Open Rattle tree as examples/q8k-tail-proved like
+# the other proved crates. The f32 head stays unproved in
+# crates/q8k-quantize (missing f32 spec lemmas, s445/S622.md H3).
+rattle_binary(
+    name = "q8k_tail_proved",
+    deps = ["//library/std"],
+    o3 = True,
+)

@@ -1,0 +1,219 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! s622: proved integer tail of Q8_K `quantize_block` — the clamp
+//! loop and bsums loops transplanted from crates/q8k-quantize
+//! (s445, verbatim from engine-v17), with the f32 head
+//! (max/iscale/nearest_int) replaced by its exact proof obligation
+//! as `requires`: every rounded value v_j >= -127 (s174 Thm 1
+//! product bound; the engine has no lower clamp, so this is
+//! load-bearing). Ensures is the producer pair the proved
+//! consumers (q4k-block/q6k-block) assume: pointwise
+//! qs_j = clamp127(v_j), AllQ8 qs, BsumsOf qs bsums.
+//!
+//! This does NOT prove the f32 head and does not make the shipped
+//! engine proved; composition into the foreign-C engine is blocked
+//! as in s121. See S622.md hypotheses/checked.
+
+#![targets("x86_64-linux")]
+
+/// Clamp loop of quantize_block: `if v > 127 { 127 } else { v }`.
+/// Exact pointwise, not just in range: qs_j = min(127, v_j).
+#[total]
+fn clamp_block(v: &[i32]) -> Vec<i8>
+    requires {
+        (length v.now ≡ 256)
+        × specs.AllGeNeg127 v.now
+    }
+    ensures {
+        (length result ≡ 256)
+        × specs.AllQ8 result
+        × ((k : ℕ) → k < 256
+           → specs.at_q result k ≡ specs.clamp127 (specs.at_q v.now k))
+    }
+{
+    let mut qs = vec![0i8; 256];
+    let mut j = 0;
+    while j < 256 {
+        let x = v[j];
+        qs[j] = if x > 127 { 127 } else { x as i8 };
+        j += 1;
+    }
+    qs
+}
+
+/// Sum of q[16j..16j+16], one Q8_K bsum (|sum| <= 16 * 127 = 2032).
+/// Same shape as q4k-block's proved qsum16.
+#[total]
+fn qsum16(q: &[i8], j: usize) -> i32
+    requires {
+        (length q.now ≡ 256)
+        × (j < 16)
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (result ≡ specs.qsum_from q.now (16 * j) 16)
+        × specs.Within result 2032
+    }
+{
+    let mut acc: i32 = 0;
+    let mut lane = 0;
+    while lane < 16 {
+        acc += q[16 * j + lane] as i32;
+        lane += 1;
+    }
+    acc
+}
+
+/// Bsums loops of quantize_block, with the BsumsOf relation:
+/// bsums are proved 16-wide sums of qs, each within i16.
+#[total]
+fn bsums_of(q: &[i8]) -> Vec<i16>
+    requires {
+        (length q.now ≡ 256)
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (length result ≡ 16)
+        × specs.BsumsOf q.now result
+    }
+{
+    let mut bsums = vec![0i16; 16];
+    let mut j = 0;
+    while j < 16 {
+        bsums[j] = qsum16(q, j) as i16;
+        j += 1;
+    }
+    bsums
+}
+
+/// The quantize tail: rounded values in, (qs, bsums) out, with the
+/// full producer contract. The f32 head owes AllGeNeg127.
+#[total]
+fn quantize_tail(v: &[i32]) -> (Vec<i8>, Vec<i16>)
+    requires {
+        (length v.now ≡ 256)
+        × specs.AllGeNeg127 v.now
+    }
+    ensures {
+        (length result.0 ≡ 256)
+        × specs.AllQ8 result.0
+        × specs.BsumsOf result.0 result.1
+        × ((k : ℕ) → k < 256
+           → specs.at_q result.0 k ≡ specs.clamp127 (specs.at_q v.now k))
+    }
+{
+    let qs = clamp_block(v);
+    let bsums = bsums_of(&qs);
+    (qs, bsums)
+}
+
+#[unconfined]
+fn next_u64(seed: &mut u64) -> u64 {
+    *seed = seed
+        .wrapping_mul(6364136223846793005)
+        .wrapping_add(1442695040888963407);
+    *seed ^ (*seed >> 33)
+}
+
+/// One deterministic rounded-value block, v_j in [-127, 272] so the
+/// clamp fires on the top half; oracle.py mirrors the LCG exactly.
+#[unconfined]
+fn make_v(seed: &mut u64) -> Vec<i32>
+    ensures {
+        (length result ≡ 256)
+        × specs.AllGeNeg127 result
+    }
+{
+    let mut v = vec![0i32; 256];
+    let mut i = 0;
+    while i < 256 {
+        v[i] = ((next_u64(seed) % 400) as i32) - 127;
+        i += 1;
+    }
+    v
+}
+
+/// Print one vector's qs/bsums for oracle.py --check (exact diff,
+/// q4k-block pattern: concrete checksums are printed, not asserted).
+#[unconfined]
+fn run_vector(name: &str, v: &[i32])
+    requires {
+        (length v.now ≡ 256)
+        × specs.AllGeNeg127 v.now
+    }
+{
+    let (qs, bsums) = quantize_tail(v);
+    print!("vector {} qs=", name);
+    let mut j = 0;
+    while j < 256 {
+        if j > 0 {
+            print!(",");
+        }
+        print!("{}", qs[j]);
+        j += 1;
+    }
+    print!(" bsums=");
+    let mut b = 0;
+    while b < 16 {
+        if b > 0 {
+            print!(",");
+        }
+        print!("{}", bsums[b]);
+        b += 1;
+    }
+    println!("");
+}
+
+#[unconfined]
+fn check_correctness() {
+    // Clamp boundary and beyond, lower boundary, attained bsum.
+    run_vector("clamp_128", &[128i32; 256]);
+    run_vector("clamp_huge", &[100000i32; 256]);
+    run_vector("neg127", &[-127i32; 256]);
+    run_vector("pos127", &[127i32; 256]);
+    run_vector("zero", &[0i32; 256]);
+
+    // Ramp v_j = j - 127: -127..128, clamp fires only at j = 255.
+    let mut ramp = vec![0i32; 256];
+    let mut j = 0;
+    while j < 256 {
+        ramp[j] = j as i32 - 127;
+        j += 1;
+    }
+    run_vector("ramp", &ramp);
+
+    // 257 deterministic blocks; checksum sum(qs) + 3*sum(bsums)
+    // printed for oracle.py --check.
+    let mut seed = 0x1234_5678_9abc_def0u64;
+    let mut checksum: i64 = 0;
+    let mut b = 0usize;
+    while b < 257 {
+        let v = make_v(&mut seed);
+        let (qs, bsums) = quantize_tail(&v);
+        let mut block_sum: i64 = 0;
+        let mut jj = 0;
+        while jj < 256 {
+            block_sum += qs[jj] as i64;
+            jj += 1;
+        }
+        let mut bsum_sum: i64 = 0;
+        let mut k = 0;
+        while k < 16 {
+            bsum_sum += bsums[k] as i64;
+            k += 1;
+        }
+        if b < 8 {
+            println!("block {} qs_sum={} bsums_sum={}", b, block_sum, bsum_sum);
+        }
+        checksum = checksum.wrapping_add(block_sum.wrapping_add(bsum_sum.wrapping_mul(3)));
+        b += 1;
+    }
+    println!("checksum={}", checksum);
+    println!("correctness ok");
+}
+
+#[unconfined]
+fn main() {
+    check_correctness();
+}
