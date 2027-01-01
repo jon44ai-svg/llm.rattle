@@ -18,12 +18,14 @@ struct VnniMat {
                    * struct shared with vnni_prefill.c, keep in sync */
   float *pad_ad, *pad_out;
   size_t bytes;
-  /* s848 R4x16 (RATTLE_R4=1, default off): duplicate decode
+  /* s848 R4x16 (RATTLE_R4=1 eager duplicate, default off):
    * layout w4[g64][block][gc64][s4][lane16][4k], sc4/mn4
    * [g64][block][j][s4][lane], d4/dmin4 [g64][block][s4][lane].
-   * NULL unless flag on + zmm tier + rows%64==0 at create.
-   * Shipped layout above stays authoritative for prefill/
-   * embed/ymm; struct prefix shared with vnni_prefill.c. */
+   * s870 RATTLE_R4=lazy: shipped-only through load/prefill;
+   * first q8k decode transposes shipped->R4 and frees the
+   * shipped copy (w/sc/mn/d/dmin NULL, 1x steady state,
+   * embed served from R4); prefill/non-q8k rebuild shipped
+   * from R4 and free R4. Struct shared with vnni_prefill.c. */
   uint8_t *w4, *sc4, *mn4;
   float *d4, *dmin4;
 };
@@ -57,10 +59,17 @@ static int vnni_tier(void) {
 
 int vnni_decode_supported(void) { return vnni_tier() != 0; }
 
-/* s848: R4x16 opt-in, default off; promotion is Jo's call. */
-static int r4_enabled(void) {
-  const char *e = getenv("RATTLE_R4");
-  return e && !strcmp(e, "1");
+/* s848/s870: R4x16 opt-in, default off; promotion Jo's.
+ * =1 eager duplicate at create; =lazy shipped-only until
+ * first q8k decode, then transpose + free shipped copy. */
+static int r4_mode(void) { /* 0 off, 1 eager, 2 lazy */
+  static int mode = -1;
+  if (mode < 0) {
+    const char *e = getenv("RATTLE_R4");
+    mode = e && !strcmp(e, "1") ? 1
+         : e && !strcmp(e, "lazy") ? 2 : 0;
+  }
+  return mode;
 }
 
 static void *xalloc(size_t n) {
@@ -137,7 +146,7 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
           m->dmin[gbb * 16 + lane] = dmin[(size_t)row * blocks + b];
       }
     }
-  if (r4_enabled() && vnni_tier() == 2 && rows % 64 == 0) {
+  if (r4_mode() == 1 && vnni_tier() == 2 && rows % 64 == 0) {
     size_t g64b = (size_t)(rows / 64) * blocks;
     m->w4 = xalloc((size_t)rows * cols);
     m->sc4 = xalloc(g64b * J * 64);
@@ -187,6 +196,78 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
     }
   }
   return m;
+}
+
+/* s870 lazy conversion: pure layout transpose shipped<->
+ * R4 (identical values and identical buffer sizes), done
+ * IN PLACE per 64-row segment with one segment of scratch:
+ * no allocation, no page faults, peak footprint stays 1x
+ * (allocating fresh R4 buffers priced ~1s of faults into
+ * decode; measured, see r4lazy-s870/). Pointers alias:
+ * after convert, w4/sc4/... own the old shipped buffers
+ * and w/sc/... are NULL; reverse swaps back. m->bytes is
+ * the same formula for both layouts, never changes.
+ * Scratch alloc failure keeps the current layout. */
+static void transpose_seg(uint8_t *buf, uint8_t *scratch,
+                          int blocks, int inner, size_t chunk,
+                          int g64, int to_r4) {
+  size_t seg = (size_t)4 * blocks * inner * chunk;
+  uint8_t *base = buf + (size_t)g64 * seg;
+  memcpy(scratch, base, seg);
+  for (int b = 0; b < blocks; b++)
+    for (int i = 0; i < inner; i++)
+      for (int s4 = 0; s4 < 4; s4++) {
+        size_t shipped = ((size_t)(s4 * blocks + b) * inner + i) * chunk;
+        size_t r4 = ((size_t)(b * inner + i) * 4 + s4) * chunk;
+        memcpy(base + (to_r4 ? r4 : shipped),
+               scratch + (to_r4 ? shipped : r4), chunk);
+      }
+}
+
+static int transpose_all(VnniMat *m, int to_r4) {
+  int J = m->type == 4 ? 8 : 16;
+  /* largest segment: w, 64 rows x cols bytes */
+  uint8_t *scratch = malloc((size_t)64 * m->cols);
+  if (!scratch) return -1;
+  uint8_t *w = to_r4 ? m->w : m->w4;
+  uint8_t *sc = to_r4 ? m->sc : m->sc4;
+  uint8_t *mn = to_r4 ? m->mn : m->mn4;
+  uint8_t *d = to_r4 ? (uint8_t *)m->d : (uint8_t *)m->d4;
+  uint8_t *dmin = to_r4 ? (uint8_t *)m->dmin : (uint8_t *)m->dmin4;
+  for (int g64 = 0; g64 < m->rows / 64; g64++) {
+    transpose_seg(w, scratch, m->blocks, 64, 64, g64, to_r4);
+    transpose_seg(sc, scratch, m->blocks, J, 16, g64, to_r4);
+    if (mn) transpose_seg(mn, scratch, m->blocks, 8, 16, g64, to_r4);
+    transpose_seg(d, scratch, m->blocks, 1, 64, g64, to_r4);
+    if (dmin) transpose_seg(dmin, scratch, m->blocks, 1, 64, g64, to_r4);
+  }
+  free(scratch);
+  if (to_r4) {
+    m->w4 = m->w; m->sc4 = m->sc; m->mn4 = m->mn;
+    m->d4 = m->d; m->dmin4 = m->dmin;
+    m->w = m->sc = m->mn = NULL; m->d = m->dmin = NULL;
+  } else {
+    m->w = m->w4; m->sc = m->sc4; m->mn = m->mn4;
+    m->d = m->d4; m->dmin = m->dmin4;
+    m->w4 = m->sc4 = m->mn4 = NULL; m->d4 = m->dmin4 = NULL;
+  }
+  return 0;
+}
+
+static void r4_lazy_convert(VnniMat *m) {
+  if (m->w4 || !m->w || vnni_tier() != 2 || m->rows % 64)
+    return;
+  transpose_all(m, 1); /* failure keeps shipped */
+}
+
+/* Reverse: rebuild shipped from R4 in place. Exported for
+ * vnni_prefill.c (shared struct; one implementation).
+ * Returns 0 ok (incl. shipped already present), -1 alloc. */
+int vnni_r4_to_shipped(VnniMat *m) {
+  if (!m) return -1;
+  if (m->w) return 0;
+  if (!m->w4) return -1;
+  return transpose_all(m, 0);
 }
 
 __attribute__((target("avx512f,avx512bw,avx512vl,avx512vnni,fma")))
@@ -407,6 +488,7 @@ TGT256 static int matvec256_q8k(VnniMat *m, const VnniQ8k *acts,
 int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
                 float *out) {
   if (!m || !qs || !ad || !out) return -1;
+  if (!m->w && vnni_r4_to_shipped(m)) return -1; /* s870 */
   for (int b = 0; b < m->blocks; b++)
     if (!isfinite(ad[b])) return -1;
   for (int b0 = 0; b0 < m->blocks; b0 += 64) { /* s859 split-cols */
@@ -632,6 +714,7 @@ static int q8k_args_ok(VnniMat *m, const VnniQ8k *acts) {
 
 int vnni_matvec_q8k(VnniMat *m, const VnniQ8k *acts, float *out) {
   if (!out || !q8k_args_ok(m, acts)) return -1;
+  if (r4_mode() == 2) r4_lazy_convert(m); /* s870 */
   if (m->w4) matvec512_q8k_r4(m, acts, out, NULL);
   else if (vnni_tier() == 1) matvec256_q8k(m, acts, out, NULL);
   else matvec512_q8k(m, acts, out, NULL);
@@ -641,6 +724,7 @@ int vnni_matvec_q8k(VnniMat *m, const VnniQ8k *acts, float *out) {
 int vnni_argmax_q8k(VnniMat *m, const VnniQ8k *acts,
                     const float *bias) {
   if (!bias || !q8k_args_ok(m, acts)) return -1;
+  if (r4_mode() == 2) r4_lazy_convert(m); /* s870 */
   if (m->w4) return matvec512_q8k_r4(m, acts, NULL, bias);
   return vnni_tier() == 1 ? matvec256_q8k(m, acts, NULL, bias)
                           : matvec512_q8k(m, acts, NULL, bias);
@@ -648,21 +732,33 @@ int vnni_argmax_q8k(VnniMat *m, const VnniQ8k *acts,
 
 int vnni_embed_row(const VnniMat *m, int tok, float *out) {
   if (!m || !out || tok < 0 || tok >= m->rows) return -1;
+  if (!m->w && !m->w4) return -1;
   int g16 = tok / 16, lane = tok % 16;
+  int s4 = g16 % 4; /* s870 R4 indices when shipped freed */
   for (int b = 0; b < m->blocks; b++) {
     size_t gb = (size_t)g16 * m->blocks + b;
-    float d = m->d[gb * 16 + lane];
+    size_t gb4 = (size_t)(g16 / 4) * m->blocks + b;
+    float d = m->w ? m->d[gb * 16 + lane]
+                   : m->d4[(gb4 * 4 + s4) * 16 + lane];
+    float dmin = m->type == 4
+        ? (m->w ? m->dmin[gb * 16 + lane]
+                : m->dmin4[(gb4 * 4 + s4) * 16 + lane]) : 0;
     for (int pos = 0; pos < 256; pos++) {
       int gc = pos / 4, k = pos % 4;
-      uint8_t u = m->w[((gb * 64 + gc) * 64) + lane * 4 + k];
+      uint8_t u = m->w ? m->w[((gb * 64 + gc) * 64) + lane * 4 + k]
+          : m->w4[(((gb4 * 64 + gc) * 4 + s4) * 64) + lane * 4 + k];
       if (m->type == 6) {
-        int8_t sc = (int8_t)m->sc[(gb * 16 + pos / 16) * 16 + lane];
+        int8_t sc = (int8_t)(m->w
+            ? m->sc[(gb * 16 + pos / 16) * 16 + lane]
+            : m->sc4[((gb4 * 16 + pos / 16) * 4 + s4) * 16 + lane]);
         out[b * 256 + pos] = d * (float)sc * (float)((int)u - 32);
       } else {
         int j = pos / 32;
-        float sc = (float)m->sc[(gb * 8 + j) * 16 + lane];
-        float mn = (float)m->mn[(gb * 8 + j) * 16 + lane];
-        out[b * 256 + pos] = d * sc * (float)u - m->dmin[gb * 16 + lane] * mn;
+        float sc = (float)(m->w ? m->sc[(gb * 8 + j) * 16 + lane]
+            : m->sc4[((gb4 * 8 + j) * 4 + s4) * 16 + lane]);
+        float mn = (float)(m->w ? m->mn[(gb * 8 + j) * 16 + lane]
+            : m->mn4[((gb4 * 8 + j) * 4 + s4) * 16 + lane]);
+        out[b * 256 + pos] = d * sc * (float)u - dmin * mn;
       }
     }
   }
