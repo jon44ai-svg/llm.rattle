@@ -1,0 +1,45 @@
+[VM EPYC-9D64 t1 contended, synthetic; no Jon numbers]
+{
+ "ctx": 8192,
+ "shelf_gib": 7.0,
+ "rss_est_bytes": 12089233920,
+ "rss_est_gib": 11.26,
+ "rss_cap_bytes": 12884901888,
+ "fits": true
+}
+PASS ideal_state@8192 0.266 vs 0.266
+PASS ideal_state@32768 0.882 vs 0.882
+PASS ideal_state@131072 3.343 vs 3.343
+PASS actual_state@8192
+PASS resident head-incl
+PASS bench shelf max ~9.1GiB
+PASS 8k shelf max 7.74GiB
+PASS 32k shelf max 3.52GiB
+PASS 128k does not fit
+PASS shelf8 bench rss 10.9GiB
+PASS shelf8 32k exceeds cap
+PASS rss-cap-exceeded in candidate
+PASS rss-cap-invalid in candidate
+PASS slack 268435456 agrees
+PASS no foreign-C linked
+PASS manifest 3 shards
+PASS manifest total bytes
+PASS manifest sha shape
+PASS dry-run rc0
+PASS schema
+PASS dry paris exact
+PASS dry bench units 4
+PASS dry bench ratio
+PASS tarball exported
+FAILURES: none
+rss-cap synthetic fixture:
+rss-estimate bytes=806255648 cap=1000 resident=906272 shelf_cap=536870912 state_per_tok=2560 cap_tokens=8 fixed_state=22528 slack=268435456
+error: rss-cap-exceeded: estimate 806255648 B > cap 1000 B (resident 906272 + shelf 536870912 + state 2560x8 + fixed 22528 + slack 268435456); lower --shelf-bytes or ctx, or raise --rss-cap-bytes
+rc=1
+error: rss-cap-invalid: bad --rss-cap-bytes 0
+rc=1
+candidate build: vendored f7dca19 local, patched engine_qwen4.rt builds ok;
+gen ids on synthetic fixture identical pre/post patch ([44,8,102,9,...]).
+Note: stale local engine-qwen4/check.py (paris-era copy) gen-mismatches
+main .rt identically with and without this patch; CI does not build
+engine-qwen4 (python job only) - not a C7 regression, flagged.

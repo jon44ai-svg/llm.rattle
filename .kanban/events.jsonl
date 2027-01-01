@@ -1565,3 +1565,5 @@
 {"ts": "2027-01-01T02:53:04+02:00", "actor": "jewel", "event": "claim", "id": "s751", "detail": "wave3 jewel/night-s751-repack"}
 {"ts": "2027-01-01T02:53:04+02:00", "actor": "jewel", "event": "claim", "id": "s752", "detail": "wave3 jewel/night-s752-ymm"}
 {"ts": "2027-01-01T02:53:04+02:00", "actor": "jewel", "event": "claim", "id": "s710", "detail": "wave3 jewel/night-s710-btile"}
+{"ts": "2027-01-01T02:50:00+02:00", "actor": "quill", "event": "claim", "id": "s850", "detail": "C7 local prep only, no pod; hypotheses in qwen4-c7-s850/README.md before experiments"}
+{"ts": "2027-01-01T03:00:00+02:00", "actor": "quill", "event": "blocked", "id": "s850", "detail": "C7 prep package ready; Jon-run bench is the gate, no pod spend"}
