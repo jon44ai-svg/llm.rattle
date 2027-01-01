@@ -52,6 +52,7 @@ linking into `archive/` are historical evidence, not current gates.
 | [PROMOTION-DECISION.md](archive/PROMOTION-DECISION.md) / [PROMOTION-CHECKLIST.md](archive/PROMOTION-CHECKLIST.md) / [PROMOTION-EXECUTION.md](archive/PROMOTION-EXECUTION.md) | Archived promotion generations; promotions executed, shipped engine-v20-vnni, rollback decode2 |
 | [NIGHT-2027-01-01-SUMMARY.md](NIGHT-2027-01-01-SUMMARY.md) | s879+s883 refresh: night 2027-01-01 tried/worked/didn't, s862-s882 labelled appendix, Jo decisions; no new bench, no promotion |
 | [DECISIONS-JO-2027-01-01.md](DECISIONS-JO-2027-01-01.md) | s884: Jo decisions grill (smallt flip, R4, regime, PLD, intqk, EAGLE download, proved merge, balance) with recommended defaults; nothing executed, $0 |
+| [HANDOFF-NIGHT-2027-01-01.md](HANDOFF-NIGHT-2027-01-01.md) | s886: final night handoff — main 85a17f0, PRs #463-#553, board 771/90/11/13, spend, blockers, Jo decisions, next queue; $0 |
 | [KV-BUDGET-S777.md](KV-BUDGET-S777.md) | s777: KV bytes/token budget f32/f16/q8_0 at ctx 4k/8k/32k from s785 roofline; q8 ceiling 2.08x/2.55x/3.31x vs f32, accounting only, no engine change |
 | [KV-AUTO-THRESHOLD.md](KV-AUTO-THRESHOLD.md) | `--kv auto` design: opt-in T=4096 recommended, default unchanged, Jon picks (s301; implemented s314) |
 | [THREADPOOL-DESIGN.md](THREADPOOL-DESIGN.md) | s136 persistent-worker row-partition pool design for the v19 lineage: 1-thread fast path, job-kind/unit table, spin-then-park protocol, port plan + pre-registered bench hypotheses; design only, nothing integrated |
