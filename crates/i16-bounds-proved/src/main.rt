@@ -1,0 +1,140 @@
+// Copyright 2026 Anthropic PBC
+// SPDX-License-Identifier: Apache-2.0
+
+//! i16 intermediate bounds (s628): scalar proved forms of the
+//! bounds Q4/Q6 maddubs contracts assume. Each fn returns `i16`;
+//! ensures state exact equality to the spec sum and its tight
+//! `Within` bound, so the cast is checked, not trusted. No asm,
+//! no engine wiring: this crate is the reusable lemma surface.
+
+#![targets("x86_64-linux")]
+
+/// One Q4 maddubs pair (|pair| <= 2*15*127 = 3810 << 32767, so
+/// `vpmaddubsw` cannot saturate under AllU4/AllQ8).
+#[total]
+fn pair_q4(u: &[u8], q: &[i8]) -> i16
+    requires {
+        (length u.now ≡ 2)
+        × (length q.now ≡ 2)
+        × specs.AllU4 u.now
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (result ≡ specs.pair u.now q.now)
+        × specs.Within result 3810
+    }
+{
+    ((u[0] as i32) * (q[0] as i32) + (u[1] as i32) * (q[1] as i32)) as i16
+}
+
+/// One Q6 maddubs pair (|pair| <= 2*63*127 = 16002 < 32767).
+#[total]
+fn pair_q6(u: &[u8], q: &[i8]) -> i16
+    requires {
+        (length u.now ≡ 2)
+        × (length q.now ≡ 2)
+        × specs.AllU6 u.now
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (result ≡ specs.pair u.now q.now)
+        × specs.Within result 16002
+    }
+{
+    ((u[0] as i32) * (q[0] as i32) + (u[1] as i32) * (q[1] as i32)) as i16
+}
+
+/// One Q8_K bsum: sum of 16 activations (|sum| <= 16*127 = 2032,
+/// the i16 cast in bsums assembly).
+#[total]
+fn bsum16(q: &[i8]) -> i16
+    requires {
+        (length q.now ≡ 16)
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (result ≡ specs.qsum_from q.now 0 16)
+        × specs.Within result 2032
+    }
+{
+    let mut acc: i32 = 0;
+    let mut lane = 0;
+    while lane < 16 {
+        acc += q[lane] as i32;
+        lane += 1;
+    }
+    acc as i16
+}
+
+/// Q4 split-16 i16 accumulator (|acc| <= 16*15*127 = 30480).
+/// The unsplit 32-wide form reaches 60960 and wraps (s181).
+#[total]
+fn acc_q4_16(u: &[u8], q: &[i8]) -> i16
+    requires {
+        (length u.now ≡ 16)
+        × (length q.now ≡ 16)
+        × specs.AllU4 u.now
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (result ≡ specs.dot u.now q.now)
+        × specs.Within result 30480
+    }
+{
+    let mut acc: i32 = 0;
+    let mut lane = 0;
+    while lane < 16 {
+        acc += (u[lane] as i32) * (q[lane] as i32);
+        lane += 1;
+    }
+    acc as i16
+}
+
+/// Q6 centered split-8 i16 accumulator
+/// (|acc| <= 8*32*127 = 32512). AllQ8 is load-bearing: q = -128
+/// would reach 8*32*128 = 32768 and overflow i16 (s588).
+#[total]
+fn acc_q6c_8(u: &[u8], q: &[i8]) -> i16
+    requires {
+        (length u.now ≡ 8)
+        × (length q.now ≡ 8)
+        × specs.AllU6 u.now
+        × specs.AllQ8 q.now
+    }
+    ensures {
+        (result ≡ specs.cdot u.now q.now)
+        × specs.Within result 32512
+    }
+{
+    let mut acc: i32 = 0;
+    let mut lane = 0;
+    while lane < 8 {
+        acc += ((u[lane] as i32) - 32) * (q[lane] as i32);
+        lane += 1;
+    }
+    acc as i16
+}
+
+/// Exact tight witnesses (asserted, as in q4k-block's Stage A
+/// vectors); the independent arithmetic check is oracle.py.
+#[unconfined]
+fn check_correctness() {
+    let u15 = [15u8; 2];
+    let u63 = [63u8; 2];
+    let q127_2 = [127i8; 2];
+    assert!(pair_q4(&u15, &q127_2) == 3810);
+    assert!(pair_q6(&u63, &q127_2) == 16002);
+    let q127_16 = [127i8; 16];
+    assert!(bsum16(&q127_16) == 2032);
+    let u15_16 = [15u8; 16];
+    assert!(acc_q4_16(&u15_16, &q127_16) == 30480);
+    let u0_8 = [0u8; 8];
+    let qneg_8 = [-127i8; 8];
+    assert!(acc_q6c_8(&u0_8, &qneg_8) == 32512);
+    println!("i16 bounds ok");
+}
+
+#[unconfined]
+fn main() {
+    check_correctness();
+}

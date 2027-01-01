@@ -1,0 +1,42 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌-◌, ◌≤◌
+from Rattle.i16_bounds_proved.crate.given use
+    acc_q4_16-given, acc_q6c_8-given, bsum16-given
+from Rattle.i16_bounds_proved.specs use cdot, dot, qsum_from
+from native.List use length, take
+from std.Path use ◌≡◌
+
+-- `acc` is the exact sum of the first `lane` activations;
+-- overflow from |qsum_from .. lane| <= 127 * lane (proofs/Lib).
+abbrev pub bsum16 {𝓁} : bsum16-given {𝓁, _}
+bsum16 = record {
+  loop-lane = λ now.
+      (now.acc ≡ qsum_from now.args.q.now 0 now.lane)
+      × now.lane ≤ 16;
+  loop-lane-measure = λ now. 16 - now.lane;
+}
+
+-- `acc` is the exact dot of the first `lane` elements;
+-- overflow from |prefix dot| <= 1905 * lane (proofs/Lib).
+abbrev pub acc_q4_16 {𝓁} : acc_q4_16-given {𝓁, _}
+acc_q4_16 = record {
+  loop-lane = λ now.
+      (now.acc ≡ dot (take now.lane now.args.u.now)
+                     (take now.lane now.args.q.now))
+      × now.lane ≤ length now.args.u.now;
+  loop-lane-measure = λ now. length now.args.u - now.lane;
+}
+
+-- Centered form: overflow from |prefix cdot| <= 4064 * lane.
+abbrev pub acc_q6c_8 {𝓁} : acc_q6c_8-given {𝓁, _}
+acc_q6c_8 = record {
+  loop-lane = λ now.
+      (now.acc ≡ cdot (take now.lane now.args.u.now)
+                      (take now.lane now.args.q.now))
+      × now.lane ≤ length now.args.u.now;
+  loop-lane-measure = λ now. length now.args.u - now.lane;
+}

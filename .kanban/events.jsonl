@@ -1535,6 +1535,10 @@
 {"ts": "2027-01-01T02:15:00+02:00", "actor": "jewel", "event": "claim", "id": "s686", "detail": "jewel/night-s686-ram hypotheses first"}
 {"ts": "2027-01-01T02:25:00+02:00", "actor": "jewel", "event": "progress", "id": "s686", "detail": "RAM fix verified 0.6B; 4B/ggml gate blocked on-disk absent"}
 {"ts": "2027-01-01T02:08:10+02:00", "actor": "jewel", "event": "refill", "id": "s744", "detail": "rule-7 refill 104 rows s744-s847 from 236-ref scrape H rows; themes kernels/decode-KV/Qwen-HF/proofs-tools"}
+{"ts": "2027-01-01T02:30:05+02:00", "actor": "jewel", "event": "claim", "id": "s628", "detail": "i16 bounds crate; branch jewel/night-s628-i16; hypotheses first in crate README"}
+{"ts": "2027-01-01T02:05:00+02:00", "actor": "quill", "event": "claim", "id": "s743", "detail": "claim upstream-wipe vendoring fix; hypotheses in docs/OPENRATTLE-VENDOR-S743.md"}
+{"ts": "2027-01-01T02:20:00+02:00", "actor": "quill", "event": "progress", "id": "s743", "detail": "rebased PR467 onto main 025a62df (PR465); vendored assets supersede codeload"}
+{"ts": "2027-01-01T02:31:33+02:00", "actor": "jewel", "event": "progress", "id": "s628", "detail": "crate+CI wiring pushed in PR; oracle exact [VM EPYC-9D25 t1]; awaiting coordinator proved dispatch"}
 {"ts": "2027-01-01T02:28:20+02:00", "actor": "jewel", "event": "claim", "id": "s746", "detail": "night wave2 jewel/night-s746-r4"}
 {"ts": "2027-01-01T02:28:20+02:00", "actor": "jewel", "event": "claim", "id": "s748", "detail": "night wave2 jewel/night-s748-bias"}
 {"ts": "2027-01-01T02:28:20+02:00", "actor": "jewel", "event": "claim", "id": "s628", "detail": "night wave2 jewel/night-s628-i16"}

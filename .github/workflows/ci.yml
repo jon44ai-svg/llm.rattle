@@ -463,7 +463,7 @@ jobs:
           # exist - that failed run 52024642733 at target parsing.
           # Stage this repo's copy over whatever the checkout has, so
           # CI proves llm.rattle's crates, not a stale sync.
-          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved vnni-dot-proved vnni-bench; do
+          for c in q4k-asm q4k-block q6k-block matvec-proved matvec-q6-proved vnni-dot-proved vnni-bench i16-bounds-proved; do
             rm -rf "openrattle/rattle/examples/$c"
             mkdir -p "openrattle/rattle/examples/$c"
             cp -r "crates/$c/BUILD.bazel" "crates/$c/src" \
@@ -492,7 +492,8 @@ jobs:
             //examples/matvec-proved:matvec_proved \
             //examples/matvec-q6-proved:matvec_q6_proved \
             //examples/vnni-dot-proved:vnni_dot \
-            //examples/vnni-bench:vnni_bench > /tmp/proved-build.log 2>&1; then
+            //examples/vnni-bench:vnni_bench \
+            //examples/i16-bounds-proved:i16_bounds_proved > /tmp/proved-build.log 2>&1; then
             tail -n 200 /tmp/proved-build.log
             python3 -c "import pathlib; t=pathlib.Path('/tmp/proved-build.log').read_text(errors='replace')[-3000:]; print('::error::'+t.replace('%','%25').replace(chr(13),'%0D').replace(chr(10),'%0A'))"
             { echo '## proved: bazel build FAILED (tail)'; echo '```'; tail -n 100 /tmp/proved-build.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -520,6 +521,11 @@ jobs:
           python3 crates/matvec-proved/oracle.py --check < /tmp/matvec-proved.out
           "$BIN/matvec-q6-proved/matvec_q6_proved" > /tmp/matvec-q6-proved.out
           python3 crates/matvec-q6-proved/oracle.py --check < /tmp/matvec-q6-proved.out
+          # s628 i16 bounds: tight witnesses asserted in-crate,
+          # oracle selftest (fences/saturation) + stdout check.
+          python3 crates/i16-bounds-proved/oracle.py --selftest
+          "$BIN/i16-bounds-proved/i16_bounds_proved" > /tmp/i16-bounds.out
+          python3 crates/i16-bounds-proved/oracle.py --check < /tmp/i16-bounds.out
           echo "## proved: binaries + oracle checks passed" >> "$GITHUB_STEP_SUMMARY"
 
       - name: s285 vnni bench proved vs C twins [GH Actions t1]
