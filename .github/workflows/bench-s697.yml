@@ -6,7 +6,7 @@
 # Gates (plan sec5): btile/residue pp>=1.05, decode>=0.99,
 # A/A 0.98-1.02, gen_sha 6f9867799d6f + Paris identity.
 # No secrets: only the workflow's own GITHUB_TOKEN (contents:read +
-# actions:read, the latter for the cross-repo compiler artifact,
+# vendored compiler/library release assets (s743),
 # same proven shape as ci.yml unproved). All downloads sha256-pinned.
 name: bench-s697
 
@@ -20,7 +20,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: bench-s697
@@ -29,7 +28,6 @@ concurrency:
 env:
   # Same compiler pin as ci.yml; bump together.
   OPENRATTLE_COMMIT: 01736db1beb1a38876fbae7bb98eecb1c5528c08
-  COMPILER_RUN_ID: "51664004893"
   COMPILER_SHA256: 42eebc1404734ae66549a4876db684bc986e8d9477edba310efeea11983106bf
   # Model + ggml pins, same as bench-runpod/pod_bench.py.
   MODEL_URL: https://github.com/jon44ai-svg/llm.rattle/releases/download/rattle-compiler-qwen3-2026-12-27/Qwen3-0.6B-Q4_K_M.gguf
@@ -46,12 +44,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: openrattleorg/rattle
-          ref: ${{ env.OPENRATTLE_COMMIT }}
-          path: openrattle
-          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -64,38 +56,16 @@ jobs:
         id: compiler-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ci/rattle
-          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
-      - name: Download pinned compiler artifact (cross-repo, GITHUB_TOKEN only)
-        id: compiler-download
-        if: steps.compiler-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: rattle-${{ env.OPENRATTLE_COMMIT }}
-          path: .ci
-          repository: openrattleorg/rattle
-          run-id: ${{ env.COMPILER_RUN_ID }}
-          github-token: ${{ github.token }}
-      - name: Verify compiler sha256 + install into the checkout
-        env:
-          CACHE_HIT: ${{ steps.compiler-cache.outputs.cache-hit }}
-          DOWNLOAD: ${{ steps.compiler-download.outcome }}
-        run: |
-          if [ "$CACHE_HIT" != "true" ] && [ "$DOWNLOAD" != "success" ]; then
-            echo "::error::compiler artifact download failed (cache-hit=$CACHE_HIT download=$DOWNLOAD)"
-            exit 1
-          fi
-          echo "$COMPILER_SHA256  .ci/rattle" | sha256sum -c -
-          mkdir -p openrattle/rattle/build
-          cp .ci/rattle openrattle/rattle/build/rattle
-          chmod +x openrattle/rattle/build/rattle
+          path: openrattle/rattle/build/rattle
+          key: rattle-compiler-vendor-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+      - name: Fetch vendored OpenRattle (s743, sha-pinned release assets)
+        run: bash tools/fetch_openrattle.sh "$OPENRATTLE_COMMIT" openrattle library
       - name: Save compiler to cache
         if: steps.compiler-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .ci/rattle
-          key: rattle-compiler-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
+          path: openrattle/rattle/build/rattle
+          key: rattle-compiler-vendor-${{ env.OPENRATTLE_COMMIT }}-${{ env.COMPILER_SHA256 }}
       - name: Download + verify model and ggml b13368
         run: |
           set -euo pipefail
