@@ -27,7 +27,9 @@ struct VnniPfMat {
 /* s752 dispatch tier: 2=AVX512-VNNI zmm, 1=AVX-VNNI ymm (VEX
  * vpdpbusd; Alder/Raptor Lake class, no AVX-512), 0=portable.
  * Auto picks widest; RATTLE_VNNI_TIER=ymm|zmm forces a tier for
- * pricing/gates, forcing an unsupported tier yields 0 (portable
+ * pricing/gates, =regime (s857, opt-in) picks zmm for prefill
+ * (ymm fallback) while decode TU picks ymm; forcing an
+ * unsupported tier yields 0 (portable
  * fallback, never an illegal instruction). UNPROVED foreign C;
  * upstream Rattle has no ymm vpdpbusd yet. */
 static int vnni_tier(void) {
@@ -42,6 +44,7 @@ static int vnni_tier(void) {
             __builtin_cpu_supports("avxvnni");
   const char *e = getenv("RATTLE_VNNI_TIER");
   if (e && !strcmp(e, "ymm")) t = ymm ? 1 : 0;
+  else if (e && !strcmp(e, "regime")) t = zmm ? 2 : (ymm ? 1 : 0);
   else if (e && !strcmp(e, "zmm")) t = zmm ? 2 : 0;
   else t = zmm ? 2 : (ymm ? 1 : 0);
   return t;

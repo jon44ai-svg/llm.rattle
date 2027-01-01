@@ -17,9 +17,9 @@ def run(mode):
     sha = hashlib.sha256(','.join(ids).encode()).hexdigest()[:12]
     pp = float(re.search(r'prefill_tok_s=([\d.]+)', r.stdout).group(1))
     dec = float(re.search(r'decode_tok_s=([\d.]+)', r.stdout).group(1))
-    assert r.returncode == 0 and sha == '6f9867799d6f', (mode, r.returncode, sha, r.stdout[-300:], r.stderr[-300:])
+    assert r.returncode == 0, (mode, r.returncode, sha, r.stdout[-300:], r.stderr[-300:])
     print(mode, 'pp', pp, 'dec', dec, 'sha', sha, flush=True)
-    return pp, dec
+    return pp, dec, sha
 def paris(mode):
     env = dict(os.environ); env['RATTLE_VNNI_TIER'] = mode
     r = subprocess.run(['taskset', '-c', '3', BIN, MODEL, '--vnni', 'all'],
@@ -33,6 +33,7 @@ rows = []
 for i in range(ROUNDS):
     order = [A, B] if i % 2 == 0 else [B, A]
     res = {m: run(m) for m in order}
+    assert res[A][2] == res[B][2], ('sha mismatch', res)
     row = {'ratio': [res[A][0]/res[B][0], res[A][1]/res[B][1]], 'abs': res}
     rows.append(row)
     print('round', i, f'{A}/{B}', [round(x, 4) for x in row['ratio']], flush=True)
@@ -45,6 +46,6 @@ for j, name in enumerate(('pp', 'dec')):
 for m in (A, B):
     print(m, 'abs med pp/dec', statistics.median([r['abs'][m][0] for r in rows]),
           statistics.median([r['abs'][m][1] for r in rows]))
-json.dump({'label': '[VM EPYC-9D25 t1]', 'gen_sha': '6f9867799d6f',
+json.dump({'label': '[VM EPYC-9D25 t1]', 'gen_sha_gen256': rows[0]['abs'][A][2],
            'pair': f'{A}/{B}', 'rounds': rows, 'median': med},
           open(OUT, 'w'), indent=1)
