@@ -71,3 +71,50 @@ plain q8 already <= f16 arm (then s779 is dead weight).
 Long-ctx fence: alice ctx128 cannot price W=32 bytes at 4k+
 (negligible there) nor group128; a keep decision still
 needs s778's paired decode + a >=4k KL/perplexity check.
+
+## Hypotheses checked (`harness.log`, `results.json`) [VM EPYC-9D25 t1]
+
+KL(f32||arm) mean/median/max, flips/64, pos64..127:
+
+| arm | KL mean | median | max | flips | B/val @4096 |
+|---|---:|---:|---:|---:|---:|
+| f16 | 0.0318 | 0.0254 | 0.1545 | 7 | 2.000 |
+| q8 | 0.0645 | 0.0427 | 0.3896 | 13 | 1.0625 |
+| q8r8 | 0.0360 | 0.0301 | 0.1394 | 10 | 1.0643 |
+| q8r16 | 0.0299 | 0.0256 | 0.1687 | 12 | 1.0662 |
+| q8r32 | 0.0275 | 0.0250 | 0.1050 | 9 | 1.0698 |
+| pck32 | 0.0256 | 0.0219 | 0.1332 | 13 | 1.0956 |
+| pck32r32 | 0.0287 | 0.0221 | 0.1130 | 10 | 1.0992 |
+
+- H1 HELD: q8 0.0645 in 0.02..0.30, 2.03x f16 arm.
+- H2 HELD: monotone 0.0645>0.0360>0.0299>0.0275;
+  q8r32 = 0.43x q8 (-57%, paired -0.0369±0.0078 SE,
+  wins 55/64). Even r8 recovers most (-44%) for
+  +0.0018 B/val @4096.
+- H3 FAILED: matched-residual per-channel K does not
+  beat per-token: pck32r32 0.0287 vs q8r32 0.0275
+  (paired +0.0012±0.0028). QK-norm likely already tames
+  K channel outliers at 0.6B; KIVI's premise is weak here.
+- H4 PARTLY FAILED: pck32 is nominally best (0.0256,
+  0.40x q8, 0.81x f16), not between r8/r32 — but vs
+  q8r32 paired diff -0.0019±0.0026 (35/64 wins) is
+  inside noise, and it costs +0.026 B/val @4096 plus
+  per-channel scale layout/dequant complexity.
+- H5 HELD: q8 flips 13/64 <=16; best-KL arms 9-13/64
+  (pck32 flips 13 despite best KL — flips are noisy);
+  |dNLL| q8r32 0.0146, pck32 0.0059, both <=0.02.
+  NLL direction is noise (q8 dNLL -0.026).
+- H6 HELD: gen_sha 6f9867799d6f exact.
+
+Verdict per gate: residual window ADOPT into s778 q8
+design — q8r32 (or r16: 0.0299, flips worse) meets
+<=0.5x q8 and <=2x f16, actually beats f16 KL at
+1.07 vs 2.0 B/val @4096. Per-channel K scales: SKIP
+for now (H3 failed matched; pck32 edge is noise-level
+and dearer) — revisit only if >=4kctx or larger-model
+KL shows K-outlier growth, or q4-K is attempted (where
+KIVI's argument is much stronger). Fences: alice
+ctx128, one corpus/model; residual benefit at 4k+
+should persist (recent-token mass) but bytes/KL there
+unmeasured; s780 sink tokens not included; no speed
+claim — dequant/branch cost is s778's paired decode.

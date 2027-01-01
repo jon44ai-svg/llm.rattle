@@ -1628,3 +1628,4 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
 {"ts": "2027-01-01T03:30:32.812888+00:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "residual+per-channel K quality spike vs q8; hypotheses pre-registered residual-s779/README.md"}
+{"ts": "2027-01-01T03:41:08.605746+00:00", "actor": "jewel", "event": "done", "id": "s779", "detail": "KL pos64..127 [VM EPYC-9D25 t1]: q8 0.0645, q8r32 0.0275 (0.43x, beats f16 0.0318 @1.07 vs 2.0 B/val@4k), pck32 0.0256 noise-level, H3 per-channel matched FAILED; adopt residual32 into s778, skip per-channel; residual-s779/README.md"}
