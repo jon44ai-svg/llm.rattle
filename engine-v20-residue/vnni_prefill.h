@@ -12,7 +12,8 @@ typedef struct VnniPfMat VnniPfMat;
 /* Engine wiring: handle/layout shared with vnni_decode.h
  * VnniMat (one repack copy); matmat takes that handle. */
 
-/* 1 if CPU+OS support AVX512F/BW/VL/VNNI (EVEX zmm), else 0. */
+/* s752: 1 if a VNNI tier is usable (zmm preferred, else ymm;
+ * RATTLE_VNNI_TIER=ymm|zmm forces), else 0. */
 int vnni_prefill_supported(void);
 
 /* Smallest T worth routing here (s396 rule); below it the
