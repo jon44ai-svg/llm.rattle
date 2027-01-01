@@ -7,9 +7,9 @@
 //! the f32 epilogue stay outside, as in matvec-proved.
 
 #![targets("x86_64-linux")]
-#![total]
 
 /// Exact integer dot of one Q8_0 block against Q8 activations.
+#[total]
 pub fn q8_block_dot(qs: &[i8], act: &[i8]) -> i32
     requires block32 { length qs.now ≡ 32 }
     requires same_length { length qs.now ≡ length act.now }
