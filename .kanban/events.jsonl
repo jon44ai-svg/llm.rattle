@@ -1628,3 +1628,4 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
 {"ts": "2027-01-01T05:29:46+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "blocks>64 decode split-cols, hypotheses first"}
+{"ts": "2027-01-01T05:37:02+02:00", "actor": "jewel", "event": "done", "id": "s859", "detail": "split-cols decode, cols16640 bitwise, gen_sha exact"}

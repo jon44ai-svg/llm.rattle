@@ -33,3 +33,23 @@ Shipped `engine-v20-residue`, $0, no Quill/KV/Qwen4/proved change.
 Synthetic C test (`test_blocks.c`) links shipped
 `vnni_decode.c` directly, deterministic LCG inputs, scalar
 oracle. Then build shipped engine, run check.py identity gates.
+
+## Hypotheses checked
+
+- H1 held: pre-fix synthetic cols=16640 create ok, matvec/
+  matvec_q8k rc=-1, argmax -1 (Q4+Q6) — engine assert panic
+  path confirmed at TU level; s858 census same finding.
+- H2/H3 held: fix in `vnni_decode.c` only — q8k guard cap
+  dropped (kernels unbounded), non-Q8K matvec512/256 take
+  <=64-block slices [b0,b1), accumulator carried via out[].
+  Prefill unchanged: blocks>64 still guarded portable fallback
+  (exact, soft cliff only; split-prefill not in this row).
+- H4 held: `blocks-s859/check.sh` ALL PASS x3 (default,
+  RATTLE_R4=1, RATTLE_VNNI_TIER=ymm): Q4+Q6 cols=16640
+  matvec/q8k bitwise vs scalar oracle, argmax exact.
+  Shipped check.py [VM t1] ALL PASS: gen_sha `6f9867799d6f`
+  off/auto/prefill/decode/all + Paris, f16 `4a9dee8c4031`.
+- Timing (contended VM, min-of-9, direction only): Q4
+  5120x16384/17408/25600 decode rc=0, ns/elem 0.142/0.107/
+  0.082 — no blocks>64 cliff; absolutes steal-affected,
+  not quotable vs s858 census numbers.
