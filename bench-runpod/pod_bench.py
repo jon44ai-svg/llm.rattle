@@ -55,8 +55,12 @@ MODEL = ("Qwen3-0.6B-Q4_K_M.gguf",
 LLAMA_URL = ("https://github.com/ggml-org/llama.cpp/releases/download/b13368/"
              "llama-b13368-bin-ubuntu-x64.tar.gz")
 LLAMA_SHA = "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
-OPENRATTLE_REPO = "https://github.com/openrattleorg/rattle.git"
-OPENRATTLE_COMMIT = "01736db1beb1a38876fbae7bb98eecb1c5528c08"
+# s743: upstream wiped empty; stdlib vendored sha-pinned (see
+# docs/OPENRATTLE-VENDOR-S743.md, tools/fetch_openrattle.sh).
+VENDOR_RELEASE = ("https://github.com/jon44ai-svg/llm.rattle/releases/"
+                  "download/openrattle-vendor-2027-01-01")
+LIBRARY_TAR = ("openrattle-01736db1-library.tar.gz",
+               "54371822bd9ad2f935024da1acfa5ce3764126e326289a8f4ea2f21a02ea4131")
 ENGINE_DIR = "engine-v20-residue"
 STACK_DIR = "engine-v20-stack"  # s701 candidate (s697 B-tile + s709 diet2)
 GEN_SHA_BENCH = "6f9867799d6f"   # pp128 gen128 repack, bench-fair5 / s309
@@ -191,19 +195,16 @@ def setup(nproc, candidate="none"):
     if not found:
         raise Fail(5, "llama-bench not found in the b13368 tarball")
     llama_bench = found[0]
-    # Open Rattle source at the pinned commit (stdlib crates for the build)
+    # Vendored Open Rattle stdlib at the pinned commit (s743)
     orr = f"{W}/openrattle"
-    if not os.path.exists(f"{orr}/.git"):
-        for c in (["git", "init", "-q", orr],
-                  ["git", "-C", orr, "remote", "add", "origin", OPENRATTLE_REPO],
-                  ["git", "-C", orr, "fetch", "-q", "--depth", "1", "origin", OPENRATTLE_COMMIT],
-                  ["git", "-C", orr, "checkout", "-q", "FETCH_HEAD"]):
-            r = sh(c)
-            if r.returncode != 0:
-                raise Fail(5, f"{' '.join(c)} failed: {r.stderr[-300:]}")
-    head = sh(["git", "-C", orr, "rev-parse", "HEAD"]).stdout.strip()
-    if head != OPENRATTLE_COMMIT:
-        raise Fail(5, f"openrattle HEAD {head} != pin")
+    tar = fetch(f"{VENDOR_RELEASE}/{LIBRARY_TAR[0]}",
+                f"{W}/{LIBRARY_TAR[0]}", LIBRARY_TAR[1])
+    os.makedirs(orr, exist_ok=True)
+    r = sh(["tar", "xzf", tar, "-C", orr])
+    if r.returncode != 0:
+        raise Fail(5, f"library tar extract failed: {r.stderr[-300:]}")
+    if not os.path.exists(f"{orr}/rattle/library/core/src/lib.rt"):
+        raise Fail(5, "vendored library missing core/src/lib.rt")
     root = f"{orr}/rattle"
     os.makedirs(f"{root}/build", exist_ok=True)
     sh(["cp", f"{W}/rattle", f"{root}/build/rattle"])
