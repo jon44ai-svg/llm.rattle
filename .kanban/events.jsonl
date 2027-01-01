@@ -1629,6 +1629,15 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s781", "detail": "wave8 jewel/night-s781-softmax"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
+{"ts": "2027-01-01T03:30:20.354703+00:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "spike only, hypotheses first in sink-f16-s780/README.md"}
+{"ts": "2027-01-01T03:41:59.362239+00:00", "actor": "jewel", "event": "done", "id": "s780", "detail": "sink-f16-s780/README.md hypotheses checked; gate verdict no-adopt for block-32"}
+{"ts": "2027-01-01T03:30:32.812888+00:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "residual+per-channel K quality spike vs q8; hypotheses pre-registered residual-s779/README.md"}
+{"ts": "2027-01-01T03:41:08.605746+00:00", "actor": "jewel", "event": "done", "id": "s779", "detail": "KL pos64..127 [VM EPYC-9D25 t1]: q8 0.0645, q8r32 0.0275 (0.43x, beats f16 0.0318 @1.07 vs 2.0 B/val@4k), pck32 0.0256 noise-level, H3 per-channel matched FAILED; adopt residual32 into s778, skip per-channel; residual-s779/README.md"}
+{"ts": "2027-01-01T05:29:46+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "blocks>64 decode split-cols, hypotheses first"}
+{"ts": "2027-01-01T05:37:02+02:00", "actor": "jewel", "event": "done", "id": "s859", "detail": "split-cols decode, cols16640 bitwise, gen_sha exact"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s859", "detail": "wave11 jewel/night-s859-blocks"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s779", "detail": "wave11 jewel/night-s779-residual"}
+{"ts": "2027-01-01T05:28:51+02:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "wave11 jewel/night-s780-sink"}
 {"ts": "2027-01-01T05:23:39.016651+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "orig-layout tiled vs repack price incl RSS, exact paired pp [VM t1], hypotheses first"}
 {"ts": "2027-01-01T05:26:57.937441+02:00", "actor": "jewel", "event": "done", "id": "s855", "detail": "tiled exact, pp median 1.05-1.07, RSS 0.563x; keep, PR open not merged"}
 {"ts": "2027-01-01T05:23:17+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "cliffs-s858 hypotheses committed before run; $0 [VM t1]"}
@@ -1638,3 +1647,7 @@
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
 {"ts": "2027-01-01T05:45:00+02:00", "actor": "jewel", "event": "claim", "id": "s770", "detail": "Jacobi n-gram pool spike, branch jewel/night-s770-jacobi"}
 {"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s770", "detail": "KILL pool/Jacobi-proxy; single PLD best, see jacobi-s770/README.md"}
+{"ts": "2027-01-01T05:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s776", "detail": "adaptive-k simulation spike, hypotheses first, gate >=1.02 vs best fixed else kill"}
+{"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s776", "detail": "adaptive-k sim KEEP 1.084 vs best fixed >=1.02 gate; attempt-EWMA censoring trap documented; hypotheses checked"}
+{"ts": "2027-01-01T05:43:54+02:00", "actor": "jewel", "event": "claim", "id": "s753", "detail": "prefetch distance sweep decode kernel spike, exact paired [VM t1], gate>=1.02 else kill"}
+{"ts": "2027-01-01T05:46:02+02:00", "actor": "jewel", "event": "done", "id": "s753", "detail": "KEEP 4K T0 1.064x weighted paired [VM EPYC-9D25 t1], exact, gate>=1.02; T1 dead"}
