@@ -1,0 +1,35 @@
+host ['AMD EPYC 9D25 126-Core Processor'] loadavg 2.10 1.43 1.14 13/467 18266
+ymm Paris True
+zmm Paris True
+ymm pp 42.51 dec 21.22 sha f4af38b3e0c9
+zmm pp 79.96 dec 23.22 sha f4af38b3e0c9
+round 0 ymm/zmm [0.5316, 0.9139]
+zmm pp 71.34 dec 23.99 sha f4af38b3e0c9
+ymm pp 50.66 dec 24.79 sha f4af38b3e0c9
+round 1 ymm/zmm [0.7101, 1.0333]
+ymm pp 54.63 dec 25.52 sha f4af38b3e0c9
+zmm pp 114.26 dec 27.81 sha f4af38b3e0c9
+round 2 ymm/zmm [0.4781, 0.9177]
+zmm pp 78.15 dec 25.64 sha f4af38b3e0c9
+ymm pp 59.92 dec 26.38 sha f4af38b3e0c9
+round 3 ymm/zmm [0.7667, 1.0289]
+ymm pp 57.12 dec 29.05 sha f4af38b3e0c9
+zmm pp 85.44 dec 25.83 sha f4af38b3e0c9
+round 4 ymm/zmm [0.6685, 1.1247]
+zmm pp 83.88 dec 27.47 sha f4af38b3e0c9
+ymm pp 58.58 dec 27.82 sha f4af38b3e0c9
+round 5 ymm/zmm [0.6984, 1.0127]
+ymm pp 65.88 dec 29.98 sha f4af38b3e0c9
+zmm pp 77.14 dec 27.58 sha f4af38b3e0c9
+round 6 ymm/zmm [0.854, 1.087]
+zmm pp 85.15 dec 24.29 sha f4af38b3e0c9
+ymm pp 58.86 dec 30.17 sha f4af38b3e0c9
+round 7 ymm/zmm [0.6913, 1.2421]
+ymm pp 81.27 dec 32.33 sha f4af38b3e0c9
+zmm pp 103.67 dec 32.49 sha f4af38b3e0c9
+round 8 ymm/zmm [0.7839, 0.9951]
+loadavg 2.60 2.24 1.58 3/458 19637
+ymm/zmm pp median 0.6984 range 0.4781-0.8540 wins 0/9
+ymm/zmm dec median 1.0289 range 0.9139-1.2421 wins 6/9
+ymm abs med pp/dec 58.58 27.82
+zmm abs med pp/dec 83.88 25.83
