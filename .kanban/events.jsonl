@@ -1645,6 +1645,8 @@
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "wave10 jewel/night-s778-q8kv"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
+{"ts": "2027-01-01T05:45:00+02:00", "actor": "jewel", "event": "claim", "id": "s770", "detail": "Jacobi n-gram pool spike, branch jewel/night-s770-jacobi"}
+{"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s770", "detail": "KILL pool/Jacobi-proxy; single PLD best, see jacobi-s770/README.md"}
 {"ts": "2027-01-01T05:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s776", "detail": "adaptive-k simulation spike, hypotheses first, gate >=1.02 vs best fixed else kill"}
 {"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s776", "detail": "adaptive-k sim KEEP 1.084 vs best fixed >=1.02 gate; attempt-EWMA censoring trap documented; hypotheses checked"}
 {"ts": "2027-01-01T05:43:54+02:00", "actor": "jewel", "event": "claim", "id": "s753", "detail": "prefetch distance sweep decode kernel spike, exact paired [VM t1], gate>=1.02 else kill"}
