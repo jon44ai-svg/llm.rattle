@@ -20,6 +20,10 @@
    "size": 370
   },
   {
+   "path": "crates/q8-dot-proved/README.md",
+   "size": 775
+  },
+  {
    "path": "crates/q8-dot-proved/oracle.py",
    "size": 1254
   },
@@ -29,11 +33,11 @@
   },
   {
    "path": "crates/q8-dot-proved/proofs/Lib.antt",
-   "size": 2875
+   "size": 3039
   },
   {
    "path": "crates/q8-dot-proved/proofs/Sums.antt",
-   "size": 2605
+   "size": 3800
   },
   {
    "path": "crates/q8-dot-proved/specs/Lib.antt",
@@ -41,7 +45,7 @@
   },
   {
    "path": "crates/q8-dot-proved/src/main.rt",
-   "size": 1665
+   "size": 1664
   },
   {
    "path": "docs/qwen4-tier-c5-c10-plan.md",
@@ -105,15 +109,23 @@
   },
   {
    "path": "qwen4-c10-s853/README.md",
-   "size": 3106
+   "size": 6656
   },
   {
    "path": "qwen4-c10-s853/arm_spike.py",
    "size": 2349
   },
   {
+   "path": "qwen4-c10-s853/check_c10.py",
+   "size": 3838
+  },
+  {
    "path": "qwen4-c10-s853/release_prep.py",
    "size": 2356
+  },
+  {
+   "path": "qwen4-c10-s853/results.txt",
+   "size": 1657
   },
   {
    "path": "qwen4-c10-s853/termux_build.sh",
@@ -232,5 +244,5 @@
    "size": 17882
   }
  ],
- "total_bytes": 560655
+ "total_bytes": 571833
 }

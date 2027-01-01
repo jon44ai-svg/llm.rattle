@@ -7,9 +7,10 @@ sum (`specs/Lib.antt`); tight bound |dot| <= 524288 is the
 vnni-dot-proved, signed x signed). Loop invariant in
 `proofs/Invariants.antt`; goal entries in `proofs/Lib.antt`.
 
-Status: proof attempt in progress (s853). Unproved build with
-vendored compiler f7dca19 + oracle PASS locally [VM EPYC-9D64].
-Proved verdict comes only from the dispatch proved CI job
-(vendored proved tarball); until that is green this crate is
-tested-not-proved and must not be cited as proved. No axioms,
-no weakened contracts to force green (CLAUDE rule 5).
+Status: PROVED (s853). Dispatch proved CI 53075170976
+[GH Actions, vendored proved tarball pin f7dca19] success,
+all 8 targets; proved binary + oracle exact in-job. Unproved
+build + oracle also PASS locally [VM EPYC-9D64]. No axioms,
+no weakened contracts (CLAUDE rule 5). Scope: one scalar
+32-wide block dot + bound lemma; row matvec scales/epilogue
+stay outside.

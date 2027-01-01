@@ -58,3 +58,57 @@ promotion, publish parked for Jon. Three scoped legs:
 ## Hypotheses checked
 
 (Filled after the runs; never edit Hypotheses above.)
+
+- H1 HELD: proved bazel dispatch 53075170976 [GH Actions]
+  success, all 8 targets incl. //examples/q8-dot-proved:
+  q8_dot_proved; proved binary ran + oracle exact in-job.
+  q8_block_dot ensures == spec sum is proved, and the tight
+  bound lemma (positive part <=16384n, negative <=16256n,
+  |dot|<=524288 at n=32) is proved Antt. Rounds: 7 errors
+  (crate-wide total vs println main) -> 5 (IsSmall/InRange
+  conversions) -> 2 (omega sign-exclusivity, fixed by
+  prod_bound constructor cases) -> green. No contract
+  weakened, no axioms. Scope honesty: one scalar block dot,
+  not a full Q8_0 matvec row (scales/epilogue outside, as
+  matvec-proved), not delta-net/shelf/tokenizer proofs;
+  proof coverage of hot-path MACs remains partial.
+- H2 HELD: Python dot bound 524288 on 20k seeded blocks, tight
+  at all -128x-128, bound_neg -520192; unproved Rattle build
+  (vendored compiler f7dca19) + oracle 4/4 exact locally
+  [VM EPYC-9D64] and in CI unproved job (dispatch 53069025296).
+  `check_c10.py` ALL PASS (18 checks).
+- H3 HELD (prep only): deterministic tar over the 57-file
+  manifest inventory reproduces identical sha256 across runs
+  and mtimes on the synthetic fixture; manifest pins base main
+  98df755, compiler f7dca19, vendored proved/library/compiler
+  sha256s. Real package not built from a full checkout here and
+  NOT published: publish + promotion are Jon decisions.
+- H4 HELD as model: 12 GB phone, assumed 8.5 GB usable, ctx 8k
+  KV 1.51 GB leaves shelf 4.32 GB (f=0.238 of 18.12 GB), miss
+  ~435 MB/tok, decode model 1.75 tok/s @UFS 1 GB/s to
+  2.83 @2 GB/s: straddles the plan kill line (<2 park), far
+  from 30 faithful. ctx 32k KV 6.04 GB does not fit usable RAM
+  at all (phone ctx ceiling ~8k). NEON SDOT ~83 GMAC/s/core
+  A78 (2-pipe assumption), ~36 ms/core/tok compute: bytes bind,
+  not compute. No phone measured; usable-RAM and UFS inputs are
+  labelled assumptions, sensitivity in `arm_spike.py`/`results.txt`.
+  Verdict: faithful phone port marginal-at-best; qwen4-phone
+  surgery route stays the phone path unless Jon wants a
+  measured UFS/usable-RAM spike on device.
+- H5 HELD: `termux_build.sh` dry-run prints sequence, real run
+  without model dir named-rejects `missing_model_dir`; missing
+  clang/python named rejects. Nothing built on phone.
+
+## C5-C10 final summary (local legs; blocked legs parked)
+
+| wave | row | local done | blocked leg (Jon decision) |
+|---|---|---|---|
+| C5 correctness | s848 | tokenizer Paris ids==ggml + 10k roundtrip, synthetic KL by class <1e-6, determinism bitwise, s736 closed | pod KL-by-class vs ggml + tokenizer differential, cap ~$0.30-0.60 |
+| C6 long ctx | s849 | selection chunked==brute 8k/32k/128k, needle, delta drift flat, mem model | pod needle/ppl/QSA overlap vs ggml, cap ~$0.60-1.50 |
+| C7 3450U | s850 | sizing/shelf, RSS cap reject, Jon-run package dry-run 22/22 | Jon-run bench ~10min hands-on + 30-75min wall |
+| C8 quants/qwen35 | s851 | IQ dequant bitwise vs ggml oracle 27/27, IQ4_XS dispatch, requant killed, qwen35 validator, manifests M1-M4 | per-model manifest approval + pod cap ~$0.60-1.20 |
+| C9 serving | s852 | prefix-cache bitwise, batching identity, speculative exact verify, acceptance synthetic low, check 76/76 | pod real acceptance + aggregate vs ggml, cap ~$0.60-1.20 |
+| C10 proved/release/ARM | s853 | see H1-H5 above | publish/promotion Jon; phone measured spike Jon; pod ~$0.50-1.00 plan leg not taken |
+
+No pod spend in C5-C10 local legs; shipped engine untouched;
+no promotion. Caps above are per-leg Jon decisions, none taken.
