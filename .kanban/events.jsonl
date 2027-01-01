@@ -1535,6 +1535,9 @@
 {"ts": "2027-01-01T02:15:00+02:00", "actor": "jewel", "event": "claim", "id": "s686", "detail": "jewel/night-s686-ram hypotheses first"}
 {"ts": "2027-01-01T02:25:00+02:00", "actor": "jewel", "event": "progress", "id": "s686", "detail": "RAM fix verified 0.6B; 4B/ggml gate blocked on-disk absent"}
 {"ts": "2027-01-01T02:08:10+02:00", "actor": "jewel", "event": "refill", "id": "s744", "detail": "rule-7 refill 104 rows s744-s847 from 236-ref scrape H rows; themes kernels/decode-KV/Qwen-HF/proofs-tools"}
+{"ts": "2027-01-01T02:30:00+02:00", "actor": "jewel", "event": "claim", "id": "s746", "detail": "R4-style 4-row-group interleave microbench in perf-r4-s746/; hypotheses committed before bench"}
+{"ts": "2027-01-01T02:45:00+02:00", "actor": "jewel", "event": "done", "id": "s746", "detail": "s746 keep-direction, magnitude inconclusive contended; s848 filed for integration+quiet gate"}
+{"ts": "2027-01-01T02:45:00+02:00", "actor": "jewel", "event": "refill", "id": "s848", "detail": "s848 follow-up from s746"}
 {"ts": "2027-01-01T02:28:20+02:00", "actor": "jewel", "event": "claim", "id": "s746", "detail": "night wave2 jewel/night-s746-r4"}
 {"ts": "2027-01-01T02:28:20+02:00", "actor": "jewel", "event": "claim", "id": "s748", "detail": "night wave2 jewel/night-s748-bias"}
 {"ts": "2027-01-01T02:28:20+02:00", "actor": "jewel", "event": "claim", "id": "s628", "detail": "night wave2 jewel/night-s628-i16"}
