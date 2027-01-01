@@ -18,7 +18,7 @@
 // whole-model dequant. Dense tensors resident packed once, routed
 // experts via a bounded LRU shelf cache of packed slices, token/PLE
 // embeddings row-gathered, output head streamed in row blocks;
-// dispatch F32/BF16/Q8_0/Q4_K/IQ4_NL from packed bytes in Rattle
+// dispatch F32/BF16/Q8_0/Q4_K/IQ4_NL/IQ4_XS from packed bytes in Rattle
 // (foreign-C kernels-qwen4 deliberately not linked: trust-surface
 // call). Same dequant formulas + accumulation order as wave 1, so
 // output must match the wave-1 gate bitwise. Separate and merged
@@ -136,7 +136,7 @@ struct Header {
 }
 
 /// (elems per block, bytes per block); table from loader/gguf/gguf_ref.py.
-/// Only F32/BF16/Q8_0/Q4_K/IQ4_NL are dispatched; the rest parse so
+/// Only F32/BF16/Q8_0/Q4_K/IQ4_NL/IQ4_XS are dispatched; the rest parse so
 /// validation can reject them by name.
 fn type_block(type_id: u32) -> Option<(u64, u64)> {
     match type_id {
@@ -192,8 +192,11 @@ fn type_name(type_id: u32) -> &'static str {
 
 fn dispatched(type_id: u32) -> bool {
     // F32, Q8_0, Q4_K, IQ4_NL, BF16: the separate real-file forms.
+    // IQ4_XS (23) added C8 s851: scalar exact, synthetic-gated in
+    // qwen4-c8-s851/ vs ggml oracle; IQ1_S-class still rejects by
+    // name (needs the 2048-entry iq1s grid in Rattle, priced).
     type_id == 0 || type_id == 8 || type_id == 12 || type_id == 20
-        || type_id == 30
+        || type_id == 30 || type_id == 23
 }
 
 struct Cur<'a> {
@@ -608,7 +611,7 @@ fn expect_tensor(
     if !dispatched(tensor.type_id) {
         fail(format!(
             "tensor {} ggml type {} ({}) has no dispatch in this candidate \
-             (dispatched: F32/BF16/Q8_0/Q4_K/IQ4_NL)",
+             (dispatched: F32/BF16/Q8_0/Q4_K/IQ4_NL/IQ4_XS)",
             name, tensor.type_id, type_name(tensor.type_id)));
     }
     expected.push(name.to_string());
@@ -1608,7 +1611,7 @@ fn resolve_layer(
 // routed experts live in a bounded LRU shelf of packed slices,
 // embedding tables are row-gathered, the output head is streamed in
 // row blocks. Dispatch is Rattle-native scalar code for
-// F32/BF16/Q8_0/Q4_K/IQ4_NL with the exact wave-1 dequant formulas
+// F32/BF16/Q8_0/Q4_K/IQ4_NL/IQ4_XS with the exact wave-1 dequant formulas
 // and accumulation order (bitwise-equal results); the foreign-C
 // kernels-qwen4 TU is deliberately not linked (trust-surface call).
 
@@ -1928,6 +1931,28 @@ fn packed_elem(data: &[u8], type_id: u32, idx: usize) -> f32 {
             let byte = data[bbase + 16 + 32 * (j / 64) + (j % 32)];
             let u = if j % 64 < 32 { byte & 0x0f } else { byte >> 4 };
             d * (sc as f32) * (u as f32) - dmin * (mn as f32)
+        }
+        23 => {
+            // IQ4_XS: 256 elems, f16 d + u16 scales_h + 4B scales_l
+            // + 128 nibble bytes; 8 sub-blocks of 32, dl = d*(ls-32),
+            // kvalues_iq4nl, low nibble first half (C8 s851).
+            let values: [i32; 16] = [
+                -127, -104, -83, -65, -49, -35, -22, -10,
+                1, 13, 25, 38, 53, 69, 89, 113,
+            ];
+            let block = idx / 256;
+            let bbase = block * 136;
+            let d = f16_to_f32(u16_at(data, bbase));
+            let scales_h = u16_at(data, bbase + 2) as u32;
+            let j = idx % 256;
+            let ib = j / 32;
+            let ls = (((data[bbase + 4 + ib / 2] >> (4 * (ib % 2)))
+                & 0x0f) as i32)
+                | ((((scales_h >> (2 * ib)) & 3) as i32) << 4);
+            let dl = d * ((ls - 32) as f32);
+            let byte = data[bbase + 8 + ib * 16 + (j % 16)];
+            let nib = if j % 32 < 16 { byte & 0x0f } else { byte >> 4 };
+            dl * (values[nib as usize] as f32)
         }
         _ => fail(format!(
             "tensor ggml type {} ({}) has no dispatch in this candidate",
@@ -5462,7 +5487,8 @@ fn main() {
                    [--stop-after-emits K] \
                    [--score-batch PROMPTS.jsonl --out SCORES.jsonl \
                     [--resume]] [--bench [--bench-rounds N] \
-                    [--bench-threads 8,1] [--bench-stdin]]");
+                    [--bench-threads 8,1] [--bench-stdin]] \
+                   [--rss-cap-bytes N]");
         std::process::exit(2);
     }
     if args[1] == "--bench-matvec" {
@@ -5476,6 +5502,7 @@ fn main() {
     let mut plan_only = false;
     let mut heartbeat = false;
     let mut shelf_cap = DEFAULT_SHELF_BYTES;
+    let mut rss_cap: usize = 0; // C7 s850: 0 = no cap
     let mut threads: usize = 1;
     let mut simd = true;
     let mut checkpoint_path: Option<String> = None;
@@ -5514,7 +5541,8 @@ fn main() {
             || arg == "--resume" || arg == "--stop-after-emits"
             || arg == "--threads" || arg == "--simd"
             || arg == "--score-batch" || arg == "--out"
-            || arg == "--bench-rounds" || arg == "--bench-threads" {
+            || arg == "--bench-rounds" || arg == "--bench-threads"
+            || arg == "--rss-cap-bytes" {
             ai += 1;
             if ai >= args.len() {
                 fail(format!("{} needs a value", arg));
@@ -5537,6 +5565,13 @@ fn main() {
                 shelf_cap = match parse_usize(&value) {
                     Some(n) => n,
                     None => fail(format!("bad --shelf-bytes {}", value)),
+                };
+            } else if arg == "--rss-cap-bytes" {
+                rss_cap = match parse_usize(&value) {
+                    Some(n) if n > 0 => n,
+                    _ => fail(format!(
+                        "rss-cap-invalid: bad --rss-cap-bytes {}",
+                        value)),
                 };
             } else if arg == "--checkpoint" {
                 checkpoint_path = Some(value);
@@ -5643,6 +5678,50 @@ fn main() {
     let cfg = validate_qwen4(&merged, &header);
     let (lines, classes) =
         plan_lines(&names, &header, shard_count, shelf_cap);
+    // C7 (s850) RSS cap: pre-load estimate, named reject instead of
+    // OOM. resident (head incl, C1) + shelf cap + f32 state for the
+    // token cap this mode allocates (bench 256, score-batch 1024
+    // bound, else prompt+gen) + 256 MiB workspace/allocator slack.
+    // State mirrors make_state: every layer allocates k/v/idx f32.
+    if rss_cap > 0 {
+        let cap_tokens = if bench {
+            256
+        } else if score_batch.is_some() {
+            1024
+        } else {
+            prompt.len() + gen_count
+        };
+        let mut resident_bytes: u64 = 0;
+        let mut ti = 0;
+        while ti < names.len() {
+            if classes[ti] == CLASS_RESIDENT {
+                resident_bytes += header.tensors[ti].byte_size;
+            }
+            ti += 1;
+        }
+        let per_tok = (cfg.layers * (2 * cfg.nkv * cfg.d + cfg.idx_d)
+            * 4) as u64;
+        let fixed_state = (cfg.layers * cfg.nv * cfg.sd * cfg.sd * 4
+            + cfg.layers * (cfg.conv_k - 1)
+                * (2 * cfg.nk * cfg.sd + cfg.nv * cfg.sd) * 4) as u64;
+        let est = resident_bytes + shelf_cap as u64
+            + per_tok * cap_tokens as u64 + fixed_state
+            + 268435456;
+        eprintln!("rss-estimate bytes={} cap={} resident={} \
+                   shelf_cap={} state_per_tok={} cap_tokens={} \
+                   fixed_state={} slack=268435456",
+                  est, rss_cap, resident_bytes, shelf_cap, per_tok,
+                  cap_tokens, fixed_state);
+        if est > rss_cap as u64 {
+            fail(format!("rss-cap-exceeded: estimate {} B > cap \
+                          {} B (resident {} + shelf {} + state \
+                          {}x{} + fixed {} + slack 268435456); \
+                          lower --shelf-bytes or ctx, or raise \
+                          --rss-cap-bytes", est, rss_cap,
+                         resident_bytes, shelf_cap, per_tok,
+                         cap_tokens, fixed_state));
+        }
+    }
     if plan_only {
         let mut i = 0;
         while i < lines.len() {
