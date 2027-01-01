@@ -1586,6 +1586,9 @@
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s775", "detail": "wave4 jewel/night-s775-suffix"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 jewel/night-s755-multirow"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s785", "detail": "wave4 jewel/night-s785-roofline"}
+{"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s786", "detail": "wave6 jewel/night-s786-sdverify"}
+{"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s771", "detail": "wave6 jewel/night-s771-mtp"}
+{"ts": "2027-01-01T03:42:11+02:00", "actor": "jewel", "event": "claim", "id": "s769", "detail": "wave6 jewel/night-s769-eagle"}
 {"ts": "2027-01-01T03:25:57+02:00", "actor": "jewel", "event": "claim", "id": "s750", "detail": "wave5 bw ceiling in decode reports; branch jewel/night-s750-bw"}
 {"ts": "2027-01-01T03:26:37+02:00", "actor": "jewel", "event": "done", "id": "s750", "detail": "decode_bw_report.py + tests 4/4, harness 25/25, example [VM EPYC-9D25 t1] 43.8% of 22.0 GB/s ceiling; PR unmerged"}
 {"ts": "2027-01-01T03:26:00+02:00", "actor": "jewel", "event": "claim", "id": "s854", "detail": "wave5 s848 R4x16 integration; id collision with Quill s848, using s854; hypotheses in perf-r4int-s848/README.md"}
