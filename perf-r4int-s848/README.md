@@ -42,3 +42,43 @@ AB/BA flag on/off, same binary, pp128/gen128.
   from duplicated weights could perturb caches.
 - H4 load/RAM: flag-on load_s within +10% of flag-off (extra
   repack copy at create); mat bytes ~2x weights when on.
+
+## Hypotheses checked
+
+[VM EPYC-9D25 t1] taskset cpu3, flock, loadavg ~1.1-1.7
+(other night lanes; paired medians only). Full: results.txt.
+Reproduce: build `OUT=/tmp/r4int-s848 python3
+engine-v20-residue/build.py`, identity `BIN=... check.py`
+with/without `RATTLE_R4=1`, bench `perf-r4int-s848/
+bench_paired.py` (GEN=128 default, GEN=256 long arm).
+
+- H1 identity: **held.** check.py ALL PASS flag off AND on:
+  gen_sha `6f9867799d6f` pp128/gen128 all --vnni modes
+  (off/auto/prefill/decode/all), Paris every mode, f16 auto
+  `4a9dee8c4031`. Banner bytes 648,509,440 off ->
+  1,297,018,880 on (exactly 2x: every tensor rows%64==0).
+- H2 decode >=1.02: **held on long arm, inconclusive short.**
+  GEN=256 (241 gen ids, EOS): paired median **1.0839x**
+  [1.0235..1.1078], 9/9 rounds >1.02, med 36.12 vs 33.67
+  tok/s. GEN=128 session: median 0.9861 [0.8013..1.4577] —
+  steal noise swamps 128-token arms; not quotable either way.
+  s746 micro re-run same host/load: 1.070/1.079/1.072 Q4,
+  1.142 Q6 head, bitwise — kernel win real, engine long-arm
+  consistent after glue dilution. Gate PASS; flag stays
+  default OFF, promotion Jo's.
+- H3 prefill 0.99-1.01: **failed.** pp paired median 0.9796
+  (GEN=128 session) / 0.9320 [0.8751..1.0119] (GEN=256
+  session). Prefill code/layout untouched, so duplicated
+  weight RAM (~+650MB, RSS ~1.29GB vs 0.66GB in auto mode)
+  plausibly costs TLB/cache/page placement. Tradeoff priced
+  for Jo; follow-up idea: free shipped decode copy or build
+  R4 lazily after prefill (embed/prefill still need shipped).
+- H4 load/RAM: **failed on load, held on bytes.** load_s
+  paired median 1.48-1.53x (med 3.13-3.15s vs 2.10-2.17s);
+  mat bytes exactly 2x as predicted. Extra repack is not
+  free; another reason default stays off pending Jo.
+
+Verdict: KEEP behind `RATTLE_R4=1` default off (decode gate
+passed on the quotable long arm; identity exact). No
+promotion, no notebook change (engine/model/method defaults
+unchanged; flag is opt-in experiment).
