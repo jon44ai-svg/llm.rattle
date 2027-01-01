@@ -93,16 +93,21 @@ def l2norm(x):
 
 
 def rope(x, pos, c):
-    """Partial IMROPE, text positions t=h=w=pos: plain RoPE on the
-    first rope_dim entries (pairs interleaved), tail bitwise kept."""
+    """Partial IMROPE, text positions t=h=w=pos: RoPE on the first
+    rope_dim entries in NEOX half-split pairing (pair i is entries
+    i and i+rope_dim/2; ggml MROPE/IMROPE always uses NEOX
+    ordering, ggml.h ggml_rope_multi), tail bitwise kept. s736:
+    interleaved pairing here caused the pos>=1 trunk diff vs
+    llama (pos0 is the identity either way)."""
     out = list(x)
     rd = c["rope_dim"]
-    for i in range(rd // 2):
+    half = rd // 2
+    for i in range(half):
         ang = pos * c["rope_base"] ** (-2.0 * i / rd)
         ca, sa = math.cos(ang), math.sin(ang)
-        a, b = x[2 * i], x[2 * i + 1]
-        out[2 * i] = a * ca - b * sa
-        out[2 * i + 1] = a * sa + b * ca
+        a, b = x[i], x[i + half]
+        out[i] = a * ca - b * sa
+        out[i + half] = a * sa + b * ca
     return out
 
 

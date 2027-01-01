@@ -74,6 +74,16 @@ workflow sets `PYTHONPATH` so it works regardless of layout.
 
 ### The compiler question (the whole risk of this job)
 
+> **s743 supersession (2027-01-01): upstream `openrattleorg/rattle`
+> was wiped empty** (API 409, main 404; final pod run 53057834595
+> failed fetching it). Fallback (1) below is now the mechanism:
+> compiler zips + library/proved tarballs are vendored sha256-pinned
+> on llm.rattle release `openrattle-vendor-2027-01-01`, fetched by
+> `tools/fetch_openrattle.sh`; no workflow/pod/notebook fetches
+> upstream (`tools/check_openrattle_vendor.py` gate). Detail:
+> `docs/OPENRATTLE-VENDOR-S743.md`. The history below is kept as
+> provenance.
+
 Provenance, verified 2026-12-27:
 
 - Source: `openrattleorg/rattle`, commit
