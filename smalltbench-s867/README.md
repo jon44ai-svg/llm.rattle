@@ -32,3 +32,14 @@ Exactness: gen ids + checksum identical pad vs exact, every run.
 Default-flip recommendation gate (pre-registered): recommend
 iff min median ratio n<32 >=1.02, n>=32 medians within
 0.97..1.03 (no regression where exact is no-op), H5 holds.
+
+Design amendment (before main runs; hypotheses unchanged):
+e2e-every-n = 256+ runs x ~8s load/repack each under host
+contention (loadavg ~2-3.5, prefill steal spikes 44->193ms
+same n=3). Instead: (A) TU-level paired sweep EVERY n=1..128
+one layer matmat set via shipped vnni_prefill_matmat_bs
+(bench.c, ABBA 5 pairs x 6 reps, bitwise cols 0..n): arms
+pad T=ceil(n/32)*32 vs flag T=(n<32?n:pad); for n>=33 also
+price hypothetical exact-all T=n vs pad (H4 extension size).
+(B) e2e anchors ABBA 2 pairs gen=4 at n=1,2,3,4,8,16,24,
+29,30,31,32,33,48,63,64,65,96,100,127,128 (bench.py).
