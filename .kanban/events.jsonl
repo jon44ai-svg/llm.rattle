@@ -1562,6 +1562,8 @@
 {"ts": "2027-01-01T03:00:00+02:00", "actor": "quill", "event": "progress", "id": "s849", "detail": "C6 local/synthetic gates PASS (check_longctx.py), hypotheses checked in qwen4-c6-s849/README.md, CI wired. Pod leg parked, no spend."}
 {"ts": "2027-01-01T03:10:00+02:00", "actor": "quill", "event": "blocked", "id": "s849", "detail": "Local legs merged PR476 CI green; blocked on pod leg cap ~$0.60-1.50 Jon decision (no spend authorized). Next C7 s850 local prep can proceed."}
 {"ts": "2027-01-01T02:43:28+02:00", "actor": "jewel", "event": "done", "id": "s743", "detail": "pod retry success est $0.32"}
+{"ts": "2027-01-01T02:56:00+02:00", "actor": "jewel", "event": "claim", "id": "s751", "detail": "jewel/night-s751-repack; hypotheses first in repack-s751/README.md; g-outer loop swap candidate, keep>=1.02 paired pp else kill"}
+{"ts": "2027-01-01T03:12:00+02:00", "actor": "jewel", "event": "done", "id": "s751", "detail": "kill-record repack-s751: exact gen_sha/Paris, paired pp pooled 0.9855 [VM EPYC-9D25 t1] <1.02, do not adopt"}
 {"ts": "2027-01-01T02:58:00+02:00", "actor": "jewel", "event": "claim", "id": "s710", "detail": "wave3 claim; hypotheses first btile-transfer-s710/README.md; Quill s696 untouched"}
 {"ts": "2027-01-01T03:05:00+02:00", "actor": "jewel", "event": "progress", "id": "s710", "detail": "s686 exact patch ported into engine-v20-btile; check.py ALL PASS gen_sha 6f9867799d6f f16 4a9dee8c4031; auto HWM 716MB guard800 portable-only HWM 477MB Paris; paired auto/off pp2.72x tg1.47x A/A ok [VM EPYC-9D25 t1 contended]; GATE OPEN: 1.7B/4B GGUF not on disk no downloads, auto Paris+paired owed; btile-transfer-s710/README.md"}
 {"ts": "2027-01-01T00:54:10+00:00", "actor": "jewel", "event": "claim", "id": "s752", "detail": "wave3 ymm tier; hypotheses first in ymm-vnni-s752/README.md"}
@@ -1577,3 +1579,10 @@
 {"ts": "2027-01-01T03:12:00+02:00", "actor": "quill", "event": "blocked", "id": "s852", "detail": "C9 local legs complete PR483 check_c9 76/76; pod leg parked pending Jon cap ~$0.60-1.20, no spend taken."}
 {"ts": "2027-01-01T03:16:12+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 multi-row accumulators shipped-layout G sweep vs shipped/R4x16, hypotheses first, $0"}
 {"ts": "2027-01-01T03:19:15+02:00", "actor": "jewel", "event": "done", "id": "s755", "detail": "kill-record no-repack multi-row weighted 0.977<1.02; R4 layout mechanism confirmed head 1.055 vs G4 0.914"}
+{"ts": "2027-01-01T03:17:38+02:00", "actor": "jewel", "event": "claim", "id": "s785", "detail": "wave4, branch jewel/night-s785-roofline"}
+{"ts": "2027-01-01T03:17:38+02:00", "actor": "jewel", "event": "done", "id": "s785", "detail": "docs/ROOFLINE-S785.md + tools/roofline.py. BW read 21.3-22.0 GB/s [VM EPYC-9D25 t1, 2GiB]; 0.6B weights 390.8MB/tok, f32 KV 229376B/ctx-tok (70.6% bytes @ctx4096); roof 52.4 tok/s ctx128 @22GB/s. Eff GB/s ours/ggml: fair6 [VM t1] 13.28/16.30, s648 [GH t1] 9.64/8.40 ctx192, 9.88/6.42 ctx512. Hypotheses pre-registered 8bb995b, checked in doc (H1/H2-KV failed). No engine change. Feeds s750."}
+{"ts": "2027-01-01T03:16:00+02:00", "actor": "jewel", "event": "claim", "id": "s775", "detail": "SAM drafter spike, hypotheses in suffix-s775/README.md"}
+{"ts": "2027-01-01T03:20:00+02:00", "actor": "jewel", "event": "done", "id": "s775", "detail": "KILL: est speedup 1.006 max <1.02 gate; exact; suffix-s775/README.md"}
+{"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s775", "detail": "wave4 jewel/night-s775-suffix"}
+{"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 jewel/night-s755-multirow"}
+{"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s785", "detail": "wave4 jewel/night-s785-roofline"}
