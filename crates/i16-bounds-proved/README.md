@@ -30,7 +30,7 @@ no-saturation stage: 3810 / 16002 ≪ 32767 under `AllU4`/`AllU6` ×
 - H1: oracle exact [VM host t1]: `oracle.py --selftest` passes
   (tight witnesses, both fences, saturating-i16 model agreement on
   deterministic extremes) and `--check` matches the harness lines.
-- H2: proved bazel build of `//examples/i16-bounds-proved:i16_bounds`
+- H2: proved bazel build of `//examples/i16-bounds-proved:i16_bounds_proved`
   passes in the dispatch proved CI job [GH Actions] at the pinned
   compiler with no weakened contracts/axioms; risk is Antt proof
   drift in the new entries (copied shapes from q4k-block), not the
@@ -40,8 +40,11 @@ no-saturation stage: 3810 / 16002 ≪ 32767 under `AllU4`/`AllU6` ×
 
 ## Hypotheses checked
 
-- H1: (filled after oracle run)
+- H1: HELD [VM EPYC-9D25 t1]: `oracle.py --selftest` + `--check` pass
+  (bounds tight, fences 60960/32768 overflow, saturation identity
+  under AllU4/AllU6 × AllQ8, exhaustive pair term ranges).
 - H2: PENDING coordinator CI dispatch (proved job is
   dispatch/schedule-only; not run locally, no compiler download).
   Row stays `doing` until that dispatch is green.
-- H3: (filled after diff check)
+- H3: HELD: diff is additive (new crate + CI staging/target/run +
+  check_proved_ci list); no existing crate contract touched.

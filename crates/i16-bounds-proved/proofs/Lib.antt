@@ -1,0 +1,464 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- Bound lemmas adapted from crates/q4k-block/proofs/Lib.antt
+-- (term-bound/dot-bound/qsum-from-bound/replicate/elem bridges,
+-- same shapes); new here: the 63-wide term/dot bounds, the
+-- centered term/dot bounds, and the pair bound. No axioms, no
+-- weakened contracts: every bound is tight (README witnesses).
+
+from RattleGenerated.Prelude use Some, ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, take_next
+from Rattle.i16_bounds_proved.specs use
+    AllQ8, AllU4, AllU6, Within, at_q, at_u, cdot, dot, pair, qsum_from
+from RattleIntegers.Integer use
+    neg_ℤ, negative, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+from native.List use
+    elements, get_elem?, get_elem?-eq-get_or, length, length-replicate,
+    length-take, length-take_of_le, replicate, take, take-length
+from native.Nat use mul-le-mul, mul-le-mul_left
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Path use refl, ◌≡◌
+
+use Rattle.i16_bounds_proved.crate.needs as needs
+
+-- One term: |x * y| <= bound * 127 for x <= bound, y in AllQ8
+-- range. Split on y so *ℤ computes; nonlinear step explicit.
+term-bound : (bound x : ℕ) (y : ℤ) → x ≤ bound
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127
+    → Within (pos x *ℤ y) (bound * 127)
+term-bound bound x (pos m) hx _ hy =
+    let hm : m ≤ 127 = omega only hy.by_parts in
+    (grind integers, grind only (integers, mul-le-mul hx hm))
+term-bound bound x (negsuc m) hx hy _ =
+    let hm : suc m ≤ 127 = omega only hy.by_parts in
+    (grind only (integers, mul-le-mul hx hm), grind integers)
+
+pub within-add : (x y : ℤ) (a b : ℕ)
+    → Within x a → Within y b → Within (x +ℤ y) (a + b)
+within-add x y a b hx hy =
+    (grind only (integers, hx.0, hy.0), grind only (integers, hx.1, hy.1))
+
+-- The maddubs pair bound: two terms, 2 * bound * 127
+-- (3810 at bound 15, 16002 at bound 63).
+pub pair-bound : (bound : ℕ) (u : List ℕ) (q : List ℤ)
+    → ((i : ℕ) → i < length u → at_u u i ≤ bound)
+    → length u ≡ 2 → length q ≡ 2 → AllQ8 q
+    → Within (pair u q) (bound * 127 + bound * 127)
+pair-bound bound u q all_u same_u same_q all_q =
+    within-add (pos (at_u u 0) *ℤ at_q q 0)
+        (pos (at_u u 1) *ℤ at_q q 1) (bound * 127) (bound * 127)
+        (term-bound bound (at_u u 0) (at_q q 0)
+            (all_u 0 (omega only same_u))
+            (all_q 0 (omega only same_q)).0
+            (all_q 0 (omega only same_q)).1)
+        (term-bound bound (at_u u 1) (at_q q 1)
+            (all_u 1 (omega only same_u))
+            (all_q 1 (omega only same_q)).0
+            (all_q 1 (omega only same_q)).1)
+
+-- Exact dot bounded per element: 1905 = 15 * 127 (Q4),
+-- 8001 = 63 * 127 (Q6, stated for reuse; pair uses pair-bound).
+dot-bound15 : (u : List ℕ) (q : List ℤ)
+    → length u ≡ length q → AllU4 u → AllQ8 q
+    → Within (dot u q) (1905 * length u)
+dot-bound15 [] [] _ _ _ = (grind integers, grind integers)
+dot-bound15 [] (_ ∷ _) same _ _ = absurd omega
+dot-bound15 (_ ∷ _) [] same _ _ = absurd omega
+dot-bound15 (x ∷ xs) (y ∷ ys) same all_u all_q =
+    let term = term-bound 15 x y (all_u 0 omega)
+        (all_q 0 omega).0 (all_q 0 omega).1 in
+    let ih = dot-bound15 xs ys (omega only same)
+        (λ i is_in. all_u (suc i) omega)
+        (λ i is_in. all_q (suc i) omega) in
+    (grind only (integers, term.0, ih.0),
+     grind only (integers, term.1, ih.1))
+
+-- One centered term: |(x - 32) * y| <= 32 * 127 = 4064 for
+-- x <= 63 (x - 32 in [-32, 31]), y in AllQ8 range. The mul
+-- facts supplied make the rest linear over atoms x*m, m.
+term-bound-c : (x : ℕ) (y : ℤ) → x ≤ 63
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127
+    → Within ((pos x +ℤ negative 32) *ℤ y) 4064
+term-bound-c x (pos m) hx _ hy =
+    let hm : m ≤ 127 = omega only hy.by_parts in
+    (grind only (integers, mul-le-mul hx hm),
+     grind only (integers, mul-le-mul hx hm,
+       mul-le-mul hx (omega only hm)))
+term-bound-c x (negsuc m) hx hy _ =
+    let hm : suc m ≤ 127 = omega only hy.by_parts in
+    (grind only (integers, mul-le-mul hx hm,
+       mul-le-mul hx (omega only hm)),
+     grind only (integers, mul-le-mul hx hm))
+
+cdot-bound : (u : List ℕ) (q : List ℤ)
+    → length u ≡ length q → AllU6 u → AllQ8 q
+    → Within (cdot u q) (4064 * length u)
+cdot-bound [] [] _ _ _ = (grind integers, grind integers)
+cdot-bound [] (_ ∷ _) same _ _ = absurd omega
+cdot-bound (_ ∷ _) [] same _ _ = absurd omega
+cdot-bound (x ∷ xs) (y ∷ ys) same all_u all_q =
+    let term = term-bound-c x y (all_u 0 omega)
+        (all_q 0 omega).0 (all_q 0 omega).1 in
+    let ih = cdot-bound xs ys (omega only same)
+        (λ i is_in. all_u (suc i) omega)
+        (λ i is_in. all_q (suc i) omega) in
+    (grind only (integers, term.0, ih.0),
+     grind only (integers, term.1, ih.1))
+
+pub qsum-from-bound : (q : List ℤ) (i n : ℕ)
+    → AllQ8 q → i + n ≤ length q → Within (qsum_from q i n) (127 * n)
+qsum-from-bound q i zero _ _ = (grind integers, grind integers)
+qsum-from-bound q i (suc n) all fits =
+    let head = all i (omega only fits) in
+    let ih = qsum-from-bound q (i + 1) n all (omega only fits) in
+    grind only (integers, head.0, head.1, ih.0, ih.1)
+
+qsum-from-split : (q : List ℤ) (i a b : ℕ)
+    → qsum_from q i (a + b)
+      ≡ qsum_from q i a +ℤ qsum_from q (i + a) b
+qsum-from-split q i zero b = grind integers
+qsum-from-split q i (suc a) b =
+    grind (integers, qsum-from-split q (i + 1) a b)
+
+qsum-from-step : (q : List ℤ) (i n : ℕ)
+    → qsum_from q i (n + 1) ≡ qsum_from q i n +ℤ at_q q (i + n)
+qsum-from-step q i n =
+    grind only (integers, qsum-from-split q i n 1)
+
+-- Prefix bounds / take-next steps for the accumulator loops
+-- (q4k-block dot-prefix-bound/dot-take-next shapes).
+all-u4-take : (u : List ℕ) (i : ℕ) → AllU4 u → AllU4 (take i u)
+all-u4-take u i all j is_in =
+    grind (elements, length-take i u,
+      all j (grind only (is_in, length-take i u)))
+
+all-u6-take : (u : List ℕ) (i : ℕ) → AllU6 u → AllU6 (take i u)
+all-u6-take u i all j is_in =
+    grind (elements, length-take i u,
+      all j (grind only (is_in, length-take i u)))
+
+all-q8-take : (q : List ℤ) (i : ℕ) → AllQ8 q → AllQ8 (take i q)
+all-q8-take q i all j is_in =
+    grind (elements, length-take i q,
+      (all j (grind only (is_in, length-take i q))).0,
+      (all j (grind only (is_in, length-take i q))).1)
+
+dot-prefix-bound : (u : List ℕ) (q : List ℤ) (i : ℕ)
+    → length u ≡ length q → i ≤ length u → AllU4 u → AllQ8 q
+    → Within (dot (take i u) (take i q)) (1905 * i)
+dot-prefix-bound u q i same fits all_u all_q =
+    let bound = dot-bound15 (take i u) (take i q)
+        (grind only (same, length-take i u, length-take i q))
+        (all-u4-take u i all_u) (all-q8-take q i all_q) in
+    (grind only (bound.0, length-take_of_le i u fits),
+     grind only (bound.1, length-take_of_le i u fits))
+
+cdot-prefix-bound : (u : List ℕ) (q : List ℤ) (i : ℕ)
+    → length u ≡ length q → i ≤ length u → AllU6 u → AllQ8 q
+    → Within (cdot (take i u) (take i q)) (4064 * i)
+cdot-prefix-bound u q i same fits all_u all_q =
+    let bound = cdot-bound (take i u) (take i q)
+        (grind only (same, length-take i u, length-take i q))
+        (all-u6-take u i all_u) (all-q8-take q i all_q) in
+    (grind only (bound.0, length-take_of_le i u fits),
+     grind only (bound.1, length-take_of_le i u fits))
+
+dot-append : (xs ys : List ℕ) (zs ws : List ℤ)
+    → length xs ≡ length zs
+    → dot (xs ++ ys) (zs ++ ws) ≡ dot xs zs +ℤ dot ys ws
+dot-append [] ys [] ws _ = grind integers
+dot-append [] ys (_ ∷ _) ws same = absurd omega
+dot-append (_ ∷ _) ys [] ws same = absurd omega
+dot-append (x ∷ xs) ys (z ∷ zs) ws same =
+    grind (integers, dot-append xs ys zs ws (omega only same))
+
+cdot-append : (xs ys : List ℕ) (zs ws : List ℤ)
+    → length xs ≡ length zs
+    → cdot (xs ++ ys) (zs ++ ws) ≡ cdot xs zs +ℤ cdot ys ws
+cdot-append [] ys [] ws _ = grind integers
+cdot-append [] ys (_ ∷ _) ws same = absurd omega
+cdot-append (_ ∷ _) ys [] ws same = absurd omega
+cdot-append (x ∷ xs) ys (z ∷ zs) ws same =
+    grind (integers, cdot-append xs ys zs ws (omega only same))
+
+dot-take-next : (u : List ℕ) (q : List ℤ) (i : ℕ) {x : ℕ} {y : ℤ}
+    → length u ≡ length q
+    → get_elem? u i ≡ Some x
+    → get_elem? q i ≡ Some y
+    → dot (take (i + 1) u) (take (i + 1) q)
+      ≡ dot (take i u) (take i q) +ℤ pos x *ℤ y
+dot-take-next u q i {x = x} {y = y} same found_u found_q =
+    rw (take_next u i found_u, take_next q i found_q)
+      (grind (integers,
+        dot-append (take i u) [ x ] (take i q) [ y ]
+          (grind only (same, length-take i u, length-take i q))))
+
+cdot-take-next : (u : List ℕ) (q : List ℤ) (i : ℕ) {x : ℕ} {y : ℤ}
+    → length u ≡ length q
+    → get_elem? u i ≡ Some x
+    → get_elem? q i ≡ Some y
+    → cdot (take (i + 1) u) (take (i + 1) q)
+      ≡ cdot (take i u) (take i q)
+        +ℤ (pos x +ℤ negative 32) *ℤ y
+cdot-take-next u q i {x = x} {y = y} same found_u found_q =
+    rw (take_next u i found_u, take_next q i found_q)
+      (grind (integers,
+        cdot-append (take i u) [ x ] (take i q) [ y ]
+          (grind only (same, length-take i u, length-take i q))))
+
+-- Element bridges (q4k-block elem-at-u/elem-at-q/elem-u4/elem-q8).
+elem-at-u : (l : List ℕ) (i v : ℕ)
+    → get_elem? l i ≡ Some v → v ≡ at_u l i
+elem-at-u l i v found =
+    grind only (found, get_elem?-eq-get_or l 0 (at_bound l i found))
+
+elem-at-q : (l : List ℤ) (i : ℕ) (v : ℤ)
+    → get_elem? l i ≡ Some v → v ≡ at_q l i
+elem-at-q l i v found =
+    grind only (found,
+      get_elem?-eq-get_or l (pos 0) (at_bound l i found))
+
+elem-u4 : (u : List ℕ) (i x : ℕ)
+    → get_elem? u i ≡ Some x → AllU4 u → x ≤ 15
+elem-u4 u i x found all =
+    let below : i < length u = at_bound u i found in
+    grind only (found, get_elem?-eq-get_or u 0 below, all i below)
+
+elem-u6 : (u : List ℕ) (i x : ℕ)
+    → get_elem? u i ≡ Some x → AllU6 u → x ≤ 63
+elem-u6 u i x found all =
+    let below : i < length u = at_bound u i found in
+    grind only (found, get_elem?-eq-get_or u 0 below, all i below)
+
+elem-q8 : (q : List ℤ) (i : ℕ) (y : ℤ)
+    → get_elem? q i ≡ Some y → AllQ8 q
+    → (negative 127 ≤ℤ y) × (y ≤ℤ pos 127)
+elem-q8 q i y found all =
+    let below : i < length q = at_bound q i found in
+    grind only (found, get_elem?-eq-get_or q (pos 0) below,
+      (all i below).0, (all i below).1)
+
+pub all-u4-replicate : (n x : ℕ) → x ≤ 15 → AllU4 (replicate n x)
+all-u4-replicate n x hx j is_in =
+    grind (elements, length-replicate n x, hx)
+
+pub all-u6-replicate : (n x : ℕ) → x ≤ 63 → AllU6 (replicate n x)
+all-u6-replicate n x hx j is_in =
+    grind (elements, length-replicate n x, hx)
+
+pub all-q8-replicate : (n : ℕ) (y : ℤ)
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127 → AllQ8 (replicate n y)
+all-q8-replicate n y lo hi j is_in =
+    grind (integers, elements, length-replicate n y, lo, hi)
+
+pub ruleset default_tactic = (auto, all-u4-replicate,
+  all-u6-replicate, all-q8-replicate, elements, within-add,
+  qsum-from-bound, pair-bound)
+
+-- ---- pair_q4 / pair_q6 returns: code mirrors specs.pair;
+-- element reads bridged to at_u/at_q, bound by pair-bound.
+pub pair_q4-returns {𝓁} : needs.pair_q4-returns-goal {𝓁}
+pair_q4-returns known =
+    let bound : Within (pair known.args.u.now known.args.q.now)
+        3810 =
+        pair-bound 15 known.args.u.now known.args.q.now
+          known.requires.2 known.requires.0 known.requires.1
+          known.requires.3 in
+    (grind only (integers,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is),
+     (grind only (integers, bound.0, known.requires.0),
+      grind only (integers, bound.1, known.requires.0)))
+
+pub pair_q6-returns {𝓁} : needs.pair_q6-returns-goal {𝓁}
+pair_q6-returns known =
+    let bound : Within (pair known.args.u.now known.args.q.now)
+        16002 =
+        pair-bound 63 known.args.u.now known.args.q.now
+          known.requires.2 known.requires.0 known.requires.1
+          known.requires.3 in
+    (grind only (integers,
+       elem-at-u known.args.u.now 0 known.element-u.value
+         known.element-u.is,
+       elem-at-q known.args.q.now 0 known.element-q.value
+         known.element-q.is,
+       elem-at-u known.args.u.now 1 known.element-u-2.value
+         known.element-u-2.is,
+       elem-at-q known.args.q.now 1 known.element-q-2.value
+         known.element-q-2.is),
+     (grind only (integers, bound.0, known.requires.0),
+      grind only (integers, bound.1, known.requires.0)))
+
+-- ---- bsum16 (qsum16 shape at offset 0)
+pub bsum16-loop-lane-preserved {𝓁}
+    : needs.bsum16-loop-lane-preserved-goal {𝓁}
+bsum16-loop-lane-preserved known =
+    (grind only (integers, known.loop-lane.invariant.0,
+       known.acc.is, known.lane.is,
+       qsum-from-step known.args.q.now 0 known.loop-lane.lane,
+       elem-at-q known.args.q.now known.loop-lane.lane
+         known.element-q.value known.element-q.is),
+     omega only (known.lane.is, known.loop-lane-test.is))
+
+pub bsum16-returns {𝓁} : needs.bsum16-returns-goal {𝓁}
+bsum16-returns known =
+    let lane_eq : known.loop-lane.lane ≡ 16 =
+        omega only (known.loop-lane.invariant.1,
+          known.loop-lane-test.is) in
+    let bound : Within (qsum_from known.args.q.now 0 16) 2032 =
+        qsum-from-bound known.args.q.now 0 16 known.requires.1
+          (omega only known.requires.0) in
+    (grind only (known.loop-lane.invariant.0, lane_eq),
+     (grind only (integers, known.loop-lane.invariant.0, lane_eq,
+        bound.0),
+      grind only (integers, known.loop-lane.invariant.0, lane_eq,
+        bound.1)))
+
+-- ---- acc_q4_16 / acc_q6c_8 (maddubs reference-loop shape)
+pub acc_q4_16-overflow_add-acc {𝓁}
+    : needs.acc_q4_16-overflow_add-acc-goal {𝓁}
+acc_q4_16-overflow_add-acc known =
+    let prefix = dot-prefix-bound known.args.u.now
+        known.args.q.now known.loop-lane.lane
+        (omega only (known.requires.0, known.requires.1))
+        known.loop-lane.invariant.1 known.requires.2
+        known.requires.3 in
+    let term = term-bound 15 known.element-u.value
+        known.element-q.value
+        (elem-u4 known.args.u.now known.loop-lane.lane
+          known.element-u.value known.element-u.is
+          known.requires.2)
+        (elem-q8 known.args.q.now known.loop-lane.lane
+          known.element-q.value known.element-q.is
+          known.requires.3).0
+        (elem-q8 known.args.q.now known.loop-lane.lane
+          known.element-q.value known.element-q.is
+          known.requires.3).1 in
+    grind only (integers, prefix.0, prefix.1, term.0, term.1,
+      known.loop-lane.invariant.0, known.loop-lane-test.is)
+
+pub acc_q4_16-loop-lane-preserved {𝓁}
+    : needs.acc_q4_16-loop-lane-preserved-goal {𝓁}
+acc_q4_16-loop-lane-preserved known =
+    (grind only (integers,
+       dot-take-next known.args.u.now known.args.q.now
+         known.loop-lane.lane
+         (omega only (known.requires.0, known.requires.1))
+         known.element-u.is known.element-q.is,
+       known.loop-lane.invariant.0, known.acc.is, known.lane.is),
+     omega only (known.lane.is, known.loop-lane-test.is,
+       known.len.ensures.value, known.requires.0))
+
+pub acc_q4_16-returns {𝓁} : needs.acc_q4_16-returns-goal {𝓁}
+acc_q4_16-returns known =
+    let bound : Within (dot known.args.u.now known.args.q.now)
+        (1905 * length known.args.u.now) =
+        dot-bound15 known.args.u.now known.args.q.now
+          (omega only (known.requires.0, known.requires.1))
+          known.requires.2 known.requires.3 in
+    (grind only (integers, known.loop-lane.invariant.0,
+       known.loop-lane.invariant.1, known.loop-lane-test.is,
+       known.len.ensures.value, known.requires.0, known.requires.1,
+       take-length known.args.u.now, take-length known.args.q.now),
+     (grind only (integers, bound.0, known.requires.0),
+      grind only (integers, bound.1, known.requires.0)))
+
+pub acc_q6c_8-overflow_add-acc {𝓁}
+    : needs.acc_q6c_8-overflow_add-acc-goal {𝓁}
+acc_q6c_8-overflow_add-acc known =
+    let prefix = cdot-prefix-bound known.args.u.now
+        known.args.q.now known.loop-lane.lane
+        (omega only (known.requires.0, known.requires.1))
+        known.loop-lane.invariant.1 known.requires.2
+        known.requires.3 in
+    let term = term-bound-c known.element-u.value
+        known.element-q.value
+        (elem-u6 known.args.u.now known.loop-lane.lane
+          known.element-u.value known.element-u.is
+          known.requires.2)
+        (elem-q8 known.args.q.now known.loop-lane.lane
+          known.element-q.value known.element-q.is
+          known.requires.3).0
+        (elem-q8 known.args.q.now known.loop-lane.lane
+          known.element-q.value known.element-q.is
+          known.requires.3).1 in
+    grind only (integers, prefix.0, prefix.1, term.0, term.1,
+      known.loop-lane.invariant.0, known.loop-lane-test.is)
+
+pub acc_q6c_8-loop-lane-preserved {𝓁}
+    : needs.acc_q6c_8-loop-lane-preserved-goal {𝓁}
+acc_q6c_8-loop-lane-preserved known =
+    (grind only (integers,
+       cdot-take-next known.args.u.now known.args.q.now
+         known.loop-lane.lane
+         (omega only (known.requires.0, known.requires.1))
+         known.element-u.is known.element-q.is,
+       known.loop-lane.invariant.0, known.acc.is, known.lane.is),
+     omega only (known.lane.is, known.loop-lane-test.is,
+       known.len.ensures.value, known.requires.0))
+
+pub acc_q6c_8-returns {𝓁} : needs.acc_q6c_8-returns-goal {𝓁}
+acc_q6c_8-returns known =
+    let bound : Within (cdot known.args.u.now known.args.q.now)
+        (4064 * length known.args.u.now) =
+        cdot-bound known.args.u.now known.args.q.now
+          (omega only (known.requires.0, known.requires.1))
+          known.requires.2 known.requires.3 in
+    (grind only (integers, known.loop-lane.invariant.0,
+       known.loop-lane.invariant.1, known.loop-lane-test.is,
+       known.len.ensures.value, known.requires.0, known.requires.1,
+       take-length known.args.u.now, take-length known.args.q.now),
+     (grind only (integers, bound.0, known.requires.0),
+      grind only (integers, bound.1, known.requires.0)))
+
+-- ---- harness concrete vectors (q4k-block assert-requires shape)
+pub check_correctness-assert!pair_q4-requires {𝓁}
+    : needs.check_correctness-assert!pair_q4-requires-goal {𝓁}
+check_correctness-assert!pair_q4-requires known =
+    (grind only (length-replicate {A = ℕ} 2 15),
+     grind only (length-replicate 2 (pos 127)),
+     all-u4-replicate 2 15 omega,
+     all-q8-replicate 2 (pos 127) (grind integers) (grind integers))
+
+pub check_correctness-assert!pair_q6-requires {𝓁}
+    : needs.check_correctness-assert!pair_q6-requires-goal {𝓁}
+check_correctness-assert!pair_q6-requires known =
+    (grind only (length-replicate {A = ℕ} 2 63),
+     grind only (length-replicate 2 (pos 127)),
+     all-u6-replicate 2 63 omega,
+     all-q8-replicate 2 (pos 127) (grind integers) (grind integers))
+
+pub check_correctness-assert!bsum16-requires {𝓁}
+    : needs.check_correctness-assert!bsum16-requires-goal {𝓁}
+check_correctness-assert!bsum16-requires known =
+    (grind only (length-replicate 16 (pos 127)),
+     all-q8-replicate 16 (pos 127) (grind integers) (grind integers))
+
+pub check_correctness-assert!acc_q4_16-requires {𝓁}
+    : needs.check_correctness-assert!acc_q4_16-requires-goal {𝓁}
+check_correctness-assert!acc_q4_16-requires known =
+    (grind only (length-replicate {A = ℕ} 16 15),
+     grind only (length-replicate 16 (pos 127)),
+     all-u4-replicate 16 15 omega,
+     all-q8-replicate 16 (pos 127) (grind integers) (grind integers))
+
+pub check_correctness-assert!acc_q6c_8-requires {𝓁}
+    : needs.check_correctness-assert!acc_q6c_8-requires-goal {𝓁}
+check_correctness-assert!acc_q6c_8-requires known =
+    (grind only (length-replicate {A = ℕ} 8 0),
+     grind only (length-replicate 8 (neg_ℤ (pos 127))),
+     all-u6-replicate 8 0 omega,
+     all-q8-replicate 8 (neg_ℤ (pos 127))
+       (grind integers) (grind integers))

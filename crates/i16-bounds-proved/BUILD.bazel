@@ -1,0 +1,14 @@
+# Copyright 2026 Anthropic PBC
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel:rules.bzl", "rattle_binary")
+
+# s628 i16 bounds crate: scalar proved i16 intermediate bounds
+# (maddubs pair / bsum / split accumulators). Stage into the
+# openrattle tree as examples/i16-bounds-proved like the other
+# proved crates; proved build is dispatch/schedule-only in CI.
+rattle_binary(
+    name = "i16_bounds_proved",
+    deps = ["//library/std"],
+    o3 = True,
+)

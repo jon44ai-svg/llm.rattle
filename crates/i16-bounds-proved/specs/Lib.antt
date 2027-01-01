@@ -1,0 +1,69 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+-- i16 intermediate bounds (s628): the exact integer sums whose
+-- i16 range the Q4/Q6 maddubs contracts rely on, in the same
+-- vocabulary as crates/q4k-block/specs/Lib.antt (AllU4/AllQ8/
+-- Within/at_u/at_q/dot/qsum_from copied in shape) plus AllU6
+-- (q6k-block) and the centered Q6 dot. Bounds are tight; see
+-- ../README.md for derivations and witnesses.
+
+from Prim.Native.Nat use ℕ, suc, zero, ◌<◌, ◌≤◌
+from RattleIntegers.Integer use negative, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌≤ℤ◌
+from native.List use get_or, length
+from std.List use List, [], ◌∷◌
+
+abbrev pub at_u : List ℕ → (index : ℕ) → ℕ
+at_u all i = get_or all i 0
+
+abbrev pub at_q : List ℤ → (index : ℕ) → ℤ
+at_q all i = get_or all i (pos 0)
+
+-- |x| <= n, for ensures bounds.
+abbrev pub Within : ℤ → ℕ → Type 0
+Within x n = (negative n ≤ℤ x) × (x ≤ℤ pos n)
+
+-- Every unpacked Q4 value fits a nibble. Load-bearing for the
+-- `vpmaddubsw` saturation bound: |pair| <= 2 * 15 * 127 = 3810.
+abbrev pub AllU4 : List ℕ → Type 0
+AllU4 u = (i : ℕ) → i < length u → at_u u i ≤ 15
+
+-- Every unpacked Q6 value fits 6 bits: |pair| <= 2 * 63 * 127
+-- = 16002, still inside i16, so maddubs cannot saturate.
+abbrev pub AllU6 : List ℕ → Type 0
+AllU6 u = (i : ℕ) → i < length u → at_u u i ≤ 63
+
+-- Every Q8_K activation is in the quantizer's range [-127, 127]
+-- (never -128). Load-bearing twice: the pair bounds above, and
+-- the centered Q6 accumulator 8 * 32 * 127 = 32512 < 32767,
+-- where q = -128 would give 32768 and overflow i16 (s588).
+abbrev pub AllQ8 : List ℤ → Type 0
+AllQ8 q =
+    (i : ℕ) → i < length q
+    → (negative 127 ≤ℤ at_q q i) × (at_q q i ≤ℤ pos 127)
+
+-- One maddubs pair: u[0]*q[0] + u[1]*q[1], the i16 saturation
+-- stage of vpmaddubsw.
+abbrev pub pair : List ℕ → List ℤ → ℤ
+pair u q =
+    pos (at_u u 0) *ℤ at_q q 0 +ℤ pos (at_u u 1) *ℤ at_q q 1
+
+-- The exact integer dot, recursive on both lists (q4k-block shape).
+abbrev pub dot : List ℕ → List ℤ → ℤ
+dot [] _ = pos 0
+dot (_ ∷ _) [] = pos 0
+dot (x ∷ xs) (y ∷ ys) = pos x *ℤ y +ℤ dot xs ys
+
+-- The centered Q6 dot: sum (u[i] - 32) * q[i], u[i] - 32 in
+-- [-32, 31], so each term is within 32 * 127 = 4064.
+abbrev pub cdot : List ℕ → List ℤ → ℤ
+cdot [] _ = pos 0
+cdot (_ ∷ _) [] = pos 0
+cdot (x ∷ xs) (y ∷ ys) =
+    (pos x +ℤ negative 32) *ℤ y +ℤ cdot xs ys
+
+-- Sum of the n activations starting at position i (one Q8_K
+-- bsum at i = 16j, n = 16: |sum| <= 16 * 127 = 2032).
+abbrev pub qsum_from : List ℤ → ℕ → ℕ → ℤ
+qsum_from _ _ zero = pos 0
+qsum_from q i (suc n) = at_q q i +ℤ qsum_from q (i + 1) n
