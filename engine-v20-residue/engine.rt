@@ -134,7 +134,7 @@
 //   --no-system] [--date TEXT] [--raw] [--think] [--ids CSV]
 //   [--gen N] [--temp F] [--top-k N] [--seed N]
 //   [--prefill repack|orig-drop] [--chunk 32|64|128]
-//   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--debug] [--score]
+//   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vexp] [--debug] [--score]
 //   [prompt_csv] [gen_count]
 // Default prompt: ChatML "What is the capital of France?" with
 // the Qwen system prompt + empty-think prefill, gen 20, greedy.
@@ -1258,6 +1258,71 @@ fn guard_denom(denom: f32) {
     if !(denom > 0.0) || denom * 0.0 != 0.0 {
         fail(format!("guard: softmax denom not positive finite"));
     }
+}
+
+/// s874 --vexp (default off): 16-lane vector exp for softmax
+/// (x = score-mx <= 0), s872 polynomial. Deg-7 Taylor after
+/// k=round(x*log2e) range reduction, |r|<=ln2/2, rel err
+/// ~7e-8 on [-80,0] (clamped below; exp(-80)~2e-35 vs
+/// denom>=1). k via 1.5*2^23 magic round + bit arithmetic:
+/// no int<->float Simd cast (scalarizes in core, kv8_load).
+/// 2^k by exponent insert. Mul/add Horner, no FMA.
+#[inline]
+fn vexp16(x: Simd<f32, 16>) -> Simd<f32, 16> {
+    let x = x.simd_max(Simd::splat(-80.0f32));
+    let y = x * Simd::splat(1.4426950408889634f32);
+    let t = y + Simd::splat(12582912.0f32);
+    let kf = t - Simd::splat(12582912.0f32);
+    let tb: Simd<u32, 16> = unsafe { core::mem::transmute(t) };
+    let k = tb - Simd::splat(0x4b400000u32);
+    let r = x - kf * Simd::splat(0.693145751953125f32);
+    let r = r - kf * Simd::splat(1.428606765330187e-6f32);
+    let mut p = Simd::splat(1.0f32 / 5040.0f32);
+    p = p * r + Simd::splat(1.0f32 / 720.0f32);
+    p = p * r + Simd::splat(1.0f32 / 120.0f32);
+    p = p * r + Simd::splat(1.0f32 / 24.0f32);
+    p = p * r + Simd::splat(1.0f32 / 6.0f32);
+    p = p * r + Simd::splat(0.5f32);
+    p = p * r + Simd::splat(1.0f32);
+    p = p * r + Simd::splat(1.0f32);
+    let bits = (k + Simd::splat(127u32)) << Simd::splat(23u32);
+    let pow2: Simd<f32, 16> =
+        unsafe { core::mem::transmute(bits) };
+    p * pow2
+}
+
+/// Softmax probs[0..n] = exp(scores-mx), returns denom.
+/// vexp=false: shipped scalar loop, same order, bit-identical.
+/// vexp=true: vexp16 chunks + vector denom reduce + scalar
+/// tail (bounded KL, vexpeng-s874/README.md).
+fn softmax_probs(scores: &mut [f32], probs: &mut [f32],
+                 n: usize, mx: f32, vexp: bool) -> f32 {
+    if !vexp {
+        let mut denom = 0.0f32;
+        let mut s = 0;
+        while s < n {
+            probs[s] = (scores[s] - mx).exp();
+            denom += probs[s];
+            s += 1;
+        }
+        return denom;
+    }
+    let mut dv = Simd::<f32, 16>::splat(0.0);
+    let mut s = 0;
+    while s + 16 <= n {
+        let e = vexp16(Simd::<f32, 16>::from_slice(
+            &scores[s..s + 16]) - Simd::splat(mx));
+        e.copy_to_slice(&mut probs[s..s + 16]);
+        dv += e;
+        s += 16;
+    }
+    let mut denom = dv.reduce_sum();
+    while s < n {
+        probs[s] = (scores[s] - mx).exp();
+        denom += probs[s];
+        s += 1;
+    }
+    denom
 }
 
 fn quantize_block_scalar(x: &[f32], out: &mut Q8K) {
@@ -3193,7 +3258,7 @@ fn attn_decode_pair(q: &[f32], kcache: &[f32], vcache: &[f32],
                     cap: usize, pos: usize, scale: f32,
                     scores: &mut [f32], probs: &mut [f32],
                     scores_b: &mut [f32], probs_b: &mut [f32],
-                    scalar_dot: bool) {
+                    scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut kv = 0;
     while kv < nkv {
@@ -3291,16 +3356,8 @@ fn attn_decode_pair(q: &[f32], kcache: &[f32], vcache: &[f32],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        let mut denom_b = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            probs_b[s] = (scores_b[s] - mx_b).exp();
-            denom_b += probs_b[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+        let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
         guard_denom(denom);
         guard_denom(denom_b);
         let mut o0 = Simd::<f32, 16>::splat(0.0);
@@ -3544,11 +3601,11 @@ fn attn_decode_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
                     nkv: usize, group: usize, cap: usize, pos: usize,
                     scale: f32, scores: &mut [f32],
                     probs: &mut [f32], scores_b: &mut [f32],
-                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool) {
+                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool, vexp: bool) {
     if group == 2 || (gqa && group > 2) {
         attn_decode_pair(q, kcache, vcache, attn, li, nkv, group, cap,
                          pos, scale, scores, probs, scores_b,
-                         probs_b, scalar_dot);
+                         probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -3604,13 +3661,7 @@ fn attn_decode_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
         guard_denom(denom);
         s = 0;
         while s <= pos {
@@ -3661,7 +3712,7 @@ fn attn_decode_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
 fn attn_head_prefill_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
                           attn: &mut [f32], kbase: usize, pos: usize,
                           scale: f32, scores: &mut [f32],
-                          probs: &mut [f32], scalar_dot: bool) {
+                          probs: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let q0 = Simd::<f32, 16>::from_slice(&q[0..16]);
     let q1 = Simd::<f32, 16>::from_slice(&q[16..32]);
@@ -3708,13 +3759,7 @@ fn attn_head_prefill_simd(q: &[f32], kcache: &[f32], vcache: &[f32],
         }
         s += 1;
     }
-    let mut denom = 0.0f32;
-    s = 0;
-    while s <= pos {
-        probs[s] = (scores[s] - mx).exp();
-        denom += probs[s];
-        s += 1;
-    }
+    let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
     guard_denom(denom);
     s = 0;
     while s <= pos {
@@ -3763,7 +3808,7 @@ fn attn_prefill_pair(q_c: &[f32], kcache: &[f32], vcache: &[f32],
                      nkv: usize, group: usize, cap: usize, chunk_start: usize,
                      n: usize, scale: f32, scores: &mut [f32],
                      probs: &mut [f32], scores_b: &mut [f32],
-                     probs_b: &mut [f32], scalar_dot: bool) {
+                     probs_b: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut t = 0;
     while t < n {
@@ -3862,16 +3907,8 @@ fn attn_prefill_pair(q_c: &[f32], kcache: &[f32], vcache: &[f32],
                 }
                 s += 1;
             }
-            let mut denom = 0.0f32;
-            let mut denom_b = 0.0f32;
-            s = 0;
-            while s <= pos {
-                probs[s] = (scores[s] - mx).exp();
-                denom += probs[s];
-                probs_b[s] = (scores_b[s] - mx_b).exp();
-                denom_b += probs_b[s];
-                s += 1;
-            }
+            let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+            let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
             guard_denom(denom);
             guard_denom(denom_b);
             s = 0;
@@ -3960,11 +3997,11 @@ fn attn_prefill_simd(q_c: &[f32], kcache: &[f32], vcache: &[f32],
                      chunk_start: usize, n: usize, scale: f32,
                      scores: &mut [f32], probs: &mut [f32],
                      scores_b: &mut [f32], probs_b: &mut [f32],
-                     scalar_dot: bool, gqa: bool) {
+                     scalar_dot: bool, gqa: bool, vexp: bool) {
     if group == 2 || (gqa && group > 2) {
         attn_prefill_pair(q_c, kcache, vcache, attn_c, li, nq, nkv, group,
                           cap, chunk_start, n, scale, scores, probs,
-                          scores_b, probs_b, scalar_dot);
+                          scores_b, probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -3978,7 +4015,7 @@ fn attn_prefill_simd(q_c: &[f32], kcache: &[f32], vcache: &[f32],
             let qb = t * nq * d + j * d;
             attn_head_prefill_simd(&q_c[qb..qb + d], kcache, vcache,
                                    &mut attn_c[qb..qb + d], kbase, pos,
-                                   scale, scores, probs, scalar_dot);
+                                   scale, scores, probs, scalar_dot, vexp);
             j += 1;
         }
         t += 1;
@@ -4004,7 +4041,7 @@ fn attn_decode_pair_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
                     cap: usize, pos: usize, scale: f32,
                     scores: &mut [f32], probs: &mut [f32],
                     scores_b: &mut [f32], probs_b: &mut [f32],
-                    scalar_dot: bool) {
+                    scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut kv = 0;
     while kv < nkv {
@@ -4102,16 +4139,8 @@ fn attn_decode_pair_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        let mut denom_b = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            probs_b[s] = (scores_b[s] - mx_b).exp();
-            denom_b += probs_b[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+        let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
         guard_denom(denom);
         guard_denom(denom_b);
         let mut o0 = Simd::<f32, 16>::splat(0.0);
@@ -4197,11 +4226,11 @@ fn attn_decode_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
                     nkv: usize, group: usize, cap: usize, pos: usize,
                     scale: f32, scores: &mut [f32],
                     probs: &mut [f32], scores_b: &mut [f32],
-                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool) {
+                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool, vexp: bool) {
     if group == 2 || (gqa && group > 2) {
         attn_decode_pair_f16(q, kcache, vcache, attn, li, nkv, group, cap,
                          pos, scale, scores, probs, scores_b,
-                         probs_b, scalar_dot);
+                         probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -4257,13 +4286,7 @@ fn attn_decode_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
         guard_denom(denom);
         s = 0;
         while s <= pos {
@@ -4314,7 +4337,7 @@ fn attn_decode_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
 fn attn_head_prefill_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
                           attn: &mut [f32], kbase: usize, pos: usize,
                           scale: f32, scores: &mut [f32],
-                          probs: &mut [f32], scalar_dot: bool) {
+                          probs: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let q0 = Simd::<f32, 16>::from_slice(&q[0..16]);
     let q1 = Simd::<f32, 16>::from_slice(&q[16..32]);
@@ -4361,13 +4384,7 @@ fn attn_head_prefill_simd_f16(q: &[f32], kcache: &[u16], vcache: &[u16],
         }
         s += 1;
     }
-    let mut denom = 0.0f32;
-    s = 0;
-    while s <= pos {
-        probs[s] = (scores[s] - mx).exp();
-        denom += probs[s];
-        s += 1;
-    }
+    let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
     guard_denom(denom);
     s = 0;
     while s <= pos {
@@ -4416,7 +4433,7 @@ fn attn_prefill_pair_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
                      nkv: usize, group: usize, cap: usize, chunk_start: usize,
                      n: usize, scale: f32, scores: &mut [f32],
                      probs: &mut [f32], scores_b: &mut [f32],
-                     probs_b: &mut [f32], scalar_dot: bool) {
+                     probs_b: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut t = 0;
     while t < n {
@@ -4515,16 +4532,8 @@ fn attn_prefill_pair_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
                 }
                 s += 1;
             }
-            let mut denom = 0.0f32;
-            let mut denom_b = 0.0f32;
-            s = 0;
-            while s <= pos {
-                probs[s] = (scores[s] - mx).exp();
-                denom += probs[s];
-                probs_b[s] = (scores_b[s] - mx_b).exp();
-                denom_b += probs_b[s];
-                s += 1;
-            }
+            let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+            let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
             guard_denom(denom);
             guard_denom(denom_b);
             s = 0;
@@ -4613,11 +4622,11 @@ fn attn_prefill_simd_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
                      chunk_start: usize, n: usize, scale: f32,
                      scores: &mut [f32], probs: &mut [f32],
                      scores_b: &mut [f32], probs_b: &mut [f32],
-                     scalar_dot: bool, gqa: bool) {
+                     scalar_dot: bool, gqa: bool, vexp: bool) {
     if group == 2 || (gqa && group > 2) {
         attn_prefill_pair_f16(q_c, kcache, vcache, attn_c, li, nq, nkv, group,
                           cap, chunk_start, n, scale, scores, probs,
-                          scores_b, probs_b, scalar_dot);
+                          scores_b, probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -4631,7 +4640,7 @@ fn attn_prefill_simd_f16(q_c: &[f32], kcache: &[u16], vcache: &[u16],
             let qb = t * nq * d + j * d;
             attn_head_prefill_simd_f16(&q_c[qb..qb + d], kcache, vcache,
                                    &mut attn_c[qb..qb + d], kbase, pos,
-                                   scale, scores, probs, scalar_dot);
+                                   scale, scores, probs, scalar_dot, vexp);
             j += 1;
         }
         t += 1;
@@ -4657,7 +4666,7 @@ fn attn_decode_pair_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
                     cap: usize, pos: usize, scale: f32,
                     scores: &mut [f32], probs: &mut [f32],
                     scores_b: &mut [f32], probs_b: &mut [f32],
-                    scalar_dot: bool) {
+                    scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut kv = 0;
     while kv < nkv {
@@ -4755,16 +4764,8 @@ fn attn_decode_pair_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        let mut denom_b = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            probs_b[s] = (scores_b[s] - mx_b).exp();
-            denom_b += probs_b[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+        let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
         guard_denom(denom);
         guard_denom(denom_b);
         let mut o0 = Simd::<f32, 16>::splat(0.0);
@@ -4850,11 +4851,11 @@ fn attn_decode_simd_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
                     nkv: usize, group: usize, cap: usize, pos: usize,
                     scale: f32, scores: &mut [f32],
                     probs: &mut [f32], scores_b: &mut [f32],
-                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool) {
+                    probs_b: &mut [f32], scalar_dot: bool, gqa: bool, vexp: bool) {
     if group == 2 || (gqa && group > 2) {
         attn_decode_pair_q8(q, kcache, vcache, attn, li, nkv, group, cap,
                          pos, scale, scores, probs, scores_b,
-                         probs_b, scalar_dot);
+                         probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -4910,13 +4911,7 @@ fn attn_decode_simd_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
             }
             s += 1;
         }
-        let mut denom = 0.0f32;
-        s = 0;
-        while s <= pos {
-            probs[s] = (scores[s] - mx).exp();
-            denom += probs[s];
-            s += 1;
-        }
+        let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
         guard_denom(denom);
         s = 0;
         while s <= pos {
@@ -4967,7 +4962,7 @@ fn attn_decode_simd_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
 fn attn_head_prefill_simd_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
                           attn: &mut [f32], kbase: usize, pos: usize,
                           scale: f32, scores: &mut [f32],
-                          probs: &mut [f32], scalar_dot: bool) {
+                          probs: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let q0 = Simd::<f32, 16>::from_slice(&q[0..16]);
     let q1 = Simd::<f32, 16>::from_slice(&q[16..32]);
@@ -5014,13 +5009,7 @@ fn attn_head_prefill_simd_q8(q: &[f32], kcache: &[u8], vcache: &[u8],
         }
         s += 1;
     }
-    let mut denom = 0.0f32;
-    s = 0;
-    while s <= pos {
-        probs[s] = (scores[s] - mx).exp();
-        denom += probs[s];
-        s += 1;
-    }
+    let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
     guard_denom(denom);
     s = 0;
     while s <= pos {
@@ -5069,7 +5058,7 @@ fn attn_prefill_pair_q8(q_c: &[f32], kcache: &[u8], vcache: &[u8],
                      nkv: usize, group: usize, cap: usize, chunk_start: usize,
                      n: usize, scale: f32, scores: &mut [f32],
                      probs: &mut [f32], scores_b: &mut [f32],
-                     probs_b: &mut [f32], scalar_dot: bool) {
+                     probs_b: &mut [f32], scalar_dot: bool, vexp: bool) {
     let d = 128usize;
     let mut t = 0;
     while t < n {
@@ -5168,16 +5157,8 @@ fn attn_prefill_pair_q8(q_c: &[f32], kcache: &[u8], vcache: &[u8],
                 }
                 s += 1;
             }
-            let mut denom = 0.0f32;
-            let mut denom_b = 0.0f32;
-            s = 0;
-            while s <= pos {
-                probs[s] = (scores[s] - mx).exp();
-                denom += probs[s];
-                probs_b[s] = (scores_b[s] - mx_b).exp();
-                denom_b += probs_b[s];
-                s += 1;
-            }
+            let denom = softmax_probs(scores, probs, pos + 1, mx, vexp);
+            let denom_b = softmax_probs(scores_b, probs_b, pos + 1, mx_b, vexp);
             guard_denom(denom);
             guard_denom(denom_b);
             s = 0;
@@ -5266,11 +5247,11 @@ fn attn_prefill_simd_q8(q_c: &[f32], kcache: &[u8], vcache: &[u8],
                      chunk_start: usize, n: usize, scale: f32,
                      scores: &mut [f32], probs: &mut [f32],
                      scores_b: &mut [f32], probs_b: &mut [f32],
-                     scalar_dot: bool, gqa: bool) {
+                     scalar_dot: bool, gqa: bool, vexp: bool) {
     if group == 2 || (gqa && group > 2) {
         attn_prefill_pair_q8(q_c, kcache, vcache, attn_c, li, nq, nkv, group,
                           cap, chunk_start, n, scale, scores, probs,
-                          scores_b, probs_b, scalar_dot);
+                          scores_b, probs_b, scalar_dot, vexp);
         return;
     }
     let d = 128usize;
@@ -5284,7 +5265,7 @@ fn attn_prefill_simd_q8(q_c: &[f32], kcache: &[u8], vcache: &[u8],
             let qb = t * nq * d + j * d;
             attn_head_prefill_simd_q8(&q_c[qb..qb + d], kcache, vcache,
                                    &mut attn_c[qb..qb + d], kbase, pos,
-                                   scale, scores, probs, scalar_dot);
+                                   scale, scores, probs, scalar_dot, vexp);
             j += 1;
         }
         t += 1;
@@ -8418,7 +8399,7 @@ fn main() {
                    [--top-k N] [--seed N] \
                    [--prefill repack|orig-drop] \
                    [--chunk 32|64|128] [--smallt pad|exact] \
-                   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vnni auto|off|prefill|decode|all] [--tiled] [--debug] [--score] [prompt_csv] [gen]");
+                   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vnni auto|off|prefill|decode|all] [--tiled] [--vexp] [--debug] [--score] [prompt_csv] [gen]");
         std::process::exit(2);
     }
     let path = argv[1].clone();
@@ -8447,6 +8428,7 @@ fn main() {
     let mut chunk_t: usize = 0; // v8: max prefill chunk, 0=auto
     let mut smallt_exact = false; // s856/s868: exact t_count=n any chunk, no 32-pad
     let mut tiled = false; // s864 opt-in packed-mmap prefill
+    let mut vexp = false; // s874 opt-in vector-exp softmax
     let mut debug = false; // top5 + checksum in the timed loop
     let mut score = false; // s83 teacher-forced NLL over prompt
     let mut load_threads: usize = 0; // s202: 0=auto min(avail,4)
@@ -8590,6 +8572,8 @@ fn main() {
             think = true;
         } else if arg == "--tiled" {
             tiled = true;
+        } else if arg == "--vexp" {
+            vexp = true;
         } else if arg == "--debug" {
             debug = true;
         } else if arg == "--score" {
@@ -9085,10 +9069,10 @@ fn main() {
         }
         rp += 1;
     }
-    println!("v19-kvauto attn={} debug={} chunk={} rope_table_bytes={} kv={} kv_auto={} kv_bytes_token={}",
+    println!("v19-kvauto attn={} vexp={} debug={} chunk={} rope_table_bytes={} kv={} kv_auto={} kv_bytes_token={}",
              if attn_mode == 0 { "simd" }
              else if attn_mode == 1 { "w" } else if attn_mode == 3 { "gqa" } else if attn_mode == 4 { "online" } else { "exact" },
-             debug, chunk_t, cap * half * 8,
+             vexp, debug, chunk_t, cap * half * 8,
              if kv_q8 { "q8" } else if kv_f16 { "f16" } else { "f32" },
              if kv_auto {
                  if cap >= 4096 {
@@ -9314,21 +9298,21 @@ fn main() {
                                       group, cap, chunk_start, n,
                                       attn_scale, &mut scores,
                                       &mut probs, &mut scores_b,
-                                      &mut probs_b, attn_mode == 1, attn_mode == 3);
+                                      &mut probs_b, attn_mode == 1, attn_mode == 3, vexp);
                     } else if kv_f16 {
                         attn_prefill_simd_f16(&q_c, &kcache16, &vcache16,
                                       &mut attn_c, li, nq, nkv,
                                       group, cap, chunk_start, n,
                                       attn_scale, &mut scores,
                                       &mut probs, &mut scores_b,
-                                      &mut probs_b, attn_mode == 1, attn_mode == 3);
+                                      &mut probs_b, attn_mode == 1, attn_mode == 3, vexp);
                     } else {
                         attn_prefill_simd(&q_c, &kcache32, &vcache32,
                                       &mut attn_c, li, nq, nkv,
                                       group, cap, chunk_start, n,
                                       attn_scale, &mut scores,
                                       &mut probs, &mut scores_b,
-                                      &mut probs_b, attn_mode == 1, attn_mode == 3);
+                                      &mut probs_b, attn_mode == 1, attn_mode == 3, vexp);
                     }
                 } else {
                 t = 0;
@@ -9558,21 +9542,21 @@ fn main() {
                                  nq, nkv, group, cap, pos, attn_scale,
                                  &mut scores, &mut probs,
                                  &mut scores_b, &mut probs_b,
-                                 attn_mode == 1, attn_mode == 3);
+                                 attn_mode == 1, attn_mode == 3, vexp);
                 } else if kv_f16 {
                     attn_decode_simd_f16(&q, &kcache16, &vcache16,
                                  &mut attn, li,
                                  nq, nkv, group, cap, pos, attn_scale,
                                  &mut scores, &mut probs,
                                  &mut scores_b, &mut probs_b,
-                                 attn_mode == 1, attn_mode == 3);
+                                 attn_mode == 1, attn_mode == 3, vexp);
                 } else {
                     attn_decode_simd(&q, &kcache32, &vcache32,
                                  &mut attn, li,
                                  nq, nkv, group, cap, pos, attn_scale,
                                  &mut scores, &mut probs,
                                  &mut scores_b, &mut probs_b,
-                                 attn_mode == 1, attn_mode == 3);
+                                 attn_mode == 1, attn_mode == 3, vexp);
                 }
             } else {
             j = 0;
