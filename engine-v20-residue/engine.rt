@@ -280,16 +280,20 @@ fn kv16_load(cache: &[u16], at: usize) -> Simd<f32, 16> {
     let f: Simd<f32, 16> =
         unsafe { core::mem::transmute(sign | mag) };
     let finite = f * Simd::splat(5.192296858534828e33f32); // 2^112
-    // s277: exponent-all-ones (inf/NaN) lanes: the finite trick
-    // maps them to ~65536..98304, silently finite. Blend true
-    // inf/NaN bits (sign + payload preserved); finite lanes exact.
-    let special_bits = sign | Simd::splat(0x7f800000u32)
-        | ((h & Simd::splat(0x03ffu32)) << Simd::splat(13u32));
-    let special: Simd<f32, 16> =
-        unsafe { core::mem::transmute(special_bits) };
+    // s277+s716: exponent-all-ones (inf/NaN) lanes: the finite
+    // trick maps them to sign|143<<23|payload<<13 (~65536..
+    // 98304, silently finite). True inf/NaN bits are exactly
+    // that + 112<<23 (exp 143->255, sign/payload untouched),
+    // so add the delta on special lanes only: bitwise identical
+    // to the s277 blend for all 65536 patterns (exhaustive:
+    // s716-kvf16-cheapguard/exhaustive.py), 4 guard ops not 7.
     let is_special = (h & Simd::splat(0x7c00u32))
         .simd_eq(Simd::splat(0x7c00u32));
-    is_special.select(special, finite)
+    let finite_bits: Simd<u32, 16> =
+        unsafe { core::mem::transmute(finite) };
+    let bits = finite_bits + is_special.select(
+        Simd::splat(0x38000000u32), Simd::splat(0u32));
+    unsafe { core::mem::transmute(bits) }
 }
 
 // ---------- GGUF header parse ----------

@@ -17,11 +17,13 @@ not taken here. F16C `vcvtph2ps` is not exposed by the pinned
 Rattle compiler (no intrinsic in tree; upstream ask, priced
 below, not filed tonight).
 
-Cheap exact guard: special lanes' finite-trick bits are
-`sign | 31<<23 | payload<<13`; true inf/NaN bits are exactly
-that + `224<<23` (exp 31->255, payload/sign untouched, no carry
-past exp field). So guard = is_special mask (and+cmp) ANDed with
-0x70000000, added to finite bits: 4 ops instead of 7, bitwise
+Cheap exact guard: special lanes' post-multiply finite-trick
+bits are `sign | 143<<23 | payload<<13` (exp 31+112); true
+inf/NaN bits are exactly that + `112<<23` = 0x38000000 (exp
+143->255, payload/sign untouched, no carry past exp field;
+delta corrected pre-bench, exhaustive script is the record).
+So guard = is_special select(0x38000000, 0) added to finite
+bits: 4 ops instead of 7, bitwise
 identical output for all 65,536 f16 patterns (incl. NaN payload,
 s277 semantics preserved exactly). Saves 3 of ~13 widen ops;
 guardless would save 7, cvtph ~12.
