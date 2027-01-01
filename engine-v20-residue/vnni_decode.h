@@ -24,7 +24,9 @@ VnniMat *vnni_mat_create(int type, int rows, int cols,
                          const uint8_t *mn, const float *d,
                          const float *dmin);
 
-/* One decode token: qs[cols] int8 activations (Q8K per 256-block),
+/* s859: decode blocks=cols/256 unbounded (split-cols /
+ * q8k sequential); prefill TU still caps blocks<=64 with
+ * engine portable fallback. One decode token: qs[cols] int8 activations (Q8K per 256-block),
  * ad[blocks] activation scales (finite, checked), out[rows].
  * Returns 0 ok, -1 bad argument. Bitwise = engine-v17 epilogue. */
 int vnni_matvec(VnniMat *m, const int8_t *qs, const float *ad,
