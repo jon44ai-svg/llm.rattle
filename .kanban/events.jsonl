@@ -1666,3 +1666,4 @@
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "wave14 jewel/night-s866-q8res"}
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
 {"ts": "2027-01-01T07:09:06+02:00", "actor": "jewel", "event": "claim", "id": "s868", "detail": "wave exact-all jewel/night-s868-exactall hypotheses first"}
+{"ts": "2027-01-01T07:26:04+02:00", "actor": "jewel", "event": "done", "id": "s868", "detail": "done KEEP flag: exact-all t_count=n any chunk behind --smallt exact (default pad); paired e2e [VM t1 contended] median n33 1.8155 n48 1.2685 n65 1.3775 n100 1.2508 gate>=1.02 PASS all; gen ids identical 28/28 pairs, pp128 sha pad=exact=default, Paris; hypotheses checked exactall-s868/README.md+results.txt; caveat s867 TU n127 0.987 rung-guard follow-up; PR unmerged, no default flip"}

@@ -24,12 +24,12 @@ lock = open("/tmp/llm-rattle-quiet-bench.lock", "w")
 print("waiting for bench lock...", flush=True)
 fcntl.flock(lock, fcntl.LOCK_EX)
 print("loadavg before", open("/proc/loadavg").read().strip(), flush=True)
-for n in [33, 48, 65, 100]:
+for n in [int(x) for x in os.environ.get("NS","33,48,65,100").split(",")]:
     ratios = []
     for i in range(ROUNDS):
         order = ["pad", "exact"] if i % 2 == 0 else ["exact", "pad"]
         res = {a: run(n, a) for a in order}
-        assert res["pad"][1] == res["exact"][1] and len(res["pad"][1]) == 8, (n, i)
+        assert res["pad"][1] == res["exact"][1] and len(res["pad"][1]) >= 1, (n, i, res["pad"][1], res["exact"][1])  # EOS may stop <8
         ratio = res["exact"][0] / res["pad"][0]
         ratios.append(ratio)
         print(f"n={n} round {i} pad_pp={res['pad'][0]:.2f} exact_pp={res['exact'][0]:.2f} "

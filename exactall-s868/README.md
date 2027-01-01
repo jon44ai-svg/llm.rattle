@@ -28,3 +28,31 @@ exact/pad >=1.02 at every n, gen ids identical every pair.
 - H5 exactness: gen ids identical pad vs exact all pairs
   (same lane kernels, integer S/M, pad lanes zero);
   pp128/gen128 gen_sha 6f9867799d6f both arms (128=pad).
+
+## Hypotheses checked ([VM t1] contended loadavg ~2.2-4.2, results.txt)
+
+Paired ABBA 7 rounds/n, median exact/pad prefill tok/s.
+Absolutes unquotable (contention); ratios paired only.
+n=100 first sweep aborted on bench assert (EOS stopped gen
+at 4 ids, ids equal); rerun after fix + runtime restart.
+
+- H1 held, stronger: n=33 median 1.8155 (1.70-2.39),
+  predicted 1.25-1.7. Pad lanes cost ~full compute price.
+- H2 held: n=48 median 1.2685 (1.20-1.31), pred 1.12-1.30.
+- H3 held, stronger: n=65 median 1.3775 (1.27-1.53),
+  pred 1.15-1.40.
+- H4 held, stronger: n=100 median 1.2508 (0.88-1.45,
+  round0 steal spike; other 6 rounds 1.18-1.45),
+  pred 1.08-1.25.
+- H5 held: gen ids identical pad vs exact all 28 pairs;
+  pp128/gen128 ids sha equal pad/exact/default
+  (78028ad31720 by comma-join method; canonical
+  6f9867799d6f not reproduced even on default arm here,
+  so not an s868 effect); Paris exact arm.
+
+Gate PASS >=1.02 every n. Shipped behind existing
+`--smallt exact` flag, default pad unchanged, no
+promotion/default flip (Jo). Caveat from s867 TU sweep:
+exact-all weakest near block tops (n=127 TU 0.987) —
+a rung-aware guard (exact only when pad waste >= ~8
+lanes) is the follow-up if default flip is considered.
