@@ -55,3 +55,54 @@ Gate: spike passes if H2 paired median >= 1.02 and H3 holds.
 Pass = recommend an engine row (opt-in flag, paired decode vs
 f32 KV at ctx2048, KL/ppl gate); fail = q8 KV stays capacity-
 only per s778. No promotion/default change either way.
+
+## Results [VM EPYC-9D25 t1, taskset core0, sibling-contended]
+
+`run.sh` (gcc 13.3 -O3 AVX512+VNNI), two runs, `results.txt` /
+`results2.txt`. Paired AB/BA medians, 21 rounds (A/A 11);
+per-round loadavg 2.0-3.6, min/max ratios wild under
+contention, medians replicate across runs and compose
+(1.23 x 1.41 ~= 1.74). Synthetic N(0,1) Q/K/V (QK-normed
+head approx); softmax glibc expf, V dequant identical arms.
+
+Exactness: 3,670,016 int dots vs int64 reference, 0
+mismatches. Score err vs dequant arm RMS 0.00536, max
+0.0277; softmax KL(p_dequant||p_int) mean 1.43e-05, max
+2.55e-05 over 448 heads (int and repack identical).
+
+QK-only ctx2048: dequant 7.35-7.85 ms/pass, int 5.97-6.08
+(ratio 1.23 both runs), repack 4.28-4.55 (int/repack
+1.38-1.42; repack/dequant ~1.71-1.74). A/A median
+0.99-1.04. First int version (hsum per block) was 0.79-0.81x
+— slower than dequant; scaled-lane vector accumulation
+(ggml-style, one reduce/head) is what makes int win.
+
+Full attention (QK+softmax+V-dequant): dequant 21.1-21.8 ms,
+int ratio 1.068-1.096, repack ratio 1.172-1.207. Softmax+V
+is ~13 of the 21 ms: after int QK, V dequant + scalar exp
+dominate attention, not QK.
+
+## Hypotheses checked
+
+- H1 FAILED as stated for drop-in layout: int QK 1.23x, below
+  1.5-2.5 (34 B stride + ymm dpbusd + per-block scale
+  converts); repack 1.71-1.74x inside the range. Layout, not
+  the integer dot, is the lever.
+- H2 PARTIAL: full-attn int 1.07-1.10x (below 1.15-1.45
+  range, above >=1.02 gate); repack 1.17-1.21x in range.
+- H3 HELD with margin: exact dots; RMS/max/KL all ~2-40x
+  inside bounds. Q quantization is a non-issue at d128.
+- H4 HELD (top of range): repack/int QK 1.38-1.42x. A
+  write-path repack (contiguous bytes + scale side array)
+  is worth it if this lands.
+
+Verdict: spike PASS vs s778 f32-dequant q8 (gate >=1.02 on
+full attention, both layouts; repack preferred). NOT proof
+q8+int beats f32 KV end-to-end: s778 decode q8/f32 was
+0.666 (contended) and this spike saves only ~3.4 ms/token
+of attention (repack) while V-dequant+softmax remain.
+Next row if Jo wants it: engine opt-in int-QK with repacked
+K (foreign-C TU precedent: vnni), paired decode vs f32 KV
+ctx2048 gate >=1.02 + ppl/KL gate; pair with integer-V or
+vector-exp work, else expect attention gain to dilute.
+No engine edit, no promotion in this spike.

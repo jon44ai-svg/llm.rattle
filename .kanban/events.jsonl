@@ -1666,3 +1666,4 @@
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s866", "detail": "wave14 jewel/night-s866-q8res"}
 {"ts": "2027-01-01T06:27:44+02:00", "actor": "jewel", "event": "claim", "id": "s867", "detail": "wave14 jewel/night-s867-smalltbench"}
 {"ts": "2027-01-01T07:08:48+02:00", "actor": "jewel", "event": "claim", "id": "s869", "detail": "integer QK dot spike vs s778 f32-dequant q8 KV, paired ctx2048 [VM t1], gate>=1.02, hypotheses pre-registered intqk-s869/README.md"}
+{"ts": "2027-01-01T07:11:51+02:00", "actor": "jewel", "event": "done", "id": "s869", "detail": "integer QK spike PASS vs s778 dequant q8 full-attn ctx2048 (int 1.07-1.10, repack 1.17-1.21), exact/KL clean; hypotheses checked intqk-s869/README.md; no engine edit"}
