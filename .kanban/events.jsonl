@@ -1760,3 +1760,4 @@
 {"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s886", "detail": "final handoff docs/HANDOFF-NIGHT-2027-01-01.md main 85a17f0 PRs #463-#553 board 770/90/12/13 $0"}
 {"ts": "2027-01-01T09:09:36.693165+02:00", "actor": "jewel", "event": "done", "id": "s877", "detail": "merged PR #546 intQK+vexp+q8res engine copy flag default-off (s886 closure)"}
 {"ts": "2027-01-01T09:08:41+02:00", "actor": "jewel", "event": "claim", "id": "s886", "detail": "wave21"}
+{"ts": "2027-01-01T11:02:29+02:00", "actor": "jewel", "event": "done", "id": "s771", "detail": "MTP verdicts + drafter gate in mtp-s771/README.md, metadata only $0"}
