@@ -1,0 +1,6 @@
+KL(p_f32||p_candvexp) mean=2.864e-05 max=4.521e-05 heads=448
+KL(p_f32||p_f32vexp) mean=-8.935e-08
+candvexp out vs f32: relRMS=0.00936 maxabs=0.001938 f32RMS=0.036380
+RESULT writepath f32_med=4.93us cand_med=1690.89us ratio=342.677 per token all layers
+RESULT writepath cand_vec_med=147.06us ratio_vs_f32=29.804 (exploratory)
+sink=8932371.187485

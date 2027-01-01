@@ -1,0 +1,65 @@
+vexp vs exp grid [-80,0]: max rel err=7.148e-08
+KL(p_base||p_vexp) mean=1.956e-09 max=2.323e-06 heads=448
+intv out vs base: relRMS=0.01180 maxabs=0.002691 baseRMS=0.036382 n=57344
+both out vs base: relRMS=0.01180 maxabs=0.002691
+exact int V dots: 1835008 checked, 0 mismatches
+paired full-attn ctx2048 [t1]:
+  full base/vexp round0 a=26.442ms b=13.340ms ratio=1.9821 loadavg=0.85 1.96 1.48 5/472 13634
+  full base/vexp round1 a=27.334ms b=13.706ms ratio=1.9943 loadavg=0.85 1.96 1.48 4/472 13640
+  full base/vexp round2 a=25.428ms b=13.073ms ratio=1.9451 loadavg=0.85 1.96 1.48 8/473 13640
+  full base/vexp round3 a=25.788ms b=16.592ms ratio=1.5543 loadavg=0.85 1.96 1.48 4/473 13640
+  full base/vexp round4 a=27.423ms b=16.083ms ratio=1.7051 loadavg=0.85 1.96 1.48 4/473 13640
+  full base/vexp round5 a=29.463ms b=14.066ms ratio=2.0946 loadavg=0.85 1.96 1.48 4/473 13640
+  full base/vexp round6 a=25.274ms b=12.940ms ratio=1.9532 loadavg=0.85 1.96 1.48 4/473 13640
+  full base/vexp round7 a=24.924ms b=12.894ms ratio=1.9329 loadavg=0.85 1.96 1.48 4/473 13640
+  full base/vexp round8 a=27.772ms b=12.678ms ratio=2.1906 loadavg=0.85 1.96 1.48 4/470 13641
+  full base/vexp round9 a=24.595ms b=13.057ms ratio=1.8837 loadavg=0.85 1.96 1.48 4/470 13641
+  full base/vexp round10 a=25.605ms b=14.227ms ratio=1.7998 loadavg=0.85 1.96 1.48 4/471 13641
+  full base/vexp round11 a=25.136ms b=13.520ms ratio=1.8592 loadavg=0.85 1.96 1.48 4/471 13641
+  full base/vexp round12 a=25.040ms b=12.657ms ratio=1.9784 loadavg=0.85 1.96 1.48 4/471 13641
+  full base/vexp round13 a=25.889ms b=16.637ms ratio=1.5562 loadavg=0.85 1.96 1.48 4/471 13641
+  full base/vexp round14 a=28.230ms b=12.616ms ratio=2.2375 loadavg=0.87 1.95 1.48 4/471 13642
+RESULT full base/vexp median_ratio=1.9451 min=1.5543 max=2.2375 a_med=25.788ms b_med=13.340ms rounds=15
+  full base/intv round0 a=24.683ms b=23.853ms ratio=1.0348 loadavg=0.87 1.95 1.48 5/471 13642
+  full base/intv round1 a=27.297ms b=24.554ms ratio=1.1117 loadavg=0.87 1.95 1.48 4/471 13648
+  full base/intv round2 a=24.813ms b=24.516ms ratio=1.0121 loadavg=0.87 1.95 1.48 4/471 13648
+  full base/intv round3 a=24.189ms b=23.674ms ratio=1.0218 loadavg=0.87 1.95 1.48 4/470 13648
+  full base/intv round4 a=24.556ms b=26.194ms ratio=0.9375 loadavg=0.87 1.95 1.48 4/470 13648
+  full base/intv round5 a=24.739ms b=24.284ms ratio=1.0188 loadavg=0.87 1.95 1.48 4/470 13648
+  full base/intv round6 a=24.831ms b=23.945ms ratio=1.0370 loadavg=0.87 1.95 1.48 4/470 13648
+  full base/intv round7 a=24.021ms b=20.223ms ratio=1.1878 loadavg=0.87 1.95 1.48 4/470 13648
+  full base/intv round8 a=24.424ms b=23.846ms ratio=1.0242 loadavg=0.87 1.95 1.48 4/467 13648
+  full base/intv round9 a=24.712ms b=23.867ms ratio=1.0354 loadavg=0.87 1.95 1.48 4/467 13648
+  full base/intv round10 a=26.509ms b=32.741ms ratio=0.8097 loadavg=0.87 1.95 1.48 8/466 13648
+  full base/intv round11 a=25.388ms b=25.579ms ratio=0.9925 loadavg=0.80 1.91 1.47 4/467 13648
+  full base/intv round12 a=26.770ms b=25.354ms ratio=1.0558 loadavg=0.80 1.91 1.47 4/467 13648
+  full base/intv round13 a=25.293ms b=24.580ms ratio=1.0290 loadavg=0.80 1.91 1.47 9/468 13649
+  full base/intv round14 a=34.062ms b=24.619ms ratio=1.3836 loadavg=0.80 1.91 1.47 4/466 13654
+RESULT full base/intv median_ratio=1.0290 min=0.8097 max=1.3836 a_med=24.813ms b_med=24.516ms rounds=15
+  full base/both round0 a=22.623ms b=14.748ms ratio=1.5340 loadavg=0.80 1.91 1.47 7/471 13654
+  full base/both round1 a=24.812ms b=13.422ms ratio=1.8487 loadavg=0.80 1.91 1.47 6/472 13654
+  full base/both round2 a=20.764ms b=16.654ms ratio=1.2468 loadavg=0.80 1.91 1.47 5/472 13654
+  full base/both round3 a=29.174ms b=14.221ms ratio=2.0514 loadavg=0.80 1.91 1.47 4/472 13654
+  full base/both round4 a=24.743ms b=12.149ms ratio=2.0366 loadavg=0.80 1.91 1.47 4/472 13654
+  full base/both round5 a=24.996ms b=12.388ms ratio=2.0178 loadavg=0.80 1.91 1.47 7/472 13654
+  full base/both round6 a=24.431ms b=12.298ms ratio=1.9866 loadavg=0.80 1.91 1.47 5/472 13654
+  full base/both round7 a=24.093ms b=12.158ms ratio=1.9817 loadavg=0.80 1.91 1.47 4/472 13654
+  full base/both round8 a=25.093ms b=13.218ms ratio=1.8984 loadavg=0.80 1.91 1.47 4/471 13654
+  full base/both round9 a=24.536ms b=12.224ms ratio=2.0072 loadavg=0.80 1.91 1.47 4/471 13654
+  full base/both round10 a=25.248ms b=13.177ms ratio=1.9160 loadavg=0.80 1.91 1.47 4/471 13654
+  full base/both round11 a=25.778ms b=12.537ms ratio=2.0562 loadavg=0.80 1.91 1.47 4/471 13654
+  full base/both round12 a=26.050ms b=12.273ms ratio=2.1226 loadavg=0.73 1.88 1.47 5/471 13654
+  full base/both round13 a=24.641ms b=12.077ms ratio=2.0403 loadavg=0.73 1.88 1.47 4/471 13654
+  full base/both round14 a=25.217ms b=20.278ms ratio=1.2435 loadavg=0.73 1.88 1.47 4/471 13660
+RESULT full base/both median_ratio=1.9866 min=1.2435 max=2.1226 a_med=24.812ms b_med=12.537ms rounds=15
+  full base/base AA round0 a=24.830ms b=24.592ms ratio=1.0097 loadavg=0.73 1.88 1.47 4/471 13660
+  full base/base AA round1 a=24.316ms b=24.729ms ratio=0.9833 loadavg=0.73 1.88 1.47 4/471 13660
+  full base/base AA round2 a=25.129ms b=26.544ms ratio=0.9467 loadavg=0.73 1.88 1.47 9/470 13661
+  full base/base AA round3 a=31.167ms b=31.298ms ratio=0.9958 loadavg=0.73 1.88 1.47 3/468 13661
+  full base/base AA round4 a=25.444ms b=24.302ms ratio=1.0470 loadavg=0.73 1.88 1.47 3/469 13661
+  full base/base AA round5 a=25.022ms b=24.769ms ratio=1.0102 loadavg=0.73 1.88 1.47 3/469 13661
+  full base/base AA round6 a=27.402ms b=24.324ms ratio=1.1265 loadavg=0.73 1.88 1.47 3/469 13661
+  full base/base AA round7 a=24.434ms b=24.751ms ratio=0.9872 loadavg=0.73 1.88 1.47 3/469 13661
+  full base/base AA round8 a=24.725ms b=24.374ms ratio=1.0144 loadavg=0.73 1.88 1.47 3/469 13661
+RESULT full base/base AA median_ratio=1.0097 min=0.9467 max=1.1265 a_med=25.022ms b_med=24.729ms rounds=9
+sink=-347.857139
