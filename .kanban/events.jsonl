@@ -1647,3 +1647,12 @@
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
 {"ts": "2027-01-01T05:58:23+02:00", "actor": "jewel", "event": "claim", "id": "s862", "detail": "PLD n3k3 flag default off, live alpha paired gate>=1.02"}
 {"ts": "2027-01-01T06:06:53+02:00", "actor": "jewel", "event": "done", "id": "s862", "detail": "jsonl 1.7234 PASS, code 0.9999, prose implied ~1.01, exact; keep flag off"}
+{"ts": "2027-01-01T05:52:39+02:00", "actor": "jewel", "event": "claim", "id": "s863", "detail": "4K T0 prefetch matvec512 env-flag default off; hypotheses first"}
+{"ts": "2027-01-01T05:58:43+02:00", "actor": "jewel", "event": "done", "id": "s863", "detail": "KILL gate fail 0.9617<1.02; exact identity; reverted"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s862", "detail": "wave13 jewel/night-s862-pld"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s863", "detail": "wave13 jewel/night-s863-prefetchint"}
+{"ts": "2027-01-01T05:51:39+02:00", "actor": "jewel", "event": "claim", "id": "s864", "detail": "wave13 jewel/night-s864-tiledeng"}
+{"ts": "2027-01-01T05:44:00+02:00", "actor": "jewel", "event": "claim", "id": "s776", "detail": "adaptive-k simulation spike, hypotheses first, gate >=1.02 vs best fixed else kill"}
+{"ts": "2027-01-01T05:52:00+02:00", "actor": "jewel", "event": "done", "id": "s776", "detail": "adaptive-k sim KEEP 1.084 vs best fixed >=1.02 gate; attempt-EWMA censoring trap documented; hypotheses checked"}
+{"ts": "2027-01-01T05:43:54+02:00", "actor": "jewel", "event": "claim", "id": "s753", "detail": "prefetch distance sweep decode kernel spike, exact paired [VM t1], gate>=1.02 else kill"}
+{"ts": "2027-01-01T05:46:02+02:00", "actor": "jewel", "event": "done", "id": "s753", "detail": "KEEP 4K T0 1.064x weighted paired [VM EPYC-9D25 t1], exact, gate>=1.02; T1 dead"}
