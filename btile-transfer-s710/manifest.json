@@ -1,0 +1,128 @@
+{
+  "schema": "bench-manifest/1",
+  "name": "s710-btile-transfer-auto-vs-off",
+  "machine": "[VM EPYC-9D25 t1]",
+  "hypotheses": "btile-transfer-s710/README.md",
+  "rounds": 3,
+  "warmup": 0,
+  "timeout_s": 900,
+  "notes": "s710 paired auto/off 0.6B pp128/gen128 [VM EPYC-9D25 t1 contended, absolutes unquotable, paired ratios only]. btile candidate + s686 RAM drop; 1.7B/4B GGUF not on disk, no downloads, those legs not run. Identity gen_sha pin both arms; no promotion.",
+  "shapes": [
+    {
+      "name": "pp128-pp",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "pp",
+      "ids_file": "engine-v20-btile/ids_pp128.txt"
+    },
+    {
+      "name": "pp128-tg",
+      "pp": 128,
+      "tg": 128,
+      "depth": 0,
+      "threads": 1,
+      "metric": "tg",
+      "ids_file": "engine-v20-btile/ids_pp128.txt"
+    }
+  ],
+  "baseline": "off",
+  "targets": [
+    {
+      "name": "off",
+      "adapter": "rattle-engine",
+      "gate": false,
+      "command": [
+        "taskset",
+        "-c",
+        "3",
+        "{engine}",
+        "{model}",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "{tg}",
+        "--vnni",
+        "off"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "{engine}",
+        "{model}",
+        "--vnni",
+        "off"
+      ],
+      "pins": {
+        "source_file": "engine-v20-vnni/engine.rt",
+        "source_sha256": "f96afc3c09ce742f72e8a5c7068a9e7beea44c5abd8024a7072ad8c7f080fe6a",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true,
+        "expect_gen_sha_shapes": {
+          "pp128-pp": "6f9867799d6f",
+          "pp128-tg": "6f9867799d6f"
+        }
+      }
+    },
+    {
+      "name": "auto",
+      "adapter": "rattle-engine",
+      "gate": true,
+      "command": [
+        "taskset",
+        "-c",
+        "3",
+        "{engine}",
+        "{model}",
+        "--ids",
+        "{ids}",
+        "--gen",
+        "{tg}",
+        "--vnni",
+        "auto"
+      ],
+      "parse_regex_by_metric": {
+        "pp": "prefill_tok_s=(?P<value>[0-9.]+)",
+        "tg": "decode_tok_s=(?P<value>[0-9.]+)"
+      },
+      "verify_command": [
+        "{engine}",
+        "{model}",
+        "--vnni",
+        "auto"
+      ],
+      "pins": {
+        "source_file": "engine-v20-vnni/engine.rt",
+        "source_sha256": "f96afc3c09ce742f72e8a5c7068a9e7beea44c5abd8024a7072ad8c7f080fe6a",
+        "model_sha256": "ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a"
+      },
+      "identity": {
+        "gen_sha_from_gen_lines": true,
+        "output_contains": "Paris",
+        "require_gen_sha": true,
+        "expect_gen_sha_shapes": {
+          "pp128-pp": "6f9867799d6f",
+          "pp128-tg": "6f9867799d6f"
+        }
+      }
+    }
+  ],
+  "identity": {
+    "require_equal_gen_sha": true
+  },
+  "promotion": {
+    "min_median_ratio": null,
+    "aa_tolerance": 0.05
+  },
+  "vars": {
+    "model": "/home/hatch/workspace/models/Qwen3-0.6B-Q4_K_M.gguf",
+    "engine": "/tmp/btile-s710/engine_btile"
+  }
+}

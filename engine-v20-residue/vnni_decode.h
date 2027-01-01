@@ -8,7 +8,8 @@
 
 typedef struct VnniMat VnniMat;
 
-/* 1 if CPU+OS support AVX512F/BW/VL/VNNI, else 0. */
+/* s752: 1 if a VNNI tier is usable (AVX512-VNNI zmm preferred,
+ * else AVX-VNNI ymm; RATTLE_VNNI_TIER=ymm|zmm forces), else 0. */
 int vnni_decode_supported(void);
 
 /* Repack decoded source into lane=row VNNI layout.
@@ -40,6 +41,9 @@ typedef struct VnniQ8k {
   int8_t qs[256];
   int16_t bsums[16];
 } VnniQ8k;
+/* s848: RATTLE_R4=1 at create additionally builds the R4x16
+ * interleaved decode layout (zmm tier, rows%64==0; else shipped
+ * path) and q8k matvec/argmax use it, bitwise. Default off. */
 int vnni_matvec_q8k(VnniMat *m, const VnniQ8k *acts, float *out);
 
 /* s674 fused greedy argmax over the head matvec: tracks

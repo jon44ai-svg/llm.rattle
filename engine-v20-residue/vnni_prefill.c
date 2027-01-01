@@ -17,15 +17,37 @@ struct VnniPfMat {
   int8_t *pad_qs; /* scratch: 8 padded act rows */
   float *pad_ad, *pad_out;
   size_t bytes;
+  /* s848 R4x16 decode buffers (vnni_decode.c owns/frees;
+   * unused here, appended to keep shared struct in sync). */
+  uint8_t *w4, *sc4, *mn4;
+  float *d4, *dmin4;
 };
 
-int vnni_prefill_supported(void) {
+
+/* s752 dispatch tier: 2=AVX512-VNNI zmm, 1=AVX-VNNI ymm (VEX
+ * vpdpbusd; Alder/Raptor Lake class, no AVX-512), 0=portable.
+ * Auto picks widest; RATTLE_VNNI_TIER=ymm|zmm forces a tier for
+ * pricing/gates, forcing an unsupported tier yields 0 (portable
+ * fallback, never an illegal instruction). UNPROVED foreign C;
+ * upstream Rattle has no ymm vpdpbusd yet. */
+static int vnni_tier(void) {
+  static int t = -1;
+  if (t >= 0) return t;
   __builtin_cpu_init();
-  return __builtin_cpu_supports("avx512f") != 0 &&
-         __builtin_cpu_supports("avx512bw") != 0 &&
-         __builtin_cpu_supports("avx512vl") != 0 &&
-         __builtin_cpu_supports("avx512vnni") != 0;
+  int zmm = __builtin_cpu_supports("avx512f") &&
+            __builtin_cpu_supports("avx512bw") &&
+            __builtin_cpu_supports("avx512vl") &&
+            __builtin_cpu_supports("avx512vnni");
+  int ymm = __builtin_cpu_supports("avx2") &&
+            __builtin_cpu_supports("avxvnni");
+  const char *e = getenv("RATTLE_VNNI_TIER");
+  if (e && !strcmp(e, "ymm")) t = ymm ? 1 : 0;
+  else if (e && !strcmp(e, "zmm")) t = zmm ? 2 : 0;
+  else t = zmm ? 2 : (ymm ? 1 : 0);
+  return t;
 }
+
+int vnni_prefill_supported(void) { return vnni_tier() != 0; }
 int vnni_prefill_min_t(void) { return 4; } /* s396 */
 
 static void *xalloc(size_t n) {
@@ -218,6 +240,113 @@ LANE(4)
 LANE(8)
 LANE(16)
 
+
+/* s752 ymm tier: LANE per 8-lane half sequentially (ymm has 16
+ * architectural regs vs 32 zmm; B=16 halves-interleaved spills,
+ * so ymm rungs cap at B=8 in dispatch). Same integers/epilogue
+ * association. UNPROVED foreign C. */
+#define TGT256 __attribute__((target("avx2,avxvnni,fma")))
+#define LANE256(B)                                                     \
+  TGT256 static void lane256_##B(VnniPfMat *m, const int8_t *qs,       \
+                                 const float *ad,                      \
+                                 const int16_t *bsums, int T, int tb,  \
+                                 float *out) {                         \
+    const int J = m->type == 4 ? 8 : 16;                               \
+    const int C = m->type == 4 ? 8 : 4;                                \
+    int bsum[B][64][16];                                               \
+    if (!bsums)                                                        \
+    for (int b = 0; b < B; b++)                                        \
+      for (int blk = 0; blk < m->blocks; blk++)                        \
+        for (int j = 0; j < 16; j++) {                                 \
+          int sm = 0;                                                  \
+          const int8_t *qp = qs + (size_t)(tb + b) * m->cols +         \
+                             blk * 256 + j * 16;                       \
+          for (int k = 0; k < 16; k++) sm += qp[k];                    \
+          bsum[b][blk][j] = sm;                                        \
+        }                                                              \
+    for (int g = 0; g < m->rows / 16; g++) {                           \
+      float tmp[B][16];                                                \
+      for (int h = 0; h < 2; h++) {                                    \
+        __m256 accf[B];                                                \
+        for (int b = 0; b < B; b++) accf[b] = _mm256_setzero_ps();     \
+        for (int blk = 0; blk < m->blocks; blk++) {                    \
+          size_t gb = (size_t)g * m->blocks + blk;                     \
+          __m256i S[B], M[B];                                          \
+          for (int b = 0; b < B; b++) {                                \
+            S[b] = _mm256_setzero_si256();                             \
+            M[b] = _mm256_setzero_si256();                             \
+          }                                                            \
+          for (int j = 0; j < J; j++) {                                \
+            __m256i acc[B];                                            \
+            for (int b = 0; b < B; b++)                                \
+              acc[b] = _mm256_setzero_si256();                         \
+            for (int chunk = 0; chunk < C; chunk++) {                  \
+              int gc = j * C + chunk;                                  \
+              __m256i w = _mm256_loadu_si256(                          \
+                  (const __m256i *)(m->w + (gb * 64 + gc) * 64 +       \
+                                    h * 32));                          \
+              for (int b = 0; b < B; b++) {                            \
+                int32_t qc;                                            \
+                memcpy(&qc, qs + (size_t)(tb + b) * m->cols +          \
+                                blk * 256 + gc * 4, 4);                \
+                acc[b] = _mm256_dpbusd_epi32(acc[b], w,                \
+                                             _mm256_set1_epi32(qc));   \
+              }                                                        \
+            }                                                          \
+            const __m128i *scp = (const __m128i *)(m->sc +             \
+                (gb * J + j) * 16 + h * 8);                            \
+            __m256i scale = m->type == 4                               \
+                ? _mm256_cvtepu8_epi32(_mm_loadl_epi64(scp))           \
+                : _mm256_cvtepi8_epi32(_mm_loadl_epi64(scp));          \
+            if (m->type == 4) {                                        \
+              __m256i minv = _mm256_cvtepu8_epi32(_mm_loadl_epi64(     \
+                  (const __m128i *)(m->mn + (gb * 8 + j) * 16 +        \
+                                    h * 8)));                          \
+              for (int b = 0; b < B; b++) {                            \
+                int bs = BS(b, blk, 2 * j) + BS(b, blk, 2 * j + 1);    \
+                S[b] = _mm256_add_epi32(S[b],                          \
+                    _mm256_mullo_epi32(scale, acc[b]));                \
+                M[b] = _mm256_add_epi32(M[b],                          \
+                    _mm256_mullo_epi32(minv,                           \
+                        _mm256_set1_epi32(bs)));                       \
+              }                                                        \
+            } else {                                                   \
+              for (int b = 0; b < B; b++)                              \
+                S[b] = _mm256_add_epi32(S[b],                          \
+                    _mm256_mullo_epi32(scale,                          \
+                        _mm256_sub_epi32(acc[b],                       \
+                            _mm256_set1_epi32(                         \
+                                32 * BS(b, blk, j)))));                \
+            }                                                        \
+          }                                                          \
+          __m256 dvec = _mm256_loadu_ps(m->d + gb * 16 + h * 8);       \
+          for (int b = 0; b < B; b++) {                                \
+            __m256 adv = _mm256_set1_ps(                               \
+                ad[(size_t)(tb + b) * m->blocks + blk]);               \
+            __m256 term = m->type == 4                                 \
+                ? _mm256_mul_ps(adv, _mm256_sub_ps(                    \
+                      _mm256_mul_ps(dvec, _mm256_cvtepi32_ps(S[b])),   \
+                      _mm256_mul_ps(                                   \
+                          _mm256_loadu_ps(m->dmin + gb * 16 + h * 8),  \
+                          _mm256_cvtepi32_ps(M[b]))))                  \
+                : _mm256_mul_ps(_mm256_mul_ps(adv, dvec),              \
+                                _mm256_cvtepi32_ps(S[b]));             \
+            accf[b] = _mm256_add_ps(accf[b], term);                    \
+          }                                                          \
+        }                                                              \
+        for (int b = 0; b < B; b++)                                    \
+          _mm256_storeu_ps(tmp[b] + h * 8, accf[b]);                   \
+      }                                                                \
+      for (int b = 0; b < B; b++)                                      \
+        for (int lane = 0; lane < 16; lane++)                          \
+          out[(size_t)(g * 16 + lane) * T + tb + b] = tmp[b][lane];    \
+    }                                                                  \
+  }
+LANE256(1)
+LANE256(2)
+LANE256(4)
+LANE256(8)
+
 static int pad_rung(int r) { /* s395: pad only {3,5,6,7} */
   if (r == 3) return 4;
   if (r == 5 || r == 6 || r == 7) return 8;
@@ -233,7 +362,7 @@ int vnni_prefill_matmat_bs(VnniPfMat *m, const int8_t *qs,
   for (size_t i = 0; i < (size_t)T * m->blocks; i++)
     if (!isfinite(ad[i])) return -1;
   int tb = 0;
-  while (T - tb >= 16) { lane16(m, qs, ad, bsums, T, tb, out); tb += 16; }
+  while (T - tb >= 16 && vnni_tier() != 1) { lane16(m, qs, ad, bsums, T, tb, out); tb += 16; }
   int rem = T - tb, rung = pad_rung(rem);
   if (rung) { /* dummy zero rows in scratch, copy real cols */
     memset(m->pad_qs, 0, (size_t)rung * m->cols);
@@ -251,18 +380,18 @@ int vnni_prefill_matmat_bs(VnniPfMat *m, const int8_t *qs,
       pbs = pad_bs;
     }
     if (rung == 4)
-      lane4(m, m->pad_qs, m->pad_ad, pbs, rung, 0, m->pad_out);
+      (vnni_tier() == 1 ? lane256_4 : lane4)(m, m->pad_qs, m->pad_ad, pbs, rung, 0, m->pad_out);
     else
-      lane8(m, m->pad_qs, m->pad_ad, pbs, rung, 0, m->pad_out);
+      (vnni_tier() == 1 ? lane256_8 : lane8)(m, m->pad_qs, m->pad_ad, pbs, rung, 0, m->pad_out);
     for (int r = 0; r < m->rows; r++)
       memcpy(out + (size_t)r * T + tb, m->pad_out + (size_t)r * rung,
              (size_t)rem * 4);
     return 0;
   }
-  if (rem >= 8) { lane8(m, qs, ad, bsums, T, tb, out); tb += 8; rem -= 8; }
-  if (rem >= 4) { lane4(m, qs, ad, bsums, T, tb, out); tb += 4; rem -= 4; }
-  if (rem >= 2) { lane2(m, qs, ad, bsums, T, tb, out); tb += 2; rem -= 2; }
-  if (rem >= 1) lane1(m, qs, ad, bsums, T, tb, out);
+  while (rem >= 8) { (vnni_tier() == 1 ? lane256_8 : lane8) /* ymm cap B=8: loops */(m, qs, ad, bsums, T, tb, out); tb += 8; rem -= 8; }
+  if (rem >= 4) { (vnni_tier() == 1 ? lane256_4 : lane4)(m, qs, ad, bsums, T, tb, out); tb += 4; rem -= 4; }
+  if (rem >= 2) { (vnni_tier() == 1 ? lane256_2 : lane2)(m, qs, ad, bsums, T, tb, out); tb += 2; rem -= 2; }
+  if (rem >= 1) (vnni_tier() == 1 ? lane256_1 : lane1)(m, qs, ad, bsums, T, tb, out);
   return 0;
 }
 
