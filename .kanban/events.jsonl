@@ -1578,3 +1578,4 @@
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s775", "detail": "wave4 jewel/night-s775-suffix"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s755", "detail": "wave4 jewel/night-s755-multirow"}
 {"ts": "2027-01-01T03:15:25+02:00", "actor": "jewel", "event": "claim", "id": "s785", "detail": "wave4 jewel/night-s785-roofline"}
+{"ts": "2027-01-01T03:26:00+02:00", "actor": "jewel", "event": "claim", "id": "s854", "detail": "wave5 s848 R4x16 integration; id collision with Quill s848, using s854; hypotheses in perf-r4int-s848/README.md"}
