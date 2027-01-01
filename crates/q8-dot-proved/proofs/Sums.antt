@@ -20,6 +20,35 @@ parts : (z : ℤ) → IsSmall z → (positive_part z ≤ 127) × (negative_part 
 parts (pos m) small = omega small.1.by_parts
 parts (negsuc m) small = omega small.0.by_parts
 
+-- One product: sign exclusivity by constructor cases, so only
+-- one cross term is ever nonzero (omega alone cannot see it).
+prod_bound : (w x : ℤ) → IsSmall w → IsSmall x
+    → (positive_part (w *ℤ x) ≤ 16384) × (negative_part (w *ℤ x) ≤ 16256)
+prod_bound (pos a) (pos b) ws xs =
+    let wp = parts (pos a) ws in
+    let xp = parts (pos b) xs in
+    let up : a * b ≤ 127 * 127 = mul-le-mul wp.0 xp.0 in
+    (omega only (up, positive_part-mul (pos a) (pos b), negative_part-mul (pos a) (pos b)),
+      omega only (up, positive_part-mul (pos a) (pos b), negative_part-mul (pos a) (pos b)))
+prod_bound (pos a) (negsuc b) ws xs =
+    let wp = parts (pos a) ws in
+    let xp = parts (negsuc b) xs in
+    let down : a * suc b ≤ 127 * 128 = mul-le-mul wp.0 xp.1 in
+    (omega only (down, positive_part-mul (pos a) (negsuc b), negative_part-mul (pos a) (negsuc b)),
+      omega only (down, positive_part-mul (pos a) (negsuc b), negative_part-mul (pos a) (negsuc b)))
+prod_bound (negsuc a) (pos b) ws xs =
+    let wp = parts (negsuc a) ws in
+    let xp = parts (pos b) xs in
+    let down : suc a * b ≤ 128 * 127 = mul-le-mul wp.1 xp.0 in
+    (omega only (down, positive_part-mul (negsuc a) (pos b), negative_part-mul (negsuc a) (pos b)),
+      omega only (down, positive_part-mul (negsuc a) (pos b), negative_part-mul (negsuc a) (pos b)))
+prod_bound (negsuc a) (negsuc b) ws xs =
+    let wp = parts (negsuc a) ws in
+    let xp = parts (negsuc b) xs in
+    let up : suc a * suc b ≤ 128 * 128 = mul-le-mul wp.1 xp.1 in
+    (omega only (up, positive_part-mul (negsuc a) (negsuc b), negative_part-mul (negsuc a) (negsuc b)),
+      omega only (up, positive_part-mul (negsuc a) (negsuc b), negative_part-mul (negsuc a) (negsuc b)))
+
 mod _ (w : ℕ → ℤ) (x : ℕ → ℤ) where
   pub bounded : (n : ℕ)
       → ((i : ℕ) → i < n → IsSmall (w i) × IsSmall (x i))
@@ -29,21 +58,9 @@ mod _ (w : ℕ → ℤ) (x : ℕ → ℤ) where
   bounded zero _ = omega
   bounded (suc n) each =
       let before = bounded n λ i is_in. each i omega in
-      let wp = parts (w n) (each n omega).0 in
-      let xp = parts (x n) (each n omega).1 in
-      let up1 : positive_part (w n) * positive_part (x n) ≤ 127 * 127 =
-        mul-le-mul wp.0 xp.0 in
-      let up2 : negative_part (w n) * negative_part (x n) ≤ 128 * 128 =
-        mul-le-mul wp.1 xp.1 in
-      let down1 : positive_part (w n) * negative_part (x n) ≤ 127 * 128 =
-        mul-le-mul wp.0 xp.1 in
-      let down2 : negative_part (w n) * positive_part (x n) ≤ 128 * 127 =
-        mul-le-mul wp.1 xp.0 in
-      let gain = positive_part-mul (w n) (x n) in
-      let loss = negative_part-mul (w n) (x n) in
-      (omega only (before, up1, up2, down1, down2, gain, loss, positive_part-add, negative_part-add),
-        omega only (before, up1, up2, down1, down2, gain, loss, positive_part-add, negative_part-add))
-
+      let pb = prod_bound (w n) (x n) (each n omega).0 (each n omega).1 in
+      (omega only (before, pb, positive_part-add, negative_part-add),
+        omega only (before, pb, positive_part-add, negative_part-add))
   pub fits : (n : ℕ)
       → n ≤ 32
       → ((i : ℕ) → i < n → IsSmall (w i) × IsSmall (x i))
