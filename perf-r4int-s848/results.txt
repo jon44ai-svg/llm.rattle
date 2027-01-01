@@ -1,0 +1,78 @@
+waiting for bench lock...
+loadavg before 1.75 1.43 1.14 6/463 15323
+  off pp=107.58 dec=23.38 load_s=3.68 sha=6f9867799d6f
+  r4 pp=115.78 dec=34.08 load_s=3.10 sha=6f9867799d6f
+round 0 pp 1.0762 dec 1.4577 load 0.8425 loadavg 1.61 1.42 1.14 3/459 15567
+  r4 pp=107.80 dec=24.72 load_s=5.08 sha=6f9867799d6f
+  off pp=116.84 dec=30.85 load_s=2.17 sha=6f9867799d6f
+round 1 pp 0.9226 dec 0.8013 load 2.3409 loadavg 1.64 1.44 1.15 2/456 15860
+  off pp=110.32 dec=34.80 load_s=2.27 sha=6f9867799d6f
+  r4 pp=113.88 dec=35.98 load_s=3.48 sha=6f9867799d6f
+round 2 pp 1.0323 dec 1.0339 load 1.5326 loadavg 1.64 1.45 1.16 3/462 16032
+  r4 pp=101.58 dec=33.96 load_s=2.90 sha=6f9867799d6f
+  off pp=104.56 dec=36.45 load_s=2.83 sha=6f9867799d6f
+round 3 pp 0.9715 dec 0.9317 load 1.0269 loadavg 1.64 1.46 1.17 3/459 16297
+  off pp=113.42 dec=34.88 load_s=1.93 sha=6f9867799d6f
+  r4 pp=111.11 dec=32.83 load_s=3.90 sha=6f9867799d6f
+round 4 pp 0.9796 dec 0.9412 load 2.0155 loadavg 1.42 1.42 1.16 3/457 16473
+  r4 pp=102.25 dec=32.75 load_s=3.11 sha=6f9867799d6f
+  off pp=112.54 dec=34.58 load_s=2.58 sha=6f9867799d6f
+round 5 pp 0.9086 dec 0.9471 load 1.2043 loadavg 1.40 1.42 1.17 2/463 16611
+  off pp=114.25 dec=37.43 load_s=2.08 sha=6f9867799d6f
+  r4 pp=115.32 dec=38.12 load_s=3.48 sha=6f9867799d6f
+round 6 pp 1.0094 dec 1.0184 load 1.6765 loadavg 1.31 1.40 1.16 2/455 16631
+  r4 pp=116.20 dec=39.29 load_s=2.58 sha=6f9867799d6f
+  off pp=111.82 dec=36.52 load_s=1.88 sha=6f9867799d6f
+round 7 pp 1.0392 dec 1.0758 load 1.3739 loadavg 1.31 1.39 1.17 3/454 16651
+  off pp=118.08 dec=38.08 load_s=2.00 sha=6f9867799d6f
+  r4 pp=108.42 dec=37.55 load_s=3.13 sha=6f9867799d6f
+round 8 pp 0.9182 dec 0.9861 load 1.5663 loadavg 1.24 1.37 1.16 2/461 16672
+pp paired median 0.9796 range 0.9086-1.0762 ratios [1.0762, 0.9226, 1.0323, 0.9715, 0.9796, 0.9086, 1.0094, 1.0392, 0.9182]
+dec paired median 0.9861 range 0.8013-1.4577 ratios [1.4577, 0.8013, 1.0339, 0.9317, 0.9412, 0.9471, 1.0184, 1.0758, 0.9861]
+load_s paired median 1.5326 range 0.8425-2.3409 ratios [0.8425, 2.3409, 1.5326, 1.0269, 2.0155, 1.2043, 1.6765, 1.3739, 1.5663]
+off med pp 112.54 dec 34.88 load_s 2.17
+r4 med pp 111.11 dec 34.08 load_s 3.13
+waiting for bench lock...
+loadavg before 1.17 1.35 1.16 2/455 16712
+Traceback (most recent call last):
+  File "/home/hatch/workspace/llm.rattle-wt-night-s848-r4int/perf-r4int-s848/bench_paired.py", line 32, in <module>
+    res = {a: run(a) for a in order}
+              ^^^^^^
+  File "/home/hatch/workspace/llm.rattle-wt-night-s848-r4int/perf-r4int-s848/bench_paired.py", line 21, in run
+    assert sha == "6f9867799d6f" and len(ids) == int(GEN), (arm, sha, len(ids))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('off', '6f9867799d6f', 241)
+waiting for bench lock...
+loadavg before 1.13 1.33 1.16 2/462 16735
+  off pp=114.10 dec=34.73 load_s=2.19 sha=6f9867799d6f
+  r4 pp=106.34 dec=36.12 load_s=3.15 sha=6f9867799d6f
+round 0 pp 0.9320 dec 1.0400 load 1.4370 loadavg 1.09 1.31 1.15 3/456 16763
+  r4 pp=99.85 dec=36.45 load_s=3.10 sha=6f9867799d6f
+  off pp=107.52 dec=33.63 load_s=2.08 sha=6f9867799d6f
+round 1 pp 0.9287 dec 1.0839 load 1.4861 loadavg 1.07 1.29 1.15 2/456 16809
+  off pp=115.93 dec=33.67 load_s=2.17 sha=6f9867799d6f
+  r4 pp=101.45 dec=37.14 load_s=3.21 sha=6f9867799d6f
+round 2 pp 0.8751 dec 1.1031 load 1.4776 loadavg 1.04 1.26 1.14 6/445 16837
+  r4 pp=116.58 dec=36.10 load_s=2.65 sha=6f9867799d6f
+  off pp=116.79 dec=33.93 load_s=1.91 sha=6f9867799d6f
+round 3 pp 0.9982 dec 1.0640 load 1.3857 loadavg 1.17 1.28 1.15 3/443 16874
+  off pp=113.84 dec=34.74 load_s=2.01 sha=6f9867799d6f
+  r4 pp=103.02 dec=35.90 load_s=3.18 sha=6f9867799d6f
+round 4 pp 0.9050 dec 1.0334 load 1.5817 loadavg 1.31 1.31 1.16 3/445 16900
+  r4 pp=108.15 dec=35.26 load_s=2.69 sha=6f9867799d6f
+  off pp=114.72 dec=32.53 load_s=2.06 sha=6f9867799d6f
+round 5 pp 0.9427 dec 1.0839 load 1.3074 loadavg 1.30 1.30 1.17 2/446 16928
+  off pp=115.22 dec=33.11 load_s=2.12 sha=6f9867799d6f
+  r4 pp=102.56 dec=36.68 load_s=3.27 sha=6f9867799d6f
+round 6 pp 0.8901 dec 1.1078 load 1.5427 loadavg 1.40 1.33 1.18 2/445 16960
+  r4 pp=110.85 dec=36.09 load_s=3.02 sha=6f9867799d6f
+  off pp=109.55 dec=35.26 load_s=2.60 sha=6f9867799d6f
+round 7 pp 1.0119 dec 1.0235 load 1.1583 loadavg 1.28 1.30 1.17 2/444 16986
+  off pp=111.61 dec=33.06 load_s=2.10 sha=6f9867799d6f
+  r4 pp=108.84 dec=36.23 load_s=3.19 sha=6f9867799d6f
+round 8 pp 0.9752 dec 1.0959 load 1.5202 loadavg 1.33 1.31 1.18 3/449 17012
+pp paired median 0.9320 range 0.8751-1.0119 ratios [0.932, 0.9287, 0.8751, 0.9982, 0.905, 0.9427, 0.8901, 1.0119, 0.9752]
+dec paired median 1.0839 range 1.0235-1.1078 ratios [1.04, 1.0839, 1.1031, 1.064, 1.0334, 1.0839, 1.1078, 1.0235, 1.0959]
+load_s paired median 1.4776 range 1.1583-1.5817 ratios [1.437, 1.4861, 1.4776, 1.3857, 1.5817, 1.3074, 1.5427, 1.1583, 1.5202]
+off med pp 114.10 dec 33.67 load_s 2.10
+r4 med pp 106.34 dec 36.12 load_s 3.15
