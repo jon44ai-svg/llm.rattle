@@ -1565,3 +1565,4 @@
 {"ts": "2027-01-01T02:50:00+02:00", "actor": "quill", "event": "claim", "id": "s850", "detail": "C7 local prep only, no pod; hypotheses in qwen4-c7-s850/README.md before experiments"}
 {"ts": "2027-01-01T03:00:00+02:00", "actor": "quill", "event": "blocked", "id": "s850", "detail": "C7 prep package ready; Jon-run bench is the gate, no pod spend"}
 {"ts": "2027-01-01T02:56:00+02:00", "actor": "quill", "event": "claim", "id": "s851", "detail": "C8 local legs: IQ synthetic, requant KL probe, qwen35 validator, manifests metadata-only; downloads/pod Jon-gated"}
+{"ts": "2027-01-01T03:05:00+02:00", "actor": "quill", "event": "blocked", "id": "s851", "detail": "C8 local done check_c8 27/27, requant killed, manifests M1-M4 ready; blocked Jon manifest approval + pod cap $0.60-1.20"}
