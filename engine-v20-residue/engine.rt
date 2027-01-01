@@ -2196,10 +2196,11 @@ fn quantize_token_major(x: &[f32], n: usize, t_count: usize,
 
 /// s675: would matmat_any route w to the VNNI prefill TU?
 fn vnni_pre_ok(w: Weight, t_count: usize) -> bool {
-    // s856: t_count<32 only occurs under --smallt exact (shipped
-    // chunks are %32==0, >=32); TU is exact for any T>=1, and
-    // exact-T beats 32-pad at every n=1..31 [VM t1], so min_t
-    // (s396, vs portable) does not gate the exact path.
+    // s856/s868: t_count%32!=0 only under --smallt exact
+    // (shipped chunks are %32==0, >=32); TU is exact for any
+    // T>=1, and exact-T beats 32-pad at n=1..31 [VM t1]
+    // (s856), so min_t (s396, vs portable) does not gate
+    // the exact path at any chunk size.
     w.vnni != 0 && w.vnni_pre != 0 && t_count >= 1
         && (t_count >= unsafe { vnni_prefill_min_t() } as usize
             || t_count < 32)
@@ -7115,7 +7116,7 @@ fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
               fb: &[Vec<u8>], w: Weight, at: &ActsT,
               tm: &ActsTM, t_count: usize,
               out: &mut [f32], tiled_base: usize) {
-    // s856: t_count%32!=0 only under --smallt exact, which
+    // s856/s868: t_count%32!=0 only under --smallt exact, which
     // requires vnni_pre_ok on every chunk weight; portable
     // fallbacks below still assert %32==0.
     assert!(w.cols % 256 == 0);
@@ -8444,7 +8445,7 @@ fn main() {
     let mut vnni_mode: usize = 1;
     let mut attn_mode: usize = 0; // 0 simd (default), 1 w, 2 exact, 3 gqa (s784), 4 online (s781 decode)
     let mut chunk_t: usize = 0; // v8: max prefill chunk, 0=auto
-    let mut smallt_exact = false; // s856: exact t_count=n<32, no 32-pad
+    let mut smallt_exact = false; // s856/s868: exact t_count=n any chunk, no 32-pad
     let mut tiled = false; // s864 opt-in packed-mmap prefill
     let mut debug = false; // top5 + checksum in the timed loop
     let mut score = false; // s83 teacher-forced NLL over prompt
@@ -9227,12 +9228,13 @@ fn main() {
             let t_chunk = Instant::now();
             let mut n = prompt.len() - chunk_start;
             if n > chunk_t { n = chunk_t; }
-            // s856: --smallt exact runs t_count=n (n<32) when
-            // every layer weight can take the VNNI TU; else the
-            // shipped 32-pad. Exact cols are bitwise the padded
-            // cols 0..n (smallt-s856 bench, all n=1..32).
+            // s856/s868: --smallt exact runs t_count=n (any
+            // chunk) when every layer weight can take the
+            // VNNI TU; else the shipped 32-pad. Exact cols
+            // are bitwise the padded cols 0..n (smallt-s856
+            // bench n=1..32; exactall-s868 e2e n>32).
             let mut t_count = ((n + 31) / 32) * 32; // lanes
-            if smallt_exact && n < 32 {
+            if smallt_exact && t_count != n {
                 let mut ok = true;
                 let mut li2 = 0;
                 while li2 < cfg.layers {
