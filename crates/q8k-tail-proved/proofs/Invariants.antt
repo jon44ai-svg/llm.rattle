@@ -1,0 +1,78 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.q8k_tail_proved.crate.given use
+    bsums_of-given, check_correctness-given, clamp_block-given,
+    make_v-given, qsum16-given, run_vector-given
+from Rattle.q8k_tail_proved.specs use
+    AllGeNeg127, AllQ8, at_q, clamp127, qsum_from
+from native.List use length
+from std.Path use ◌≡◌
+
+-- Written lanes are the exact clamped values (hence in range),
+-- unwritten lanes are initial zeros (in range): AllQ8 throughout,
+-- pointwise clamp fact at exit is the ensures.
+abbrev pub clamp_block {𝓁} : clamp_block-given {𝓁, _}
+clamp_block = record {
+  loop-j = λ now.
+      (length now.qs ≡ 256)
+      × AllQ8 now.qs
+      × now.j ≤ 256
+      × ((k : ℕ) → k < now.j
+         → at_q now.qs k ≡ clamp127 (at_q now.args.v.now k));
+  loop-j-measure = λ now. 256 - now.j;
+}
+
+-- `acc` is the exact sum of the first `lane` activations of the
+-- 16-wide group (q4k-block qsum16 invariant, verbatim shape).
+abbrev pub qsum16 {𝓁} : qsum16-given {𝓁, _}
+qsum16 = record {
+  loop-lane = λ now.
+      (now.acc ≡ qsum_from now.args.q.now (16 * now.j) now.lane)
+      × now.lane ≤ 16;
+  loop-lane-measure = λ now. 16 - now.lane;
+}
+
+-- Written entries are the exact 16-wide sums (qsum16's ensures);
+-- at exit that is exactly BsumsOf.
+abbrev pub bsums_of {𝓁} : bsums_of-given {𝓁, _}
+bsums_of = record {
+  loop-j = λ now.
+      (length now.bsums ≡ 16)
+      × now.j ≤ 16
+      × ((k : ℕ) → k < now.j
+         → at_q now.bsums k ≡ qsum_from now.args.q.now (16 * k) 16);
+  loop-j-measure = λ now. 16 - now.j;
+}
+
+-- Generated values are >= -127 by construction (% 400 - 127);
+-- length fixed. That is exactly quantize_tail's requires.
+abbrev pub make_v {𝓁} : make_v-given {𝓁, _}
+make_v = record {
+  loop-i = λ now.
+      (length now.v ≡ 256)
+      × AllGeNeg127 now.v
+      × now.i ≤ 256;
+}
+
+-- Harness loops promise nothing beyond counter bounds; the ramp
+-- loop additionally carries what run_vector's requires needs.
+abbrev pub run_vector {𝓁} : run_vector-given {𝓁, _}
+run_vector = record {
+  loop-j = λ now. now.j ≤ 256;
+  loop-b = λ now. now.b ≤ 16;
+}
+
+abbrev pub check_correctness {𝓁} : check_correctness-given {𝓁, _}
+check_correctness = record {
+  loop-j = λ now.
+      (length now.ramp ≡ 256)
+      × AllGeNeg127 now.ramp
+      × now.j ≤ 256;
+  loop-b = λ now. now.b ≤ 257;
+  loop-jj = λ now. now.jj ≤ 256;
+  loop-k = λ now. now.k ≤ 16;
+}

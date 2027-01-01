@@ -3,15 +3,15 @@
 
 Asserts ci.yml's proved job still stages/builds/runs exactly the
 proved crates, stays dispatch/schedule-only, sha-verifies the
-compiler, and keys Bazel cache on crates/**. q8k-quantize is a
-skeleton (s239) and must NOT appear as proved. This catches
+compiler, and keys Bazel cache on crates/**. q8k-quantize (f32 head, s445) must NOT appear as proved;
+q8k-tail-proved (integer tail, s622) must. This catches
 drift; it does not prove anything itself.
 """
 import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CI = (ROOT / ".github/workflows/ci.yml").read_text()
 CRATES = ["q4k-asm", "q4k-block", "q6k-block", "matvec-proved", "matvec-q6-proved",
-          "vnni-dot-proved", "vnni-bench"]
+          "vnni-dot-proved", "vnni-bench", "q8k-tail-proved"]
 fails = []
 def need(cond, msg):
     if not cond: fails.append(msg)

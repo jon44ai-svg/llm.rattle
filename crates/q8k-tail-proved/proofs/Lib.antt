@@ -1,0 +1,143 @@
+-- Copyright 2026 Anthropic PBC
+-- SPDX-License-Identifier: Apache-2.0
+
+from RattleGenerated.Prelude use Some, ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌<◌, ◌≤◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Unsafe.Elements use at_bound, same_or_not
+from Rattle.q8k_tail_proved.specs use
+    AllGeNeg127, AllQ8, BsumsOf, Within, at_q, clamp127, qsum_from
+from RattleIntegers.Integer use
+    negative, negsuc, pos, ℤ, ◌+ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+from native.List use
+    elements, get_elem?, get_elem?-eq-get_or, get_or-set-ne,
+    get_or-set_same, length, length-replicate, length-set, lengths,
+    replicate, set
+from std.List use List
+from std.Logic use inl, inr
+from std.Path use ◌≡◌
+
+use Rattle.q8k_tail_proved.crate.needs as needs
+
+-- Element bounds survive replicate/set (q4k-block lemmas, adapted:
+-- AllU4/AllQ8 there, AllQ8/AllGeNeg127 here). In the default
+-- tactic's rule set below.
+pub all-q8-replicate : (n : ℕ) (y : ℤ)
+    → negative 127 ≤ℤ y → y ≤ℤ pos 127 → AllQ8 (replicate n y)
+all-q8-replicate n y lo hi j is_in =
+    grind (integers, elements, length-replicate n y, lo, hi)
+
+pub all-q8-set : (q : List ℤ) (i : ℕ) (v : ℤ)
+    → AllQ8 q → negative 127 ≤ℤ v → v ≤ℤ pos 127 → AllQ8 (set q i v)
+all-q8-set q i v all lo hi j is_in =
+    elim (same_or_not i j)
+      [ inl e ↦ grind only (integers, e,
+          get_or-set_same q i v (pos 0)
+            (omega only (e, is_in, length-set q i v)), lo, hi)
+      | inr ne ↦ grind only (integers, get_or-set-ne q i j v (pos 0) ne,
+          (all j (omega only (is_in, length-set q i v))).0,
+          (all j (omega only (is_in, length-set q i v))).1) ]
+
+pub all-ge-neg-replicate : (n : ℕ) (y : ℤ)
+    → negative 127 ≤ℤ y → AllGeNeg127 (replicate n y)
+all-ge-neg-replicate n y lo j is_in =
+    grind (integers, elements, length-replicate n y, lo)
+
+pub all-ge-neg-set : (v : List ℤ) (i : ℕ) (x : ℤ)
+    → AllGeNeg127 v → negative 127 ≤ℤ x → AllGeNeg127 (set v i x)
+all-ge-neg-set v i x all lo j is_in =
+    elim (same_or_not i j)
+      [ inl e ↦ grind only (integers, e,
+          get_or-set_same v i x (pos 0)
+            (omega only (e, is_in, length-set v i x)), lo)
+      | inr ne ↦ grind only (integers, get_or-set-ne v i j x (pos 0) ne,
+          all j (omega only (is_in, length-set v i x))) ]
+
+-- clamp127 is in [-127, 127] exactly under the head's obligation
+-- x >= -127 (negatives pass through unclamped, by design).
+pub clamp127-within : (x : ℤ)
+    → negative 127 ≤ℤ x → Within (clamp127 x) 127
+clamp127-within (pos n) _ = (grind integers, grind integers)
+clamp127-within (negsuc n) lo = (lo, grind integers)
+
+-- The code's branch is clamp127: at/below 127 identity, above it
+-- the constant 127.
+pub clamp127-eq-of-le : (x : ℤ)
+    → x ≤ℤ pos 127 → clamp127 x ≡ x
+clamp127-eq-of-le (pos n) hi =
+    let e : 127 - (127 - n) ≡ n = omega only hi.by_parts in
+    grind only e
+clamp127-eq-of-le (negsuc n) _ = grind
+
+pub clamp127-eq-127-of-gt : (x : ℤ)
+    → pos 128 ≤ℤ x → clamp127 x ≡ pos 127
+clamp127-eq-127-of-gt (pos n) hi =
+    let e : 127 - (127 - n) ≡ 127 = omega only hi.by_parts in
+    grind only e
+clamp127-eq-127-of-gt (negsuc n) hi = absurd (grind only hi.by_parts)
+
+-- |16-wide sum| <= 127 per element (q4k-block qsum-from-bound).
+pub qsum-from-bound : (q : List ℤ) (i n : ℕ)
+    → AllQ8 q → i + n ≤ length q → Within (qsum_from q i n) (127 * n)
+qsum-from-bound q i zero _ _ = (grind integers, grind integers)
+qsum-from-bound q i (suc n) all fits =
+    let head = all i (omega only fits) in
+    let ih = qsum-from-bound q (i + 1) n all (omega only fits) in
+    grind only (integers, head.0, head.1, ih.0, ih.1)
+
+pub qsum-from-split : (q : List ℤ) (i a b : ℕ)
+    → qsum_from q i (a + b)
+      ≡ qsum_from q i a +ℤ qsum_from q (i + a) b
+qsum-from-split q i zero b = grind integers
+qsum-from-split q i (suc a) b =
+    grind (integers, qsum-from-split q (i + 1) a b)
+
+pub ruleset default_tactic = (auto, all-q8-replicate, all-q8-set,
+  all-ge-neg-replicate, all-ge-neg-set, clamp127-within,
+  clamp127-eq-of-le, clamp127-eq-127-of-gt, qsum-from-bound,
+  qsum-from-split, elements, lengths)
+
+-- By-hand entries (q4k-block round-5 pattern): the bridge from a
+-- code index read to the spec's at_q, which `elements` excludes.
+elem-at-qz : (l : List ℤ) (i : ℕ) (v : ℤ)
+    → get_elem? l i ≡ Some v → v ≡ at_q l i
+elem-at-qz l i v found =
+    grind only (found,
+      get_elem?-eq-get_or l (pos 0) (at_bound l i found))
+
+-- One more summed activation, at the end: qsum16 preserved step.
+qsum-from-step : (q : List ℤ) (i n : ℕ)
+    → qsum_from q i (n + 1) ≡ qsum_from q i n +ℤ at_q q (i + n)
+qsum-from-step q i n =
+    grind only (integers, qsum-from-split q i n 1)
+
+pub qsum16-loop-lane-preserved {𝓁}
+    : needs.qsum16-loop-lane-preserved-goal {𝓁}
+qsum16-loop-lane-preserved known =
+    (grind only (integers, known.loop-lane.invariant.0,
+       known.acc.is, known.lane.is,
+       qsum-from-step known.args.q.now (16 * known.args.j)
+         known.loop-lane.lane,
+       elem-at-qz known.args.q.now
+         (16 * known.args.j + known.loop-lane.lane)
+         known.element-q.value known.element-q.is),
+     omega only (known.lane.is, known.loop-lane-test.is))
+
+pub qsum16-returns {𝓁} : needs.qsum16-returns-goal {𝓁}
+qsum16-returns known =
+    let lane_eq : known.loop-lane.lane ≡ 16 =
+        omega only (known.loop-lane.invariant.1,
+          known.loop-lane-test.is) in
+    let bound : Within (qsum_from known.args.q.now
+          (16 * known.args.j) 16) 2032 =
+        qsum-from-bound known.args.q.now (16 * known.args.j) 16
+          known.requires.2
+          (omega only (known.requires.0, known.requires.1)) in
+    (grind only (known.loop-lane.invariant.0, lane_eq),
+     (grind only (integers, known.loop-lane.invariant.0, lane_eq,
+        bound.0),
+      grind only (integers, known.loop-lane.invariant.0, lane_eq,
+        bound.1)))
