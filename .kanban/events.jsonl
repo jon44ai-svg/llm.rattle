@@ -1525,3 +1525,4 @@
 {"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s738", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
 {"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s742", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
 {"ts": "2027-01-01T01:46:00+02:00", "actor": "quill", "event": "claim", "id": "s730", "detail": "fresh final pod authorized Jon 01:46 IST remaining ~$0.95 total cap $1.00; hypotheses pre-registered PR459 untested PR460 reused"}
+{"ts": "2027-01-01T02:02:59+02:00", "actor": "jewel", "event": "claim", "id": "s743", "detail": "night $1 retry fix jewel/night-runpod-fix"}
