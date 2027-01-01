@@ -1628,3 +1628,4 @@
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s777", "detail": "wave8 jewel/night-s777-kvbudget"}
 {"ts": "2027-01-01T04:46:29+02:00", "actor": "jewel", "event": "claim", "id": "s744", "detail": "wave8 jewel/night-s744-dispatch"}
 {"ts": "2027-01-01T03:30:20.354703+00:00", "actor": "jewel", "event": "claim", "id": "s780", "detail": "spike only, hypotheses first in sink-f16-s780/README.md"}
+{"ts": "2027-01-01T03:41:59.362239+00:00", "actor": "jewel", "event": "done", "id": "s780", "detail": "sink-f16-s780/README.md hypotheses checked; gate verdict no-adopt for block-32"}
