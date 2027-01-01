@@ -1549,3 +1549,5 @@
 {"ts": "2027-01-01T02:55:00+02:00", "actor": "quill", "event": "progress", "id": "s851", "detail": "row created from docs/qwen4-tier-c5-c10-plan.md proposed specs"}
 {"ts": "2027-01-01T02:55:00+02:00", "actor": "quill", "event": "progress", "id": "s852", "detail": "row created from docs/qwen4-tier-c5-c10-plan.md proposed specs"}
 {"ts": "2027-01-01T02:55:00+02:00", "actor": "quill", "event": "progress", "id": "s853", "detail": "row created from docs/qwen4-tier-c5-c10-plan.md proposed specs"}
+{"ts": "2027-01-01T03:05:00+02:00", "actor": "quill", "event": "done", "id": "s743", "detail": "PR467 merged main 23a84f5: vendored release openrattle-vendor-2027-01-01 (compiler f7 zip + library tarballs 017/f7 + proved tarball), all workflows/pod/notebook rewired, CI green, proved dispatch 53060401682 success. Evidence PR463 merged 8cb7765."}
+{"ts": "2027-01-01T03:05:00+02:00", "actor": "quill", "event": "blocked", "id": "s848", "detail": "C5 local legs merged PR471 main 1434257 (tokenizer/KL/determinism/s736 verified). Pod leg parked: real KL-by-class vs ggml + tokenizer differential >=10k, cap ~$0.30-0.60 Jon decision, no spend."}
