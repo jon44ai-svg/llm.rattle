@@ -1,0 +1,55 @@
+H5 sim vs analytic: {0: (1.0, 1.0), 1: (1.2303, 1.2309), 2: (1.2189, 1.2187), 3: (1.1367, 1.1367), 4: (0.5045, 0.5046)}
+
+primary dwell=100 a={.1,.4,.8}  best_fixed=fixed2 tp=1.2534
+  fixed2     tp=1.2534 ratio=1.0000 +- 0.0000
+  oracle     tp=1.4387 ratio=1.1478 +- 0.0017
+  adapt0.02  tp=1.3331 ratio=1.0636 +- 0.0009
+  adapt0.05  tp=1.3591 ratio=1.0843 +- 0.0007
+  adapt0.1   tp=1.3672 ratio=1.0908 +- 0.0015
+  adapt0.2   tp=1.3603 ratio=1.0853 +- 0.0019
+  adapt_attempt0.05 tp=1.0003 ratio=0.7981 +- 0.0059
+
+homogeneous a=0.45  best_fixed=fixed1 tp=1.2300
+  fixed1     tp=1.2300 ratio=1.0000 +- 0.0000
+  oracle     tp=1.2300 ratio=1.0000 +- 0.0000
+  adapt0.02  tp=1.2257 ratio=0.9965 +- 0.0001
+  adapt0.05  tp=1.2240 ratio=0.9951 +- 0.0002
+  adapt0.1   tp=1.2085 ratio=0.9825 +- 0.0002
+  adapt0.2   tp=1.1447 ratio=0.9306 +- 0.0007
+  adapt_attempt0.05 tp=1.0271 ratio=0.8350 +- 0.0092
+
+fast dwell=5  best_fixed=fixed2 tp=1.2549
+  fixed2     tp=1.2549 ratio=1.0000 +- 0.0000
+  oracle     tp=1.4409 ratio=1.1482 +- 0.0005
+  adapt0.02  tp=1.2418 ratio=0.9896 +- 0.0005
+  adapt0.05  tp=1.2440 ratio=0.9913 +- 0.0007
+  adapt0.1   tp=1.2173 ratio=0.9701 +- 0.0008
+  adapt0.2   tp=1.1774 ratio=0.9382 +- 0.0010
+  adapt_attempt0.05 tp=1.0010 ratio=0.7976 +- 0.0015
+
+slow dwell=1000  best_fixed=fixed2 tp=1.2383
+  fixed2     tp=1.2383 ratio=1.0000 +- 0.0000
+  oracle     tp=1.4248 ratio=1.1507 +- 0.0051
+  adapt0.02  tp=1.3968 ratio=1.1281 +- 0.0040
+  adapt0.05  tp=1.4042 ratio=1.1341 +- 0.0045
+  adapt0.1   tp=1.3975 ratio=1.1287 +- 0.0048
+  adapt0.2   tp=1.3792 ratio=1.1139 +- 0.0050
+  adapt_attempt0.05 tp=1.0024 ratio=0.8100 +- 0.0132
+
+sens draft0.05/tok dwell=100  best_fixed=fixed2 tp=1.1673
+  fixed2     tp=1.1673 ratio=1.0000 +- 0.0000
+  oracle     tp=1.3654 ratio=1.1697 +- 0.0024
+  adapt0.05  tp=1.2795 ratio=1.0961 +- 0.0012
+  adapt_attempt0.05 tp=1.0002 ratio=0.8569 +- 0.0064
+
+sens linear-c k<=8 dwell=100  best_fixed=fixed2 tp=1.2534
+  fixed2     tp=1.2534 ratio=1.0000 +- 0.0000
+  oracle     tp=1.4778 ratio=1.1790 +- 0.0019
+  adapt0.05  tp=1.3831 ratio=1.1035 +- 0.0011
+  adapt_attempt0.05 tp=1.0003 ratio=0.7981 +- 0.0059
+
+sens milder a={.25,.45,.65} dwell=100  best_fixed=fixed2 tp=1.2371
+  fixed2     tp=1.2371 ratio=1.0000 +- 0.0000
+  oracle     tp=1.2960 ratio=1.0477 +- 0.0008
+  adapt0.05  tp=1.2636 ratio=1.0214 +- 0.0005
+  adapt_attempt0.05 tp=1.0007 ratio=0.8089 +- 0.0029
