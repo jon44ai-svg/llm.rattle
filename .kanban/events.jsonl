@@ -1737,3 +1737,5 @@
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s880", "detail": "wave19 jewel/night-s880-pldship"}
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s881", "detail": "wave19 jewel/night-s881-gensha"}
 {"ts": "2027-01-01T08:16:06+02:00", "actor": "jewel", "event": "claim", "id": "s882", "detail": "wave19 jewel/night-s882-board"}
+{"ts": "2027-01-01T05:33:25.984779+00:00", "actor": "jewel", "event": "claim", "id": "s871", "detail": "rung-aware smallt guard, hypotheses first"}
+{"ts": "2027-01-01T06:31:25.202921+00:00", "actor": "jewel", "event": "done", "id": "s871", "detail": "exact-all shipped flag (s868) + rung guard REJECTED: TU exact r31 1.207/1.082/1.062/1.078 [VM t1], e2e anchors 33:1.53 48:1.26 65:1.33 100:1.20, gen ids/checksum exact, default=pad=exact gen_sha 6f9867799d6f; rung-s871/README.md; default pad unchanged"}
