@@ -1689,3 +1689,4 @@
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s874", "detail": "wave17 jewel/night-s874-vexpeng"}
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s875", "detail": "wave17 jewel/night-s875-intqeng"}
 {"ts": "2027-01-01T07:42:47+02:00", "actor": "jewel", "event": "claim", "id": "s876", "detail": "wave17 jewel/night-s876-notebook"}
+{"actor":"jewel","detail":"night summary docs/NIGHT-2027-01-01-SUMMARY.md from merged READMEs/kanban at f87be37; no new bench; PR unmerged","event":"done","id":"s879","ts":"2027-01-01T07:53:59+02:00"}
