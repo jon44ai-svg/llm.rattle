@@ -49,3 +49,52 @@ Gate: pass iff H2 paired median >=1.02 and H4 holds -> recommend
 engine opt-in copy row (repacked K + vexp behind flag, paired
 decode vs f32 ctx2048 + ppl/KL gate, no default flip). Fail ->
 ship vexp-on-f32 only; q8 KV stays capacity-only per s778.
+
+## Results [VM EPYC-9D25 t1, taskset core0, quota-contended]
+
+`run.sh` (gcc 13.3 -O3 AVX512+VNNI), two runs `results.txt` /
+`results2.txt`, paired AB/BA medians 15 rounds (A/A 9), REPS=8
+per pass as s872. Absolute ms/pass quota-inflated and vary
+~1.5x between runs; ratios replicate in direction/magnitude.
+Synthetic N(0,1) Q/K/V; f32 arm is shipped-like (scalar expf),
+not the .rt binary itself.
+
+Bounds: KL(p_f32||p_candvexp) mean 2.86e-05, max 4.52e-05 over
+448 heads; KL(p_f32||p_f32vexp) ~0 (-8.9e-08 numeric). Output
+rel-RMS 0.936% vs f32 (max abs 0.00194, f32 RMS 0.0364).
+
+Full attention ctx2048 paired medians (run1 / run2):
+f32/candvexp 2.99 / 3.34 (a 70.4/48.0 ms, b 23.9/15.1 ms);
+f32vexp/candvexp 1.93 / 2.20; f32/cand 1.71 / 1.76;
+A/A f32/f32 1.03 / 0.94. f32 KV bytes (470 MB/pass) dominate
+far more than assumed; even scalar-exp cand beats f32.
+
+Write path per token, all layers: f32 append 4.9-5.6 us;
+candidate scalar quantize (s778 store_row lrintf + scalar Q
+quant) 1217-1691 us; exploratory vectorized quantize
+(`results-write-vec.txt`, post-hoc, no hypothesis) 147 us.
+Scalar write would eat ~5-8% of the attn saving; vectorized
+~1% of candvexp pass. Engine row must vectorize quantize.
+
+## Hypotheses checked
+
+- H1 FAILED upward: candvexp vs f32 2.99-3.34x, above 1.4-2.2.
+- H2 FAILED upward, gate cleared: vs f32vexp 1.93-2.20x, above
+  1.15-1.60 and >>1.02. Int-QK+q8 KV is worth it beyond vexp
+  alone at ctx2048 attention level.
+- H3 FAILED upward: cand scalar-exp vs f32 1.71-1.76x, above
+  1.0-1.4 (KV bytes, not exp, dominate f32 arm).
+- H4 HELD: KL mean/max ~7x/44x inside bounds; rel-RMS 0.94%
+  inside 2%. (Synthetic scores; real-model ppl/KL still gated
+  in engine row, sharper attention may raise it.)
+- H5 FAILED: scalar write 226-343x f32 append, 1.2-1.7 ms/token
+  not <50 us. Vectorized quantize (exploratory) 147 us/token
+  rescues it to ~1% of attn pass — a hard requirement, priced.
+
+Verdict: spike PASS (H2 gate + H4). Recommend engine opt-in
+copy row: repacked-K int-QK + vector exp + q8 V behind a flag
+(default unchanged), vectorized KV/Q quantize on write path,
+paired decode vs f32 KV ctx2048 gate >=1.02 + real-model
+ppl/KL gate before any promotion discussion. Attention is
+only part of decode; e2e gain will dilute (s778 lesson).
+No shipped-engine edit, no default change in this spike.
