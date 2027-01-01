@@ -48,3 +48,52 @@ ratios only, loadavg recorded.
   integration row, Jo promotion); <1.02 => KILL, DEAD #5
   stands final for current shipped shape too. Prior:
   kill ~75% (H2/H3 ranges weight to ~1.005).
+
+## Hypotheses checked
+
+[VM EPYC-9D25 t1] taskset cpu1/2/3, 4 sessions (1: 13-arm
+sweep 15 rounds; 2: 31 rounds shorter blocks; 3: focused
++ A/A; 4: T0 distance refine), loadavg 1.4-2.7 (night
+lanes contending => absolutes unquotable, paired medians
+only; occasional ~0.3x outlier rounds = contention bursts,
+medians robust). Full numbers: results.txt. Reproduce:
+`clang -O3 -march=native -o /tmp/prefetch_micro
+prefetch_micro.c && taskset -c 1 /tmp/prefetch_micro
+0,8,13` (arm indices in results.txt headers). Prefetch
+instructions verified in disasm (prefetcht* present).
+
+- H1 identity: **held.** Bit-identical, all arms x 4
+  shapes x 4 sessions (memcmp full outputs).
+- H2 Q4 best 0.99-1.01: **failed, upside.** 4K T0 means
+  over 4 sessions: 3072x1024 1.055, 2048x1024 1.044,
+  1024x3072 0.986 (only shape <=1; longest cols, ab
+  rebuild + 12 blocks dilutes / stream already tracked).
+  Q4 mean 1.028. But the HF L2 form (T1) is actively
+  harmful resident: 512B-32K T1 = 0.80-0.96 across Q4
+  shapes; T2 same. Hint, not distance, is the mechanism.
+- H3 head best 1.00-1.03 at 4-16K T1: **direction held,
+  magnitude failed upside.** 4K T0 head mean 1.165
+  (sessions 1.199/1.214/1.182/1.067; quieter session4 d0
+  24.2GB/s vs ~21.7 contended, ratio compresses as d0
+  recovers — magnitude owed quiet). T1 head also wins
+  (8K 1.02-1.10) but less than T0; 8K NTA ~1.16-1.22
+  contended, untested quiet. Distance: 2K<4K<=6K on
+  head session4 (1.049/1.067/1.091), 12K falls off
+  (1.027 head, 0.93-0.98 Q4) as predicted for too-far.
+- H4 T1>=T0: **failed, inverted.** T0 >> T1 everywhere;
+  T1/T2 only win on the DRAM head and lose 4-20% on
+  resident Q4. On this EPYC, prefetcht1/t2 apparently
+  costs more (L2 fill path) than it saves resident.
+- H5 gate >=1.02: **held => KEEP-direction.** Best single
+  arm 4K T0 byte-weighted 0.74*1.028+0.26*1.165 =
+  **1.064x** contended paired; even session4-only
+  (quietest d0) weights to ~1.039. A/A d0b 0.994-1.015
+  all shapes, so effect is not order bias. DEAD #5
+  reopened for T0 form on current shipped shape only;
+  T1/T2 forms stay dead. No engine file touched, no
+  promotion. Next row (separate, Jo-gated): integrate
+  `_mm_prefetch(w+4096,_MM_HINT_T0)` in matvec512
+  (+ price ymm/R4 paths), exact gen_sha by construction
+  (H1), quiet paired engine decode gate >=1.02 vs
+  shipped before any promotion; per-shape opt-out for
+  cols=3072-class if engine bench confirms 0.986.
