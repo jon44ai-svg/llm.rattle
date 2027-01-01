@@ -1,0 +1,2 @@
+n exact ratio_med ratio_min ratio_max shipped_ms cand_ms
+29 1 1.145 0.907 1.464 10.034 8.918
