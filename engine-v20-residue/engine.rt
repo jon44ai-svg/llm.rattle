@@ -175,6 +175,15 @@ unsafe extern "C" {
                               ad: *const f32,
                               bsums: *const i16, t: i32,
                               out: *mut f32) -> i32;
+    // s864 opt-in tiled prefill from packed mmap (default off)
+    fn tiled_prefill_supported() -> i32;
+    fn tiled_prefill_matmat_bs(type_id: i32, rows: i32,
+                               cols: i32, packed: *const u8,
+                               qs: *const i8, ad: *const f32,
+                               bsums: *const i16, t: i32,
+                               out: *mut f32) -> i32;
+    fn tiled_mmap_file(path: *const u8,
+                       len_out: *mut usize) -> *mut u8;
 }
 
 const GGML_F32: u32 = 0;
@@ -7105,12 +7114,30 @@ fn matmat_rep_q6_n8(rep: &RepQ6, at: &ActsT, t_count: usize,
 fn matmat_any(arena: Option<&[u8]>, store: &RepStore,
               fb: &[Vec<u8>], w: Weight, at: &ActsT,
               tm: &ActsTM, t_count: usize,
-              out: &mut [f32]) {
+              out: &mut [f32], tiled_base: usize) {
     // s856: t_count%32!=0 only under --smallt exact, which
     // requires vnni_pre_ok on every chunk weight; portable
     // fallbacks below still assert %32==0.
     assert!(w.cols % 256 == 0);
     assert!(out.len() >= w.rows * t_count);
+    // s864: --tiled packed-mmap arm (tiled_base = mmap +
+    // data_start, 0 = off). Bitwise vs repack (s855); rc!=0
+    // is a bug here (preconditions checked), fail loudly.
+    if tiled_base != 0 && vnni_pre_ok(w, t_count)
+        && tm.cols == w.cols && tm.t_count == t_count
+        && t_count <= 128 {
+        let rc = unsafe {
+            tiled_prefill_matmat_bs(
+                if w.type_id == GGML_Q4_K { 4 } else { 6 },
+                w.rows as i32, w.cols as i32,
+                (tiled_base + w.off) as *const u8,
+                tm.qs.as_ptr(), tm.ad.as_ptr(),
+                tm.bsums.as_ptr(), t_count as i32,
+                out.as_mut_ptr())
+        };
+        assert!(rc == 0);
+        return;
+    }
     if vnni_pre_ok(w, t_count) && tm.cols == w.cols
         && tm.t_count == t_count {
         // s675 diet: acts already token-major + bsums via
@@ -8390,7 +8417,7 @@ fn main() {
                    [--top-k N] [--seed N] \
                    [--prefill repack|orig-drop] \
                    [--chunk 32|64|128] [--smallt pad|exact] \
-                   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vnni auto|off|prefill|decode|all] [--debug] [--score] [prompt_csv] [gen]");
+                   [--attn simd|w|exact|gqa|online] [--kv f32|f16|q8|auto] [--vnni auto|off|prefill|decode|all] [--tiled] [--debug] [--score] [prompt_csv] [gen]");
         std::process::exit(2);
     }
     let path = argv[1].clone();
@@ -8418,6 +8445,7 @@ fn main() {
     let mut attn_mode: usize = 0; // 0 simd (default), 1 w, 2 exact, 3 gqa (s784), 4 online (s781 decode)
     let mut chunk_t: usize = 0; // v8: max prefill chunk, 0=auto
     let mut smallt_exact = false; // s856: exact t_count=n<32, no 32-pad
+    let mut tiled = false; // s864 opt-in packed-mmap prefill
     let mut debug = false; // top5 + checksum in the timed loop
     let mut score = false; // s83 teacher-forced NLL over prompt
     let mut load_threads: usize = 0; // s202: 0=auto min(avail,4)
@@ -8559,6 +8587,8 @@ fn main() {
             raw = true;
         } else if arg == "--think" {
             think = true;
+        } else if arg == "--tiled" {
+            tiled = true;
         } else if arg == "--debug" {
             debug = true;
         } else if arg == "--score" {
@@ -8999,6 +9029,26 @@ fn main() {
     if cfg.tied {
         emb = wout;
     }
+    // s864: --tiled mmaps the GGUF (file-backed packed bytes
+    // for prefill matmats; decode/embed keep repack). Needs
+    // prefill TU routing + zmm tier; else banner + fallback.
+    let mut tiled_base: usize = 0;
+    if tiled {
+        if use_pre && unsafe { tiled_prefill_supported() } != 0 {
+            let cpath = format!("{}\0", path);
+            let mut mlen: usize = 0;
+            let mp = unsafe {
+                tiled_mmap_file(cpath.as_ptr(),
+                                &mut mlen as *mut usize)
+            };
+            if !mp.is_null() && mlen == file_len as usize {
+                tiled_base = mp as usize + data_start;
+            }
+        }
+        println!("tiled requested=1 active={} mmap_bytes={}",
+                 if tiled_base != 0 { 1 } else { 0 },
+                 if tiled_base != 0 { file_len } else { 0 });
+    }
     let repack_s = t_repack.elapsed().as_nanos() as f64 / 1.0e9;
     let arena_bytes = if arena_vec.is_some() { data_len } else { 0 };
     println!("weights mode={} load_threads={} q4_tensors={} q6_tensors={} fallback={} \
@@ -9232,11 +9282,11 @@ fn main() {
                     tm.cols = 0;
                     quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
                 }
-                matmat_any(arena_opt, &store, &fb, lw.wq, &at, &tm, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wq, &at, &tm, t_count, &mut out_c, tiled_base);
                 transpose_rt(&out_c, &mut q_c, nq * d, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wk, &at, &tm, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wk, &at, &tm, t_count, &mut out_c, tiled_base);
                 transpose_rt(&out_c, &mut k_c, nkv * d, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wv, &at, &tm, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wv, &at, &tm, t_count, &mut out_c, tiled_base);
                 transpose_rt(&out_c, &mut v_c, nkv * d, t_count, n);
                 t = 0;
                 while t < n {
@@ -9348,7 +9398,7 @@ fn main() {
                     tm.cols = 0;
                     quantize_repack(&attn_c, n, t_count, nq * d, &mut at, &mut qstats);
                 }
-                matmat_any(arena_opt, &store, &fb, lw.wo, &at, &tm, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wo, &at, &tm, t_count, &mut out_c, tiled_base);
                 let mut i = 0; // reused by SiLU/down/last-chunk below
                 resid_add_rt(&out_c, &mut xc, h, t_count, n);
                 t = 0;
@@ -9366,9 +9416,9 @@ fn main() {
                     tm.cols = 0;
                     quantize_repack(&hn_c, n, t_count, h, &mut at, &mut qstats);
                 }
-                matmat_any(arena_opt, &store, &fb, lw.wgate, &at, &tm, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wgate, &at, &tm, t_count, &mut out_c, tiled_base);
                 transpose_rt(&out_c, &mut gate_c, ffn, t_count, n);
-                matmat_any(arena_opt, &store, &fb, lw.wup, &at, &tm, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wup, &at, &tm, t_count, &mut out_c, tiled_base);
                 transpose_rt(&out_c, &mut act_c, ffn, t_count, n);
                 t = 0;
                 while t < n {
@@ -9388,7 +9438,7 @@ fn main() {
                     tm.cols = 0;
                     quantize_repack(&act_c, n, t_count, ffn, &mut at, &mut qstats);
                 }
-                matmat_any(arena_opt, &store, &fb, lw.wdown, &at, &tm, t_count, &mut out_c);
+                matmat_any(arena_opt, &store, &fb, lw.wdown, &at, &tm, t_count, &mut out_c, tiled_base);
                 resid_add_rt(&out_c, &mut xc, h, t_count, n);
                 li += 1;
             }

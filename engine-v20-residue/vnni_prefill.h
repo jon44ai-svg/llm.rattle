@@ -51,3 +51,21 @@ int vnni_prefill_matmat_bs(VnniPfMat *m, const int8_t *qs,
 size_t vnni_prefill_bytes(const VnniPfMat *m);
 void vnni_prefill_free(VnniPfMat *m);
 #endif
+
+/* s864 opt-in tiled prefill (s855): orig packed Q4_K/Q6_K
+ * blocks unpacked per (16 rows x 256) into a bounded tile,
+ * reused across token-blocks; identical S/M + epilogue
+ * association to lane16 => bitwise exact. zmm tier only.
+ * packed = rows*blocks*(144|210) GGUF blocks (mmap'd file
+ * bytes in engine). T 1..128, bsums required. 0 ok, -1 bad
+ * arg/unsupported -> caller falls back to repack. UNPROVED. */
+int tiled_prefill_supported(void);
+int tiled_prefill_matmat_bs(int type, int rows, int cols,
+                            const uint8_t *packed,
+                            const int8_t *qs, const float *ad,
+                            const int16_t *bsums, int T,
+                            float *out);
+/* mmap whole file PROT_READ/MAP_PRIVATE (file-backed,
+ * reclaimable); NULL on failure. Never unmapped (process
+ * lifetime, like TU handles). */
+void *tiled_mmap_file(const char *path, size_t *len_out);

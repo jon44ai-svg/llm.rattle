@@ -1647,6 +1647,8 @@
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s778", "detail": "wave10 jewel/night-s778-q8kv"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s855", "detail": "wave10 jewel/night-s855-tiled"}
 {"ts": "2027-01-01T05:22:22+02:00", "actor": "jewel", "event": "claim", "id": "s858", "detail": "wave10 jewel/night-s858-cliffs"}
+{"ts": "2027-01-01T05:52:38+02:00", "actor": "jewel", "event": "claim", "id": "s864", "detail": "opt-in --tiled packed-mmap e2e; hypotheses in tiledeng-s864/README.md"}
+{"ts": "2027-01-01T06:12:09+02:00", "actor": "jewel", "event": "done", "id": "s864", "detail": "checkpoint gate fail pp0.8033 exact; tiledeng-s864/README.md"}
 {"ts": "2027-01-01T05:58:23+02:00", "actor": "jewel", "event": "claim", "id": "s862", "detail": "PLD n3k3 flag default off, live alpha paired gate>=1.02"}
 {"ts": "2027-01-01T06:06:53+02:00", "actor": "jewel", "event": "done", "id": "s862", "detail": "jsonl 1.7234 PASS, code 0.9999, prose implied ~1.01, exact; keep flag off"}
 {"ts": "2027-01-01T05:52:39+02:00", "actor": "jewel", "event": "claim", "id": "s863", "detail": "4K T0 prefetch matvec512 env-flag default off; hypotheses first"}
