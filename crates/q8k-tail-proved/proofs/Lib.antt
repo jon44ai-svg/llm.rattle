@@ -95,19 +95,27 @@ qsum-from-split q i zero b = grind integers
 qsum-from-split q i (suc a) b =
     grind (integers, qsum-from-split q (i + 1) a b)
 
-pub ruleset default_tactic = (auto, all-q8-replicate, all-q8-set,
-  all-ge-neg-replicate, all-ge-neg-set, clamp127-within,
-  clamp127-eq-of-le, clamp127-eq-127-of-gt, qsum-from-bound,
-  qsum-from-split, elements, lengths)
-
--- By-hand entries (q4k-block round-5 pattern): the bridge from a
--- code index read to the spec's at_q, which `elements` excludes.
-elem-at-qz : (l : List ℤ) (i : ℕ) (v : ℤ)
+-- Bridge from a code index read to at_q, and the head obligation
+-- at a read element: clamp_block's cast/preserved goals need
+-- x >= -127, which `elements` alone does not supply.
+pub elem-at-qz : (l : List ℤ) (i : ℕ) (v : ℤ)
     → get_elem? l i ≡ Some v → v ≡ at_q l i
 elem-at-qz l i v found =
     grind only (found,
       get_elem?-eq-get_or l (pos 0) (at_bound l i found))
 
+pub ge-neg-elem : (v : List ℤ) (i : ℕ) (x : ℤ)
+    → AllGeNeg127 v → i < length v
+    → get_elem? v i ≡ Some x → negative 127 ≤ℤ x
+ge-neg-elem v i x all is_in found =
+    grind only (integers, all i is_in, elem-at-qz v i x found)
+
+pub ruleset default_tactic = (auto, all-q8-replicate, all-q8-set,
+  all-ge-neg-replicate, all-ge-neg-set, clamp127-within,
+  clamp127-eq-of-le, clamp127-eq-127-of-gt, qsum-from-bound,
+  qsum-from-split, elem-at-qz, ge-neg-elem, elements, lengths)
+
+-- By-hand entries (q4k-block round-5 pattern).
 -- One more summed activation, at the end: qsum16 preserved step.
 qsum-from-step : (q : List ℤ) (i n : ℕ)
     → qsum_from q i (n + 1) ≡ qsum_from q i n +ℤ at_q q (i + n)

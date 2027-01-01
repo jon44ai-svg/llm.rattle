@@ -194,13 +194,13 @@ fn check_correctness() {
         let mut block_sum: i64 = 0;
         let mut jj = 0;
         while jj < 256 {
-            block_sum += qs[jj] as i64;
+            block_sum = block_sum.wrapping_add(qs[jj] as i64);
             jj += 1;
         }
         let mut bsum_sum: i64 = 0;
         let mut k = 0;
         while k < 16 {
-            bsum_sum += bsums[k] as i64;
+            bsum_sum = bsum_sum.wrapping_add(bsums[k] as i64);
             k += 1;
         }
         if b < 8 {
