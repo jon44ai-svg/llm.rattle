@@ -1,0 +1,2473 @@
+{
+ "base_commit": "f87be37",
+ "dirs": [
+  {
+   "bytes": 140117,
+   "content_sha256": "67acde8392e25f18d7fa4346969bea82fdfc16ed5054274e59947cd21143796d",
+   "dir": ".github",
+   "files": 18,
+   "kanban_open_rows": [],
+   "lines": 2914,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [
+    "CI workflows"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 1203135,
+   "content_sha256": "974d581741a610deec97ffda30382ce3b14955cf5938d25dc8b9b66f5f199c65",
+   "dir": ".kanban",
+   "files": 2,
+   "kanban_open_rows": [],
+   "lines": 3948,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [
+    "shared agent board, source of truth"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 24322,
+   "content_sha256": "2d20cec8a8953df6ddbf749ec90866de1ddba8996fbeb5e74435396d472b04fa",
+   "dir": "adaptk-s776",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 692,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 5074213,
+   "content_sha256": "2c4a47fb3bca5a93a99b86619246cda412cf71f646624c94f5215b53cd8b5aa8",
+   "dir": "archive",
+   "files": 429,
+   "kanban_open_rows": [],
+   "lines": 90668,
+   "mention_count": 131,
+   "mention_examples": [
+    "CLAUDE.md",
+    "README.md",
+    "STATUS.md",
+    ".github/workflows/bench-s709.yml",
+    ".github/workflows/bench.yml"
+   ],
+   "reasons": [
+    "the archive itself"
+   ],
+   "syspath_files": [
+    "engine-qwen4/check.py",
+    "engine-qwen4/gen_fixture.py",
+    "tools/test_archive_manifest.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 224268,
+   "content_sha256": "778b7d21099b57f0d7b54b5711b20364660e7f6ac1868a331a6c5987f509f27f",
+   "dir": "auto-ram-s686",
+   "files": 23,
+   "kanban_open_rows": [
+    "s686"
+   ],
+   "lines": 5913,
+   "mention_count": 1,
+   "mention_examples": [
+    "engine-v20-vnni/README.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files",
+    "open kanban rows ['s686']"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 118984,
+   "content_sha256": "fe3d6c9f796c3bc5e1cf6ceef1d5c9b0baa62300abf6640e93a7930c94c643c6",
+   "dir": "bench",
+   "files": 14,
+   "kanban_open_rows": [
+    "s155",
+    "s179",
+    "s209",
+    "s682",
+    "s686",
+    "s716",
+    "s730",
+    "s738",
+    "s742",
+    "s750",
+    "s769",
+    "s788",
+    "s798",
+    "s799",
+    "s802",
+    "s813",
+    "s829",
+    "s836",
+    "s849",
+    "s850",
+    "s867"
+   ],
+   "lines": 2290,
+   "mention_count": 368,
+   "mention_examples": [
+    "CLAUDE.md",
+    "README.md",
+    "STATUS.md",
+    ".github/workflows/bench-diet2-s709.yml",
+    ".github/workflows/bench-host-gen.yml"
+   ],
+   "reasons": [
+    "mentioned by 368 external files",
+    "open kanban rows ['s155', 's179', 's209', 's682', 's686', 's716', 's730', 's738', 's742', 's750', 's769', 's788', 's798', 's799', 's802', 's813', 's829', 's836', 's849', 's850', 's867']",
+    "sys.path wiring in ['engine-qwen4/bench_c4.py', 'engine-qwen4/bench_simd.py', 'perf-attn-kvouter-s567/run2.py', 'perf-attn-kvouter-s567/run3.py', 'qwen4-c6-s849/bench_scaling.py', 'qwen4-c7-s850/check_c7.py', 'qwen4-c7-s850/jon_run.py', 'qwen4-final-s742/pod_final.py']"
+   ],
+   "syspath_files": [
+    "engine-qwen4/bench_c4.py",
+    "engine-qwen4/bench_simd.py",
+    "perf-attn-kvouter-s567/run2.py",
+    "perf-attn-kvouter-s567/run3.py",
+    "qwen4-c6-s849/bench_scaling.py",
+    "qwen4-c7-s850/check_c7.py",
+    "qwen4-c7-s850/jon_run.py",
+    "qwen4-final-s742/pod_final.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 29594,
+   "content_sha256": "c16dfae5d3533b455a87999458c7abdd9292ae29abcd51ad333b17e9a7ef564a",
+   "dir": "bench-actions",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 748,
+   "mention_count": 18,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/bench.yml",
+    "bench/harness/README.md",
+    "bench/harness/SYNC.md",
+    "bench/harness/phase3-ci-rewire.md"
+   ],
+   "reasons": [
+    "live CI bench lane"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 312373,
+   "content_sha256": "0aae3dcbfa774d55454d5edc4c78680fcb605c79e5f95fab5bfb413f9384126e",
+   "dir": "bench-fair6",
+   "files": 37,
+   "kanban_open_rows": [],
+   "lines": 9906,
+   "mention_count": 27,
+   "mention_examples": [
+    "STATUS.md",
+    "bench/harness/README.md",
+    "bench/harness/SYNC.md",
+    "bench/harness/fair6-ab-band.md",
+    "bench/harness/fair6-b-pp-gap.md"
+   ],
+   "reasons": [
+    "live fair-bench; numbers back current ratios"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 9212,
+   "content_sha256": "6653ad07a7d33bf6cd24b25e8a5bf4d8523b1823610ea041acaa28a63c5873cd",
+   "dir": "bench-host-gen",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 196,
+   "mention_count": 5,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/bench-host-gen.yml",
+    "docs/PROMOTION-STACK-S703-PACKET.md",
+    "engine-v20-stack-gen/README.md",
+    "engine-v20-stack-gen/manifest.json"
+   ],
+   "reasons": [
+    "mentioned by 5 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 206067,
+   "content_sha256": "877fa233270a26cdada34512a923b6b0137f74488470677f82d887585256fca6",
+   "dir": "bench-parload2-s653",
+   "files": 47,
+   "kanban_open_rows": [],
+   "lines": 4810,
+   "mention_count": 1,
+   "mention_examples": [
+    "docs/BENCH-INVENTORY.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 678389,
+   "content_sha256": "9b1baad58445b3f387c503c35bcb8dd71312ffcf10f818544a45c443ef6ea623",
+   "dir": "bench-perplexity",
+   "files": 30,
+   "kanban_open_rows": [],
+   "lines": 11809,
+   "mention_count": 17,
+   "mention_examples": [
+    "docs/BENCH-ARCHIVE-MOVE-PHASE5.md",
+    "docs/BENCH-INVENTORY.md",
+    "docs/FINDINGS-2026-12-27.md",
+    "docs/INDEX.md",
+    "docs/LLAMA-RESTORE.md"
+   ],
+   "reasons": [
+    "live corpus/result input read by rollback engine-v19-kvauto-decode2/check.py + engine check.py family + quality-kl; dropped from S2, archive only with reader updates"
+   ],
+   "syspath_files": [
+    "engine-v19-kvauto-decode2/check.py",
+    "engine-v19-kvauto/check.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 84546,
+   "content_sha256": "279b34f4380529d4da923871216b5b0e8472c16e7f42cc28775ddb13cb6e5d53",
+   "dir": "bench-qa",
+   "files": 13,
+   "kanban_open_rows": [],
+   "lines": 1513,
+   "mention_count": 7,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "docs/BENCH-INVENTORY.md",
+    "docs/FINDINGS-2026-12-27.md",
+    "docs/INDEX.md",
+    "docs/THREADPOOL-DESIGN.md"
+   ],
+   "reasons": [
+    "live QA bench lane"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 153477,
+   "content_sha256": "7500341dad62301913277f8a90f6209d38e2bb1918a5a4b3780871a3aaa1d180",
+   "dir": "bench-runpod",
+   "files": 23,
+   "kanban_open_rows": [],
+   "lines": 3151,
+   "mention_count": 23,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/bench-diet2-s709.yml",
+    ".github/workflows/bench-host-gen.yml",
+    ".github/workflows/bench-s648.yml",
+    ".github/workflows/bench-s697.yml"
+   ],
+   "reasons": [
+    "live bench lane"
+   ],
+   "syspath_files": [
+    "qwen4-final-s742/pod_final.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 107496,
+   "content_sha256": "ee35dd209bf7fdf88360a04ade0429dc294d64ed472b16e62345264dcdb1c78c",
+   "dir": "bench-s648",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 5381,
+   "mention_count": 15,
+   "mention_examples": [
+    "README.md",
+    "STATUS-ELI15.md",
+    "STATUS.md",
+    ".github/workflows/bench-s648.yml",
+    "bench/harness/README.md"
+   ],
+   "reasons": [
+    "mentioned by 15 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 9484,
+   "content_sha256": "bf7c7828b756b80ee517153ffb62f43fdb40d1558995ccbcfa91127af43ec2eb",
+   "dir": "bench-stack-amd",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 193,
+   "mention_count": 6,
+   "mention_examples": [
+    "README.md",
+    "STATUS-ELI15.md",
+    "STATUS.md",
+    ".github/workflows/bench-stack-amd.yml",
+    "bench-host-gen/README.md"
+   ],
+   "reasons": [
+    "mentioned by 6 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 20730,
+   "content_sha256": "4444e0b2ff1bcb768be6758e5884c50087fe668b7a45e4dbaa9aea0d786af510",
+   "dir": "bias-s748",
+   "files": 6,
+   "kanban_open_rows": [],
+   "lines": 515,
+   "mention_count": 2,
+   "mention_examples": [
+    "repack-s751/README.md",
+    "repack-s751/build.py"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 6328,
+   "content_sha256": "b77cb23e52fbed6aacdac570961c71da6ea32dce21f5f60ee43a2fd340785d1c",
+   "dir": "blocks-s859",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 127,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 225473,
+   "content_sha256": "45a0da73c502df95d7ee781e99e6669da3a728aa7d1a533aa8707f66144279c9",
+   "dir": "btile-transfer-s710",
+   "files": 25,
+   "kanban_open_rows": [],
+   "lines": 5930,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 5408,
+   "content_sha256": "e3b38ea6d31b31e25cc13dd9af3aab44824e598fd63b9b2b4dd3bbcdecbd2c65",
+   "dir": "bw-ceiling-s750",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 108,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 14333,
+   "content_sha256": "73aea989af3cc2de461fb218cc1ccc8175eed90bb703d0d6db63de07dd8c8d1d",
+   "dir": "cliffs-s858",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 246,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 710482,
+   "content_sha256": "87d2b26ea66f5d44419b97fe3bc68b107776f2d91ef5512846a286a99592fd44",
+   "dir": "crates",
+   "files": 76,
+   "kanban_open_rows": [
+    "s444",
+    "s853"
+   ],
+   "lines": 15880,
+   "mention_count": 55,
+   "mention_examples": [
+    "README.md",
+    ".github/workflows/ci.yml",
+    "btile-transfer-s710/README.md",
+    "docs/BENCH-INVENTORY.md",
+    "docs/CACHE-REEXPORT-S98.md"
+   ],
+   "reasons": [
+    "proved crates, proof surface"
+   ],
+   "syspath_files": [
+    "qwen4-c10-s853/check_c10.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 21787,
+   "content_sha256": "a01e5028c90fb5068dd2a99ebc5e96ba464a2964e5a6714cb38f7ebde64d900c",
+   "dir": "diet2-s709",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 578,
+   "mention_count": 5,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/bench-diet2-s709.yml",
+    "bias-s748/build.py",
+    "engine-v20-stack/README.md",
+    "profile-residue-s699/README.md"
+   ],
+   "reasons": [
+    "mentioned by 5 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 7188,
+   "content_sha256": "c841a18ae8e8d34739203414b1cd5e1805c796d069c011f63056d7edf3f4c43e",
+   "dir": "dispatch-ggml-s744",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 118,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 1228260,
+   "content_sha256": "163a9207a25c58560b97860c1b27ba0fedd221a4119f598ee322cb1d056a95b3",
+   "dir": "docs",
+   "files": 104,
+   "kanban_open_rows": [
+    "s755",
+    "s797",
+    "s809",
+    "s810",
+    "s828",
+    "s841"
+   ],
+   "lines": 20721,
+   "mention_count": 87,
+   "mention_examples": [
+    "CLAUDE.md",
+    "README.md",
+    "STATUS-ELI15.md",
+    "STATUS.md",
+    ".github/workflows/ci.yml"
+   ],
+   "reasons": [
+    "live docs generations (superseded families move in S6, not the dir)"
+   ],
+   "syspath_files": [
+    "fuzz-gguf/metadata_probes.py",
+    "qwen4-final-s742/pod_final.py",
+    "tools/test_archive_manifest.py",
+    "trunk-qwen4-s736/check.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 333513,
+   "content_sha256": "1a4e712074c0aee3a306e100c3d11dda2bc53b024355f36a7918c8e0fc082463",
+   "dir": "engine-qwen4",
+   "files": 14,
+   "kanban_open_rows": [
+    "s734"
+   ],
+   "lines": 8623,
+   "mention_count": 29,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "docs/BENCH-ARCHIVE-MOVE-PHASE5.md",
+    "docs/OPENRATTLE-VENDOR-S743.md",
+    "docs/qwen4-paris-runbook.md"
+   ],
+   "reasons": [
+    "mentioned by 29 external files",
+    "open kanban rows ['s734']",
+    "sys.path wiring in ['qwen4-c5-s848/check_kl_determinism.py', 'qwen4-c7-s850/check_c7.py', 'qwen4-c7-s850/jon_run.py', 'qwen4-synth-gate/check.py']"
+   ],
+   "syspath_files": [
+    "qwen4-c5-s848/check_kl_determinism.py",
+    "qwen4-c7-s850/check_c7.py",
+    "qwen4-c7-s850/jon_run.py",
+    "qwen4-synth-gate/check.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 67452,
+   "content_sha256": "d75e067c012c5e247051654be90b366f387334e7203d109e189314ff5a91bb45",
+   "dir": "engine-synth",
+   "files": 6,
+   "kanban_open_rows": [],
+   "lines": 1849,
+   "mention_count": 15,
+   "mention_examples": [
+    "README.md",
+    "STATUS.md",
+    ".github/requirements-unproved.txt",
+    ".github/workflows/ci.yml",
+    "docs/GITHUB-ACTIONS.md"
+   ],
+   "reasons": [
+    "CI-live f64 oracle: ci.yml builds engine-synth/engine.rt + runs engine-synth/check.py; dropped from S4b"
+   ],
+   "syspath_files": [
+    "engine-qwen4/gen_fixture.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 355268,
+   "content_sha256": "ed0e4ee8100badf68cc11e8543f4c198c559e44bad0ddbb14958ec81940ccbac",
+   "dir": "engine-v17",
+   "files": 20,
+   "kanban_open_rows": [],
+   "lines": 7917,
+   "mention_count": 71,
+   "mention_examples": [
+    "README.md",
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "bench/harness/fair6-b-pp-gap.md",
+    "bench/harness/test_fair6_paths.py"
+   ],
+   "reasons": [
+    "CI-referenced, ids_pp128.txt live input, gen_sha anchor"
+   ],
+   "syspath_files": [
+    "engine-v19-kvauto-decode2/check.py",
+    "engine-v19-kvauto/check.py",
+    "fuzz-gguf/metadata_probes.py",
+    "proof-repack/harness.py",
+    "proof-softmax/test_softmax_props.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 344556,
+   "content_sha256": "c70fe5cf81ed69c14901374a6d4d1a11da4fce1d84de00e20c556a60ff5dddbb",
+   "dir": "engine-v19-kvauto",
+   "files": 8,
+   "kanban_open_rows": [],
+   "lines": 8427,
+   "mention_count": 50,
+   "mention_examples": [
+    "README.md",
+    "STATUS.md",
+    ".github/workflows/bench.yml",
+    "bench/harness/fair6-ab-band.md",
+    "bench/harness/fair6-b-pp-gap.md"
+   ],
+   "reasons": [
+    "previous rollback; decode2 transform.py builds from its engine.rt (lineage)"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 346979,
+   "content_sha256": "cedca497de3a935e43de73ae7b2eeb142a83eb52d5800306cf79a68e08679b79",
+   "dir": "engine-v19-kvauto-decode2",
+   "files": 8,
+   "kanban_open_rows": [],
+   "lines": 8427,
+   "mention_count": 30,
+   "mention_examples": [
+    "README.md",
+    "STATUS.md",
+    ".github/workflows/bench.yml",
+    ".github/workflows/ci.yml",
+    "bench-actions/README.md"
+   ],
+   "reasons": [
+    "previous shipped (s660)"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 478194,
+   "content_sha256": "2cd396ef041d0f479d4a856532ca68860860c9028f1502399f9c4df5c84699f6",
+   "dir": "engine-v20-btile",
+   "files": 20,
+   "kanban_open_rows": [],
+   "lines": 12315,
+   "mention_count": 12,
+   "mention_examples": [
+    ".github/workflows/bench-s697.yml",
+    "bench-runpod/pod_bench.py",
+    "btile-transfer-s710/README.md",
+    "btile-transfer-s710/manifest.json",
+    "btile-transfer-s710/result.json"
+   ],
+   "reasons": [
+    "mentioned by 12 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 397579,
+   "content_sha256": "2d00d8c80d9a3d4d6dde2ff3c4228746b15e1458f6a3bc8b04e01383de31b3fd",
+   "dir": "engine-v20-decodeglue",
+   "files": 14,
+   "kanban_open_rows": [],
+   "lines": 9653,
+   "mention_count": 2,
+   "mention_examples": [
+    "STATUS.md",
+    "engine-v20-residue/README.md"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 511391,
+   "content_sha256": "e335c4d11eef5f260d915d65b0ec322e6d261549bef22f21acd228ac583b1a47",
+   "dir": "engine-v20-dispatchshape",
+   "files": 18,
+   "kanban_open_rows": [],
+   "lines": 14745,
+   "mention_count": 2,
+   "mention_examples": [
+    "STATUS.md",
+    "s708-head-dispatch/README.md"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 393344,
+   "content_sha256": "519b7e95a866fddfdbec81840e7c7d3d4e28afdfb4eaddc0770fc229256bad27",
+   "dir": "engine-v20-fusionw2",
+   "files": 15,
+   "kanban_open_rows": [],
+   "lines": 9580,
+   "mention_count": 5,
+   "mention_examples": [
+    "STATUS.md",
+    "perf-attn-fma-s715/README.md",
+    "perf-attn-pricing-s714/README.md",
+    "perf-fusion-w2/README.md",
+    "perf-fusion-w2/s587/README.md"
+   ],
+   "reasons": [
+    "mentioned by 5 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 402155,
+   "content_sha256": "6f99a42b9465c26dec3fa9c438abd4c35ea8255b6a91490138539ea933876971",
+   "dir": "engine-v20-prefilldiet",
+   "files": 16,
+   "kanban_open_rows": [],
+   "lines": 9754,
+   "mention_count": 2,
+   "mention_examples": [
+    "STATUS.md",
+    "engine-v20-residue/README.md"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 502709,
+   "content_sha256": "68bb029670abbbf661caeb892137bcabfbd34e5d4d8e4b1391e3cdb73b2f645d",
+   "dir": "engine-v20-residue",
+   "files": 16,
+   "kanban_open_rows": [],
+   "lines": 11949,
+   "mention_count": 157,
+   "mention_examples": [
+    "README.md",
+    "STATUS-ELI15.md",
+    "STATUS.md",
+    ".github/workflows/bench-diet2-s709.yml",
+    ".github/workflows/bench-host-gen.yml"
+   ],
+   "reasons": [
+    "shipped engine (s687)"
+   ],
+   "syspath_files": [
+    "loader-qwen35/qwen35_validate.py",
+    "loader-qwen4/qwen4_validate.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 427538,
+   "content_sha256": "d00d2736c89df2d41136cc4a9cdbd84544b3069b045397607969802c160afe35",
+   "dir": "engine-v20-stack",
+   "files": 17,
+   "kanban_open_rows": [],
+   "lines": 10521,
+   "mention_count": 13,
+   "mention_examples": [
+    "README.md",
+    ".github/workflows/bench-s701.yml",
+    ".github/workflows/bench-stack-amd.yml",
+    ".github/workflows/runpod-bench.yml",
+    "bench-host-gen/README.md"
+   ],
+   "reasons": [
+    "mentioned by 13 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 432314,
+   "content_sha256": "3e41c77f039895dc74dec41ddc1892517365b7da47ea525d5ba905b4b674cc9b",
+   "dir": "engine-v20-stack-gen",
+   "files": 20,
+   "kanban_open_rows": [],
+   "lines": 10734,
+   "mention_count": 4,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/bench-host-gen.yml",
+    "bench-host-gen/README.md",
+    "docs/PROMOTION-STACK-S703-PACKET.md"
+   ],
+   "reasons": [
+    "mentioned by 4 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 401061,
+   "content_sha256": "0c036131d745661d9b13ba70487774a6684ad843733b1b9cba5d4f52c13b8758",
+   "dir": "engine-v20-vnni",
+   "files": 13,
+   "kanban_open_rows": [
+    "s686"
+   ],
+   "lines": 9746,
+   "mention_count": 69,
+   "mention_examples": [
+    "README.md",
+    "STATUS.md",
+    ".github/workflows/bench-s648.yml",
+    "auto-ram-s686/README.md",
+    "auto-ram-s686/manifest.json"
+   ],
+   "reasons": [
+    "rollback pointer for engine-v20-residue (s687)"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 29286,
+   "content_sha256": "a09e8b2a186cd5d257c5e337794e2d79dc9f387fa87860b4217ee3924dcb1509",
+   "dir": "exactall-s868",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 210,
+   "mention_count": 1,
+   "mention_examples": [
+    "engine-v20-residue/engine.rt"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 13247,
+   "content_sha256": "6af317967d3c11b78079b557cd38dd81abc90fc495764a277f71811cd60ec8cb",
+   "dir": "fa-pack-s783",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 220,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 88429,
+   "content_sha256": "ec6cadfd2c6b9d3f4cc279a594a1bb9c227ece5edc4f02064210b3bc8b33a519",
+   "dir": "fuzz-gguf",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 2330,
+   "mention_count": 9,
+   "mention_examples": [
+    "docs/FINDINGS-2026-12-27.md",
+    "docs/GGUF-METADATA-AUDIT.md",
+    "docs/INDEX.md",
+    "docs/plan-2026-12-28/08-correctness-quality.md",
+    "docs/plan-2026-12-28/09-board-sequencing.md"
+   ],
+   "reasons": [
+    "metadata_probes.py sys.path-imported by shipped check.py"
+   ],
+   "syspath_files": [
+    "engine-v19-kvauto-decode2/check.py",
+    "engine-v19-kvauto/check.py",
+    "tools/check_fuzz.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 20380,
+   "content_sha256": "8f32be4bab7157972d4577bdbb02303e3b81e136ffed243ccae076ba58a27d8d",
+   "dir": "fuzz-tokenizer",
+   "files": 6,
+   "kanban_open_rows": [],
+   "lines": 415,
+   "mention_count": 6,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "docs/FINDINGS-2026-12-27.md",
+    "docs/INDEX.md",
+    "docs/plan-2026-12-28/08-correctness-quality.md",
+    "tools/check_fuzz.py"
+   ],
+   "reasons": [
+    "CI-live: ci.yml fuzz smoke + tools/check_fuzz.py + check_tokenizer_compare.py load it; dropped from S5"
+   ],
+   "syspath_files": [
+    "tools/check_fuzz.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 10162,
+   "content_sha256": "df892c590a838a5f9a0672bb0a42e72c9e22fa32a6b47e4b8de03cfda8b733b6",
+   "dir": "gqa-s784",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 155,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 11662,
+   "content_sha256": "7fd04073f9504a77242515416b3a23cead5d0e8c2f3c10db0a9b213032204036",
+   "dir": "int7-s757",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 245,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 35252,
+   "content_sha256": "b7ff36d9bda31f3ec0cd395a6b561a4aa006bef835d028958757dd919c7c297f",
+   "dir": "intqeng-s875",
+   "files": 6,
+   "kanban_open_rows": [],
+   "lines": 669,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 40819,
+   "content_sha256": "ff06a3c20714acf1bab67a1318913a0c922501c3332b63c2815ce237014e6f4d",
+   "dir": "intqk-s869",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 716,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 126896,
+   "content_sha256": "c6031b58740a0ca67369a86d4286fbed0dede79c2d63db89c4fd54791aea735d",
+   "dir": "kernels",
+   "files": 25,
+   "kanban_open_rows": [
+    "s38",
+    "s42",
+    "s734",
+    "s746",
+    "s755",
+    "s760",
+    "s762",
+    "s807",
+    "s853"
+   ],
+   "lines": 3153,
+   "mention_count": 84,
+   "mention_examples": [
+    "CLAUDE.md",
+    "README.md",
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "bias-s748/README.md"
+   ],
+   "reasons": [
+    "CI-referenced shared kernels"
+   ],
+   "syspath_files": [
+    "engine-qwen4/bench_simd.py",
+    "proof-softmax/test_softmax_props.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 57498,
+   "content_sha256": "4fd6324eeeb134909f47c877cde29994e8706c9767dd811017593ba12baaa2c6",
+   "dir": "kernels-qwen4",
+   "files": 11,
+   "kanban_open_rows": [
+    "s734"
+   ],
+   "lines": 1397,
+   "mention_count": 9,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "docs/qwen4-tier-c-waves.md",
+    "docs/qwen4-tier-c5-c10-plan.md",
+    "engine-qwen4/README.md"
+   ],
+   "reasons": [
+    "mentioned by 9 external files",
+    "open kanban rows ['s734']",
+    "sys.path wiring in ['engine-qwen4/check_residency.py', 'qwen4-c7-s850/check_c7.py']"
+   ],
+   "syspath_files": [
+    "engine-qwen4/check_residency.py",
+    "qwen4-c7-s850/check_c7.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 257122,
+   "content_sha256": "ee2e3ef86e706d8416333fb87a23aeb03244954e9e1f3e958e241baeade923e4",
+   "dir": "later-qwen-fences-s680-s681",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 16524,
+   "mention_count": 5,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "docs/qwen4-support-plan.md",
+    "engine-qwen4/check_residency.py",
+    "loader-qwen4-split/README.md",
+    "loader-qwen4-split/check.py"
+   ],
+   "reasons": [
+    "mentioned by 5 external files",
+    "sys.path wiring in ['engine-qwen4/check_residency.py', 'loader-qwen4-split/check.py']"
+   ],
+   "syspath_files": [
+    "engine-qwen4/check_residency.py",
+    "loader-qwen4-split/check.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 140267,
+   "content_sha256": "9c0b9ad3342a7a908526d526f0401da45ea798c01b4a6ab9180026597351fedb",
+   "dir": "loader",
+   "files": 13,
+   "kanban_open_rows": [
+    "s805"
+   ],
+   "lines": 3690,
+   "mention_count": 83,
+   "mention_examples": [
+    "CLAUDE.md",
+    "README.md",
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "bench-parload2-s653/run.py"
+   ],
+   "reasons": [
+    "shared loader incl. gguf/gguf_ref.py hotspot"
+   ],
+   "syspath_files": [
+    "engine-qwen4/check_residency.py",
+    "fuzz-gguf/metadata_probes.py",
+    "fuzz-tokenizer/fuzz_roundtrip.py",
+    "fuzz-tokenizer/golden_prep.py",
+    "kernels/dequant-real/oracle.py",
+    "kernels/ref/test_matvec.py",
+    "loader-qwen35/qwen35_validate.py",
+    "loader-qwen4-split/check.py",
+    "loader-qwen4-split/split_gguf.py",
+    "loader-qwen4/qwen4_validate.py",
+    "qwen4-c5-s848/check_tokenizer.py",
+    "qwen4-synth-gate/check.py",
+    "tokenizer/real/extract_and_encode.py",
+    "tools/check_fuzz.py",
+    "tools/overnight_sync.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 42544,
+   "content_sha256": "045c7f518f052102534c9ac5bc4ccd06b587f34cc66ccfcf032e111e6b2b9067",
+   "dir": "loader-mmap-zerocopy-s652",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 1087,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 40910,
+   "content_sha256": "67f923aa1cf0b450c2b4a9b0aef4e51a9c0482bd3db86c274c8f1e1be15ed03a",
+   "dir": "loader-qwen35",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 923,
+   "mention_count": 4,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "later-qwen-fences-s680-s681/README.md",
+    "later-qwen-fences-s680-s681/check_fences.py",
+    "models-later-qwen/README.md"
+   ],
+   "reasons": [
+    "mentioned by 4 external files",
+    "sys.path wiring in ['later-qwen-fences-s680-s681/check_fences.py']"
+   ],
+   "syspath_files": [
+    "later-qwen-fences-s680-s681/check_fences.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 61301,
+   "content_sha256": "3ebb26bebe4132b018b18e45ad127be2e75605a2449c53d3fbcc2a31b5271bc4",
+   "dir": "loader-qwen4",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 1306,
+   "mention_count": 9,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "engine-qwen4/README.md",
+    "engine-qwen4/engine_qwen4.rt",
+    "engine-qwen4/gen_fixture.py",
+    "later-qwen-fences-s680-s681/README.md"
+   ],
+   "reasons": [
+    "mentioned by 9 external files",
+    "sys.path wiring in ['engine-qwen4/gen_fixture.py', 'later-qwen-fences-s680-s681/check_fences.py', 'qwen4-synth-gate/check.py']"
+   ],
+   "syspath_files": [
+    "engine-qwen4/gen_fixture.py",
+    "later-qwen-fences-s680-s681/check_fences.py",
+    "qwen4-synth-gate/check.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 19782,
+   "content_sha256": "efc9a1d076ca3e16fa5b5705c13dde8df57bcdc083f662483c777adaaf7fd769",
+   "dir": "loader-qwen4-split",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 469,
+   "mention_count": 4,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "docs/qwen4-paris-runbook.md",
+    "engine-qwen4/README.md"
+   ],
+   "reasons": [
+    "mentioned by 4 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 11040,
+   "content_sha256": "211d1658bf9b0b2336b173a083793c20947bff3ac8c3c38fac3f35c22a4f5f04",
+   "dir": "lookup-s774",
+   "files": 2,
+   "kanban_open_rows": [],
+   "lines": 233,
+   "mention_count": 3,
+   "mention_examples": [
+    "pld-s862/bench_paired.py",
+    "pld-s865/README.md",
+    "pld-s865/bench_paired.py"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 24138,
+   "content_sha256": "500818e289ad969ad3c9ac9f1bdc1b8709039cfdbb31e67f5f49b147dac90468",
+   "dir": "models-later-qwen",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 475,
+   "mention_count": 4,
+   "mention_examples": [
+    "STATUS.md",
+    "docs/qwen4-paris-runbook.md",
+    "docs/qwen4-support-plan.md",
+    "later-qwen-fences-s680-s681/README.md"
+   ],
+   "reasons": [
+    "mentioned by 4 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 40061,
+   "content_sha256": "22289c58932bcec23cc8ff8eeea5a80b7a766e08666e6d0c9206178712e33987",
+   "dir": "models-qwen3-1p7b",
+   "files": 8,
+   "kanban_open_rows": [],
+   "lines": 785,
+   "mention_count": 2,
+   "mention_examples": [
+    "README.md",
+    "STATUS.md"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 29089,
+   "content_sha256": "4e60c1f7c248fa387d10964f4a0e7e206b81ba593052e527387ef92f751702ef",
+   "dir": "models-qwen3-4b",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 538,
+   "mention_count": 1,
+   "mention_examples": [
+    "STATUS.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 93854,
+   "content_sha256": "fd6e282b16ad352bf51f6d858aa7b64f919a27d0b3258ae7eb5542f6b7c50500",
+   "dir": "notebooks",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 1678,
+   "mention_count": 23,
+   "mention_examples": [
+    "CLAUDE.md",
+    "STATUS.md",
+    "auto-ram-s686/README.md",
+    "bench-runpod/pod_bench.py",
+    "docs/AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md"
+   ],
+   "reasons": [
+    "Colab bench notebook, CLAUDE rule 11"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 9790,
+   "content_sha256": "e2882ddd81d6b684c41d3898204a00541aa245294635d774136da28a059e40cc",
+   "dir": "online-softmax-s781",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 180,
+   "mention_count": 3,
+   "mention_examples": [
+    "engine-v20-residue/engine.rt",
+    "pld-s862/engine.rt",
+    "pld-s865/engine.rt"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 31141,
+   "content_sha256": "a47e10e7f7f6a3fed9fce715467a3c91a27902c880697958c0ffdf876f915ed6",
+   "dir": "perf-attention",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 748,
+   "mention_count": 4,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "docs/BENCH-INVENTORY.md",
+    "docs/INDEX.md",
+    "docs/plan-2026-12-28/02-decode.md"
+   ],
+   "reasons": [
+    "CI-live"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 74922,
+   "content_sha256": "3e51cf1c2b81c73695bdc67937fdd1ff53f9d37c20cbe322778be96dc59484d2",
+   "dir": "perf-attn-fma-s715",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 2518,
+   "mention_count": 3,
+   "mention_examples": [
+    ".github/workflows/bench-s715.yml",
+    "docs/BENCH-ARCHIVE-MOVE-PHASE5.md",
+    "docs/overnight-2026-12-29-plan.md"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 181958,
+   "content_sha256": "4bafd21a417bb22e435ed66d469e0cacdb4cf9114a05fb2ee1dfd77b6a5fcf10",
+   "dir": "perf-attn-kvouter-s567",
+   "files": 30,
+   "kanban_open_rows": [],
+   "lines": 3986,
+   "mention_count": 2,
+   "mention_examples": [
+    "docs/BENCH-INVENTORY.md",
+    "pricing-hermes-rat10/README.md"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 69112,
+   "content_sha256": "0bfbf83d5fa6a0671839fdc15deb22ed17b0c8df4d7a84143cc17a995f9e933d",
+   "dir": "perf-attn-pricing-s714",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 1567,
+   "mention_count": 3,
+   "mention_examples": [
+    "perf-attn-fma-s715/README.md",
+    "pricing-hermes-rat10/README.md",
+    "pricing-hermes-rat10-2/README.md"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 17029,
+   "content_sha256": "9f03d55641ea636898958e4b7e218868a7354bed692ea9939f8d78fe246a91d8",
+   "dir": "perf-fusion-w2",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 410,
+   "mention_count": 3,
+   "mention_examples": [
+    "docs/BENCH-INVENTORY.md",
+    "engine-v20-fusionw2/README.md",
+    "engine-v20-fusionw2/transform.py"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 272634,
+   "content_sha256": "3696f8c8cf39f4600b27ee65f9bdd6284acb176cbbfa76fab5a29e5a4274b643",
+   "dir": "perf-micros-wnext",
+   "files": 46,
+   "kanban_open_rows": [],
+   "lines": 5806,
+   "mention_count": 2,
+   "mention_examples": [
+    "docs/BENCH-INVENTORY.md",
+    "s581-q6-actions/README.md"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 17467,
+   "content_sha256": "c3cb7bc45a0c65ea041b8c8ddf4eb0bbe429b3c3a6c9152df571a1ba7aa2648d",
+   "dir": "perf-multirow-s755",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 376,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 15559,
+   "content_sha256": "4aec1f628c9a3125087caf4e2be494c231d667a1fc0ffb414f8a71a42b4a5958",
+   "dir": "perf-r4-s746",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 327,
+   "mention_count": 1,
+   "mention_examples": [
+    "perf-r4int-s848/README.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 11626,
+   "content_sha256": "b89c462fd8cb5fbb689339b0974b4cd7fd1a710a771c51f5f85eaabbbfee3cde",
+   "dir": "perf-r4int-s848",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 205,
+   "mention_count": 1,
+   "mention_examples": [
+    "r4lazy-s870/README.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 34978,
+   "content_sha256": "175f2e22506ff4e37d97475e317f96ea3863990215190299d5f07dcd453d69e2",
+   "dir": "perf-vnni-decode",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 752,
+   "mention_count": 27,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "bench-actions/README.md",
+    "docs/BENCH-INVENTORY.md",
+    "docs/DEAD-ENDS.md"
+   ],
+   "reasons": [
+    "CI-live foreign-C lane"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 17043,
+   "content_sha256": "db8ae4bad96c51e0b5388088787978cdd7eb79a793aaa1b56b781e10e78ef58e",
+   "dir": "phone-pack-s707",
+   "files": 7,
+   "kanban_open_rows": [],
+   "lines": 398,
+   "mention_count": 4,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "bench/harness/SYNC.md",
+    "docs/BENCH-ARCHIVE-MOVE-PHASE5.md"
+   ],
+   "reasons": [
+    "mentioned by 4 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 467109,
+   "content_sha256": "337391c75c25953109637905b5f73802e9969b489e330f945f2cc38b7dbb609d",
+   "dir": "pld-s862",
+   "files": 13,
+   "kanban_open_rows": [],
+   "lines": 10731,
+   "mention_count": 4,
+   "mention_examples": [
+    "notebooks/README.md",
+    "notebooks/S876-NOTEBOOK-FLAGS.md",
+    "notebooks/llm-rattle-bench-colab.ipynb",
+    "pld-s865/README.md"
+   ],
+   "reasons": [
+    "mentioned by 4 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 470438,
+   "content_sha256": "73a83e5667abfbaade361626861d8e697fc5a8f5e20d72fafae0ff8e88a659f0",
+   "dir": "pld-s865",
+   "files": 13,
+   "kanban_open_rows": [],
+   "lines": 10756,
+   "mention_count": 3,
+   "mention_examples": [
+    "notebooks/README.md",
+    "notebooks/S876-NOTEBOOK-FLAGS.md",
+    "notebooks/llm-rattle-bench-colab.ipynb"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 25201,
+   "content_sha256": "6737a5429798d7b469f33d02a68e8b8cf3091c011f77b4bfa4df62a521ebea3e",
+   "dir": "prefetch-s753",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 484,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 9211,
+   "content_sha256": "08bf833a11e0d77fbccff2b7595768bccc918f4a9ee82dbafac435524c902514",
+   "dir": "prefetchint-s863",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 187,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 13564,
+   "content_sha256": "3ea12c0120f380756d296756b4b82a644bdb8f4a7903275da5095d45265ddeaa",
+   "dir": "pricing-hermes-rat10",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 247,
+   "mention_count": 2,
+   "mention_examples": [
+    "STATUS.md",
+    "pricing-hermes-rat10-2/README.md"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 7618,
+   "content_sha256": "2ccfc3ef285d6e30c586d4bf894002a939161d236713fb1d5af635c9b5aa4c6a",
+   "dir": "pricing-hermes-rat10-2",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 141,
+   "mention_count": 1,
+   "mention_examples": [
+    "STATUS.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 57694,
+   "content_sha256": "0a09c9f15fda9f3c9a9f07523a5daa3608266fd5aebfed2ea241ce124280b10f",
+   "dir": "profile-residue",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 1588,
+   "mention_count": 3,
+   "mention_examples": [
+    "bench-s648/README.md",
+    "bench-s648/run.py",
+    "docs/BENCH-INVENTORY.md"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 77902,
+   "content_sha256": "c5ef0ec492c112586ab25aabd9582be3a6b295eef7d3ae9ba9a4216912255418",
+   "dir": "profile-residue-s699",
+   "files": 11,
+   "kanban_open_rows": [],
+   "lines": 2651,
+   "mention_count": 4,
+   "mention_examples": [
+    "STATUS.md",
+    "diet2-s709/README.md",
+    "docs/overnight-2026-12-29-plan.md",
+    "pricing-hermes-rat10/README.md"
+   ],
+   "reasons": [
+    "mentioned by 4 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 20872,
+   "content_sha256": "bc09751190881102f20fc45ca49f850abf9169d5ab27323faacbb9b7ba0d3ac6",
+   "dir": "proof-f32",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 463,
+   "mention_count": 15,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "crates/q8k-quantize/S445.md",
+    "docs/CI-AUDIT-FINAL3-2026-12-27.md",
+    "docs/CI-PIP-CACHE-PROOF-PARALLEL.md",
+    "docs/CI-SPEED-AUDIT-2026-12-27.md"
+   ],
+   "reasons": [
+    "proof surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 20931,
+   "content_sha256": "ce047249ad5dbd223df7dec6177b188fd2bbe57cccb8370d4eb8808cbd5b65ef",
+   "dir": "proof-q8quant",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 459,
+   "mention_count": 16,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "crates/q8k-quantize/PROOF-GOALS.md",
+    "crates/q8k-quantize/README.md",
+    "crates/q8k-quantize/specs/Lib.antt",
+    "docs/CI-AUDIT-FINAL3-2026-12-27.md"
+   ],
+   "reasons": [
+    "proof surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 22301,
+   "content_sha256": "b2072ce04fd45b07c5e59ab69e4b8ee986fd7bbf02e25fc9b1b190bc536dffe2",
+   "dir": "proof-repack",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 491,
+   "mention_count": 8,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "docs/CI-SPEED-AUDIT-2026-12-27.md",
+    "docs/FINDINGS-2026-12-27.md",
+    "docs/INDEX.md",
+    "docs/PRODUCER-OBLIGATIONS.md"
+   ],
+   "reasons": [
+    "proof surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 17928,
+   "content_sha256": "eeb010636b240e69564dc4dda41fd9769e9c4b4f901634132f7e2aa8e66ffe2e",
+   "dir": "proof-rmsnorm",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 371,
+   "mention_count": 9,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "docs/CI-SPEED-AUDIT-2026-12-27.md",
+    "docs/INDEX.md",
+    "docs/PRODUCER-OBLIGATIONS.md",
+    "docs/PROOF-HARNESS-AUDIT.md"
+   ],
+   "reasons": [
+    "proof surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 33346,
+   "content_sha256": "536ea7695764fa39a6d5cccd6971de8e77d1a45175bdab224fe83e616234ea03",
+   "dir": "proof-softmax",
+   "files": 8,
+   "kanban_open_rows": [],
+   "lines": 794,
+   "mention_count": 11,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "docs/CI-PIP-CACHE-PROOF-PARALLEL.md",
+    "docs/CI-SPEED-AUDIT-2026-12-27.md",
+    "docs/FINDINGS-2026-12-27.md",
+    "docs/INDEX.md"
+   ],
+   "reasons": [
+    "proof surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 6544,
+   "content_sha256": "44d3a590b4e5a58fcb739974c2cc029edbb5313f604c83ce7260398937a6421e",
+   "dir": "proved-attn-softmax-scope-s510",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 114,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [
+    "proved surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 10170,
+   "content_sha256": "5ede3752e938226de53f5567f40d65631ed3702816c1524ebd4b18cd82933012",
+   "dir": "proved-loader-gguf-s512",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 166,
+   "mention_count": 1,
+   "mention_examples": [
+    "docs/plan-2026-12-28/09-board-sequencing.md"
+   ],
+   "reasons": [
+    "proved surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 17393,
+   "content_sha256": "711ac538e04d3cd75a5f813bd9563cc239ad985ce7f7ff1239d468edd49c04f8",
+   "dir": "proved-q8k-lemmas-s509",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 348,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [
+    "proved surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 6762,
+   "content_sha256": "b88d953cd527c5a15b1527b884281856e9475ddf379be24438e252f51eca51e1",
+   "dir": "proved-tokenizer-bpe-s511",
+   "files": 1,
+   "kanban_open_rows": [],
+   "lines": 109,
+   "mention_count": 1,
+   "mention_examples": [
+    "docs/plan-2026-12-28/09-board-sequencing.md"
+   ],
+   "reasons": [
+    "proved surface, never weakened or archived"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 19925,
+   "content_sha256": "c80ce4b692505a45bde35d7b0e0cda9af2f88fc8f2636329453fa5b84f044ea8",
+   "dir": "q8kv-s778",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 490,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 64562,
+   "content_sha256": "f0f6dafefb3e2e1b82da80e81276b76766bac399d28fdaeb1afae0f3b7b93925",
+   "dir": "q8res-s866",
+   "files": 11,
+   "kanban_open_rows": [],
+   "lines": 1380,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 68330,
+   "content_sha256": "e0506e4b5c74c43d0848464a8bc3e3184908bc9f8ea177c8985543294c920ba4",
+   "dir": "qa-bench",
+   "files": 13,
+   "kanban_open_rows": [],
+   "lines": 1323,
+   "mention_count": 10,
+   "mention_examples": [
+    "README.md",
+    ".github/workflows/ci.yml",
+    "bench-qa/README.md",
+    "bench-qa/questions.json",
+    "docs/BENCH-INVENTORY.md"
+   ],
+   "reasons": [
+    "CI-live: ci.yml qa-bench scorer tests + bench self-test; dropped from S5"
+   ],
+   "syspath_files": [
+    "tokenizer/real/extract_and_encode.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 40871,
+   "content_sha256": "12e4187b4d70e1e8d402d91bf2bd4435c8d76015dc90428165f99c424d5d3ecd",
+   "dir": "qsa-qwen4-s733",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 853,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 23299,
+   "content_sha256": "6bd785e288bd5a37c2d848172178091307a220cdf07a8aa6c7ce362c0c880b3d",
+   "dir": "quality-kl-f16-s639",
+   "files": 7,
+   "kanban_open_rows": [],
+   "lines": 640,
+   "mention_count": 2,
+   "mention_examples": [
+    "docs/BENCH-ARCHIVE-MOVE-PHASE5.md",
+    "pricing-hermes-rat10-2/README.md"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 90069,
+   "content_sha256": "93dcfc27bcaee136dec00ac91ad625e55c319e40ce6cb716db242b973053a394",
+   "dir": "quality-kl-residue-s685",
+   "files": 10,
+   "kanban_open_rows": [],
+   "lines": 1649,
+   "mention_count": 4,
+   "mention_examples": [
+    "STATUS.md",
+    "docs/BENCH-ARCHIVE-MOVE-PHASE5.md",
+    "docs/PROMOTION-RESIDUE-S687.md",
+    "docs/qwen4-paris-runbook.md"
+   ],
+   "reasons": [
+    "mentioned by 4 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 22781,
+   "content_sha256": "69f01af964aab7f50a824becf6854bf9d470378e0394ff304b4076aec5522171",
+   "dir": "qwen4-c10-s853",
+   "files": 7,
+   "kanban_open_rows": [
+    "s853"
+   ],
+   "lines": 602,
+   "mention_count": 1,
+   "mention_examples": [
+    ".github/workflows/ci.yml"
+   ],
+   "reasons": [
+    "mentioned by 1 external files",
+    "open kanban rows ['s853']"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 13799,
+   "content_sha256": "e127cc821c61a44dc7eadcab6f0dfab02717c3985949001c0c9b788f6bf0cb7e",
+   "dir": "qwen4-c5-s848",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 328,
+   "mention_count": 2,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "qwen4-c10-s853/release-manifest.json"
+   ],
+   "reasons": [
+    "mentioned by 2 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 29831,
+   "content_sha256": "50bba4e77746fa9cd9e45bc57ce9d2b67d21fe2b38af3ecd16aa09b3493b8fe9",
+   "dir": "qwen4-c6-s849",
+   "files": 5,
+   "kanban_open_rows": [
+    "s849"
+   ],
+   "lines": 695,
+   "mention_count": 3,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "qwen4-c10-s853/release-manifest.json",
+    "qwen4-c7-s850/sizing.py"
+   ],
+   "reasons": [
+    "mentioned by 3 external files",
+    "open kanban rows ['s849']"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 40996,
+   "content_sha256": "36f66a99a062123cdff131b81576b173ae21bf1c7fd996f8ad6a68c8aa01f0ef",
+   "dir": "qwen4-c7-s850",
+   "files": 6,
+   "kanban_open_rows": [
+    "s850"
+   ],
+   "lines": 953,
+   "mention_count": 2,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "qwen4-c10-s853/release-manifest.json"
+   ],
+   "reasons": [
+    "mentioned by 2 external files",
+    "open kanban rows ['s850']"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 58421,
+   "content_sha256": "5340035d767e780141b5fdf4798d6724f86a92946468b415a720fdad87a81240",
+   "dir": "qwen4-c8-s851",
+   "files": 8,
+   "kanban_open_rows": [
+    "s851"
+   ],
+   "lines": 1020,
+   "mention_count": 3,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "engine-qwen4/engine_qwen4.rt",
+    "qwen4-c10-s853/release-manifest.json"
+   ],
+   "reasons": [
+    "mentioned by 3 external files",
+    "open kanban rows ['s851']"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 41802,
+   "content_sha256": "f64357347c3e559778505fdbe5bf4d49c96953d14df07227a55bc59ac629a91c",
+   "dir": "qwen4-c9-s852",
+   "files": 6,
+   "kanban_open_rows": [
+    "s852"
+   ],
+   "lines": 1033,
+   "mention_count": 2,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    "qwen4-c10-s853/release-manifest.json"
+   ],
+   "reasons": [
+    "mentioned by 2 external files",
+    "open kanban rows ['s852']"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 51142,
+   "content_sha256": "845900301bf8cbf09609f4990d5746988968e89e2298cd76cbd452877c408f2f",
+   "dir": "qwen4-final-s742",
+   "files": 14,
+   "kanban_open_rows": [
+    "s730",
+    "s738",
+    "s742"
+   ],
+   "lines": 1370,
+   "mention_count": 6,
+   "mention_examples": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/runpod-final.yml",
+    "docs/qwen4-tier-c-waves.md",
+    "engine-qwen4/README.md",
+    "qwen4-c7-s850/jon_run.py"
+   ],
+   "reasons": [
+    "mentioned by 6 external files",
+    "open kanban rows ['s730', 's738', 's742']",
+    "sys.path wiring in ['qwen4-c7-s850/jon_run.py']"
+   ],
+   "syspath_files": [
+    "qwen4-c7-s850/jon_run.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 234637,
+   "content_sha256": "a92579548108cb0afca44ae3eeca0b726698734c5d4b7e46ced20804f6bfb9af",
+   "dir": "qwen4-paris-s684",
+   "files": 14,
+   "kanban_open_rows": [],
+   "lines": 11842,
+   "mention_count": 7,
+   "mention_examples": [
+    ".github/workflows/runpod-paris.yml",
+    "docs/OPENRATTLE-VENDOR-S743.md",
+    "docs/qwen4-paris-runbook.md",
+    "qwen4-c5-s848/README.md",
+    "qwen4-c5-s848/check_tokenizer.py"
+   ],
+   "reasons": [
+    "mentioned by 7 external files",
+    "sys.path wiring in ['qwen4-c5-s848/check_tokenizer.py', 'qwen4-final-s742/pod_final.py']"
+   ],
+   "syspath_files": [
+    "qwen4-c5-s848/check_tokenizer.py",
+    "qwen4-final-s742/pod_final.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 192784,
+   "content_sha256": "eae1fffe3629e364062c4e95f99edf2cda39652e8a69cfa8b2eb61aa54d66e58",
+   "dir": "qwen4-synth-gate",
+   "files": 6,
+   "kanban_open_rows": [],
+   "lines": 6627,
+   "mention_count": 9,
+   "mention_examples": [
+    "STATUS.md",
+    ".github/workflows/ci.yml",
+    "docs/BENCH-ARCHIVE-MOVE-PHASE5.md",
+    "docs/qwen4-paris-runbook.md",
+    "qsa-qwen4-s733/README.md"
+   ],
+   "reasons": [
+    "mentioned by 9 external files",
+    "sys.path wiring in ['qsa-qwen4-s733/check.py', 'trunk-qwen4-s736/check.py']"
+   ],
+   "syspath_files": [
+    "qsa-qwen4-s733/check.py",
+    "trunk-qwen4-s736/check.py"
+   ],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 20636,
+   "content_sha256": "cb38130470839f2969dd4bc3a7e9a3facf21b21fadc4cdbc8591c08abb722c73",
+   "dir": "r4lazy-s870",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 340,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 14161,
+   "content_sha256": "be8f2047952bb9049dc585435af19db78cc09c434f8017b414016ffcf35aa027",
+   "dir": "regime-tier-s857",
+   "files": 6,
+   "kanban_open_rows": [],
+   "lines": 546,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 30535,
+   "content_sha256": "6f4c592b834445aed1996951a6e02d4cab5f8e3059b5194b5f1e6a44b0784af7",
+   "dir": "repack-s751",
+   "files": 6,
+   "kanban_open_rows": [],
+   "lines": 702,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 57205,
+   "content_sha256": "fd5e9c334ae01568ec4b4a630fe0108fc70a0b2bb9ba74feb3eb579c59e86332",
+   "dir": "residual-s779",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 1197,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 194693,
+   "content_sha256": "70fd712d50e05e5af9c7e34734119d17129f2befc152c3d99e0ae7a01ba807c2",
+   "dir": "s420-longctx-kvf16",
+   "files": 15,
+   "kanban_open_rows": [],
+   "lines": 1163,
+   "mention_count": 3,
+   "mention_examples": [
+    "pricing-hermes-rat10-2/README.md",
+    "s716-kvf16-cheapguard/manifest.json",
+    "s716-kvf16-cheapguard/result.json"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 384794,
+   "content_sha256": "0eedbdca16a80f2e38088a0e585e5cac41a5df428f304e975d950b795ed32620",
+   "dir": "s581-q6-actions",
+   "files": 49,
+   "kanban_open_rows": [],
+   "lines": 10012,
+   "mention_count": 1,
+   "mention_examples": [
+    "s708-head-dispatch/README.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 1031432,
+   "content_sha256": "57fb92beab57f9f4e4c584bddaa545deb6e0c6a697fce380dd2201872ff102af",
+   "dir": "s708-head-dispatch",
+   "files": 73,
+   "kanban_open_rows": [],
+   "lines": 26207,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 289955,
+   "content_sha256": "3eb707e26818832acdd7fb067bbb93a4ba6e991938f642b2e0c91006b79cdc91",
+   "dir": "s716-kvf16-cheapguard",
+   "files": 38,
+   "kanban_open_rows": [],
+   "lines": 3762,
+   "mention_count": 3,
+   "mention_examples": [
+    "engine-v20-residue/engine.rt",
+    "pld-s862/engine.rt",
+    "pld-s865/engine.rt"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 44169,
+   "content_sha256": "0506a5989656f520cd13e44b5c21be7757d4554d81f8ab637e1a86892b0af9d0",
+   "dir": "sampler",
+   "files": 4,
+   "kanban_open_rows": [
+    "s812"
+   ],
+   "lines": 1092,
+   "mention_count": 49,
+   "mention_examples": [
+    "README.md",
+    ".github/workflows/ci.yml",
+    "docs/AUDIT-SAMPLER-LOADER-TOKENIZER-2026-12-27.md",
+    "docs/CPU-LLMS-IDEAS.md",
+    "docs/DEAD-ENDS.md"
+   ],
+   "reasons": [
+    "shared sampler reference + tests"
+   ],
+   "syspath_files": [
+    "proof-softmax/test_softmax_props.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 15875,
+   "content_sha256": "fa24fe9f4e6699e6f1e4a63168dfd9e1cc16d787fc1234f45e3d56a9420d1efb",
+   "dir": "sd-verify-s786",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 351,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 377627,
+   "content_sha256": "e975a0b70f985adb1bbc5cf08cab55f38b0891ce51d3294c280b5a9aab2b5fec",
+   "dir": "session-prefix-s612",
+   "files": 7,
+   "kanban_open_rows": [],
+   "lines": 8993,
+   "mention_count": 1,
+   "mention_examples": [
+    "STATUS.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 68461,
+   "content_sha256": "049229616390db213cf2e0f60a3e3c1782ec58d651742d115ab5e33675901120",
+   "dir": "sink-f16-s780",
+   "files": 11,
+   "kanban_open_rows": [],
+   "lines": 1161,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 8501,
+   "content_sha256": "d9a6a849144b10aabd27d589ba20b369ea2bba52f1ed8e59fe0435d7d53db7f4",
+   "dir": "smallt-s856",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 184,
+   "mention_count": 3,
+   "mention_examples": [
+    "engine-v20-residue/engine.rt",
+    "pld-s862/engine.rt",
+    "pld-s865/engine.rt"
+   ],
+   "reasons": [
+    "mentioned by 3 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 28305,
+   "content_sha256": "79344e9cf9d2e584bfbb3ccde4007dd02dca5250dd633bc1cfd45ff22e8acece",
+   "dir": "smalltbench-s867",
+   "files": 8,
+   "kanban_open_rows": [],
+   "lines": 373,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 9759,
+   "content_sha256": "8a1ebe4fd6c8d611c4f087e2f14f240e855c70b566549fc671b70173ff2172df",
+   "dir": "suffix-s775",
+   "files": 2,
+   "kanban_open_rows": [],
+   "lines": 206,
+   "mention_count": 1,
+   "mention_examples": [
+    "lookup-s774/README.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 25293,
+   "content_sha256": "652f2d1ef8b696adfc1bbe5c3fafbe37b63e4ef1114bf3fc44b651be3d38e5a3",
+   "dir": "tiled-s855",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 527,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 13959,
+   "content_sha256": "c3e0ac554f9b414a99de7b2eb97f76f55eef39c3bafe85819627c5cf52096799",
+   "dir": "tiledeng-s864",
+   "files": 6,
+   "kanban_open_rows": [],
+   "lines": 254,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 181287,
+   "content_sha256": "18d032492e774da68ff182a6a50ce8ebc14e6b7baed8b402b6aa24fcc0c91800",
+   "dir": "tokenizer",
+   "files": 19,
+   "kanban_open_rows": [
+    "s811",
+    "s848"
+   ],
+   "lines": 4823,
+   "mention_count": 372,
+   "mention_examples": [
+    "CLAUDE.md",
+    "README.md",
+    ".github/workflows/ci.yml",
+    "auto-ram-s686/raw/0001_verify_off.txt",
+    "auto-ram-s686/raw/0002_verify_auto.txt"
+   ],
+   "reasons": [
+    "shared tokenizer"
+   ],
+   "syspath_files": [
+    "fuzz-gguf/metadata_probes.py",
+    "fuzz-tokenizer/fuzz_roundtrip.py",
+    "fuzz-tokenizer/golden_prep.py",
+    "loader-qwen35/check.py",
+    "loader-qwen4-split/split_gguf.py",
+    "loader-qwen4/check.py",
+    "loader-qwen4/qwen4_validate.py",
+    "loader/gguf-rattle/check_qwen3.py",
+    "qwen4-c5-s848/check_tokenizer.py",
+    "qwen4-final-s742/test_mmlu.py",
+    "tools/check_fuzz.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 209520,
+   "content_sha256": "0885b994b14f74ea40a565d5b6b7c4cc2a73230b26824c5a6f4287e3959c3a5b",
+   "dir": "tools",
+   "files": 34,
+   "kanban_open_rows": [],
+   "lines": 4976,
+   "mention_count": 83,
+   "mention_examples": [
+    "CLAUDE.md",
+    ".github/workflows/bench-diet2-s709.yml",
+    ".github/workflows/bench-host-gen.yml",
+    ".github/workflows/bench-s648.yml",
+    ".github/workflows/bench-s697.yml"
+   ],
+   "reasons": [
+    "CI gates and shared tooling"
+   ],
+   "syspath_files": [
+    "qsa-qwen4-s733/check.py",
+    "qwen4-c7-s850/jon_run.py",
+    "qwen4-synth-gate/check.py",
+    "trunk-qwen4-s736/check.py"
+   ],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 22447,
+   "content_sha256": "72745f1832e248e3ee8d3110e3432f283fcc5f365213c6967bfb2c2c3fdcb8f0",
+   "dir": "trunk-qwen4-s736",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 479,
+   "mention_count": 1,
+   "mention_examples": [
+    "qwen4-c5-s848/README.md"
+   ],
+   "reasons": [
+    "mentioned by 1 external files"
+   ],
+   "syspath_files": [],
+   "verdict": "blocked"
+  },
+  {
+   "bytes": 35944,
+   "content_sha256": "ffefd542d3323c3f938e694dd51737aa561de6e9f7fa753f1e392363ae16937c",
+   "dir": "vexp-s872",
+   "files": 5,
+   "kanban_open_rows": [],
+   "lines": 706,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 30402,
+   "content_sha256": "fac283bf0fdaa581be70e3cdf8d089bc1d44790fbf4b98edf6ef8115fb4a0b97",
+   "dir": "vnni-prefill",
+   "files": 9,
+   "kanban_open_rows": [],
+   "lines": 673,
+   "mention_count": 1,
+   "mention_examples": [
+    "docs/plan-2026-12-28/01-prefill.md"
+   ],
+   "reasons": [
+    "post-pin open s416 lane; excluded from S1 and S5 pending owner/Jo call"
+   ],
+   "syspath_files": [],
+   "verdict": "keep"
+  },
+  {
+   "bytes": 11524,
+   "content_sha256": "bbd5501a96c8aab21b448694a9f551956b4a09c46878ae7ad81d57f4362f742b",
+   "dir": "xor88-s760",
+   "files": 3,
+   "kanban_open_rows": [],
+   "lines": 241,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  },
+  {
+   "bytes": 14197,
+   "content_sha256": "2be1b79a9e7af6ef06569a5ddf78b9ffb611564fc3cf66af77ddce1701739c97",
+   "dir": "ymm-vnni-s752",
+   "files": 4,
+   "kanban_open_rows": [],
+   "lines": 387,
+   "mention_count": 0,
+   "mention_examples": [],
+   "reasons": [],
+   "syspath_files": [],
+   "verdict": "archive-candidate"
+  }
+ ],
+ "verdict_counts": {
+  "archive-candidate": 31,
+  "blocked": 59,
+  "keep": 37
+ }
+}
