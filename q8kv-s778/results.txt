@@ -1,0 +1,10 @@
+identity kv=f32 gen_sha=6f9867799d6f n=128
+identity kv=f16 gen_sha=4a9dee8c4031 n=128
+identity kv=q8 gen_sha=5fcd83d9c71b n=128
+score kv=f32 ['ppl tokens_scored=315 mean_nll=3.147353 ppl=23.2744 top1=128/315']
+score kv=f16 ['ppl tokens_scored=315 mean_nll=3.091005 ppl=21.9992 top1=126/315']
+score kv=q8 ['ppl tokens_scored=315 mean_nll=3.043722 ppl=20.9832 top1=129/315']
+ctx512 vs f32 round0 f32=21.53 q8=25.98 ratio=1.2067 gen_agree=32/32
+ctx512 vs f32 round1 f32=27.94 q8=15.78 ratio=0.5648 gen_agree=32/32
+ctx512 vs f32 round2 f32=27.81 q8=26.58 ratio=0.9558 gen_agree=32/32
+RESULT ctx512 q8/f32 median=0.9558 min=0.5648 max=1.2067 rounds=3
