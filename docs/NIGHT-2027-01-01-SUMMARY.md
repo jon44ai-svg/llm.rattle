@@ -1,9 +1,13 @@
-# Night summary — 2027-01-01 (s879)
+# Night summary — 2027-01-01 (s879, refreshed s883)
 
-Scope: merged READMEs + `.kanban/` only, no new bench. Snapshot is
-`origin/main` at `f87be37` (PR #539, s875). Rows still `doing` in
-unmerged branches (s871, s873, s874 at snapshot) are not counted as
-results. Shipped engine stays **engine-v20-residue**, default
+Scope: merged READMEs + `.kanban/` only, no new bench ($0). Snapshot
+is `origin/main` at `ef02c66` (PR #545, s882 board cleanup; s879
+original was `f87be37`/PR #539). Rows still `doing` in unmerged
+branches (s871, s874, s877, s880, s881) are not counted as results;
+s882's cleanup merged but its own row still reads `doing` (claim line
+last) — board artefact, flagged not fixed here. Board at snapshot:
+764 done / 90 todo / 14 doing / 13 blocked (881 rows, pre-s883).
+Shipped engine stays **engine-v20-residue**, default
 `gen_sha 6f9867799d6f`; nothing was promoted and no default flipped.
 Most ratios are paired medians **[VM EPYC-9D25 t1, contended]** —
 direction/gate evidence, not quotable absolutes, never compared
@@ -39,8 +43,13 @@ declared, else kill-record.
   `--pld` flag default-off, exact ids: jsonl/structured **1.72x**
   (alpha 0.906), code 1.000x, prose kill stands (~1.01 implied).
   Verify-pass cost is the wall (m4/m1 ~2.0–2.15x); k2 dominates k3
-  on code but still <1. Adaptive-k sim: +1.084x vs best fixed k on
-  heterogeneous dwell, with a censoring trap documented.
+  on code but still <1 (s865). **Adaptive-k live (s873, PR #543):
+  code adapt/off 1.0457x PASS ≥1.02, jsonl 1.7385x, exact ids/sha
+  [VM EPYC-9D25 t1, ROUNDS=6]**; adapt/best-fixed still <1 (code
+  0.9826, jsonl 0.9662), khist code 15/21/0/0, jsonl 0/11/0/25.
+  Earlier adaptive-k sim (s776): +1.084x vs best fixed k on
+  heterogeneous dwell, censoring trap documented. Integrating
+  adaptive PLD into shipped residue flag = s880, in flight.
   EAGLE-3 (s769): exact Qwen3-0.6B head already exists on HF
   (112 MB, apache-2.0) — **Jo decision: approve download + alpha
   probe (gate alpha ≥0.60) before any training.**
@@ -58,6 +67,11 @@ declared, else kill-record.
   ctx 4k/8k/32k (ceiling, not achieved — see kills).
 - **Notebook (s876)** — Colab FLAG_ARMS for smallt/R4/regime/kv-q8,
   PLD copy-only documented; static checks pass, not run on Colab.
+- **Archive + board hygiene (s878/s882)** — rule-13 archive of 6
+  done-row spike dirs (92 files, pure renames, manifest
+  `archive/manifests/s878.*`); s882 re-closed 34 stale jewel
+  `doing` rows append-only with merged-PR evidence (PR #545).
+  No code/engine change either row.
 
 ## Qwen4 (Quill lane)
 
@@ -96,7 +110,38 @@ cvtph/guardless call owed).
 1. Flip `--smallt exact` default (s868 gate PASS, s871 guard first)?
 2. R4: quiet decode rerun, then lazy-as-default vs opt-in only?
 3. Regime tier as auto default on ymm-capable hosts?
-4. PLD: default-on for structured/jsonl only, or stay opt-in?
+4. PLD adaptive (s873 code PASS): default-on structured/jsonl, opt-in, or wait for s880 shipped-flag integration?
 5. int-QK+vexp engine opt-in row (needs vectorized K-write)?
 6. EAGLE-3 head 112 MB download + alpha probe?
 7. Qwen4 C5–C10 pod caps; 1.7B/4B GGUF download for s686/s710 gate?
+
+## Appendix — s862–s882 labelled results (s883 refresh)
+
+All ratios paired medians **[VM EPYC-9D25 t1, contended]** unless
+noted; exact = gen_sha/ids identical to shipped `6f9867799d6f`.
+`doing` = in flight, no result claimed. No promotion/default flip
+in any row; flags default-off where present.
+
+| Row | Status | Result |
+|---|---|---|
+| s862 PLD k3 flag | done | jsonl **1.7234x** α.906 PASS; code 0.9999 α.324; prose ~1.01 kill; exact; m4/m1 2.0–2.15 |
+| s863 prefetch integrate | done KILL | decode 0.9617x <1.02; exact 18/18; reverted |
+| s864 tiled prefill e2e | done FAIL | pp 0.8033x, HWM 1103 vs 868 MB; exact, TU 20/20 bitwise |
+| s865 PLD k2 vs k3 | done FAIL | code k2/off 0.9739, k3/off 0.9412; jsonl k2 1.4867, k3 1.6909; exact |
+| s866 q8+residual r32 | done spike | KL 0.0116 vs q8 0.0257 (0.454x), f16 0.0139; decode emu 0.950x; capacity only |
+| s867 smallt exact bench | done PASS | n=1..128 bitwise; weakest n31 1.107x; n1 9.42x; A/A n≥33 1.004 |
+| s868 exact-all `--smallt exact` | done KEEP | n33 1.8155 / n48 1.2685 / n65 1.3775 / n100 1.2508; ids 28/28 exact |
+| s869 int-QK spike | done PASS | full-attn ctx2048 1.07–1.21x vs dequant-q8; KL mean 1.4e-05; 3.67M dots exact |
+| s870 R4 lazy | done, rerun owed | pp 0.9908, RSS/bytes =off (eager 2x), exact; decode 0.9911 steal-skewed, quieter 1.055–1.100 |
+| s871 smallt rung guard | doing | pad-waste ≥8 guard; no result yet |
+| s872 vexp + int-V | done PASS/KILL | vexp attn ctx2048 **1.95x**, KL mean 2e-9; int-V neutral atop vexp, killed |
+| s873 adaptive-k PLD | done PASS | code **1.0457x**, jsonl 1.7385x, exact [ROUNDS=6]; adapt/best-fixed <1 |
+| s874 vexp engine flag | doing | ctx2048 gate; no result yet |
+| s875 int-QK+vexp spike | done PASS | vs f32vexp **1.93–2.20x** ctx2048, KL 2.86e-05; scalar K-write 1.2–1.7 ms/tok fence |
+| s876 notebook flags | done | FLAG_ARMS smallt/R4/regime/kv; check PASS 29 cells/35 specs; not run on Colab |
+| s877 intQK+vexp+q8res engine | doing | e2e flag copy; no result yet |
+| s878 rule-13 archive | done | 6 dirs / 92 files pure renames + manifest; no engine change |
+| s879 night summary | done | this doc at `f87be37`; no bench/promotion |
+| s880 PLD adaptive → shipped flag | doing | integration; no result yet |
+| s881 gen_sha 78028ad vs 6f98677 | doing | investigation; no verdict yet — shipped pin unchanged |
+| s882 board cleanup | merged PR #545 | 34 stale jewel `doing` re-closed append-only; own row still `doing` (artefact) |
