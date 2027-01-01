@@ -1750,3 +1750,9 @@
 {"ts": "2027-01-01T08:38:35+02:00", "actor": "jewel", "event": "claim", "id": "s885", "detail": "wave20 jewel/night-s885-r4quiet"}
 {"ts": "2027-01-01T05:33:25.984779+00:00", "actor": "jewel", "event": "claim", "id": "s871", "detail": "rung-aware smallt guard, hypotheses first"}
 {"ts": "2027-01-01T06:31:25.202921+00:00", "actor": "jewel", "event": "done", "id": "s871", "detail": "exact-all shipped flag (s868) + rung guard REJECTED: TU exact r31 1.207/1.082/1.062/1.078 [VM t1], e2e anchors 33:1.53 48:1.26 65:1.33 100:1.20, gen ids/checksum exact, default=pad=exact gen_sha 6f9867799d6f; rung-s871/README.md; default pad unchanged"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s874", "detail": "merged PR #551; --vexp default-off park opt-in ctx2048 1.078 PASS ctx512 1.016 FAIL (s886 closure)"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s883", "detail": "merged PR #550 night summary refresh (s886 closure)"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s884", "detail": "merged PR #549 Jo decisions doc (s886 closure)"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s885", "detail": "merged PR #553 R4 lazy quiet rerun gate FAIL 0.9841 (s886 closure)"}
+{"ts": "2027-01-01T09:09:34.305273+02:00", "actor": "jewel", "event": "done", "id": "s886", "detail": "final handoff docs/HANDOFF-NIGHT-2027-01-01.md main 85a17f0 PRs #463-#553 board 770/90/12/13 $0"}
+{"ts": "2027-01-01T09:09:36.693165+02:00", "actor": "jewel", "event": "done", "id": "s877", "detail": "merged PR #546 intQK+vexp+q8res engine copy flag default-off (s886 closure)"}
